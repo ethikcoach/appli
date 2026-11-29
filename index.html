@@ -11489,13 +11489,65 @@
   };
   window.ecAIWire = function(wrap, run){
     var go = wrap.querySelector('#cpAiGo'), st = wrap.querySelector('#cpAiSt'), ta = wrap.querySelector('#cpAi'); if(!go) return;
-    try{ ta.value = localStorage.getItem('ec_coach_iaapp') || ''; }catch(e){}
+    window.ecAIPicker(wrap);
     go.addEventListener('click', function(){
-      var obj = ta.value.trim(); if(obj.length < 3){ st.textContent = '✍️ Écris d’abord l’objectif.'; ta.focus(); return; }
+      var obj = ta.value.trim(); if(obj.length < 3){ st.textContent = '✍️ Touche une idée ou écris l’objectif.'; ta.focus(); return; }
       if(go.disabled) return; try{ localStorage.setItem('ec_coach_iaapp', obj); }catch(e){}
+      var pfx = wrap._aiPf ? wrap._aiPf() : ''; if(pfx) obj = obj + ' — Profil : ' + pfx;
       go.disabled = true; go.innerHTML = '<span class="cl-ai-spin"></span> L’IA compose…'; st.textContent = 'Quelques secondes…';
       run(obj).catch(function(e){ go.disabled = false; go.innerHTML = '✨ Réessayer'; st.textContent = window.ecAIErr(e); });
     });
+  };
+  // Même aide que « Séance avec l'IA » du coaching : profil (objectif, sports, niveau, à surveiller), idées de séance, raccourcis, dernière demande
+  window.ecAIPicker = function(wrap){
+    var box = wrap.querySelector('.cp-ai'), ta = wrap.querySelector('#cpAi'); if(!box || !ta || box.querySelector('.cpx')) return;
+    var A = window.ecAIData || {SP:[], GL:[], LV:[], IDEAS:{}, GIDEAS:{}, CH:[], clients:function(){ return []; }};
+    var P = {gl:[], sp:[], lv:'', ctr:''}, E = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); };
+    var last = ''; try{ last = localStorage.getItem('ec_coach_iaapp') || ''; }catch(e){}
+    var CL = A.clients();
+    function ch(list, sel, at){ return list.map(function(x){ return '<button type="button" class="cpx-c' + (sel.indexOf(x) >= 0 ? ' on' : '') + '" data-' + at + '="' + E(x) + '">' + E(x) + '</button>'; }).join(''); }
+    function ideas(){
+      var out = [], seen = {}; function add(x){ if(x && !seen[x]){ seen[x] = 1; out.push(x); } }
+      P.gl.forEach(function(g){ add(A.GIDEAS[g]); }); P.sp.forEach(function(sp){ (A.IDEAS[sp] || []).forEach(add); });
+      if(out.length < 4) ['Circuit full body 45 min', 'Bas du corps et gainage', 'Haut du corps et cardio', 'Mobilité et prévention'].forEach(add);
+      return out.slice(0, 9).map(function(x){ return '<button type="button" class="cpx-c id" data-id="' + E(x) + '">' + E(x) + '</button>'; }).join('');
+    }
+    function sum(){ return [P.gl.join(', '), P.sp.length ? 'sports : ' + P.sp.join(', ') : '', P.lv ? 'niveau ' + P.lv.toLowerCase() : '', P.ctr ? 'à surveiller : ' + P.ctr : ''].filter(Boolean).join(' · '); }
+    var el = document.createElement('div'); el.className = 'cpx';
+    function draw(){
+      el.innerHTML = (CL.length ? '<label class="cp-lab">Reprendre le profil d’un client <small>(seul le profil part à l’IA, jamais le prénom)</small></label><select class="ec-dialog-input cpx-sel"><option value="">— Aucun —</option>' + CL.map(function(c){ return '<option value="' + E(c.id) + '"' + (P.cid === c.id ? ' selected' : '') + '>' + E(c.nom) + '</option>'; }).join('') + '</select>' : '')
+        + '<details class="cpx-pf"' + (sum() ? '' : ' open') + '><summary><b>Profil visé</b><span>' + E(sum() || 'Objectif, sports, niveau : l’IA adapte la séance') + '</span></summary>'
+        + '<div class="cp-lab">Objectif principal</div><div class="cpx-g">' + ch(A.GL, P.gl, 'gl') + '</div>'
+        + '<div class="cp-lab">Sports pratiqués</div><div class="cpx-g">' + ch(A.SP, P.sp, 'sp') + '</div>'
+        + '<div class="cp-lab">Niveau</div><div class="cpx-g">' + ch(A.LV, P.lv ? [P.lv] : [], 'lv') + '</div>'
+        + '<div class="cp-lab">À surveiller</div><input class="ec-dialog-input cpx-ctr" placeholder="Ex. genou fragile, éviter les sauts" value="' + E(P.ctr) + '"></details>'
+        + '<div class="cp-lab">Idées de séance</div><div class="cpx-g">' + ideas() + '</div>';
+    }
+    draw(); box.insertBefore(el, box.querySelector('.cp-lab').nextSibling);
+    var tail = document.createElement('div'); tail.className = 'cpx-tail';
+    tail.innerHTML = (last ? '<button type="button" class="cpx-last">↺ Dernière demande : ' + E(last.length > 70 ? last.slice(0, 70) + '…' : last) + '</button>' : '') + '<div class="cpx-g">' + A.CH.map(function(x){ return '<button type="button" class="cpx-c sm" data-ch="' + E(x) + '">' + E(x) + '</button>'; }).join('') + '</div>';
+    ta.parentNode.insertBefore(tail, ta.nextSibling);
+    ta.placeholder = 'Touche une idée ci-dessus ou décris : zone, matériel, durée, contraintes';
+    var LVMAP = {'Débutant':'debutant', 'Intermédiaire':'intermediaire', 'Confirmé':'avance', 'Senior':'senior'};
+    function setLevel(lv){ var g = wrap.querySelector('#cpLevel'), v = LVMAP[lv]; if(!g || !v) return; g.querySelectorAll('.chip').forEach(function(x){ x.classList.toggle('active', x.getAttribute('data-v') === v); }); }
+    box.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b || !box.contains(b)) return;
+      var v;
+      if((v = b.getAttribute('data-gl')) != null){ var i = P.gl.indexOf(v); if(i >= 0) P.gl.splice(i, 1); else P.gl.push(v); draw(); el.querySelector('.cpx-pf').open = true; return; }
+      if((v = b.getAttribute('data-sp')) != null){ var j = P.sp.indexOf(v); if(j >= 0) P.sp.splice(j, 1); else P.sp.push(v); draw(); el.querySelector('.cpx-pf').open = true; return; }
+      if((v = b.getAttribute('data-lv')) != null){ P.lv = P.lv === v ? '' : v; if(P.lv) setLevel(P.lv); draw(); el.querySelector('.cpx-pf').open = true; return; }
+      if((v = b.getAttribute('data-id')) != null){ ta.value = v; ta.focus(); return; }
+      if((v = b.getAttribute('data-ch')) != null){ var t = ta.value.trim(); ta.value = t ? (t.indexOf(v) >= 0 ? t : t + ', ' + v.toLowerCase()) : v; return; }
+      if(b.classList.contains('cpx-last')){ ta.value = last; ta.focus(); return; }
+    });
+    box.addEventListener('input', function(e){ if(e.target.classList && e.target.classList.contains('cpx-ctr')) P.ctr = e.target.value.trim(); });
+    box.addEventListener('change', function(e){
+      if(!e.target.classList || !e.target.classList.contains('cpx-sel')) return;
+      var c = CL.filter(function(x){ return x.id === e.target.value; })[0], f = (c && c.pf) || {};
+      P = {cid:c ? c.id : '', gl:(f.gl || []).slice(), sp:(f.sp || []).slice(), lv:f.lv || '', ctr:f.ctr || '', obj:f.obj || ''};
+      if(P.lv) setLevel(P.lv); draw();
+    });
+    wrap._aiPf = function(){ return [sum(), P.obj ? 'objectif détaillé : ' + P.obj : ''].filter(Boolean).join(' · '); };
   };
   window.ecAIById = function(ids){ var m = {}; (window.ecEX || []).forEach(function(e){ m[e.id] = e; }); return (ids || []).map(function(id){ return m[id]; }).filter(Boolean); };
 
@@ -22213,6 +22265,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .cl-sug span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .cl-sug small{flex:none; font-size:.66rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--stone);}
   .cp-ai{margin:14px 0 4px; padding:12px; border-radius:16px; background:linear-gradient(120deg, rgba(109,74,255,.1), rgba(47,203,114,.1)); border:1px solid rgba(109,74,255,.25);}
+
+  .cpx{margin:6px 0 10px;} .cpx .cp-lab small{font-weight:600; opacity:.7;}
+  .cpx-g{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px;}
+  .cpx-c{min-height:34px; padding:0 12px; border-radius:999px; border:1.5px solid rgba(127,127,127,.28); background:rgba(255,255,255,.55); color:inherit; font:700 .8rem/1.2 Inter, sans-serif; cursor:pointer;}
+  .cpx-c.on{background:#5B4BA6; border-color:#5B4BA6; color:#fff;}
+  .cpx-c.id{border-color:rgba(109,74,255,.35); background:rgba(109,74,255,.08); text-align:left;}
+  .cpx-c.sm{min-height:30px; padding:0 10px; font-size:.74rem;}
+  .cpx-pf{margin:4px 0 8px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.45); border:1px solid rgba(127,127,127,.18);}
+  .cpx-pf summary{display:flex; flex-direction:column; gap:2px; cursor:pointer; list-style:none;} .cpx-pf summary::-webkit-details-marker{display:none;}
+  .cpx-pf summary b{font:800 .9rem/1.2 Inter, sans-serif;} .cpx-pf summary span{font:600 .76rem/1.3 Inter, sans-serif; opacity:.75;}
+  .cpx-last{display:block; width:100%; margin:8px 0 4px; padding:8px 10px; border-radius:12px; border:1px dashed rgba(109,74,255,.4); background:transparent; color:inherit; font:600 .8rem/1.3 Inter, sans-serif; text-align:left; cursor:pointer;}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cpx-c:not(.on), :root:not([data-theme="light"]) .cpx-pf{background:rgba(255,255,255,.06);} }
+  :root[data-theme="dark"] .cpx-c:not(.on), :root[data-theme="dark"] .cpx-pf{background:rgba(255,255,255,.06);}
   .cp-ai textarea{width:100%; box-sizing:border-box; min-height:78px; resize:vertical; font:600 .95rem/1.4 Inter, sans-serif;}
   .cp-ai-go{width:100%; margin-top:8px; min-height:48px; border:none; border-radius:14px; background:linear-gradient(120deg, #6D4AFF, #2FCB72); color:#fff; font:800 .95rem/1 Inter, sans-serif; cursor:pointer;}
   .cp-ai-go:disabled{opacity:.85;} .cp-ai-st{margin:8px 0 0; font-size:.78rem; opacity:.8;}
@@ -23801,6 +23866,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     'Football':['Pliométrie et appuis', 'Prévention des ischios et des adducteurs', 'Explosivité et vitesse'], 'Rugby':['Force du haut du corps et gainage', 'Explosivité des jambes', 'Prévention épaules et nuque'], 'Basket / hand':['Pliométrie et réception des sauts', 'Appuis et changements de direction', 'Prévention chevilles et genoux'],
     'Golf':['Rotation et mobilité thoracique', 'Gainage anti-rotation', 'Hanches et fessiers'], 'Escalade':['Tirage et gainage', 'Muscles antagonistes : pompes, épaules', 'Grip et avant-bras'], 'Équitation':['Gainage et posture', 'Adducteurs et fessiers', 'Équilibre'], 'Danse':['Gainage et équilibre', 'Force des pieds et chevilles', 'Mobilité active'], 'Musculation / fitness':['Circuit full body', 'Haut du corps : poussée et tirage', 'Bas du corps : force']
   };
+  setTimeout(function(){ window.ecAIData = {SP:AI_SP, GL:AI_GL, LV:AI_LV, IDEAS:AI_IDEAS, GIDEAS:AI_GIDEAS, CH:AI_CH, clients:function(){ return D.clients.filter(function(c){ var f = c.pf || {}; return (f.gl && f.gl.length) || (f.sp && f.sp.length) || f.obj || f.lv; }).map(function(c){ return {id:c.id, nom:c.nom, pf:c.pf}; }).sort(function(a, b){ return a.nom.localeCompare(b.nom, 'fr'); }); }}; }, 0);
   var AI_GIDEAS = {'Remise en forme':'Circuit full body 45 min, cardio léger', 'Perte de poids':'Circuit cardio-renfo en intervalles 30"-15"', 'Tonification':'Renfo global, abdos et fessiers', 'Préparer une course':'Renfo spécifique à la course préparée', 'Performance':'Force et explosivité', 'Prévention des blessures':'Prévention : chevilles, genoux, gainage', 'Retour de blessure':'Reprise douce : renfo progressif, amplitude contrôlée', 'Dos / posture':'Dos et posture : gainage, fessiers, mobilité', 'Équilibre / autonomie':'Équilibre et force des jambes (relevés de chaise)', 'Mobilité / souplesse':'Mobilité et souplesse active'};
   function aiZone(sess){
     var z = {bas:0, haut:0, gain:0}; if(!sess) return '';
