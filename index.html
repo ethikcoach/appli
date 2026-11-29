@@ -3106,8 +3106,8 @@
   /* Mon coach : la promo et la carte « idée / souci » ne s'affichent que sur cette page */
   .ec-p1 #ethikBlock, .ec-p1 .fb-card.fb-foot{display:none;}
   .ec-p1 #moncoachView:not([style*="none"]) ~ #ethikBlock, .ec-p1 #moncoachView:not([style*="none"]) ~ .fb-card.fb-foot{display:block;}
-  .ec-p1 #ethikBlock .ec-ctas{display:none !important;}
-  .ec-p1 #ethikBlock > .ec-inner{display:none !important;} .ec-p1 #ethikBlock{padding-top:6px !important; background:none !important; box-shadow:none !important; border:0 !important;}
+  .ec-p1:not(.ec-guest) #ethikBlock .ec-ctas{display:none !important;}
+  .ec-p1:not(.ec-guest) #ethikBlock > .ec-inner{display:none !important;} .ec-p1:not(.ec-guest) #ethikBlock{padding-top:6px !important; background:none !important; box-shadow:none !important; border:0 !important;}
   @media print{ .ec-p1 #ethikBlock > .ec-inner{display:block !important;} }
   @media print{ .ec-p1 #ethikBlock{display:block !important;} .set-sheet{display:none !important;} }
   #moncoachView .mc-card{background:linear-gradient(140deg, #1F4030, #2F6B4B); color:#fff; border-radius:22px; padding:18px; margin:12px 0; box-shadow:0 10px 30px rgba(31,64,48,0.25);}
@@ -6915,6 +6915,7 @@
   // La page s'affiche tout de suite ; les visuels arrivent juste après (et restent
   // disponibles hors connexion grâce à sw.js). En attendant, un cadre clair les remplace.
   var EXERCISE_PHOTOS = {};
+  window.ecPhoto = function(k){ return EXERCISE_PHOTOS[k] || null; };
   var PHOTO_IDS = {};
   ["p51","h21","k17","t22","t23","t24","t26","t27","t28","t29","t30","t31","t32","t33","t34","t35","t37","t39","t40","t41","t43","t45","t46","r1","r2","r3","r4","h9","h8","h6","h10","h3","h2","h1","k14","k13","k12","k11","cf1","cf10","cf11","cf12","cf13","cf14","cf15","cf16","cf17","cf18","cf19","cf20","cf21","cf22","cf23","cf24","cf25","cf26","cf27","cf28","cf29","cf3","cf30","cf31","cf32","cf33","cf34","cf35","cf36","cf37","cf38","cf39","cf40","cf41","cf5","cf6","cf7","cf8","cf9","g56","g1","g10","g11","g12","g13","g2","g3","g4","g5","g6","g7","g8","g9","g14","g15","g16","g17","g18","g19","g20","g21","g22","g23","g24","g25","g26","g27","g28","g29","g30","g31","g32","g33","g34","g35","g36","g37","g38","g39","g40","g41","g42","g43","g44","g45","g46","g47","g48","g49","g50","g51","g52","g53","g54","g55","g57","g58","g59","g60","g61","g62","k10","k8","k9","k7","k5","k6","k4","k3","k2","k1","t3","t9","t7","t6","t5","t8","t10","t11","t12","t14","t15","t16","t4","t20","t19","t2","t1","t18","t13","s22","s23","s21","s20","s19","s18","s17","s16","s14","s15","s13","s12","s11","s10","s9","s8","s7","s6","s5","s3","x1","x2","x3","x4","x5","x6","x7","x8","x9","x10","p48","b18","p49","k16","p50","s4","s1","s2","t21","t17","e5","e6","e7","e8","e9","e14","e13","e12","e11","e10","c1","c2","c3","c4","c5","c6","c7","c8","c9","c10","c11","c12","c13","c14","c15","c16","c17","p3","p5","p6","p7","p12","p11","p10","p8","p9","p13","p15","p14","p17","p16","p18","p19","p20","p22","p24","p28","p31","p30","p32","p33","p39","p37","p36","p2","p34","p40","p43","p41","p44","p46","p47","m46","m11","m58","m61","m35","m41","m44","m43","m42","m47","m48","m50","m49","m54","m51","m53","m52","m45","m55","m56","m62","m60","m59","m57","m22","m21","m23","m25","m27","m24","m26","m30","m28","m29","m34","m32","m33","m31","m40","m39","m37","m38","m36","m2","m3","m1","m5","m4","m6","m7","m8","m9","m10","m12","m13","m14","m17","m16","m15","m19","m18","m20","b13","b16","b17","b15","b14","b12","b11","b10","b9","b8","b7","b6","b4","b5","b3","b2","b1","v1","v2","e15","r6","e1","e2","e3","e4","k15","p29","p27","p35","p23","p26","p25","p38","p45","h4","h5","rc1","rc3","rc2","rc4","p1","p21","p4","pos_chaise","pos_sol","pos_debout","pos_diaph_debout","pos_diaph_allonge","pos_diaph_chaise","pos_cost_allonge","pos_cost_chaise","pos_cost_sol","pos_cost_debout","r5","h7","cf2","cf4","p42","n1","n3","n4","n7","n18","n21","n22","n23","n26","n29","n31","n32","n34","n35","n36","n38","n39","n41","n42","sb1","sb2","sb3","sb4","sb5","sb6","sb7","sb8","sb9","sb10","q1","q2","q3","q4","q5","q6","q7","q8","q9","q10","q11","q12","q13","q14","q15","q16","q17","q18","q19","q20","q21","q22","q23","q24","q25","q26","q27","q28","q29","q30","q31","q32","sg1","sg2","sg3","sg4","sg5","q33","q34","q35","q36","y1","y2","y3","y4","y5","rl1","rl2","rl3","rl4","rl5","rl6","rl7","pg1","pg2","pg3","pg4","pg5","pg6","pg7","pg8"].forEach(function(k){ PHOTO_IDS[k] = 1; });
   var PHOTOS_STATE = 'loading';
@@ -7846,7 +7847,7 @@
     if(session.shared){
       html += '<div class="shared-banner"><strong>' + (session.sharedBy ? 'Séance proposée par ' + escapeHtml(session.sharedBy) + ', ton coach' : 'Ta séance est prête') + '</strong>'
         + (session.coachMsg ? '<span class="coach-msg">« ' + escapeHtml(session.coachMsg) + ' »</span>' : '')
-        + (document.documentElement.classList.contains('ec-guest') ? '<span class="guest-note">Cette séance t\u2019est offerte par Benoît, coach Ethik\u2019Coach. Envie d\u2019un programme fait pour toi ? Ses coordonnées sont en bas de page.</span>' : '')
+        + (document.documentElement.classList.contains('ec-guest') ? '<span class="guest-note">Cette séance t\u2019est offerte par Benoît, coach Ethik\u2019Coach. Envie d\u2019un programme fait pour toi ? Retrouve-le dans l\u2019onglet « Mon coach », en bas de l\u2019écran.</span>' : '')
         + (session.sharedFor ? 'Préparée pour '+escapeHtml(session.sharedFor)+'. ' : '')
         + 'Appuie sur « Démarrer la séance » pour lancer le chrono guidé, avec les annonces vocales.'
         + (isStandalone() ? '' : '<div><button type="button" class="install-btn install-inline" data-install>📲 Mettre Ethik\'Coach sur mon écran d\'accueil</button></div>')
@@ -11940,7 +11941,7 @@
       var ban = document.createElement('div'); ban.className = 'shared-banner';
       ban.innerHTML = '<strong>' + (d.by ? 'Séance proposée par ' + escapeHtml(d.by) + ', ton coach' : 'Ta séance de respiration est prête') + '</strong>'
         + (d.cm ? '<span class="coach-msg">« ' + escapeHtml(d.cm) + ' »</span>' : '')
-        + (guest ? '<span class="guest-note">Cette séance t’est offerte par Benoît, coach Ethik’Coach. Envie d’un accompagnement fait pour toi ? Ses coordonnées sont en bas de page.</span>' : '')
+        + (guest ? '<span class="guest-note">Cette séance t’est offerte par Benoît, coach Ethik’Coach. Envie d’un accompagnement fait pour toi ? Retrouve-le dans l\u2019onglet « Mon coach », en bas de l\u2019écran.</span>' : '')
         + (d.n ? 'Préparée pour ' + escapeHtml(d.n) + '. ' : '') + 'Installe-toi, monte le son, puis appuie sur « Démarrer la séance ».';
       br.insertBefore(ban, br.firstChild);
       return true;
@@ -16241,7 +16242,7 @@
       else if(qi === 1){ if(v === 'poids_du_corps') return; if(ans.eq[v]) delete ans.eq[v]; else ans.eq[v] = 1; qPaint(); }
       else { ans.goal = v; qPaint(); }
     });
-    window.ecQOpen = function(){ qi = 0; qPaint(); Q.hidden = false; requestAnimationFrame(function(){ Q.classList.add('open'); }); };
+    window.ecQOpen = function(){ if(/\bec-(guest|avpass)\b/.test(document.documentElement.className)) return; qi = 0; qPaint(); Q.hidden = false; requestAnimationFrame(function(){ Q.classList.add('open'); }); };
 
     // ---------- Au démarrage : on arrive sur « Aujourd'hui » ----------
     if(!location.hash || !/^#[a-z]+=/.test(location.hash)){
@@ -23504,7 +23505,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function guestCta(){ return '<div class="clp-gwrap"><span class="guest-note">Cette séance t’est offerte par Benoît, coach Ethik’Coach. Envie d’un programme fait pour toi ? Écris-lui, il te répond vite.</span><div class="clp-gbtns"><a class="cl-btn ghost" href="https://wa.me/33611323245?text=' + encodeURIComponent('Bonjour Benoît, j’ai fait la séance que tu m’as envoyée et je voudrais en savoir plus sur l’appli Ethik’Coach.') + '" target="_blank" rel="noopener">Écrire à Benoît sur WhatsApp</a></div></div>'; }
   window.ecCoachingOpen = function(code, note, guest){ var r = parseCC(code); if(!r){ toast('Séance illisible'); return; } present(r.nom || 'Ta séance', r.s, {athlete:true, note:note || '', guest:!!guest}); };
-  (function(){ var m = /^#c=([A-Za-z0-9_-]+)(?:&g=[a-z0-9]{8})?$/.exec(location.hash || ''); if(!m) return; var code = ''; try{ code = b64d(m[1]); }catch(e){}
+  (function(){ var m = /^#c=([A-Za-z0-9_-]+)(?:&g=[a-z0-9]{8,10})?$/.exec(location.hash || ''); if(!m) return; var code = ''; try{ code = b64d(m[1]); }catch(e){}
     var guest = document.documentElement.classList.contains('ec-guest');
     if(code) setTimeout(function(){ window.ecCoachingOpen(code, '', guest); }, 400); })();
   // Personnes qui ont l'appli (accès créés dans l'Espace coach) : envoi dans leur boîte de réception
@@ -26648,4 +26649,146 @@ html.ec-p2 #todayView.td-wow > .td-duo{margin:0 0 14px !important;}
 </body>
 </html>
 
-</body></html>
+<style id="guest-clean">
+/* Séance offerte : uniquement la séance, sans navigation vers le reste de l'appli, avec les coordonnées du coach en bas */
+html.ec-guest body #renfoView > .intro, html.ec-guest body #renfoView.cr-sub > .intro, html.ec-guest body #breathView > .intro, html.ec-guest body .pg-back{display:none !important;}
+html.ec-guest body > header.site .set-btn, html.ec-guest body > header.site .hd-title{display:none !important;}
+html.ec-avpass body > header.site .hd-title{display:none !important;}
+html.ec-avpass:not(.avp-v-today) body > header.site .site-logo{visibility:hidden !important;}
+</style>
+<style id="guest-nav">
+/* Séance offerte et pass Avent : appli légère, 3 onglets en bas */
+html.ec-guest body, html.ec-avpass body{--bnav-h:64px; padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom, 0px)) !important;}
+.gnav{display:none;}
+html.ec-guest .gnav, html.ec-avpass .gnav{display:grid; grid-template-columns:repeat(3, 1fr); position:fixed; left:0; right:0; bottom:0; z-index:45; padding:0 6px env(safe-area-inset-bottom, 0px);
+  background:color-mix(in srgb, var(--card, #fff) 88%, transparent); -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4);
+  border-top:1px solid color-mix(in srgb, var(--ink, #1c2a22) 8%, transparent); box-shadow:0 -6px 20px rgba(0,0,0,.06);}
+.gnav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:var(--bnav-h, 64px); border:none; background:none; color:var(--stone, #6b7a72);
+  font:600 .7rem/1.1 Inter, sans-serif; padding:6px 2px; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+.gnav .gn-i{display:flex; align-items:center; justify-content:center; width:56px; height:30px; border-radius:15px; transition:background-color .15s, transform .15s;}
+.gnav svg{width:23px; height:23px;}
+.gnav button[aria-current="true"]{color:var(--forest, #2E7D4F);} .gnav button[aria-current="true"] .gn-i{background:var(--sage-light, #E2F1E6);}
+.gnav button:active .gn-i{transform:scale(.92);}
+.gnav button.gn-app[aria-current="true"]{color:#B07A12;} .gnav button.gn-app[aria-current="true"] .gn-i{background:#F6E7C4;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gnav button.gn-app[aria-current="true"]{color:#F0C772;} :root:not([data-theme="light"]) .gnav button.gn-app[aria-current="true"] .gn-i{background:rgba(240,199,114,.16);} }
+@media print{ .gnav{display:none !important;} }
+/* Onglets Mon coach et L'appli : on masque la séance (et tout le reste) */
+html[data-gtab] body > main:not(#moncoachView):not(#gDiscover), html[data-gtab] body > .ec-startbar, html[data-gtab] body #ethikBlock, html[data-gtab] body .fb-card.fb-foot, html[data-gtab] body #coachTools, html[data-gtab] .avp-back{display:none !important;}
+html[data-gtab="coach"] body > #moncoachView{display:block !important;}
+/* Séance envoyée depuis l'Espace coach (devoir maison) : elle laisse la place aux onglets */
+html.ec-guest .clp.clp-g{bottom:calc(var(--bnav-h, 64px) + env(safe-area-inset-bottom, 0px)) !important;}
+html[data-gtab] .clp.clp-g{display:none !important;}
+html[data-gtab="app"] body > #gDiscover{display:block !important;}
+#gDiscover{display:none;}
+html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{display:none !important;}
+/* Découvrir l'appli */
+#gDiscover .gd-hero{position:relative; overflow:hidden; margin:12px 0 14px; padding:22px 18px 20px; border-radius:24px; color:#fff; background:linear-gradient(145deg, #173726 0%, #2C6446 60%, #3E8A5E 100%); box-shadow:0 14px 34px -14px rgba(23,55,38,.6);}
+#gDiscover .gd-hero::after{content:""; position:absolute; right:-40px; top:-40px; width:170px; height:170px; border-radius:50%; background:radial-gradient(circle, rgba(240,199,114,.35), transparent 70%);}
+#gDiscover .gd-k{display:inline-block; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.16); font:700 .72rem/1.2 Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase;}
+#gDiscover h1{margin:10px 0 6px; font:800 1.6rem/1.15 'Bricolage Grotesque', Inter, sans-serif; color:#fff;}
+#gDiscover .gd-hero p{margin:0; font:500 .95rem/1.45 Inter, sans-serif; color:rgba(255,255,255,.88);}
+#gDiscover .gd-grid{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+#gDiscover .gd-c{--c:#2E7D4F; position:relative; display:flex; flex-direction:column; justify-content:flex-end; min-height:168px; padding:12px; border-radius:20px; overflow:hidden; color:#fff;
+  background:linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--c) 92%, #000) 72%), var(--ph, none) center 18% / cover no-repeat, #fff; box-shadow:0 8px 20px -12px rgba(0,0,0,.4);}
+#gDiscover .gd-c b{font:800 1.02rem/1.15 'Bricolage Grotesque', Inter, sans-serif;} #gDiscover .gd-c small{margin-top:3px; font:600 .76rem/1.3 Inter, sans-serif; opacity:.9;}
+#gDiscover .gd-c.c2{--c:#1E6F6A;} #gDiscover .gd-c.c3{--c:#B4561A;} #gDiscover .gd-c.c4{--c:#4F3F9E;}
+#gDiscover .gd-h{margin:22px 2px 8px; font:800 1.15rem/1.2 'Bricolage Grotesque', Inter, sans-serif; color:var(--ink);}
+#gDiscover .gd-list{margin:0; padding:4px 0; list-style:none; border-radius:20px; background:var(--card, #fff); box-shadow:0 6px 18px rgba(16,32,48,.07);}
+#gDiscover .gd-list li{display:flex; align-items:center; gap:12px; padding:11px 14px; border-top:1px solid color-mix(in srgb, var(--ink, #1c2a22) 7%, transparent);}
+#gDiscover .gd-list li:first-child{border-top:0;}
+#gDiscover .gd-list i{flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:12px; color:#fff; background:var(--c, #2E7D4F);} #gDiscover .gd-list i svg{width:20px; height:20px;}
+#gDiscover .gd-list span{display:flex; flex-direction:column; gap:1px;} #gDiscover .gd-list b{font:700 .95rem/1.25 Inter, sans-serif; color:var(--ink);} #gDiscover .gd-list small{font:500 .8rem/1.35 Inter, sans-serif; color:var(--stone);}
+#gDiscover .gd-price{margin:18px 0 8px; padding:18px; border-radius:22px; background:linear-gradient(150deg, #FBF1D9, #F3DFAE); color:#2A2410; box-shadow:0 10px 24px -14px rgba(176,122,18,.6);}
+#gDiscover .gd-price .gd-pk{font:800 .74rem/1.2 Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#9A6A10;}
+#gDiscover .gd-pr{display:flex; gap:10px; margin:10px 0 8px;} #gDiscover .gd-pr div{flex:1; padding:10px 12px; border-radius:16px; background:rgba(255,255,255,.65);}
+#gDiscover .gd-pr b{display:block; font:800 1.35rem/1.1 'Bricolage Grotesque', Inter, sans-serif;} #gDiscover .gd-pr small{font:600 .78rem/1.3 Inter, sans-serif; color:#5C4E25;}
+#gDiscover .gd-price p{margin:0 0 12px; font:500 .84rem/1.4 Inter, sans-serif; color:#5C4E25;}
+#gDiscover .gd-go{display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border-radius:16px; background:#1F4030; color:#fff; font:800 1rem/1.2 Inter, sans-serif; text-decoration:none; box-shadow:0 10px 22px -12px rgba(31,64,48,.8);}
+#gDiscover .gd-go:active{transform:scale(.98);}
+#gDiscover .gd-note{margin:10px 4px 18px; text-align:center; font:500 .8rem/1.4 Inter, sans-serif; color:var(--stone);}
+@media (min-width:700px){ #gDiscover .gd-grid{grid-template-columns:repeat(4, minmax(0, 1fr));} }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) #gDiscover .gd-list{box-shadow:0 6px 18px rgba(0,0,0,.3);}
+  :root:not([data-theme="light"]) #gDiscover .gd-price{background:linear-gradient(150deg, #3A3018, #2C2414); color:#F6E7C4;}
+  :root:not([data-theme="light"]) #gDiscover .gd-price .gd-pk{color:#F0C772;} :root:not([data-theme="light"]) #gDiscover .gd-pr div{background:rgba(255,255,255,.07);}
+  :root:not([data-theme="light"]) #gDiscover .gd-pr small, :root:not([data-theme="light"]) #gDiscover .gd-price p{color:#D9C8A0;}
+  :root:not([data-theme="light"]) #gDiscover .gd-go{background:#2E9E5E;}
+}
+</style>
+<script>
+  // ---------- Séance offerte / pass Avent : barre d'onglets légère (séance ou calendrier, Mon coach, découvrir l'appli) ----------
+  (function(){
+    var H = document.documentElement, AV = H.classList.contains('ec-avpass');
+    if(!H.classList.contains('ec-guest') && !AV) return;
+    var sv = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    var I = {
+      seance: sv('<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>'),
+      cal: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13.5v4M10 15.5h4"/>'),
+      coach: sv('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/>'),
+      app: sv('<path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'),
+      breath: sv('<path d="M4 10h11a3 3 0 1 0-3-3"/><path d="M4 14h14a3 3 0 1 1-3 3"/>'),
+      chart: sv('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+      sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+      voice: sv('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
+      phone: sv('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>')
+    };
+    var nav = document.createElement('nav'); nav.className = 'gnav'; nav.setAttribute('aria-label', 'Menu');
+    nav.innerHTML = '<button type="button" data-gn="" aria-current="true"><span class="gn-i">' + (AV ? I.cal : I.seance) + '</span>' + (AV ? 'Calendrier' : 'Ma séance') + '</button>'
+      + '<button type="button" data-gn="coach"><span class="gn-i">' + I.coach + '</span>Mon coach</button>'
+      + '<button type="button" data-gn="app" class="gn-app"><span class="gn-i">' + I.app + '</span>L’appli</button>';
+    document.body.appendChild(nav);
+    // Page « Découvrir l'appli », construite au premier passage (les photos arrivent après l'affichage)
+    var disc = null;
+    function build(){
+      if(disc) return;
+      var ph = function(k){ return ' data-ph="' + k + '"'; };
+      var lanc = Date.now() < Date.parse('2027-01-01T00:00:00+01:00'), open = window.ecAboOpen !== false;
+      var row = function(c, ic, t, s){ return '<li><i style="--c:' + c + '">' + ic + '</i><span><b>' + t + '</b><small>' + s + '</small></span></li>'; };
+      disc = document.createElement('main'); disc.className = 'app xview'; disc.id = 'gDiscover';
+      disc.innerHTML = '<section class="gd-hero"><span class="gd-k">L’appli complète</span><h1>Ton coach dans la poche</h1><p>Des séances comme celle-ci, à volonté, construites selon ton niveau, ton matériel et le temps que tu as. Benoît te guide à la voix.</p></section>'
+        + '<div class="gd-grid">'
+        + '<div class="gd-c"' + ph('p2') + '><b>Renfo sur mesure</b><small>Poids du corps, haltères, kettlebell, salle</small></div>'
+        + '<div class="gd-c c2"' + ph('m5') + '><b>Récupération</b><small>Étirements, yoga, auto-massage</small></div>'
+        + '<div class="gd-c c3"' + ph('cf5') + '><b>Défis & WOD</b><small>Chrono, CrossFit, HYROX</small></div>'
+        + '<div class="gd-c c4"' + ph('k13') + '><b>Programmes</b><small>Plusieurs semaines, pas à pas</small></div></div>'
+        + '<h2 class="gd-h">Et aussi</h2><ul class="gd-list">'
+        + row('#C9A13B', I.sun, 'Une séance du jour', 'Proposée chaque jour selon ce que tu as déjà fait')
+        + row('#3E7CB1', I.breath, 'Respiration guidée', 'Cohérence cardiaque, relaxation, récupération')
+        + row('#7A5AB5', I.chart, 'Tests de forme et suivi', 'Mesure tes progrès au fil des semaines')
+        + row('#2E7D4F', I.voice, 'Guidage vocal et chrono', 'Tu suis la séance sans regarder l’écran')
+        + row('#1E6F6A', I.phone, 'Sur ton téléphone', 'Une icône sur l’écran d’accueil, iPhone ou Android')
+        + '</ul>'
+        + '<section class="gd-price"><span class="gd-pk">' + (lanc ? 'Offre de lancement jusqu’au 31 décembre' : 'Abonnement') + '</span>'
+        + '<div class="gd-pr"><div><b>' + (lanc ? '6,90 €' : '9,90 €') + '</b><small>par mois</small></div><div><b>' + (lanc ? '69 €' : '89 €') + '</b><small>par an</small></div></div>'
+        + '<p>' + (lanc ? 'Prix bloqué à vie. ' : '') + '7 jours gratuits, sans engagement : tu arrêtes quand tu veux.</p>'
+        + '<a class="gd-go" href="https://www.ethikcoach.fr/abonnement.html" target="_blank" rel="noopener">' + (open ? 'Essayer 7 jours gratuits' : 'Ouverture le 1er décembre') + ' ›</a></section>'
+        + '<p class="gd-note">Une question avant de te lancer ? Écris à Benoît depuis l’onglet Mon coach.</p>';
+      var mc = document.getElementById('moncoachView');
+      (mc || nav).insertAdjacentElement(mc ? 'afterend' : 'beforebegin', disc);
+    }
+    function paint(){
+      if(!disc || !window.ecPhoto) return;
+      var miss = 0;
+      disc.querySelectorAll('[data-ph]').forEach(function(c){ var u = window.ecPhoto(c.getAttribute('data-ph')); if(u){ c.style.setProperty('--ph', 'url("' + u + '")'); c.removeAttribute('data-ph'); } else miss++; });
+      if(miss && H.getAttribute('data-gtab') === 'app') setTimeout(paint, 800);
+    }
+    var keep = 0, pg0 = null;
+    function go(k){
+      var cur = H.getAttribute('data-gtab') || '';
+      if(k === cur){
+        // Pass Avent : retoucher « Calendrier » depuis une séance ramène au calendrier
+        if(!k && AV){ var bk = document.querySelector('.avp-back'); if(bk && bk.getClientRects().length) bk.click(); }
+        window.scrollTo({top:0, behavior:'smooth'}); return;
+      }
+      if(!cur) keep = window.scrollY; else if(cur === 'coach' && pg0 !== null){ H.setAttribute('data-pg', pg0); pg0 = null; }
+      if(k === 'app'){ build(); paint(); }
+      if(k){ H.setAttribute('data-gtab', k); } else H.removeAttribute('data-gtab');
+      if(k === 'coach'){ pg0 = H.getAttribute('data-pg') || ''; H.setAttribute('data-pg', 'moncoach'); }
+      nav.querySelectorAll('[data-gn]').forEach(function(b){ b.setAttribute('aria-current', b.getAttribute('data-gn') === k ? 'true' : 'false'); });
+      window.scrollTo(0, k ? 0 : keep);
+    }
+    nav.addEventListener('click', function(e){ var b = e.target.closest('[data-gn]'); if(b) go(b.getAttribute('data-gn')); });
+  })();
+</script>
+</body>
+</html>
