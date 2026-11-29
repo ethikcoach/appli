@@ -3107,6 +3107,8 @@
   .ec-p1 #ethikBlock, .ec-p1 .fb-card.fb-foot{display:none;}
   .ec-p1 #moncoachView:not([style*="none"]) ~ #ethikBlock, .ec-p1 #moncoachView:not([style*="none"]) ~ .fb-card.fb-foot{display:block;}
   .ec-p1 #ethikBlock .ec-ctas{display:none !important;}
+  .ec-p1 #ethikBlock > .ec-inner{display:none !important;} .ec-p1 #ethikBlock{padding-top:6px !important; background:none !important; box-shadow:none !important; border:0 !important;}
+  @media print{ .ec-p1 #ethikBlock > .ec-inner{display:block !important;} }
   @media print{ .ec-p1 #ethikBlock{display:block !important;} .set-sheet{display:none !important;} }
   #moncoachView .mc-card{background:linear-gradient(140deg, #1F4030, #2F6B4B); color:#fff; border-radius:22px; padding:18px; margin:12px 0; box-shadow:0 10px 30px rgba(31,64,48,0.25);}
   .mc-top{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
@@ -15889,9 +15891,41 @@
       var mc = document.createElement('main'); mc.className = 'app xview'; mc.id = 'moncoachView'; mc.style.display = 'none';
       var wa = foot.querySelector('.ec-cta.primary'), tel = foot.querySelector('a[href^="tel:"]'), mail = foot.querySelector('a[href^="mailto:"]');
       mc.innerHTML = '<div class="intro"><h1>Mon coach</h1><p>Une question, un retour, un objectif : Benoît te répond.</p></div>'
-        + '<section class="mc-card"><div class="mc-top"><span class="mc-av" aria-hidden="true">B</span><div><b>Benoît, ton coach</b><small>Ethik’Coach · École de Trail Pont-Audemer</small></div></div>'
+        + '<section class="mc-card"><div class="mc-top"><span class="mc-av" aria-hidden="true"><img src="https://static.wixstatic.com/media/99ade4_23d503eedb134ed5aca09e325b9a97cc~mv2.jpeg/v1/crop/x_410,y_560,w_1600,h_1600/fill/w_240,h_240,q_85/benoit.jpg" alt="" width="120" height="120" decoding="async" onerror="this.remove()">B</span><div><b>Benoît, ton coach</b><small>Ethik’Coach · École de Trail Pont-Audemer</small></div></div>'
         + '<a class="mc-wa" target="_blank" rel="noopener" href="' + (wa ? wa.getAttribute('href') : 'https://wa.me/33611323245') + '">Écrire sur WhatsApp</a>'
         + '<div class="mc-2"><a href="' + (tel ? tel.getAttribute('href') : 'tel:+33611323245') + '">Appeler</a><a href="' + (mail ? mail.getAttribute('href') : 'mailto:ethik.coach@gmail.com') + '">E-mail</a></div></section>'
+        + (function(){
+            var SITE = 'https://www.ethikcoach.fr', WA = 'https://wa.me/33611323245?text=';
+            var sv = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+            var IC2 = {
+              web:sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/>'),
+              studio:sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
+              dist:sv('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>'),
+              home:sv('<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'),
+              mind:sv('<path d="M12 4.5a6 6 0 0 0-6 6c0 2 1 3.4 2 4.3V19h6.5v-2.2h1.6a1.9 1.9 0 0 0 1.9-1.9v-2l1.5-.6-1.6-3A6 6 0 0 0 12 4.5Z"/>'),
+              food:sv('<path d="M12 21c-4.4 0-7.5-3.6-7.5-8 0-3.4 2.2-6 5-6 1.2 0 1.9.4 2.5.9.6-.5 1.3-.9 2.5-.9 2.8 0 5 2.6 5 6 0 4.4-3.1 8-7.5 8Z"/><path d="M12 7.9c0-2.2 1-3.6 3-4.4"/>'),
+              trail:sv('<path d="M3 19 9.5 8l4 6 2.5-3.5L21 19Z"/><path d="M8 19l1.5-2.5"/>'),
+              cal:sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+              insta:sv('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/>'),
+              ext:sv('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10"/>')
+            };
+            var q = function(t){ return WA + encodeURIComponent(t); };
+            var offers = [
+              ['studio', 'c1', 'Coaching en studio', 'Séances individuelles dans le studio privé, sur mesure.', q('Bonjour Benoît, je voudrais en savoir plus sur le coaching en studio.')],
+              ['dist', 'c2', 'Coaching à distance', 'Un plan d’entraînement suivi chaque semaine, où que tu sois.', q('Bonjour Benoît, je voudrais en savoir plus sur le coaching à distance.')],
+              ['mind', 'c4', 'Préparation mentale', 'Stress, confiance, concentration : pour la compétition et le quotidien.', q('Bonjour Benoît, je voudrais en savoir plus sur la préparation mentale.')],
+              ['food', 'c5', 'Nutrition', 'Conseils et produits BeautySané. Code ECNUTRI : −10 % sur la 1re commande.', 'https://beautysane.com/?idm=156779'],
+              ['trail', 'c6', 'École de Trail', 'Le trail pour tous et partout, en groupe, autour de Pont-Audemer.', q('Bonjour Benoît, je voudrais essayer l’École de Trail.')]
+            ];
+            return '<a class="mc-site" href="' + SITE + '" target="_blank" rel="noopener"><span class="mc-site-i">' + IC2.web + '</span><span><b>www.ethikcoach.fr</b><small>Toutes mes prestations, mes diplômes et mes actus</small></span><span class="mc-site-x">' + IC2.ext + '</span></a>'
+              + '<details class="mc-acc"><summary><span><b>Mes accompagnements</b><small>Envie d’aller plus loin que l’appli ? Studio, distance, prépa mentale…</small></span><i aria-hidden="true">' + sv('<path d="m6 9 6 6 6-6"/>') + '</i></summary><p class="mc-sub">Touche une carte pour m’écrire.</p>'
+              + '<div class="mc-off">' + offers.map(function(o){ return '<a class="mc-o ' + o[1] + '" href="' + o[4] + '" target="_blank" rel="noopener"><span class="mc-o-i">' + IC2[o[0]] + '</span><b>' + o[2] + '</b><small>' + o[3] + '</small></a>'; }).join('') + '</div></details>'
+              + '<details class="mc-acc mc-trail"><summary><span><b>École de Trail Pont-Audemer</b><small>Mardi soir, samedi matin et après-midi, Graines de Traileurs le mercredi</small></span><i aria-hidden="true">' + sv('<path d="m6 9 6 6 6-6"/>') + '</i></summary>'
+              + '<div class="mc-slots"><div class="mc-sl"><b>Mardi</b><span>18 h 00 – 19 h 30</span><small>Pont-Audemer et alentours</small></div><div class="mc-sl"><b>Samedi</b><span>10 h 00 – 11 h 30</span><small>Pont-Audemer et alentours</small></div><div class="mc-sl"><b>Samedi</b><span>14 h 00 – 15 h 30</span><small>Hauville</small></div><div class="mc-sl kid"><b>Mercredi</b><span>Après-midi</span><small>Graines de Traileurs · 7-10 et 11-14 ans</small></div></div></details>'
+              + '<h2 class="mc-h">Suivre l’actu</h2><div class="mc-soc">'
+              + '<a href="https://www.instagram.com/ethik_coach/" target="_blank" rel="noopener">' + IC2.insta + '<span><b>@ethik_coach</b><small>Instagram Ethik’Coach</small></span></a>'
+              + '<a href="https://www.instagram.com/ecoledetrailponto/" target="_blank" rel="noopener">' + IC2.insta + '<span><b>@ecoledetrailponto</b><small>Instagram École de Trail</small></span></a></div>';
+          })()
         + '<div class="mc-links"><button type="button" data-mc="help">Aide et mode d’emploi<span aria-hidden="true">›</span></button><button type="button" data-mc="set">Réglages de l’appli<span aria-hidden="true">›</span></button></div>';
       var fbf = document.querySelector('.fb-card.fb-foot');
       foot.parentNode.insertBefore(mc, fbf && fbf.parentNode === foot.parentNode ? fbf : foot);
@@ -26573,6 +26607,44 @@ html.ec-p2 #todayView.td-wow > .td-duo{margin:0 0 14px !important;}
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ var v = document.getElementById('todayView'); if(v && v.classList.contains('td-wow')) v.setAttribute('data-tod', tod()); } });
 })();
 </script>
+
+<style id="mc-plus">
+#moncoachView .mc-site{display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:14px; border-radius:18px; background:var(--card, #fff); color:var(--ink); text-decoration:none; box-shadow:0 6px 18px rgba(16,32,48,.07); border:1px solid rgba(38,63,88,.08);}
+#moncoachView .mc-site-i{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:linear-gradient(160deg, #2E7D4F, #1F4030); color:#fff;} #moncoachView .mc-site-i svg{width:24px; height:24px;}
+#moncoachView .mc-site > span:nth-child(2){flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;} #moncoachView .mc-site b{font:800 1.02rem/1.2 'Bricolage Grotesque', Inter, sans-serif;} #moncoachView .mc-site small{font:600 .8rem/1.3 Inter, sans-serif; color:var(--stone);}
+#moncoachView .mc-site-x svg{width:18px; height:18px; color:var(--stone);}
+#moncoachView .mc-h{margin:20px 2px 4px; font:800 1.15rem/1.2 'Bricolage Grotesque', Inter, sans-serif; color:var(--ink);}
+#moncoachView .mc-sub{margin:0 2px 10px; font:600 .84rem/1.4 Inter, sans-serif; color:var(--stone);}
+#moncoachView .mc-off{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;}
+#moncoachView .mc-o{--c:#2E7D4F; display:flex; flex-direction:column; gap:4px; padding:14px; border-radius:18px; text-decoration:none; color:#fff; background:linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 70%, #000)); box-shadow:0 10px 22px -12px var(--c); transition:transform .15s;}
+#moncoachView .mc-o:active{transform:scale(.97);}
+#moncoachView .mc-o.c2{--c:#2F6DB5;} #moncoachView .mc-o.c3{--c:#C2661B;} #moncoachView .mc-o.c4{--c:#5B4BA6;} #moncoachView .mc-o.c5{--c:#1E7A78;} #moncoachView .mc-o.c6{--c:#7A5A2A;}
+#moncoachView .mc-o-i{display:grid; place-items:center; width:36px; height:36px; margin-bottom:4px; border-radius:12px; background:rgba(255,255,255,.18);} #moncoachView .mc-o-i svg{width:20px; height:20px;}
+#moncoachView .mc-o b{font:800 .98rem/1.2 'Bricolage Grotesque', Inter, sans-serif;} #moncoachView .mc-o small{font:600 .76rem/1.35 Inter, sans-serif; color:rgba(255,255,255,.85);}
+#moncoachView .mc-disc{display:flex; align-items:center; gap:12px; margin:12px 0 0; padding:14px; border-radius:18px; text-decoration:none; color:#2A1A06; background:linear-gradient(135deg, #F5CF7A, #E8B44A); box-shadow:0 10px 22px -12px rgba(232,180,74,.8);}
+#moncoachView .mc-disc svg{flex:none; width:26px; height:26px;} #moncoachView .mc-disc span{display:flex; flex-direction:column; gap:2px;} #moncoachView .mc-disc b{font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;} #moncoachView .mc-disc small{font:600 .8rem/1.3 Inter, sans-serif; opacity:.8;}
+#moncoachView .mc-slots{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;}
+#moncoachView .mc-sl{display:flex; flex-direction:column; gap:2px; padding:12px; border-radius:16px; background:var(--card, #fff); border-left:4px solid #7A5A2A; box-shadow:0 4px 12px rgba(16,32,48,.06);}
+#moncoachView .mc-sl.kid{border-left-color:#2E9E5E;}
+#moncoachView .mc-sl b{font:800 .95rem/1.2 'Bricolage Grotesque', Inter, sans-serif; color:var(--ink);} #moncoachView .mc-sl span{font:800 .86rem/1.2 Inter, sans-serif; color:#7A5A2A;} #moncoachView .mc-sl.kid span{color:#2E7D4F;} #moncoachView .mc-sl small{font:600 .74rem/1.3 Inter, sans-serif; color:var(--stone);}
+#moncoachView .mc-soc{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:8px 0 14px;}
+#moncoachView .mc-soc a{display:flex; align-items:center; gap:10px; padding:12px; border-radius:16px; text-decoration:none; color:var(--ink); background:var(--card, #fff); box-shadow:0 4px 12px rgba(16,32,48,.06); min-width:0;}
+#moncoachView .mc-soc svg{flex:none; width:30px; height:30px; padding:5px; border-radius:10px; color:#fff; background:linear-gradient(135deg, #F58529, #DD2A7B 55%, #8134AF);}
+#moncoachView .mc-soc span{display:flex; flex-direction:column; min-width:0;} #moncoachView .mc-soc b{font:800 .84rem/1.2 Inter, sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} #moncoachView .mc-soc small{font:600 .72rem/1.3 Inter, sans-serif; color:var(--stone);}
+@media (min-width:700px){ #moncoachView .mc-off{grid-template-columns:repeat(3, minmax(0, 1fr));} #moncoachView .mc-slots{grid-template-columns:repeat(4, minmax(0, 1fr));} }
+#moncoachView .mc-av{position:relative; overflow:hidden;} #moncoachView .mc-av img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit;}
+#moncoachView .mc-top .mc-av{width:64px !important; height:64px !important; flex:none; box-shadow:0 0 0 3px rgba(255,255,255,.35), 0 6px 16px rgba(0,0,0,.25);}
+#moncoachView .mc-acc{margin:16px 0 0; border-radius:20px; background:var(--card, #fff); box-shadow:0 6px 18px rgba(16,32,48,.07); border:1px solid rgba(38,63,88,.08); overflow:hidden;}
+#moncoachView .mc-acc summary{display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer; list-style:none;} #moncoachView .mc-acc summary::-webkit-details-marker{display:none;}
+#moncoachView .mc-acc summary > span{flex:1; display:flex; flex-direction:column; gap:3px;} #moncoachView .mc-acc summary b{font:800 1.12rem/1.2 'Bricolage Grotesque', Inter, sans-serif; color:var(--ink);} #moncoachView .mc-acc summary small{font:600 .8rem/1.35 Inter, sans-serif; color:var(--stone);}
+#moncoachView .mc-acc summary i{display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:rgba(127,127,127,.12); transition:transform .25s;} #moncoachView .mc-acc summary i svg{width:18px; height:18px;}
+#moncoachView .mc-acc[open] summary i{transform:rotate(180deg);}
+@media (max-width:699px){ #moncoachView .mc-o:last-child:nth-child(odd){grid-column:1 / -1;} }
+#moncoachView .mc-acc > .mc-sub{margin:0 16px 10px;} #moncoachView .mc-acc > .mc-off{padding:0 12px 14px;} #moncoachView .mc-acc > .mc-slots{margin:0; padding:0 12px 14px;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #moncoachView .mc-acc{border-color:rgba(255,255,255,.06); box-shadow:0 6px 18px rgba(0,0,0,.3);} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #moncoachView .mc-site, :root:not([data-theme="light"]) #moncoachView .mc-sl, :root:not([data-theme="light"]) #moncoachView .mc-soc a{border-color:rgba(255,255,255,.06); box-shadow:0 6px 18px rgba(0,0,0,.3);} :root:not([data-theme="light"]) #moncoachView .mc-sl span{color:#E3B676;} :root:not([data-theme="light"]) #moncoachView .mc-sl.kid span{color:#7EE0A6;} }
+:root[data-theme="dark"] #moncoachView .mc-sl span{color:#E3B676;} :root[data-theme="dark"] #moncoachView .mc-sl.kid span{color:#7EE0A6;}
+</style>
 </body>
 </html>
 
