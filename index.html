@@ -1485,7 +1485,7 @@
   // Pour ajouter une personne : {h:'<empreinte de sa clé>', n:'Prénom', exp:'AAAA-MM-JJ'}. On ne stocke que l'empreinte, jamais la clé.
   // exp (facultatif) = dernier jour inclus de l'accès. Sans exp, l'accès n'expire pas.
   var EC_ACCESS = [
-    {h:'2g7dfzw49uk', n:'', label:'Page Espace athlètes (ethikcoach.fr)', exp:'2026-11-30'},   // clé découverte partagée : s'arrête au lancement payant
+    {h:'2g7dfzw49uk', n:'', label:'Page Espace athlètes (ethikcoach.fr)', exp:(Date.now() >= Date.parse('2026-11-30T20:00:00+01:00') ? '2026-11-29' : '2026-11-30')},   // clé découverte partagée : s'arrête au lancement payant (30 novembre, 20 h)
     {h:'1y5gvgy39du', n:'', label:'Coach (Benoît)'},
     {h:'1pqbtcpme2n', n:'Test', label:'Accès test', exp:'2026-11-20'}
   ];
@@ -17764,11 +17764,13 @@
 <script>
   // ---------- Abonnement : vérification, écran d'accueil « S'abonner », gestion ----------
   (function(){
-    var LAUNCH = Date.parse('2026-12-01T00:00:00+01:00'), FIN_OFFRE = Date.parse('2027-01-01T00:00:00+01:00');
+    var LAUNCH = Date.parse('2026-11-30T20:00:00+01:00'), FIN_OFFRE = Date.parse('2027-01-01T00:00:00+01:00');
     var test = false; try{ test = /[?&]abotest=1/.test(location.search) || localStorage.getItem('ec_abotest') === '1'; if(/[?&]abotest=1/.test(location.search)) localStorage.setItem('ec_abotest', '1'); }catch(e){}
     var OPEN = Date.now() >= LAUNCH || test;
     // Invitation à s'abonner pour les « séances seules » : la même pour l'appli et pour l'Espace coaching
     window.ecAboOpen = OPEN;
+    // Écran verrouillé ouvert juste avant l'ouverture : il se recharge tout seul à l'heure du lancement
+    if(!OPEN && LAUNCH - Date.now() < 6 * 3600000) setTimeout(function(){ if(document.documentElement.classList.contains('ec-locked')) location.reload(); }, LAUNCH - Date.now() + 3000);
     window.ecGuestCtaHtml = function(end){
       return '<a class="guest-cta' + (end ? ' fbg' : '') + '" href="https://www.ethikcoach.fr/abonnement.html" target="_blank" rel="noopener">'
         + (end ? '<b>Tu as aimé cette séance ? 💪</b><small>Avec l’appli Ethik’Coach, des séances comme celle-ci à volonté, adaptées à ton niveau, ton matériel et ton temps : renfo, yoga, étirements, respiration, guidés à la voix. 7 jours gratuits, sans engagement.</small><span>Essayer l’appli gratuitement</span>'
@@ -17819,7 +17821,7 @@
     var code = document.querySelector('#ecLock .ecl-code'); if(box && code) box.insertBefore(mailBox, code);
     if(OPEN && EC_EXPIRED && EC_EXPIRED.h === EC_SITE_H){
       $('ecLockTitle').textContent = 'L’accès découverte est terminé';
-      $('ecLockText').textContent = 'Merci d’avoir testé l’appli ! Depuis le 1er décembre, elle fonctionne en abonnement : 7 jours gratuits, sans engagement. Tu retrouves tout ton suivi.';
+      $('ecLockText').textContent = 'Merci d’avoir testé l’appli ! Elle fonctionne maintenant en abonnement : 7 jours gratuits, sans engagement. Tu retrouves tout ton suivi.';
       if(site) site.style.display = 'none';
     }
     if(OPEN && !EC_EXPIRED && !EC_BLOCKED){
@@ -21050,7 +21052,7 @@
   document.body.appendChild(back);
 
   // Bienvenue + appli complète
-  var LAUNCH = Date.parse('2026-12-01T00:00:00+01:00');
+  var LAUNCH = Date.parse('2026-11-30T20:00:00+01:00');
   var API = (typeof EC_SUB_API !== 'undefined' && EC_SUB_API) || '';
   function place(){
     var tv = document.getElementById('todayView'), card = document.getElementById('aventCard'); if(!tv || !card) return false;
@@ -21066,7 +21068,7 @@
       c.innerHTML = '<span class="ac-k">Envie de plus ?</span><b>L’appli Ethik’Coach complète</b>'
         + '<p>Renfo sur mesure selon ton matériel, programmes, yoga, étirements, respiration, tests et suivi : toutes les séances guidées à la voix, toute l’année.</p>'
         + (open ? '<span class="ac-go">Essayer 7 jours gratuits ›</span><span class="ac-note">Offre de lancement jusqu’au 31 décembre : 6,90 €/mois, prix bloqué à vie. Sans engagement.</span>'
-                : '<span class="ac-note">Ouverture le 1er décembre, avec 7 jours d’essai gratuits.</span>');
+                : '<span class="ac-note">Ouverture le 30 novembre à 20 h, avec 7 jours d’essai gratuits.</span>');
       card.parentNode.insertBefore(c, card.nextSibling);
     }
     return true;
@@ -26761,7 +26763,7 @@ html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{di
         + '<section class="gd-price"><span class="gd-pk">' + (lanc ? 'Offre de lancement jusqu’au 31 décembre' : 'Abonnement') + '</span>'
         + '<div class="gd-pr"><div><b>' + (lanc ? '6,90 €' : '9,90 €') + '</b><small>par mois</small></div><div><b>' + (lanc ? '69 €' : '89 €') + '</b><small>par an</small></div></div>'
         + '<p>' + (lanc ? 'Prix bloqué à vie. ' : '') + '7 jours gratuits, sans engagement : tu arrêtes quand tu veux.</p>'
-        + '<a class="gd-go" href="https://www.ethikcoach.fr/abonnement.html" target="_blank" rel="noopener">' + (open ? 'Essayer 7 jours gratuits' : 'Ouverture le 1er décembre') + ' ›</a></section>'
+        + '<a class="gd-go" href="https://www.ethikcoach.fr/abonnement.html" target="_blank" rel="noopener">' + (open ? 'Essayer 7 jours gratuits' : 'Ouverture le 30 novembre à 20 h') + ' ›</a></section>'
         + '<p class="gd-note">Une question avant de te lancer ? Écris à Benoît depuis l’onglet Mon coach.</p>';
       var mc = document.getElementById('moncoachView');
       (mc || nav).insertAdjacentElement(mc ? 'afterend' : 'beforebegin', disc);
