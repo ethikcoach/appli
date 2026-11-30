@@ -13034,6 +13034,7 @@
     }
     window.ecMobGenerate = generate;
     window.ecMobBuild = function(o){ return build({g:o.g, d:o.d, z:o.z, p:normP(o.p), l:o.l, m:o.m || ''}); };
+    window.ecMobGet = function(){ return JSON.parse(JSON.stringify(mob)); };
     window.ecMobSet = function(c){ Object.keys(c).forEach(function(k){ mob[k] = c[k]; }); mob.p = normP(mob.p); syncForm(); saveForm(); try{ setMode('mob'); }catch(e){} };
 
     // Durée : on ajoute ou retire des postures plutôt que des tours
@@ -16104,6 +16105,8 @@
     });
 
     window.ecAdhoc = function(o){ adhoc(o); };
+    // Génère une séance sans matériel (calendrier de l'Avent), sans toucher au matériel choisi par la personne
+    window.ecNoGear = function(fn){ var k = state.equip; state.equip = ['poids_du_corps']; try{ fn(); } finally { state.equip = k; } };
     // Séance ponctuelle : réglages appliqués le temps de la génération, puis remis comme avant
     function adhoc(o){
       var keep = JSON.parse(JSON.stringify(state));
@@ -18398,10 +18401,11 @@
     }
     function launch(c){
       var t = c[0], p = c[1] || {}, d = c[2];
-      if(t === 'renfo'){ if(window.ecAdhoc) window.ecAdhoc({dur:d, zone:p.zone}); }
-      else if(t === 'mob'){ if(window.ecShowView) window.ecShowView('breath'); if(window.ecMobSet) window.ecMobSet({g:p.g, d:d, z:'full'}); if(window.ecMobGenerate) window.ecMobGenerate(); }
+      // Calendrier de l'Avent : toujours sans matériel (poids du corps, yoga sans brique ni sangle)
+      if(t === 'renfo'){ if(window.ecAdhoc) window.ecAdhoc({dur:d, zone:p.zone, noEq:true}); }
+      else if(t === 'mob'){ if(window.ecShowView) window.ecShowView('breath'); var m0 = window.ecMobGet ? window.ecMobGet().m : null; if(window.ecMobSet) window.ecMobSet({g:p.g, d:d, z:'full', m:''}); if(window.ecMobGenerate) window.ecMobGenerate(); if(m0 && window.ecMobSet) window.ecMobSet({m:m0}); }
       else if(t === 'breath'){ if(window.ecBreath) window.ecBreath(d); }
-      else if(t === 'defi'){ if(window.ecShowView) window.ecShowView('renfo'); if(window.ecParc && window.ecParc.gen) window.ecParc.gen({type:'defi', df:p.df, d:d}); }
+      else if(t === 'defi'){ if(window.ecShowView) window.ecShowView('renfo'); if(window.ecParc && window.ecParc.gen){ var gd = function(){ window.ecParc.gen({type:'defi', df:p.df, d:d}); }; if(window.ecNoGear) window.ecNoGear(gd); else gd(); } }
       setTimeout(function(){
         try{ var tt = null; document.querySelectorAll('.session-title').forEach(function(x){ if(x.offsetParent && !tt) tt = x.textContent; }); if(window.ecCapSession) window.ecCapSession(10, tt); }catch(e){}
         try{ if(window.ecScrollToResults) window.ecScrollToResults(); else window.scrollTo(0, 0); }catch(e){}
