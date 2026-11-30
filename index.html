@@ -18015,8 +18015,8 @@
         var c = ecSubCache() || {}, st = c.offert ? 'Mois offert grâce au parrainage, jusqu’au ' + fdate(c.offert) : c.statut === 'cadeau' ? 'Accès offert jusqu’au ' + fdate(c.fin) + ', rien à payer' : (c.statut === 'trialing' && c.essai ? 'Essai gratuit jusqu’au ' + fdate(c.essai) : (c.resilie && c.fin ? 'Résilié, accès jusqu’au ' + fdate(c.fin) : 'Abonnement ' + (c.formule || '') + ' actif'));
         var sec = document.createElement('div'); sec.className = 'set-sec'; sec.textContent = 'Mon abonnement';
         var bx = document.createElement('div'); bx.className = 'set-box';
-        bx.innerHTML = '<a class="set-row set-link" href="' + EC_SUB_API + '/portail?k=' + encodeURIComponent(EC_KEY) + '"><span class="set-l">Gérer mon abonnement<small>' + st + (c.statut === 'cadeau' ? '' : ' · carte, factures, résiliation') + '</small></span><span aria-hidden="true">›</span></a>'
-          + (c.parrain ? '<button type="button" class="set-row set-link" id="ecParrainBtn"><span class="set-l">🎁 Parrainer un ami<small>1 mois offert pour toi, 14 jours d’essai pour ton ami' + (c.parrain.filleuls ? ' · ' + c.parrain.filleuls + ' ami' + (c.parrain.filleuls > 1 ? 's' : '') + ' parrainé' + (c.parrain.filleuls > 1 ? 's' : '') : '') + '</small></span><span aria-hidden="true">›</span></button>' : '');
+        bx.innerHTML = '<a class="set-row set-link set-abo" href="' + EC_SUB_API + '/portail?k=' + encodeURIComponent(EC_KEY) + '"><span class="set-l sl-txt">Gérer mon abonnement<small>' + st + (c.statut === 'cadeau' ? '' : ' · carte, factures, résiliation') + '</small></span><span aria-hidden="true">›</span></a>'
+          + (c.parrain ? '<button type="button" class="set-row set-link set-par" id="ecParrainBtn"><i class="sp-ic" aria-hidden="true">🎁</i><span class="set-l sl-txt">Parrainer un ami<small>1 mois offert par ami, sans limite · 14 jours d’essai pour lui' + (c.parrain.filleuls ? ' · ' + c.parrain.filleuls + ' ami' + (c.parrain.filleuls > 1 ? 's' : '') + ' parrainé' + (c.parrain.filleuls > 1 ? 's' : '') : '') + '</small></span><span aria-hidden="true">›</span></button>' : '');
         var pb = bx.querySelector('#ecParrainBtn'); if(pb) pb.addEventListener('click', function(){ var x = document.querySelector('.set-sheet .set-x'); if(x) x.click(); setTimeout(function(){ parrainer(c.parrain); }, 250); });
         app.parentNode.insertBefore(sec, app); app.parentNode.insertBefore(bx, app);
       }, 600);
@@ -20411,15 +20411,17 @@
     function paintInvite(){
       if(!tv) return;
       var c = sub(), off = +(lsg('ec_invite_off') || 0);
-      var show = !!(c && c.parrain && c.parrain.lien && c.ok !== false) && hist().length >= 2 && Date.now() - off > 30 * DAY;
+      var show = !!(c && c.parrain && c.parrain.lien && c.ok !== false) && hist().length >= 1 && Date.now() - off > 30 * DAY;
       if(!ic){ ic = document.createElement('button'); ic.type = 'button'; ic.className = 'td-invite';
         ic.addEventListener('click', function(e){ if(e.target.closest('.ti-x')){ e.stopPropagation(); lss('ec_invite_off', String(Date.now())); ic.hidden = true; return; } invitePage(); }); }
       ic.hidden = !show;
       if(!show) return;
       var n = c.parrain.filleuls || 0;
-      ic.innerHTML = '<span class="ti-ic" aria-hidden="true">🎁</span><span><b>Invite un ami, gagne 1 mois</b><small>' + (n ? 'Déjà ' + n + ' mois gagné' + (n > 1 ? 's' : '') + ' · continue !' : 'Lui : 14 jours d’essai gratuit · toi : 1 mois offert') + '</small></span><span class="ti-x" role="button" aria-label="Masquer">&times;</span>';
-      var more = tv.querySelector('.td-more');
-      if(more && ic.nextSibling !== more) tv.insertBefore(ic, more); else if(!more && !ic.parentNode) tv.appendChild(ic);
+      ic.innerHTML = '<span class="ti-ic" aria-hidden="true">🎁</span><span><b>Invite un ami, gagne 1 mois</b><small>' + (n ? 'Déjà ' + n + ' mois gagné' + (n > 1 ? 's' : '') + ' · continue !' : 'Lui : 14 jours d’essai gratuit · toi : 1 mois offert par ami, sans limite') + '</small></span><span class="ti-x" role="button" aria-label="Masquer">&times;</span>';
+      // Juste sous la séance du jour
+      var tcd = document.getElementById('todayCard'), more = tv.querySelector('.td-more');
+      if(tcd && tcd.parentNode){ if(tcd.nextElementSibling !== ic) tcd.after(ic); }
+      else if(more && ic.nextSibling !== more) tv.insertBefore(ic, more); else if(!more && !ic.parentNode) tv.appendChild(ic);
     }
     setTimeout(paintInvite, 300);
 
@@ -26920,5 +26922,62 @@ html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{di
 .cl-recx.sure{background:#FBE3DD; color:#B23A1E;}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cl-rec > em, :root:not([data-theme="light"]) .cl-rec > i{color:#F5C451;} }
 </style>
+<style id="parrain-plus">
+/* Parrainage mis en avant : réglages, fin de séance, onglet Mon coach */
+.set-link.set-abo, .set-link.set-abo:visited{color:inherit; text-decoration:none;}
+.set-link.set-par{gap:12px; background:linear-gradient(90deg, rgba(245,196,81,.16), rgba(245,196,81,.04)); color:inherit;}
+.set-link.set-par .sp-ic{flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:linear-gradient(180deg, #FCD771, #F2B53C); font-style:normal; font-size:1.15rem; box-shadow:0 4px 10px -4px rgba(201,151,30,.7);}
+.set-link.set-par .sl-txt{flex:1; text-align:left; font-weight:800;}
+.set-link.set-par .sl-txt small{display:block; font-weight:500; margin-top:2px;}
+.fb-invite{display:flex; align-items:center; gap:12px; width:100%; margin:12px 0 4px; padding:14px 16px; border:0; border-radius:18px !important; cursor:pointer; text-align:left;
+  background:linear-gradient(150deg, #FCE7B0, #F0C772 60%, #E0AE4C); color:#2A1E00; box-shadow:0 10px 22px -12px rgba(201,151,30,.8); font:inherit;}
+.fb-invite > i{flex:none; font-style:normal; font-size:1.7rem; line-height:1;}
+.fb-invite > span{flex:1; display:flex; flex-direction:column; gap:2px;}
+.fb-invite b{font:800 1rem/1.2 Inter, sans-serif;} .fb-invite small{font:600 .82rem/1.3 Inter, sans-serif; opacity:.85;}
+.fb-invite > em{font-style:normal; font:800 .85rem/1 Inter, sans-serif; padding:9px 12px; border-radius:999px; background:#1F4030; color:#fff; white-space:nowrap;}
+#moncoachView .mc-inv{position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; width:100%; margin:0 0 14px; padding:16px; border:0; border-radius:22px; cursor:pointer; text-align:left; font:inherit; color:#fff;
+  background:radial-gradient(90% 90% at 100% 0%, rgba(240,199,114,.35), transparent 60%), linear-gradient(150deg, #173726, #2C6446); box-shadow:0 12px 26px -14px rgba(23,55,38,.7);}
+#moncoachView .mc-inv > i{flex:none; display:grid; place-items:center; width:50px; height:50px; border-radius:16px; background:linear-gradient(180deg, #FCD771, #F2B53C); font-style:normal; font-size:1.5rem;}
+#moncoachView .mc-inv > span{flex:1; display:flex; flex-direction:column; gap:3px;}
+#moncoachView .mc-inv b{font:800 1.05rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
+#moncoachView .mc-inv small{font:500 .84rem/1.35 Inter, sans-serif; opacity:.88;}
+#moncoachView .mc-inv small strong{color:#F6D27E;}
+#moncoachView .mc-inv > em{font-style:normal; font-size:1.4rem; opacity:.8;}
+</style>
+<script>
+  // ---------- Parrainage plus visible : fin de séance et onglet Mon coach (abonnés uniquement) ----------
+  (function(){
+    var H = document.documentElement;
+    function pr(){ try{ var c = JSON.parse(localStorage.getItem('ec_sub') || 'null'); return c && c.ok !== false && c.parrain && c.parrain.lien ? c.parrain : null; }catch(e){ return null; } }
+    function off(){ return /\bec-(guest|avpass)\b/.test(H.className); }
+    function go(){ if(window.ecInvite) window.ecInvite(); else if(window.ecParrainer) window.ecParrainer(); }
+    // Fin de séance : au plus une fois tous les 3 jours
+    var tbd = document.getElementById('timerBackdrop');
+    if(tbd) new MutationObserver(function(){
+      if(off() || !(tbd.classList.contains('feedback') && tbd.classList.contains('open'))) return;
+      var p = pr(), sum = document.getElementById('fbSummary'); if(!p || !sum || tbd.querySelector('.fb-invite')) return;
+      var last = 0; try{ last = +(localStorage.getItem('ec_inv_fb') || 0); }catch(e){}
+      if(Date.now() - last < 3 * 86400000) return;
+      try{ localStorage.setItem('ec_inv_fb', String(Date.now())); }catch(e){}
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fb-invite';
+      b.innerHTML = '<i aria-hidden="true">🎁</i><span><b>Tu as aimé ? Fais-en profiter un ami</b><small>14 jours d’essai pour lui, 1 mois offert pour toi</small></span><em>Inviter</em>';
+      b.addEventListener('click', go);
+      sum.after(b);
+    }).observe(tbd, {attributes:true, attributeFilter:['class']});
+    // Onglet Mon coach : carte sous la carte de Benoît
+    function paint(){
+      var mc = document.getElementById('moncoachView'); if(!mc || off()) return;
+      var p = pr(), card = mc.querySelector('.mc-card'), el = mc.querySelector('.mc-inv');
+      if(!p || !card){ if(el) el.remove(); return; }
+      if(!el){ el = document.createElement('button'); el.type = 'button'; el.className = 'mc-inv'; el.addEventListener('click', go); }
+      if(card.nextElementSibling !== el) card.after(el);
+      var n = p.filleuls || 0, mx = p.max || 12, reste = mx - n % mx;
+      el.innerHTML = '<i aria-hidden="true">🎁</i><span><b>Invite tes amis</b><small>1 mois offert pour chaque ami abonné, <strong>sans limite</strong>, et une séance de coaching avec moi tous les ' + mx + ' amis.' + (n ? ' Déjà ' + n + ' ami' + (n > 1 ? 's' : '') + ', plus que ' + reste + ' pour ton coaching !' : '') + '</small></span><em aria-hidden="true">›</em>';
+    }
+    var mcv = document.getElementById('moncoachView');
+    if(mcv) new MutationObserver(function(){ paint(); }).observe(mcv, {attributes:true, attributeFilter:['style'], childList:true});
+    setTimeout(paint, 600); setTimeout(paint, 4000);
+  })();
+</script>
 </body>
 </html>
