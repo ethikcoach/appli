@@ -22516,6 +22516,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   ICP.flame = '<path d="M12 21.5c3.9 0 6.8-2.6 6.8-6.5 0-3.2-2-5.4-3.5-6.9-.4 1.7-1.3 2.9-2.5 3.5.3-3.5-1.3-6.4-4-8.4.1 2.9-1.5 4.8-3 6.7C4.7 11.3 5.2 13.2 5.2 15c0 3.9 2.9 6.5 6.8 6.5z"/>';
   ICP.plane = '<path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/>';
   ICP.calendar = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
+  ICP.clock = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>';
+  ICP.hash = '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>';
   ICP.dumbbell = '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>';
   if(!ICP.search) ICP.search = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>';
   ICP.eye = '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -22557,7 +22559,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     D.clients.forEach(function(c){ c.s.forEach(function(x){ if(n[x.id] > 1){ x.id = x.id + '~' + c.id; ch = true; } }); });
     return ch;
   }
-  function cSig(c){ return JSON.stringify([c.nom, c.lt || 0, c.pf || null, c.ia || '', c.fac || null]); }
+  function cSig(c){ return JSON.stringify([c.nom, c.lt || 0, c.pf || null, c.ia || '', c.fac || null, c.recs || null]); }
   function sSig(x){ var o = {}; Object.keys(x).forEach(function(k){ if(k !== 'u') o[k] = x[k]; }); return JSON.stringify(o); }
   function snap(){ SNAP = {}; D.clients.forEach(function(c){ SNAP['c:' + c.id] = cSig(c); c.s.forEach(function(x){ SNAP['s:' + x.id] = sSig(x); }); }); Object.keys(D.map).forEach(function(k){ SNAP['m:' + k] = String(D.map[k]); }); (D.timers || []).forEach(function(t){ SNAP['x:' + t.id] = sSig(t); }); }
   function stamp(){
@@ -22641,7 +22643,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if(lc && !byId[rc.id]) delete byNm[nz(rc.nom)];
         if(!lc){ if(dead[rc.id] >= (rc.u || 0)) return; lc = copy(rc); lc.s = []; D.clients.push(lc); byId[lc.id] = lc; got = true; }
         else {
-          if((rc.u || 0) > (lc.u || 0)){ lc.nom = rc.nom; if(rc.lt) lc.lt = rc.lt; if(rc.pf) lc.pf = rc.pf; if(rc.ia) lc.ia = rc.ia; if(rc.fac) lc.fac = rc.fac; lc.u = rc.u; got = true; }
+          if((rc.u || 0) > (lc.u || 0)){ lc.nom = rc.nom; if(rc.lt) lc.lt = rc.lt; if(rc.pf) lc.pf = rc.pf; if(rc.ia) lc.ia = rc.ia; if(rc.fac) lc.fac = rc.fac; if(rc.recs) lc.recs = rc.recs; lc.u = rc.u; got = true; }
           else if((lc.u || 0) > (rc.u || 0)) mine = true;
           if(lc.id !== rc.id){ if(rc.id < lc.id){ if(V.c === lc.id) V.c = rc.id; lc.id = rc.id; got = true; } else mine = true; }   // même client créé des deux côtés : un seul identifiant
         }
@@ -23309,11 +23311,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       + '<ul class="cl-exs">' + s.ex.map(function(l, i){ return '<li' + (i < w ? ' class="wu"' : '') + '><span>' + (i < w ? '🔸 ' : '') + esc(l[0]) + '</span><em>' + esc(showVal(l[1])) + '</em></li>'; }).join('') + '</ul>'
       + (s.tir && s.ok !== 1 ? '<div class="cl-acts"><button type="button" class="pri" data-a="go">' + IC('dice') + 'Lancer le tirage</button><button type="button" class="sec" data-a="edit" aria-label="Modifier">' + IC('edit') + '<span class="sm">Modifier</span></button><button type="button" class="sec" data-a="del" aria-label="Supprimer">' + IC('trash') + '<span class="sm">Suppr.</span></button></div></div>' : '<div class="cl-acts"><button type="button" class="pri" data-a="go">' + IC('play') + 'Chrono</button><button type="button" data-a="show">' + IC('screen') + 'Présenter</button><button type="button" data-a="send">' + IC('plane') + 'Envoyer</button><button type="button" class="sec" data-a="dup">' + IC('copy') + '<span>Refaire</span></button><button type="button" class="sec" data-a="copy">' + IC('send') + '<span class="lg">Copier vers…</span><span class="sm">Copier</span></button><button type="button" class="sec" data-a="hw" aria-label="Devoir maison">' + IC('file') + '<span class="lg">Devoir maison</span><span class="sm">Devoir</span></button>' + (s.d === addDays(todayIso(), 1) ? '<button type="button" class="sec" data-a="wa" aria-label="Rappel WhatsApp">' + IC('send') + '<span class="lg">Rappel</span><span class="sm">Rappel</span></button>' : '') + '<button type="button" class="sec" data-a="edit" aria-label="Modifier">' + IC('edit') + '<span class="sm">Modifier</span></button><button type="button" class="sec" data-a="qr" aria-label="QR pour l’iPad">' + IC('camera') + '<span class="sm">QR</span></button><button type="button" class="sec" data-a="del" aria-label="Supprimer">' + IC('trash') + '<span class="sm">Suppr.</span></button></div></div>');
   }
+  // Fiche client : records (meilleur résultat par exercice, chrono ou répétitions)
+  function recsHtml(c){
+    if(!c.recs || !c.recs.length) return '';
+    var g = {}, o = [];
+    c.recs.forEach(function(r, i){ var k = r.m + '|' + nz(r.n); if(!g[k]){ g[k] = {n:r.n, m:r.m, best:r, last:r, nb:0, k:k}; o.push(g[k]); } var x = g[k]; x.nb++; if(r.v > x.best.v) x.best = r; if(r.d >= x.last.d) x.last = r; });
+    o.sort(function(a, b){ return b.last.d - a.last.d; });
+    return '<div class="cl-card cl-recs"><h4>' + IC('trophy') + 'Records</h4>' + o.map(function(x){
+      return '<div class="cl-rec"><i class="' + x.m + '">' + IC(x.m === 't' ? 'clock' : 'hash') + '</i><span><b>' + esc(x.n) + '</b><small>' + (x.m === 't' ? 'Temps max' : 'Répétitions max') + ' · ' + recD(x.best.d) + (x.nb > 1 ? ' · ' + x.nb + ' essais' + (x.last !== x.best ? ', dernier ' + recFmt(x.last.v, x.m) : '') : '') + '</small></span><em>' + recFmt(x.best.v, x.m) + '</em><button type="button" class="cl-recx" data-a="recdel" data-rk="' + esc(x.k) + '" aria-label="Supprimer le dernier résultat de ' + esc(x.n) + '">' + IC('x') + '</button></div>';
+    }).join('') + '</div>';
+  }
   function renderClient(c){
     var l = lastSess(c), list = c.s.slice().reverse(), shown = list.slice(0, V.more);
     var h = '<div class="cl-head"><button type="button" class="cl-back" data-a="back" aria-label="Retour">' + IC('back') + '</button><span><h3>' + esc(c.nom) + '</h3><small>' + c.s.length + ' séance' + (c.s.length > 1 ? 's' : '') + (l ? ' · dernière : ' + esc(dShort(l)) : '') + '</small></span><button type="button" class="cl-btn ghost" data-a="cmenu" aria-label="Options du client">' + IC('more') + '</button></div>'
       + '<div class="cl-grid2" style="margin:0 0 12px"><button type="button" class="cl-btn go" data-a="new" style="grid-column:1 / -1">' + IC('plus') + 'Nouvelle séance</button></div>';
-    h += clientBilan(c);
+    h += clientBilan(c) + recsHtml(c);
     h += shown.length ? shown.map(function(s){ return sessHtml(c, s); }).join('') : '<div class="cl-card cl-empty"><b>📝</b>Pas encore de séance pour ' + esc(c.nom) + '.</div>';
     if(list.length > shown.length) h += '<button type="button" class="cl-btn ghost cl-more" data-a="more">Voir les séances plus anciennes (' + (list.length - shown.length) + ')</button>';
     pane.innerHTML = h;
@@ -23356,6 +23368,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(a === 'export') return doExport();
     if(a === 'scan') return scanQR();
     if(a === 'sync'){ SY.run(); return; }
+    if(a === 'recdel' && c && c.recs){
+      // Deux appuis : le premier demande confirmation, le second supprime le dernier résultat de cet exercice
+      if(!b.classList.contains('sure')){ b.classList.add('sure'); b.innerHTML = 'Supprimer ?'; setTimeout(function(){ if(document.body.contains(b)){ b.classList.remove('sure'); b.innerHTML = IC('x'); } }, 3000); return; }
+      var rk = b.getAttribute('data-rk'), li = -1, ld = -1; c.recs.forEach(function(r, i){ if(r.m + '|' + nz(r.n) === rk && r.d >= ld){ ld = r.d; li = i; } });
+      if(li >= 0){ c.recs.splice(li, 1); if(!c.recs.length) delete c.recs; save(); toast('Résultat supprimé'); render(); }
+      return;
+    }
     if(a === 'arch'){ try{ localStorage.setItem(ARCH_K, localStorage.getItem(ARCH_K) === '1' ? '0' : '1'); }catch(x){} listRows(); return; }
     if(a === 'newc') return askName('Nouveau client', '', function(n){ var nc = {id:uid(), nom:n, s:[]}; D.clients.push(nc); save(); V.c = nc.id; render(); });
     if(a === 'back'){ V.c = null; render(); return; }
@@ -24194,7 +24213,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var WUP_ART = '<svg class="clt-flame" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cltFg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A14"/><stop offset=".6" stop-color="#FF9A2E"/><stop offset="1" stop-color="#FFD25A"/></linearGradient></defs><circle cx="32" cy="36" r="27" fill="rgba(255,255,255,.12)"/><path d="M32 6c2.5 9.5 14 14.5 14 28.5a14 14 0 0 1-28 0c0-7.5 4.2-11.8 6.4-16 1.1 4.2 3.1 6.4 5.3 7.4C28.6 17.4 29.7 11.6 32 6z" fill="url(#cltFg)"/><path d="M32 31c1.2 4.2 6.4 6.6 6.4 12.6a6.4 6.4 0 0 1-12.8 0c0-3.2 1.9-5.3 3-7.4.6 2.1 1.6 3.2 2.7 3.7-.5-3.2 0-6.2.7-8.9z" fill="#FFF3C4"/></svg>';
   function wupIdeas(){ return ''; }
   function markDone(s0){ try{ var hit = D.clients.some(function(c){ return c.s.indexOf(s0) >= 0; }); if(hit && s0.ok !== 1){ s0.ok = 1; save(); if(!document.querySelector('.stx.clt')) render(); else setTimeout(render, 0); } }catch(e){} }
-  function isRep(st){ return !!(st && st.k === 'ex' && st.reps > 0 && !st.sec); }
+  function isRep(st){ return !!(st && st.k === 'ex' && ((st.reps > 0 && !st.sec) || st.rm === 'r')); }
+  // ---------- Mode record (chrono : temps max, ou compteur : répétitions max), enregistré sur la fiche du client ----------
+  function recBest(c, n, m){ var b = null; ((c && c.recs) || []).forEach(function(r){ if(r.m === m && nz(r.n) === nz(n) && (!b || r.v > b.v)) b = r; }); return b; }
+  function recT(v){ v = Math.max(0, v || 0); var sc = Math.floor(v + 1e-6), cs = Math.min(99, Math.round((v - sc) * 100)); return Math.floor(sc / 60) + ':' + ('0' + sc % 60).slice(-2) + ',' + ('0' + cs).slice(-2); }
+  function recFmt(v, m){ return m === 't' ? recT(v) : v + ' rép.'; }
+  function recD(t){ return new Date(t).toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'2-digit'}).replace('.', ''); }
+  function recVal(st){ return !st || !st.rm ? 0 : st.rm === 't' ? Math.round((CT.state === 'chrono' ? (Date.now() - CT.sw) / 1000 : (CT.el2 || 0)) * 100) / 100 : (CT.cnt || 0); }
   function buildSteps(s, o){
     var w = s.w || 0, wu = s.ex.slice(0, w), ci = s.ex.slice(w), out = [];
     if(o.wu) out.push({k:'rest', sec:0, lab:'Échauffement', wup:true});
@@ -24290,13 +24315,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } else {
       var isRest = st.k === 'rest', p = isRest ? '' : photoOf(st.name), tag = [st.side || '', st.set ? 'Série ' + st.set : st.part ? 'Partie ' + st.part : ''].filter(Boolean).join(' · ');
       var hint = isRest ? '' : st.sec ? (st.txt ? st.txt : '') : st.reps ? st.reps + ' répétitions' : (st.txt || 'À ton rythme'), REP = !isRest && isRep(st);
+      var RC = !isRest && !st.wu ? ctClient() : null, RM = RC && st.rm ? st.rm : '', RB = RM ? recBest(RC, st.name, RM) : null, RING = st.wup || RM;
+      var hintRow = isRest ? '' : !RC ? (hint ? '<div class="clt-val">' + esc(hint) + '</div>' : '')
+        : '<div class="clt-rmrow">' + (RM
+          ? '<div class="clt-rmseg" role="group" aria-label="Mode record"><button type="button" data-r="rm" data-m="t" aria-pressed="' + (RM === 't') + '">' + IC('clock') + 'Temps max</button><button type="button" data-r="rm" data-m="r" aria-pressed="' + (RM === 'r') + '">' + IC('hash') + 'Rép. max</button><button type="button" class="x" data-r="rm" data-m="" aria-label="Quitter le mode record">' + IC('x') + '</button></div>'
+          : (hint ? '<div class="clt-val">' + esc(hint) + '</div>' : '') + '<button type="button" class="clt-rmb" data-r="rm" data-m="t">' + IC('trophy') + 'Record</button>') + '</div>';
       h = (isRest
           ? '<div class="stp-ph clt-rest' + (st.sw ? ' sw' : st.wup ? ' wup' : '') + '"><i>' + (st.wup ? WUP_ART : '') + (st.wup ? '' : st.sw ? IC('sides') : st.tourRest ? IC('wind') : IC('hourglass')) + '</i><b>' + esc(st.lab) + '</b>' + (st.sw ? '<span>' + esc(st.nm || '') + ' · côté 2 démarre tout seul</span>' : st.wup ? '<span>Pour monter en température</span>' + wupIdeas() : nx ? '<span>Ensuite : ' + esc(nx.name) + '</span>' : '') + '</div>'
           : '<div class="stp-ph"' + (p ? ' style="background-image:url(\'' + p + '\')"' : '') + '>' + (p ? '' : '<span class="clt-ini">' + esc(ini(st.name)) + '</span>') + (st.wu ? '<span class="stp-n">' + IC('flame') + '</span>' : '<span class="stp-n">' + (st.i + 1) + '/' + st.n + '</span>') + '</div>')
-        + (isRest ? '' : '<div class="stp-name">' + esc(st.name || 'Exercice') + (tag ? '<span class="stp-cote">' + (st.side ? IC('sides') : '') + esc(tag) + '</span>' : '') + '</div>' + (hint ? '<div class="clt-val">' + esc(hint) + '</div>' : ''))
-        + (st.wup ? '<div class="clt-ringw">' : '') + (REP ? '<button type="button" class="stp-ring rep" data-r="rep" aria-label="Compter une répétition">' : '<button type="button" class="stp-ring" data-r="toggle" aria-label="Démarrer ou mettre en pause">') + '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="tr"/><circle cx="60" cy="60" r="54" class="br" id="cltBar"/></svg><b id="cltTime">' + (REP ? (CT.cnt || 0) : mmss(CT.left)) + '</b><small id="cltState"></small></button>' + (st.wup ? '<button type="button" class="clt-zero" data-r="reset" aria-label="Remettre à zéro">' + IC('reset') + '<span>Zéro</span></button></div>' : '')
+        + (isRest ? '' : '<div class="stp-name">' + esc(st.name || 'Exercice') + (tag ? '<span class="stp-cote">' + (st.side ? IC('sides') : '') + esc(tag) + '</span>' : '') + '</div>' + hintRow)
+        + (RING ? '<div class="clt-ringw">' : '') + (REP ? '<button type="button" class="stp-ring rep" data-r="rep" aria-label="Compter une répétition">' : '<button type="button" class="stp-ring" data-r="toggle" aria-label="Démarrer ou mettre en pause">') + '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="tr"/><circle cx="60" cy="60" r="54" class="br" id="cltBar"/></svg><b id="cltTime">' + (REP ? (CT.cnt || 0) : mmss(CT.left)) + '</b><small id="cltState"></small></button>' + (RING ? '<button type="button" class="clt-zero" data-r="reset" aria-label="Remettre à zéro">' + IC('reset') + '<span>Zéro</span></button></div>' : '')
         + '<div class="stp-ctl' + (st.wup ? ' nz' : '') + '">' + (st.wup ? '' : '<button type="button" data-r="prev" aria-label="Précédent"' + (CT.k === 0 ? ' disabled' : '') + '>' + IC('prev') + '</button>') + (REP ? '<button type="button" class="pp rep" data-r="unrep" id="cltPP" aria-label="Enlever une répétition">' + IC('minus') + '1 rép.</button>' : '<button type="button" class="pp" data-r="toggle" id="cltPP">' + IC('play') + 'Démarrer</button>') + '<button type="button" class="nx" data-r="next">' + (ns ? (st.wup ? 'Passer à la séance' + IC('next') : st.tourRest ? 'Tour suivant' + IC('next') : isRest ? 'Passer' + IC('next') : 'Suivant' + IC('next')) : 'Terminer' + IC('check')) + '</button></div>'
-        + (ns ? '<div class="stp-next"><span class="stp-tn"' + (nx && photoOf(nx.name) ? ' style="background-image:url(\'' + photoOf(nx.name) + '\')"' : '') + '></span><span><small>Ensuite</small><b>' + (ns.k === 'rest' ? esc(ns.lab) + (nx ? ' puis ' + esc(nx.name) : '') : esc(ns.name || 'Exercice') + (ns.side ? ' · ' + ns.side.toLowerCase() : '') + (ns.set ? ' · série ' + ns.set : '')) + '</b></span><em>' + (ns.k === 'rest' ? (ns.sec ? mmss(ns.sec) : 'libre') : ns.sec ? mmss(ns.sec) : ns.reps ? ns.reps + ' rép.' : 'libre') + '</em></div>' : '')
+        + (RM ? '<div class="clt-recc"><span class="clt-recb"><small>Record de ' + esc(String(RC.nom).trim().split(/\s+/)[0]) + '</small><b>' + (RB ? recFmt(RB.v, RM) : 'Pas encore') + '</b>' + (RB ? '<em>le ' + recD(RB.d) + '</em>' : '<em>sur cet exercice</em>') + '</span><button type="button" class="clt-recs" data-r="recsave" id="cltRecS" disabled>' + IC('trophy') + 'Enregistrer</button></div>'
+          : ns ? '<div class="stp-next"><span class="stp-tn"' + (nx && photoOf(nx.name) ? ' style="background-image:url(\'' + photoOf(nx.name) + '\')"' : '') + '></span><span><small>Ensuite</small><b>' + (ns.k === 'rest' ? esc(ns.lab) + (nx ? ' puis ' + esc(nx.name) : '') : esc(ns.name || 'Exercice') + (ns.side ? ' · ' + ns.side.toLowerCase() : '') + (ns.set ? ' · série ' + ns.set : '')) + '</b></span><em>' + (ns.k === 'rest' ? (ns.sec ? mmss(ns.sec) : 'libre') : ns.sec ? mmss(ns.sec) : ns.reps ? ns.reps + ' rép.' : 'libre') + '</em></div>' : '')
         + '<button type="button" class="stp-auto" data-r="auto" aria-pressed="' + CT.o.auto + '"><span class="sw"></span>Tout s’enchaîne seul</button>';
     }
     CT.el.querySelector('#cltB').innerHTML = h;
@@ -24340,6 +24371,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     CT.el.classList.toggle('run', CT.state === 'chrono');
     CT.el.classList.toggle('hot', CT.state === 'chrono' && !free && st.k !== 'rest' && CT.left <= 3.2);
     CT.el.classList.toggle('pz', CT.state === 'pause');
+    var rsB = CT.el.querySelector('#cltRecS');
+    if(rsB){ var rv = recVal(st), rbest = recBest(ctClient(), st.name, st.rm); rsB.disabled = !(rv > 0) || CT.state === 'chrono'; setH(rsB, IC('trophy') + (rv > 0 ? 'Enregistrer ' + recFmt(rv, st.rm) : 'Enregistrer')); rsB.classList.toggle('best', rv > 0 && (!rbest || rv > rbest.v)); }
+    if(free && st.rm === 'r'){
+      var rr = CT.cnt || 0, rb = recBest(ctClient(), st.name, 'r'); tEl.innerHTML = rr + '<small class="cs"> rép.</small>';
+      sEl.textContent = rb && rr > rb.v ? 'Nouveau record !' : rr ? 'Touche à chaque rép.' : 'Touche le rond à chaque rép.';
+      if(bar) bar.style.strokeDashoffset = rb ? (339.3 * (1 - Math.min(1, rr / rb.v))).toFixed(1) : '0';
+      CT.el.classList.add('repm'); return;
+    }
     if(free && isRep(st)){
       var rc = CT.cnt || 0; tEl.innerHTML = rc + '<small class="cs">/' + st.reps + '</small>';
       sEl.textContent = rc >= st.reps ? 'Bravo !' : rc ? 'Touche à chaque rép.' : 'Touche le rond à chaque rép.';
@@ -24351,6 +24390,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       tEl.innerHTML = fmtC(CT.el2 || 0);
       sEl.textContent = CT.state === 'chrono' ? (st.wup ? 'Chronomètre en marche' : st.k === 'rest' ? 'Récup libre' : (st.reps ? 'Go ! ' + st.reps + ' rép.' : 'C’est parti !')) : CT.state === 'pause' ? 'En pause' : (st.k === 'rest' && !st.wup ? 'Récup libre' : 'Touche pour démarrer');
       if(bar) bar.style.strokeDashoffset = '0';
+      if(st.rm === 't'){ var tb = recBest(ctClient(), st.name, 't'), te = CT.el2 || 0; if(tb && bar) bar.style.strokeDashoffset = (339.3 * (1 - Math.min(1, te / tb.v))).toFixed(1); if(tb && te > tb.v) sEl.textContent = 'Nouveau record !'; else if(CT.state === 'chrono') sEl.textContent = tb ? 'Record à battre : ' + recT(tb.v) : 'Tiens bon !'; }
       setH(pp, CT.state === 'chrono' ? IC('pause') + 'Pause' : IC('play') + 'Démarrer');
       return;
     }
@@ -24370,7 +24410,26 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(a === 'show'){ present(CT.nom, CT.s, null).style.zIndex = '1600'; return; }
     if(a === 'toggle'){ if(CT.state === 'fin') return; if(CT.state === 'chrono'){ if(cur().sec) CT.left = Math.max(0, (CT.endAt - Date.now()) / 1000); else CT.el2 = (Date.now() - CT.sw) / 1000; window.ecCdStop(CT); CT.state = 'pause'; } else startT(); tickT(true); liveSend(); return; }
     if(a === 'next'){ goT(1); return; }
-    if(a === 'reset'){ CT.el2 = 0; CT.sw = Date.now(); if(CT.state !== 'chrono') CT.state = 'pret'; tickT(true); liveSend(); return; }
+    if(a === 'reset'){ if(cur().rm === 'r'){ CT.cnt = 0; tickT(true); liveSend(); return; } CT.el2 = 0; CT.sw = Date.now(); if(CT.state !== 'chrono') CT.state = 'pret'; tickT(true); liveSend(); return; }
+    if(a === 'rm'){
+      var sm = cur(), m = b.getAttribute('data-m') || ''; if(sm.k !== 'ex') return;
+      if(m && !sm.rm) sm._o = {sec:sm.sec || 0, reps:sm.reps || 0};
+      if(!m){ if(sm.rm){ sm.sec = sm._o.sec; sm.reps = sm._o.reps; delete sm.rm; delete sm._o; } }
+      else { sm.rm = m; sm.sec = 0; sm.reps = 0; }
+      window.ecCdStop(CT); CT.state = 'pret'; CT.el2 = 0; CT.cnt = 0; CT.repLock = false; CT.left = sm.sec || 0;
+      renderT(); liveSend(); return;
+    }
+    if(a === 'recsave'){
+      var sv = cur(), rcl = ctClient(); if(!rcl || !sv.rm) return;
+      if(CT.state === 'chrono'){ CT.el2 = (Date.now() - CT.sw) / 1000; CT.state = 'pause'; }
+      var vv = recVal(sv); if(!(vv > 0)) return;
+      var old = recBest(rcl, sv.name, sv.rm);
+      rcl.recs = rcl.recs || []; rcl.recs.push({n:sv.name, m:sv.rm, v:vv, d:Date.now()}); save(true);
+      var nw = !old || vv > old.v;
+      if(nw){ ding(); vib([200, 80, 200]); try{ if(window.ecConfetti) window.ecConfetti(); }catch(x){} }
+      toast(nw ? '🏆 Nouveau record enregistré : ' + recFmt(vv, sv.rm) : 'Résultat enregistré ✓ · record : ' + recFmt(old.v, sv.rm));
+      CT.el2 = 0; CT.cnt = 0; CT.state = 'pret'; renderT(); liveSend(); return;
+    }
     if(a === 'prev'){ goT(-1); return; }
     if(a === 'restart'){ CT.k = 0; CT.state = 'pret'; CT.left = CT.steps[0].sec || 0; CT.el2 = 0; CT.t0 = 0; CT.cnt = 0; CT.repLock = false; renderT(); liveSend(); return; }
     if(a === 'rep'){
@@ -24378,7 +24437,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       CT.cnt = (CT.cnt || 0) + 1; if(!CT.t0) CT.t0 = Date.now();
       b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
       tickT(true); liveSend();
-      if(CT.cnt >= sr.reps){ CT.repLock = true; var k0 = CT.k; ding(); vib([200, 80, 200]); setTimeout(function(){ if(CT && CT.k === k0 && CT.repLock){ CT.repLock = false; goT(1); } }, 700); }
+      if(!sr.rm && CT.cnt >= sr.reps){ CT.repLock = true; var k0 = CT.k; ding(); vib([200, 80, 200]); setTimeout(function(){ if(CT && CT.k === k0 && CT.repLock){ CT.repLock = false; goT(1); } }, 700); }
       return;
     }
     if(a === 'unrep'){ if(CT.repLock) return; if(CT.cnt > 0){ CT.cnt--; tickT(true); liveSend(); } return; }
@@ -24390,14 +24449,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Réservé au coach. Chiffré avec la clé coach ; aucun prénom de client n'est envoyé.
   var LDEV = (function(){ var d = ''; try{ d = localStorage.getItem('ec_live_dev2') || ''; if(!d){ d = Math.random().toString(36).slice(2, 10); localStorage.setItem('ec_live_dev2', d); } }catch(e){ d = Math.random().toString(36).slice(2, 10); } return d; })();
   function liveOk(){ var h = document.documentElement.classList; return h.contains('ec-coach') && !h.contains('ec-guest') && !!(typeof EC_SUB_API !== 'undefined' && EC_SUB_API); }
-  function hintOf(st){ return st.k === 'rest' ? '' : st.sec ? (st.txt || '') : st.reps ? st.reps + ' répétitions' : (st.txt || 'À ton rythme'); }
+  function hintOf(st){ return st.rm ? (st.rm === 't' ? 'Record · temps max' : 'Record · répétitions max') : st.k === 'rest' ? '' : st.sec ? (st.txt || '') : st.reps ? st.reps + ' répétitions' : (st.txt || 'À ton rythme'); }
   var LV = {busy:false, pend:null};
   function livePayload(close){
     if(!CT) return null;
     var st = cur(), ns = CT.steps[CT.k + 1] || null, nx = nextEx(CT.k + 1), now = Date.now(), timed = !!st.sec, run = CT.state === 'chrono';
     return {dev:LDEV, sid:CT.sid, k:CT.k, n:CT.steps.length, st:close ? 'close' : CT.state,
       left:timed ? Math.max(0, run ? (CT.endAt - now) / 1000 : CT.left) : 0, el:timed ? 0 : (run ? (now - CT.sw) / 1000 : (CT.el2 || 0)), dur:st.sec || 0,
-      cur:{k:st.k, name:st.name || '', lab:st.lab || '', hint:hintOf(st), side:st.side || '', set:st.set || 0, part:st.part || 0, tour:st.tour || 0, i:st.i || 0, nEx:st.n || 0, wu:!!st.wu, wup:!!st.wup, sw:!!st.sw, tr:!!st.tourRest, nm:st.nm || '', reps:isRep(st) ? st.reps : 0, cnt:CT.cnt || 0},
+      cur:{k:st.k, name:st.name || '', lab:st.lab || '', hint:hintOf(st), side:st.side || '', set:st.set || 0, part:st.part || 0, tour:st.tour || 0, i:st.i || 0, nEx:st.n || 0, wu:!!st.wu, wup:!!st.wup, sw:!!st.sw, tr:!!st.tourRest, nm:st.nm || '', reps:isRep(st) ? st.reps : 0, cnt:CT.cnt || 0, rm:st.rm || ''},
       nx:ns ? {k:ns.k, name:ns.name || '', lab:ns.lab || '', side:ns.side || '', set:ns.set || 0, sec:ns.sec || 0, reps:ns.reps || 0, ex:nx ? nx.name : ''} : null,
       t:CT.o.t || 1, date:dLong(CT.s), at:now, cid:(function(){ var cc = D.clients.find(function(x){ return x.s.indexOf(CT.s) >= 0; }); return cc ? cc.id : ''; })(), tot:CT.t0 ? Math.round(((CT.state === 'fin' && CT.tEnd) ? CT.tEnd : now) - CT.t0) / 1000 : 0,
       nEx:(function(){ var m = {}, c = 0; CT.steps.forEach(function(x){ if(x.k === 'ex' && !x.wu && !m[x.i]){ m[x.i] = 1; c++; } }); return c; })()};
@@ -24543,6 +24602,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       W.el.classList.toggle('rec', c.k === 'rest' && !c.wup); W.el.classList.toggle('wupm', !!c.wup);
       if(c.reps){ var vv = W.el.querySelector('#clvVal'); if(vv) vv.textContent = (c.cnt || 0) + ' / ' + c.reps + ' rép.'; }
       if(!t) return;
+      if(c.rm === 'r'){ t.innerHTML = (c.cnt || 0) + '<small class="cs"> rép.</small>'; if(bar) bar.style.strokeDashoffset = '0'; sEl.textContent = 'Record · répétitions'; return; }
       if(timed){ var left = Math.max(0, run ? p.left - dt : p.left); t.innerHTML = fmtD(left, p.dur); if(bar) bar.style.strokeDashoffset = (339.3 * (1 - Math.max(0, Math.min(1, left / p.dur)))).toFixed(1); W.el.classList.toggle('hot', run && c.k !== 'rest' && left <= 3.2); }
       else { t.innerHTML = fmtC(run ? p.el + dt : p.el); if(bar) bar.style.strokeDashoffset = '0'; W.el.classList.remove('hot'); }
       sEl.textContent = run ? (c.wup ? 'Échauffement' : c.sw ? 'Change de côté' : c.k === 'rest' ? 'Récup' : (c.side ? c.side + ' · go !' : 'C’est parti !')) : p.st === 'pause' ? 'En pause' : 'Prêt';
@@ -24555,7 +24615,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return W;
   }
   window.ecTimerStore = {ready:function(){ return READY; }, list:function(){ return D.timers || []; }, set:function(a){ D.timers = a; save(); }};
-  window.ecClientsTest = {hw:function(id, i){ var c = clientById(id); return homework(c.nom, c.s[i || 0]); }, sync:SY, open:function(n, x, o){ openTimer(n, x, o); }, ai:function(id){ aiSheet(clientById(id)); }, present:function(n, x, o){ return present(n, x, o || {}); }, stamp:stamp, fuzzy:function(n){ var e = exFuzzy(n); return e ? e.name : ''; }, autoSide:autoSide, parseVal:parseVal, expandLine:expandLine, buildSteps:buildSteps, exFor:function(n){ var e = exFor(n); return e ? e.name : ''; }, data:function(){ return D; }};
+  window.ecClientsTest = {hw:function(id, i){ var c = clientById(id); return homework(c.nom, c.s[i || 0]); }, run:function(id, i, o){ var c = clientById(id); openTimer(c.nom, c.s[i || 0], o || {t:1}); }, recs:function(id){ var c = clientById(id); return c && c.recs; }, sync:SY, open:function(n, x, o){ openTimer(n, x, o); }, ai:function(id){ aiSheet(clientById(id)); }, present:function(n, x, o){ return present(n, x, o || {}); }, stamp:stamp, fuzzy:function(n){ var e = exFuzzy(n); return e ? e.name : ''; }, autoSide:autoSide, parseVal:parseVal, expandLine:expandLine, buildSteps:buildSteps, exFor:function(n){ var e = exFor(n); return e ? e.name : ''; }, data:function(){ return D; }};
   load().then(function(){ render(); SY.run(); });
   render();
 })();
@@ -26803,6 +26863,49 @@ html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{di
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .stx.clt .clt-zero{color:#FFC99A; background:linear-gradient(180deg, #4A2E15, #3A220F); border-color:#0E1813; box-shadow:0 8px 18px -6px rgba(0,0,0,.6);} }
 :root[data-theme="dark"] .stx.clt .clt-zero{color:#FFC99A; background:linear-gradient(180deg, #4A2E15, #3A220F); border-color:#0E1813;}
 @media (min-width:700px){ .stx.clt .clt-zero{width:80px; height:80px; right:-48px; font-size:.85rem;} .stx.clt .clt-zero svg{width:28px; height:28px;} }
+</style>
+<style id="clt-record">
+/* Chrono coaching : mode record (temps max / répétitions max) */
+.stx.clt .clt-rmrow{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:-4px;}
+.stx.clt .clt-rmrow .clt-val{margin-top:0;}
+.stx.clt .clt-rmb{display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 14px; border-radius:999px; border:1.5px solid rgba(201,151,30,.55); background:transparent; color:#B07A12; font:800 .92rem/1 Inter, sans-serif; cursor:pointer;}
+.stx.clt .clt-rmb svg{width:17px; height:17px;}
+.stx.clt .clt-rmseg{display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:999px; background:rgba(201,151,30,.14);}
+.stx.clt .clt-rmseg button{display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 13px; border:0; border-radius:999px; background:transparent; color:#8A5E0A; font:800 .9rem/1 Inter, sans-serif; cursor:pointer;}
+.stx.clt .clt-rmseg button svg{width:16px; height:16px;}
+.stx.clt .clt-rmseg button[aria-pressed="true"]{background:linear-gradient(180deg, #FCD771, #F2B53C); color:#3A2A00; box-shadow:0 4px 10px -4px rgba(201,151,30,.7);}
+.stx.clt .clt-rmseg button.x{padding:6px 10px;}
+.stx.clt .clt-recc{display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:100%; padding:12px; border-radius:20px; background:rgba(201,151,30,.10); border:1px solid rgba(201,151,30,.25);}
+.stx.clt .clt-recb{flex:1 1 100%; min-width:0; display:grid; grid-template-columns:1fr auto; align-items:baseline; column-gap:10px; padding:0 4px;} .stx.clt .clt-recb small{grid-column:1 / -1;} .stx.clt .clt-recb em{text-align:right;}
+.stx.clt .clt-recb small{font:700 .72rem/1.2 Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase; opacity:.7;}
+.stx.clt .clt-recb b{font:800 1.35rem/1.1 'Bricolage Grotesque', Inter, sans-serif; color:#B07A12;}
+.stx.clt .clt-recb em{font:600 .78rem/1.2 Inter, sans-serif; font-style:normal; opacity:.7;}
+.stx.clt .clt-recs{flex:1 1 100%; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:50px; padding:0 16px; border:0; border-radius:16px; background:#1F4030; color:#fff; font:800 .95rem/1.1 Inter, sans-serif; cursor:pointer; transition:opacity .15s, transform .12s;}
+.stx.clt .clt-recs svg{width:18px; height:18px;}
+.stx.clt .clt-recs.best{background:linear-gradient(180deg, #FCD771, #F2B53C); color:#3A2A00; box-shadow:0 8px 18px -8px rgba(201,151,30,.8);}
+.stx.clt .clt-recs:disabled{opacity:.4; cursor:default;}
+.stx.clt .clt-recs:not(:disabled):active{transform:scale(.96);}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .stx.clt .clt-rmb, :root:not([data-theme="light"]) .stx.clt .clt-recb b{color:#F5C451;}
+  :root:not([data-theme="light"]) .stx.clt .clt-rmseg button:not([aria-pressed="true"]){color:#F5D58A;}
+  :root:not([data-theme="light"]) .stx.clt .clt-recs:not(.best){background:#2E9E5E;}
+}
+:root[data-theme="dark"] .stx.clt .clt-rmb, :root[data-theme="dark"] .stx.clt .clt-recb b{color:#F5C451;}
+/* Fiche client : records */
+.cl-recs h4{display:flex; align-items:center; gap:8px; margin:0 0 8px; font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
+.cl-recs h4 svg{width:19px; height:19px; color:#C9971E;}
+.cl-rec{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid color-mix(in srgb, var(--ink, #1c2a22) 8%, transparent);}
+.cl-rec:first-of-type{border-top:0;}
+.cl-rec > i{flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:rgba(201,151,30,.14); color:#B07A12;}
+.cl-rec > i svg{width:18px; height:18px;}
+.cl-rec > span{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.cl-rec > span b{font:700 .95rem/1.25 Inter, sans-serif;}
+.cl-rec > span small{font:500 .78rem/1.3 Inter, sans-serif; color:var(--stone);}
+.cl-rec > em{font:800 1.05rem/1 'Bricolage Grotesque', Inter, sans-serif; font-style:normal; color:#B07A12; white-space:nowrap;}
+.cl-recx{flex:none; display:grid; place-items:center; min-width:32px; height:32px; padding:0 6px; border:0; border-radius:10px; background:transparent; color:var(--stone); cursor:pointer; font:700 .75rem/1 Inter, sans-serif;}
+.cl-recx svg{width:15px; height:15px;}
+.cl-recx.sure{background:#FBE3DD; color:#B23A1E;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cl-rec > em, :root:not([data-theme="light"]) .cl-rec > i{color:#F5C451;} }
 </style>
 </body>
 </html>
