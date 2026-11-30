@@ -23050,12 +23050,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         if(mat.length) h += '<p class="cl-td-mat">' + IC('folder') + '<span><b>À emporter à domicile</b> ' + esc(mat.join(', ')) + '</span></p>';
       } else if(PV.v === 'semaine'){
         var m = monOf(PV.d);
-        h = kpis(M, m, addDays(m, 6));
+        h = kpis(M, m, addDays(m, 6)) + '<div class="cl-pwg">';
         for(var i = 0; i < 7; i++){
           var d = addDays(m, i), L2 = M[d] || [], x = new Date(d + 'T12:00:00');
           h += '<div class="cl-pw' + (d === t ? ' today' : '') + (i >= 5 ? ' we' : '') + (L2.length ? '' : ' empty') + '"><button type="button" class="cl-pw-d" data-pday="' + d + '"><b>' + x.toLocaleDateString('fr-FR', {weekday:'long'}) + '</b><span>' + x.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + '</span>' + (L2.length ? '<em>' + L2.length + '</em>' : '') + '</button>'
             + (L2.length ? L2.map(function(y){ return item(y, false); }).join('') : '<p class="cl-pl-none">—</p>') + '</div>';
         }
+        h += '</div>';
       } else if(PV.v === 'mois'){
         var x0 = new Date(PV.d + 'T12:00:00'), y = x0.getFullYear(), mo = x0.getMonth(), first = y + '-' + ('0' + (mo + 1)).slice(-2) + '-01', start = monOf(first), nb = new Date(y, mo + 1, 0).getDate(), tot = 0, dn = 0;
         var last = addDays(y + '-' + ('0' + (mo + 1)).slice(-2) + '-01', nb - 1);
@@ -23082,7 +23083,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       el.innerHTML = '<div class="cl-ov-top"><button type="button" class="cl-btn ghost" data-pa="x">Fermer</button><b class="cl-pl-ttl">' + IC('calendar') + 'Planning</b><button type="button" class="cl-btn ghost" data-pa="today">Aujourd’hui</button></div>'
         + '<div class="cl-ov-body"><div class="cl-pl-tabs">' + [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année']].map(function(o){ return '<button type="button" data-pv="' + o[0] + '" aria-pressed="' + (PV.v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
         + '<div class="cl-pl-nav"><button type="button" data-pa="prev" aria-label="Précédent">' + IC('prev') + '</button><b><small>' + {jour:'Jour', semaine:'Semaine', mois:'Mois', annee:'Année'}[PV.v] + '</small>' + esc(label()) + '</b><button type="button" data-pa="next" aria-label="Suivant">' + IC('next') + '</button></div>'
-        + '<div class="cl-pl-b">' + body() + '</div></div>';
+        + '<div class="cl-pl-b' + (PV.v === 'semaine' ? ' wk' : '') + '">' + body() + '</div></div>';
     }
     draw();
     el.addEventListener('click', function(e){
@@ -23170,7 +23171,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var s = x.s, c = x.c, done = s.ok === 1;
       var isNow = cur && cur.s === s;
       return '<div class="cl-td td2-r' + (done ? ' done' : '') + (isNow ? ' now' : '') + (demain ? ' tom' : '') + '" data-tc="' + esc(c.id) + '" data-ts="' + esc(s.id) + '"><span class="cl-td-h">' + esc(hTxt(s.h) || '—') + '</span><i class="td2-dot">' + (done ? IC('check') : '') + '</i>' + tdAv(c) + '<span class="cl-td-m"><b>' + esc(c.nom) + (isNow ? ' <em class="cl-now-b">' + (cur.gap < 0 ? 'bientôt' : 'maintenant') + '</em>' : '') + '</b><small>' + tdMeta(s) + '</small></span><span class="td2-acts">'
-        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<span class="cl-td-ok">Faite</span>' : '<button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>') + '</span></div>';
+        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<button type="button" class="cl-td-ok td2-undo" data-a="tdundo" aria-label="Séance faite : toucher deux fois pour annuler">Faite</button>' : '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button><button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>') + '</span></div>';
     }
     var dom = tod.filter(function(x){ return x.s.lieu === 'Domicile' && x.s.ok !== 1; }), mat = matOf(dom.map(function(x){ return x.s; }));
     var pct = tod.length ? Math.round(nDone / tod.length * 100) : 0;
@@ -23393,9 +23394,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(a === 'more'){ V.more += 30; render(); return; }
     if(a === 'bilall') return planning('mois', todayIso());
     if(a === 'plan') return planning('jour', todayIso());
-    if(a === 'tdgo' || a === 'tdshow' || a === 'tdwa'){
+    if(a === 'tdgo' || a === 'tdshow' || a === 'tdwa' || a === 'tdok' || a === 'tdundo'){
       var tr = b.closest('[data-tc]'), tc = tr && clientById(tr.getAttribute('data-tc')), ts = tc && tc.s.find(function(x){ return x.id === tr.getAttribute('data-ts'); });
       if(!ts) return;
+      // Valider la séance directement depuis le bandeau Aujourd'hui (et annuler en deux appuis)
+      if(a === 'tdok'){ ts.ok = 1; save(); try{ vib(30); }catch(x){} toast('Séance de ' + String(tc.nom).trim().split(/\s+/)[0] + ' marquée faite ✓'); render(); return; }
+      if(a === 'tdundo'){
+        if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Annuler ?'; setTimeout(function(){ if(document.body.contains(b)){ b.classList.remove('sure'); b.textContent = 'Faite'; } }, 3000); return; }
+        delete ts.ok; save(); toast('Séance remise à faire'); render(); return;
+      }
       if(a === 'tdgo') return launchSheet(tc.nom, ts, tc);
       if(a === 'tdshow') return present(tc.nom, ts, null);
       return remind(tc, ts);
@@ -26908,6 +26915,30 @@ html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{di
 .cl-vq button.rk svg{width:15px; height:15px;}
 .cl-vq button.rk[aria-pressed="true"]{background:linear-gradient(180deg, #FCD771, #F2B53C) !important; color:#3A2A00 !important;}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cl-vq button.rk{color:#F5C451 !important;} }
+/* Bandeau Aujourd'hui : valider une séance */
+.td2 .cl-td-b.td2-ok{color:#2E7D4F; border-color:rgba(46,125,79,.4);}
+.td2 .cl-td-b.td2-ok .tmi{width:18px; height:18px;}
+button.cl-td-ok.td2-undo{border:0; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
+@media (max-width:560px){ .td2 .cl-td-b.td2-ok span{display:none;} }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .td2 .cl-td-b.td2-ok{color:#6FD39A; border-color:rgba(111,211,154,.4);} }
+/* Planning semaine : vertical sur téléphone, 7 colonnes côte à côte sur iPad / grand écran */
+@media (min-width:700px){
+  .cl-ov-body > .cl-pl-b.wk{max-width:1280px;}
+  .cl-plan .cl-pwg{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px; align-items:stretch;}
+  .cl-plan .cl-pwg .cl-pw{margin:0; padding:8px 6px; min-height:180px; display:flex; flex-direction:column;}
+  .cl-plan .cl-pwg .cl-pw-d{flex-direction:column; align-items:center; gap:3px; padding:4px 0 8px; margin-bottom:4px; border-bottom:1px solid rgba(127,127,127,.15); text-align:center;}
+  .cl-plan .cl-pwg .cl-pw-d b{font-size:.78rem;} .cl-plan .cl-pwg .cl-pw-d span{font-size:.72rem;}
+  .cl-plan .cl-pwg .cl-pw-d em{margin:2px 0 0;}
+  .cl-plan .cl-pwg .cl-pi{flex-wrap:wrap; gap:4px 6px; margin:4px 0; padding:7px 7px 7px 10px; align-items:center;}
+  .cl-plan .cl-pwg .cl-pi-h{min-width:0; font-size:.78rem;}
+  .cl-plan .cl-pwg .cl-pi-av{width:24px; height:24px; font-size:.62rem;}
+  .cl-plan .cl-pwg .cl-pi-m{flex:1 1 100%;}
+  .cl-plan .cl-pwg .cl-pi-m b{font-size:.8rem; line-height:1.2; overflow-wrap:anywhere;}
+  .cl-plan .cl-pwg .cl-pi-m b .cl-st{display:block; width:max-content; margin-top:3px;}
+  .cl-plan .cl-pwg .cl-pi-m small{font-size:.68rem;}
+  .cl-plan .cl-pwg .cl-pl-none{text-align:center; margin:auto 0; opacity:.4;}
+}
 /* Fiche client : records */
 .cl-recs h4{display:flex; align-items:center; gap:8px; margin:0 0 8px; font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
 .cl-recs h4 svg{width:19px; height:19px; color:#C9971E;}
