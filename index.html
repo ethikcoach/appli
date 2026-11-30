@@ -7819,6 +7819,8 @@
     });
     Object.keys(set).forEach(function(k){ var l = (typeof EQUIP_LABEL !== 'undefined' && EQUIP_LABEL[k]) || PREP_EQ[k] || k.replace(/_/g, ' '); out.push(l); });
     var K = [[/chaise/i, 'Une chaise stable'], [/\bbanc\b/i, 'Un banc'], [/\bstep\b|sur une marche|bord d.une marche|ou une marche/i, 'Une marche'], [/serviette/i, 'Une serviette'], [/coussin/i, 'Un coussin'], [/bouteille/i, 'Deux bouteilles d’eau'], [/\bballe\b/i, 'Une balle'], [/rouleau/i, 'Un rouleau de massage'], [/brique/i, 'Une brique'], [/sangle/i, 'Une sangle']];
+    // « une serviette ou une sangle » : la serviette suffit, on n'affiche pas la sangle
+    if(/serviette ou une sangle|sangle ou une serviette/i.test(txt) && !/sangle(?! ou une serviette)(?<!serviette ou une sangle)/i.test(txt.replace(/serviette ou une sangle|sangle ou une serviette/gi, ''))) K = K.filter(function(k){ return k[1] !== 'Une sangle'; });
     K.forEach(function(k){ if(k[0].test(txt) && out.indexOf(k[1]) < 0 && !(k[1] === 'Un banc' && set.banc)) out.push(k[1]); });
     if(!s.noFloor && !s.chair && /au sol|allong|planche|quatre pattes|à genoux|sur le dos|sur le ventre/i.test(txt)) out.push('Un tapis de sol');
     out.push('De l’eau');
