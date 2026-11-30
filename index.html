@@ -22740,6 +22740,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function parseVal(v){
     var t = clean(v), m;
     if(!t) return {free:true};
+    // « Record temps » / « Record rép. » (ou « temps max », « rép. max ») : l'exercice s'ouvre en mode record dans le chrono
+    if(/\brecord\b/i.test(t) || /^(?:temps|tps|r[ée]p\.?|reps?|r[ée]p[ée]titions?)?\s*max\.?(?:\s*(?:temps|tps|r[ée]p\.?|reps?|r[ée]p[ée]titions?))?$/i.test(t)){ var rr = /r[ée]p|reps?\b/i.test(t) ? 'r' : 't'; return {rm:rr, txt:rr === 'r' ? 'Record · rép. max' : 'Record · temps max'}; }
     if((m = /^(\d+)\s*(?:"|s|sec|secondes?)$/i.exec(t))) return {sec:+m[1]};
     if((m = /^(\d+)\s*'\s*(\d+)\s*"?$/.exec(t))) return {sec:+m[1] * 60 + (+m[2])};
     if((m = /^(\d+)\s*(?:'|min|mn)$/i.exec(t))) return {sec:+m[1] * 60};
@@ -22770,7 +22772,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return parts.map(function(p, j){ var q = parseVal(p); return {k:'ex', name:sameN ? names[j] : nm, sec:q.sec || 0, reps:q.reps || 0, val:q.sec ? fmtSec(q.sec) : q.reps + ' rép.', part:sameN ? '' : (j + 1) + '/' + parts.length}; });
     }
     var q = parseVal(raw);
-    return [{k:'ex', name:nm, sec:q.sec || 0, reps:q.reps || 0, txt:q.txt || '', val:q.sec && !q.txt ? fmtSec(q.sec) : q.reps && !q.txt ? q.reps + ' rép.' : (q.txt || '')}];
+    var one = {k:'ex', name:nm, sec:q.sec || 0, reps:q.reps || 0, txt:q.txt || '', val:q.sec && !q.txt ? fmtSec(q.sec) : q.reps && !q.txt ? q.reps + ' rép.' : (q.txt || '')};
+    if(q.rm){ one.rm = q.rm; one._o = {sec:0, reps:0}; }
+    return [one];
   }
 
   // Exercices faits d'un côté puis de l'autre (1J, 1 bras, 1B1J, par côté…). "Alt" = alterné dans le même chrono.
@@ -23769,7 +23773,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
     B.addEventListener('focusout', function(e){ if(e.target.classList && e.target.classList.contains('nm')) setTimeout(function(){ if(SG && document.activeElement !== SG._inp) sugHide(); }, 150); if(e.target.classList && e.target.classList.contains('v')) setTimeout(function(){ if(VG && document.activeElement !== VG._inp) vHide(); }, 150); });
     // Valeur (temps / répétitions) : au toucher, tout est sélectionné pour retaper directement, et des valeurs rapides s'affichent
-    var VG = null, VALS = ['20"', '30"', '40"', '45"', "1'", "1'30", '8', '10', '12', '15', '20'];
+    var VG = null, VALS = ['20"', '30"', '40"', '45"', "1'", "1'30", '8', '10', '12', '15', '20', 'Record temps', 'Record rép.'];
     function vHide(){ if(VG){ VG.remove(); VG = null; } }
     B.addEventListener('focusin', function(e){
       var t = e.target; if(!t.classList) return;
@@ -23777,7 +23781,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         sugHide(); setTimeout(function(){ try{ t.setSelectionRange(0, t.value.length); }catch(x){ t.select(); } }, 30);
         var ln = t.closest('.cl-ln'); if(!ln) return;
         if(!VG){ VG = document.createElement('div'); VG.className = 'cl-vq'; VG.addEventListener('pointerdown', function(ev){ ev.preventDefault(); var b = ev.target.closest('[data-v]'); if(!b || !VG) return; var inp = VG._inp, l2 = VG._ln; inp.value = b.getAttribute('data-v'); S[l2.getAttribute('data-sec')][+l2.getAttribute('data-i')][1] = inp.value; vHide(); inp.blur(); }); }
-        VG._inp = t; VG._ln = ln; VG.innerHTML = VALS.map(function(v){ return '<button type="button" data-v="' + esc(v) + '"' + (clean(v) === clean(t.value) ? ' aria-pressed="true"' : '') + '>' + esc(v) + '</button>'; }).join('');
+        VG._inp = t; VG._ln = ln; VG.innerHTML = VALS.map(function(v){ var rk = /^Record/.test(v); return '<button type="button" data-v="' + esc(v) + '"' + (rk ? ' class="rk"' : '') + (clean(v) === clean(t.value) ? ' aria-pressed="true"' : '') + '>' + (rk ? IC('trophy') : '') + esc(v) + '</button>'; }).join('');
         ln.insertAdjacentElement('afterend', VG);
       } else if(t.classList.contains('nm')){ vHide(); }
     });
@@ -26891,6 +26895,11 @@ html.ec-guest #moncoachView .mc-links, html.ec-avpass #moncoachView .mc-links{di
   :root:not([data-theme="light"]) .stx.clt .clt-recs:not(.best){background:#2E9E5E;}
 }
 :root[data-theme="dark"] .stx.clt .clt-rmb, :root[data-theme="dark"] .stx.clt .clt-recb b{color:#F5C451;}
+/* Composition : valeurs rapides « Record temps » / « Record rép. » */
+.cl-vq button.rk{display:inline-flex; align-items:center; gap:5px; border-color:rgba(201,151,30,.5) !important; color:#9A6A10 !important; background:rgba(245,196,81,.14) !important;}
+.cl-vq button.rk svg{width:15px; height:15px;}
+.cl-vq button.rk[aria-pressed="true"]{background:linear-gradient(180deg, #FCD771, #F2B53C) !important; color:#3A2A00 !important;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cl-vq button.rk{color:#F5C451 !important;} }
 /* Fiche client : records */
 .cl-recs h4{display:flex; align-items:center; gap:8px; margin:0 0 8px; font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
 .cl-recs h4 svg{width:19px; height:19px; color:#C9971E;}
