@@ -23879,7 +23879,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       while(s1 < k2 && inCard(P(s1), A)) s1++;
       while(s2 > s1 && inCard(P(s2), B)) s2--;
       var km = Math.round((s1 + s2) / 2), m = P(km), pa = P(km - 2), pb = P(km + 2), ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI, back = i === n - 1;
-      ar += '<g transform="translate(' + m[0].toFixed(1) + ' ' + m[1].toFixed(1) + ') rotate(' + ang.toFixed(1) + ')" class="clp-ova' + (back ? ' back' : '') + '"><circle r="' + (back ? 18 : 15) + '"/><path d="M-4 -6.5 L4 0 L-4 6.5" /></g>';
+      ar += '<g transform="translate(' + m[0].toFixed(1) + ' ' + m[1].toFixed(1) + ') rotate(' + ang.toFixed(1) + ')" class="clp-ova' + (back ? ' back' : '') + '"><circle r="' + (back ? 18 : 15) + '"/><path d="M-6.5 0 H5.5 M0.5 -5.5 L6 0 L0.5 5.5" /></g>';
     }
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.innerHTML = '<ellipse class="clp-ovl o" cx="' + cx + '" cy="' + cy + '" rx="' + (a + 22) + '" ry="' + (b + 22) + '"/><ellipse class="clp-ovl" cx="' + cx + '" cy="' + cy + '" rx="' + a + '" ry="' + b + '"/><ellipse class="clp-ovl d" cx="' + cx + '" cy="' + cy + '" rx="' + a + '" ry="' + b + '"/><ellipse class="clp-ovl o" cx="' + cx + '" cy="' + cy + '" rx="' + Math.max(0, a - 22) + '" ry="' + Math.max(0, b - 22) + '"/>';
@@ -24310,7 +24310,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     el.innerHTML = '<div class="stx-top"><div class="stx-tour" id="cltT">' + esc(nom) + '<small></small></div><span class="stx-sp"></span><button type="button" class="stx-ib" data-r="show" aria-label="Voir la séance">' + IC('list') + '</button><button type="button" class="stx-ib" data-r="close" aria-label="Fermer">' + IC('x') + '</button></div><div class="clt-pg" id="cltPg" aria-hidden="true"></div><div class="stp-body" id="cltB"></div>';
     document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
     CT = {el:el, nom:nom, s:s, o:o, steps:steps, k:0, state:'pret', left:0, endAt:0, sw:0, el2:0, done:0, cnt:0};
-    cltOri(); try{ screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(function(){}); }catch(e){}
+    
     // Écran toujours allumé pendant le chrono (verrou officiel + vidéo muette sur iPhone, repris au retour dans l'appli)
     try{ window.ecKeepAwake && window.ecKeepAwake(true); }catch(e){}
     CT.left = steps[0].sec || 0;
@@ -24326,9 +24326,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(steps[0].k === 'rest' && !steps[0].wup) startT();
     liveSend();
   }
-  // Téléphone tourné : le chrono reste à la verticale (contre-rotation de l'écran)
-  function cltOri(){ var a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0); if(a === 270) a = -90; document.documentElement.classList.toggle('clt-ror', a === -90); }
-  window.addEventListener('orientationchange', function(){ setTimeout(cltOri, 50); }); window.addEventListener('resize', cltOri); cltOri();
   function closeTimer(){ if(!CT) return; liveSend(true); clearInterval(CT.iv); window.ecCdStop(CT); window.ecAliveOff(AC); clearInterval(CT.hb); try{ window.ecKeepAwake && window.ecKeepAwake(false); }catch(e){} CT.el.remove(); CT = null; if(!document.querySelector('.cl-ov, .clp, .stx')) document.documentElement.style.overflow = ''; }
   function cur(){ return CT.steps[CT.k]; }
   function nextEx(from){ for(var j = from; j < CT.steps.length; j++){ if(CT.steps[j].k === 'ex') return CT.steps[j]; } return null; }
@@ -25464,39 +25461,77 @@ h4 > .tmi{display:inline-block; vertical-align:-.12em; margin-right:4px;}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .stx.clt .stp-ctl .pp.rep{background:linear-gradient(180deg, #fff, #EDF0ED); color:#0E1A14; border-color:rgba(14,26,20,.1);} :root:not([data-theme="dark"]) .stx.clt.repm .stp-ring small{color:#B07A12;} }
 :root[data-theme="light"] .stx.clt .stp-ctl .pp.rep{background:linear-gradient(180deg, #fff, #EDF0ED); color:#0E1A14; border-color:rgba(14,26,20,.1);}
 :root[data-theme="light"] .stx.clt.repm .stp-ring small{color:#B07A12;}
-/* ===== Téléphone tourné : le chrono reste à la verticale ===== */
+/* ===== Téléphone à l'horizontale : le chrono coaching suit l'écran (3 colonnes : image | rond | commandes) ===== */
 @media (orientation:landscape) and (max-height:520px){
-  .stx.clt:not(.clv){inset:auto; top:0; left:0; width:100vh; height:100vw; transform-origin:top left; transform:rotate(-90deg) translateX(-100%);
-    padding:calc(env(safe-area-inset-left, 0px) + 12px) 16px calc(env(safe-area-inset-right, 0px) + 12px);}
-  .clt-ror .stx.clt:not(.clv){transform:rotate(90deg) translateY(-100%);}
-  /* tailles recalculées pour l'écran tourné (hauteur réelle = largeur de l'écran) */
-  .stx.clt:not(.clv){padding-left:16px; padding-right:16px;}
-  .stx.clt:not(.clv) .stp-body{max-width:none;}
-  .stx.clt:not(.clv) .stp-ph{max-height:30vw;}
-  .stx.clt:not(.clv) .stp-ring{width:min(60vh, 32vw, 250px);}
-  .stx.clt:not(.clv) .stp-ring b{font-size:clamp(3rem, 16vh, 4.6rem);}
-  .stx.clt:not(.clv) .stp-name{font-size:clamp(1.45rem, 6vh, 2.1rem);}
-  .stx.clt:not(.clv) .stp-ctl{grid-template-columns:60px 1fr 1.25fr;}
-  .stx.clt:not(.clv) .stp-ctl button{min-height:60px; font-size:1rem;}
-  .stx.clt:not(.clv) .stp-ctl button[data-r="prev"]{width:60px;}
-  .stx.clt:not(.clv)::after{right:-34vh; width:min(118vh, 760px);}
-  .stx.clt:not(.clv) .clt-flame{width:clamp(58px, 9vw, 84px);}
+  .stx.clt:not(.clv){padding:calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(16px, env(safe-area-inset-left, 0px));}
+  .stx.clt:not(.clv) .stx-ib{width:36px; height:36px;}
+  .stx.clt:not(.clv) .stx-tour{font-size:.74rem;}
+  .stx.clt:not(.clv) .stx-tour small{margin-top:3px; font-size:1.02rem;}
+  .stx.clt:not(.clv) .clt-pg{margin:7px 0 2px;}
+  .stx.clt:not(.clv) .clt-pg i{height:4px;}
+  .stx.clt:not(.clv) .stp-body{display:grid; max-width:none; width:100%; margin:0; grid-template-columns:minmax(0,.85fr) auto minmax(0,1.15fr); grid-template-rows:minmax(0,1fr) auto auto; grid-auto-flow:dense; column-gap:clamp(14px, 3vw, 30px); row-gap:6px; align-items:center; justify-items:center; padding-top:6px;}
+  .stx.clt:not(.clv) .stp-body > *{grid-column:1; margin-top:0; margin-bottom:0;}
+  .stx.clt:not(.clv) .stp-body > .stp-ph{grid-row:1; align-self:stretch; width:100%; height:auto; min-height:0; max-height:none; border-radius:20px;}
+  .stx.clt:not(.clv) .stp-body > .stp-ph.clt-rest{padding:10px; gap:4px !important; overflow:hidden;}
+  .stx.clt:not(.clv) .clt-rest i{font-size:2.2rem !important;}
+  .stx.clt:not(.clv) .clt-rest b{font-size:1.15rem !important;}
+  .stx.clt:not(.clv) .clt-rest span{font-size:.82rem;}
+  .stx.clt:not(.clv) .clt-flame{width:clamp(40px, 12vh, 58px);}
+  .stx.clt:not(.clv) .clt-wchips em{padding:3px 8px; font-size:.7rem;}
+  .stx.clt:not(.clv) .stp-name{font-size:clamp(1.1rem, 5.6vh, 1.6rem); text-align:center;}
+  .stx.clt:not(.clv) .stp-body > .stp-ring, .stx.clt:not(.clv) .stp-body > .clt-ringw{grid-column:2; grid-row:1 / span 3; align-self:center;}
+  .stx.clt:not(.clv) .stp-ring{width:min(64vh, 28vw, 260px);}
+  .stx.clt:not(.clv) .stp-ring b{font-size:clamp(2.6rem, 15vh, 4rem);}
+  .stx.clt:not(.clv) .stp-ring > small{margin-top:5px; font-size:.64rem;}
+  .stx.clt:not(.clv) .clt-zero{width:56px; height:56px; right:-22px; bottom:-6px; font-size:.7rem;}
+  .stx.clt:not(.clv) .stp-body > .stp-ctl{grid-column:3; grid-row:1; align-self:end; width:100%; grid-template-columns:48px minmax(0,1fr) minmax(0,1fr); gap:7px;}
+  .stx.clt:not(.clv) .stp-ctl button{min-width:0; min-height:56px; padding:0 8px; font-size:.88rem; border-radius:18px; white-space:nowrap;}
+  .stx.clt:not(.clv) .stp-ctl button[data-r="prev"]{width:48px; min-height:48px; height:48px; padding:0; align-self:center;}
+  .stx.clt:not(.clv) .stp-ctl button[data-r="reset"]{min-height:58px; font-size:.92rem;}
+  .stx.clt:not(.clv) .stp-body > .stp-next{grid-column:3; grid-row:2; width:100%; padding:7px 10px 7px 7px; border-radius:16px;}
+  .stx.clt:not(.clv) .stp-next .stp-tn{width:44px; height:36px;}
+  .stx.clt:not(.clv) .stp-body > .stp-auto{grid-column:3; grid-row:3;}
+  .stx.clt:not(.clv) .stp-body > .clt-recc{grid-column:3; grid-row:2; width:100%; margin:0;}
+  .stx.clt:not(.clv) .stp-ring > small{max-width:80%; margin-left:auto; margin-right:auto; white-space:normal; text-align:center; line-height:1.2;}
+  .stx.clt:not(.clv) .clt-rmrow{max-width:100%;}
+  .stx.clt:not(.clv) .clt-rmseg{max-width:100%;}
+  /* fin de séance : on fait défiler, tout en une colonne */
+  .stx.clt.fin:not(.clv) .stp-body{display:flex; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:16px;}
+  .stx.clt.fin:not(.clv) .stp-body > *{flex:none;}
+  .stx.clt.fin:not(.clv) .clt-end{max-height:none;}
 }
-/* ===== Timers lancés : sur téléphone tourné, l'écran reste à la verticale ===== */
+/* ===== Téléphone à l'horizontale : les timers suivent l'écran (temps à gauche, commandes à droite) ===== */
 @media (orientation:landscape) and (max-height:520px){
-  .tmr, .tm321{inset:auto; top:0; left:0; width:100vh; height:100vw; transform-origin:top left; transform:rotate(-90deg) translateX(-100%);}
-  .clt-ror .tmr, .clt-ror .tm321{transform:rotate(90deg) translateY(-100%);}
-  .tmr{padding:calc(env(safe-area-inset-left, 0px) + 12px) 16px calc(env(safe-area-inset-right, 0px) + 14px);}
-  .tmr .tmr-ctl, .tmr .tmr-nx{max-width:none;}
-  .tmr .tmr-nm{font-size:clamp(1.6rem, 7vh, 3rem);}
-  .tmr .tmr-big{font-size:clamp(5rem, 26vh, 11rem);}
-  .tmr .tmr-ring{width:min(78vh, 44vw, 440px);}
-  .tmr .tmr-ring .tmr-big{font-size:clamp(3.4rem, 17vh, 7.6rem);}
-  .tmr.trans .tmr-ring{width:min(48vh, 24vw, 260px);}
-  .tmr::after{right:-34vh; width:min(118vh, 760px);}
-  .tm321 .tm321-n{font-size:clamp(9rem, 48vh, 18rem);}
-  .tm321 .tm321-n.go{font-size:clamp(6rem, 32vh, 12rem);}
-  .tm321::before{right:-34vh; width:min(118vh, 760px);}
+  .tmr{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto auto; column-gap:clamp(16px, 4vw, 36px); padding:calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(16px, env(safe-area-inset-left, 0px));}
+  .tmr > .tmr-top, .tmr > .tmr-pg{grid-column:1 / -1;}
+  .tmr > .tmr-pg{margin-top:7px;}
+  .tmr > .tmr-top button{width:36px; height:36px;}
+  .tmr > .tmr-mid{grid-column:1; grid-row:3 / span 4; gap:5px; min-height:0;}
+  .tmr > :not(.tmr-top):not(.tmr-pg):not(.tmr-mid){grid-column:2; max-width:none; width:100%; margin-left:0; margin-right:0;}
+  .tmr > .tmr-nx, .tmr > .tmu{grid-row:4; margin-bottom:8px; max-height:44vh; overflow:auto;}
+  .tmr > .tmr-ctl{grid-row:5;}
+  .tmr > .tmr-tot{grid-row:6;}
+  .tmr-ctl{grid-template-columns:56px 1fr 56px; gap:8px;}
+  .tmr-ctl button{min-height:56px;}
+  .tmr .tmr-nm{font-size:clamp(1.15rem, 6vh, 2rem);}
+  .tmr .tmr-ph{padding:4px 11px; font-size:.7rem;}
+  .tmr .tmr-big{font-size:clamp(3.4rem, 24vh, 7rem);}
+  .tmr .tmr-ring{width:min(56vh, 36vw, 250px);}
+  .tmr .tmr-ring .tmr-big{font-size:clamp(2.4rem, 14vh, 4.2rem);}
+  .tmr.trans .tmr-ring{width:min(40vh, 24vw, 180px);}
+  .tmr .tmr-cnt span{padding:5px 10px; font-size:.8rem;}
+  .tm321 .tm321-n{font-size:clamp(7rem, 52vh, 14rem);}
+  .tm321 .tm321-n.go{font-size:clamp(5rem, 34vh, 10rem);}
+}
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){
+  .stx.clt:not(.clv) .stp-body{grid-template-columns:minmax(0,.8fr) auto minmax(0,1.2fr); column-gap:12px;}
+  .stx.clt:not(.clv) .stp-ring{width:min(60vh, 27vw, 230px);}
+  .stx.clt:not(.clv) .stp-ring > small{font-size:.58rem; letter-spacing:.06em;}
+  .stx.clt:not(.clv) .stp-ctl{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr); gap:6px;}
+  .stx.clt:not(.clv) .stp-ctl button{padding:0 5px; font-size:.8rem;}
+  .stx.clt:not(.clv) .stp-ctl button:not([data-r="prev"]) svg, .stx.clt:not(.clv) .stp-ctl button:not([data-r="prev"]) .tmi{display:none;}
+  .stx.clt:not(.clv) .stp-ctl button[data-r="prev"]{width:42px; min-height:42px; height:42px;}
+  .stx.clt:not(.clv) .clt-rmseg button{font-size:.72rem; padding-left:8px; padding-right:8px;}
 }
 .tmr, .tm321{overflow:hidden; overflow:clip;}
 /* Le filigrane dépasse : l'écran du chrono ne doit jamais glisser sur le côté */
@@ -26484,7 +26519,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     document.addEventListener('touchmove', function(e){ if(Q && Q.on) e.preventDefault(); }, {passive:false});
     pane.addEventListener('contextmenu', function(e){ if(e.target.closest('.tm-sq-it')) e.preventDefault(); });
   })();
-  window.ecTimersTest = {steps:steps, total:total, M:function(){ return M; }, I:function(){ return I; }, parseT:parseT};
+  window.ecTimersTest = {steps:steps, total:total, M:function(){ return M; }, I:function(){ return I; }, parseT:parseT, run:function(c){ runInterval(c); }};
 })();
 </script>
 <script>
@@ -26956,6 +26991,14 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 .fb-solo-note{display:none; margin:14px 0 4px; padding:12px 14px; border-radius:14px; background:rgba(190,230,200,.12); font-size:.86rem; line-height:1.45; opacity:.92;}
 .fb.fb-solo .fb-solo-note{display:block;}
 .hist-note{display:block; margin-top:3px; font-style:italic;} .sv-item .sv-note{margin-top:3px; font-style:italic;}
+/* Présenter (ovale) : durée et « par côté » posées sur l'image (en haut à droite), le nom a toute la largeur en bas */
+@media (min-width:900px) and (orientation:landscape){
+  .clp .clp-oval.on .clp-c > div{display:block !important; padding:7px 10px 8px !important;}
+  .clp .clp-oval.on .clp-c > div > b{display:-webkit-box !important; font-size:clamp(.9rem, 1.3vw, 1.2rem); line-height:1.12; word-break:normal; overflow-wrap:normal; hyphens:manual; -webkit-line-clamp:2;}
+  .clp .clp-oval.on .clp-tg{position:absolute !important; top:8px; right:8px; z-index:2; display:flex !important; flex-direction:column; align-items:flex-end; gap:5px; margin:0 !important;}
+  .clp .clp-oval.on .clp-c em{font-size:clamp(.88rem, 1.25vw, 1.1rem); padding:5px 9px 5px 7px; box-shadow:0 3px 10px -3px rgba(14,26,20,.35);}
+  .clp .clp-oval.on .clp-side{position:static !important; padding:5px 9px 5px 7px; font-size:.76rem; border-radius:10px;}
+}
 /* Fiche client : records */
 .cl-recs h4{display:flex; align-items:center; gap:8px; margin:0 0 8px; font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
 .cl-recs h4 svg{width:19px; height:19px; color:#C9971E;}
