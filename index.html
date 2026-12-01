@@ -4388,7 +4388,7 @@
       </select>
     </div>
 
-    <button class="generate-btn" id="generateBtn">Générer ma séance</button>
+    <button class="generate-btn" id="generateBtn" onclick="if(/^#[sc]=/.test(location.hash||''))history.replaceState(null,'',location.pathname+location.search)">Générer ma séance</button>
     <div class="form-msg" id="formMsg"></div>
 
 
@@ -4866,7 +4866,7 @@
         <button type="button" class="fb-chip" data-pain="gênante">Gênante</button>
       </div>
       <input type="text" class="fb-input" id="fbPainWhere" placeholder="Où ? (ex. genou droit, bas du dos)" hidden maxlength="80">
-      <div class="fb-q">Un mot pour ton coach ?</div>
+      <div class="fb-q" id="fbNoteQ">Un mot pour ton coach ?</div>
       <textarea class="fb-input" id="fbComment" rows="2" maxlength="400" placeholder="Facultatif : ce qui était facile, difficile, ce que tu as adapté…"></textarea>
       <div class="fb-send">
         <label class="fb-q" for="fbName">Ton nom et prénom</label>
@@ -4880,6 +4880,7 @@
           <button type="button" class="fb-ch" id="fbCopy">Copier</button>
         </div>
       </div>
+      <p class="fb-solo-note" id="fbSoloNote">📈 Ton ressenti est gardé dans ton <b>Suivi</b>, sur ton téléphone : l’appli en tient compte pour te proposer tes prochaines séances (plus douce après une séance très dure ou une gêne, un cran au-dessus quand c’est facile).</p>
       <button type="button" class="fb-close" id="fbClose">Fermer</button>
     </div>
     <div class="timer-controls">
@@ -6749,6 +6750,13 @@
       if(own && vh !== EC_USER.h) v = own;
       f.value = v; })();
     document.getElementById('fbShare').style.display = navigator.share ? '' : 'none';
+    // Retour envoyé au coach seulement pour les séances et devoirs maison qu'il envoie ; sinon, il reste dans l'appli
+    var toCoach = false;
+    try{ toCoach = !!(typeof EC_GUEST !== 'undefined' && EC_GUEST) || /^#[sc]=/.test(location.hash || ''); }catch(e){}
+    document.getElementById('timerFeedback').classList.toggle('fb-solo', !toCoach);
+    document.getElementById('fbNoteQ').textContent = toCoach ? 'Un mot pour ton coach ?' : 'Une note pour toi ?';
+    document.getElementById('fbComment').placeholder = toCoach ? 'Facultatif : ce qui était facile, difficile, ce que tu as adapté…' : 'Facultatif : ce qui était facile, difficile, à refaire… (gardé dans ton Suivi)';
+    document.getElementById('fbClose').textContent = toCoach ? 'Fermer' : 'Enregistrer et fermer';
     document.getElementById('timerBackdrop').classList.add('feedback');
     document.getElementById('timerFeedback').hidden = false;
     document.getElementById('timerBackdrop').scrollTop = 0;
@@ -9447,8 +9455,8 @@
       var d = new Date(e.at);
       var date = d.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
       var info = e.minutes + ' min' + (e.breath || !e.total ? '' : ' · ' + (e.done || 0) + '/' + e.total + ' exercices') + (e.rpe ? ' · ressenti ' + e.rpe + '/10' : '')
-        + (e.before && e.after ? ' · tension ' + e.before + ' → ' + e.after : '') + (e.stopped ? ' · arrêtée' : '');
-      html += '<li><span class="hist-date">' + escapeHtml(date) + '</span><span class="hist-title">' + escapeHtml(e.title || 'Séance') + '</span><span class="hist-info">' + escapeHtml(info) + '</span></li>';
+        + (e.before && e.after ? ' · tension ' + e.before + ' → ' + e.after : '') + (e.stopped ? ' · arrêtée' : '') + (e.pain && e.pain !== 'aucune' ? ' · douleur ' + e.pain + (e.where ? ' (' + e.where + ')' : '') : '');
+      html += '<li><span class="hist-date">' + escapeHtml(date) + '</span><span class="hist-title">' + escapeHtml(e.title || 'Séance') + '</span><span class="hist-info">' + escapeHtml(info) + '</span>' + (e.note ? '<span class="hist-info hist-note">📝 ' + escapeHtml(e.note) + '</span>' : '') + '</li>';
     });
     html += '</ul><div class="ec-dialog-actions one"><button type="button" class="ec-dialog-ok">Fermer</button></div>';
     box.innerHTML = html; wrap.appendChild(box); document.body.appendChild(wrap);
@@ -9521,6 +9529,10 @@
     if(!e.target.closest('[data-pain]')) return;
     updateCurrentHist({pain:fbState.pain});
   });
+  // Note et zone de la gêne : gardées dans l'historique (Suivi) de la personne
+  var fbSaveT = null;
+  ['fbComment', 'fbPainWhere'].forEach(function(id){ $id(id).addEventListener('input', function(){ clearTimeout(fbSaveT); fbSaveT = setTimeout(function(){ updateCurrentHist({note:($id('fbComment').value || '').trim().slice(0, 400), where:fbState.pain && fbState.pain !== 'aucune' ? ($id('fbPainWhere').value || '').trim().slice(0, 80) : ''}); }, 400); }); });
+  $id('fbClose').addEventListener('click', function(){ clearTimeout(fbSaveT); var n = ($id('fbComment').value || '').trim(); if(n || fbState.pain) updateCurrentHist({note:n.slice(0, 400), where:fbState.pain && fbState.pain !== 'aucune' ? ($id('fbPainWhere').value || '').trim().slice(0, 80) : ''}); }, true);
 
   // =====================================================================
   //  RÉCUPÉRATION RESPIRATION — séances par intention, techniques guidées
@@ -10422,8 +10434,8 @@
       $('#svHist').innerHTML = list.map(function(e){
         var d = new Date(e.at).toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
         var info = d + ' · ' + (e.minutes || 0) + ' min' + (e.breath || !e.total ? '' : ' · ' + (e.done || 0) + '/' + e.total + ' exercices') + (e.rpe ? ' · ressenti ' + e.rpe + '/10' : '')
-          + (e.before && e.after ? ' · tension ' + e.before + ' → ' + e.after : '') + (e.stopped ? ' · arrêtée' : '');
-        return '<div class="sv-item"><div class="sv-ico">' + (e.breath ? '🌬️' : '💪') + '</div><div><div class="t">' + esc(e.title || 'Séance') + '</div><div class="d">' + esc(info) + '</div></div></div>';
+          + (e.before && e.after ? ' · tension ' + e.before + ' → ' + e.after : '') + (e.stopped ? ' · arrêtée' : '') + (e.pain && e.pain !== 'aucune' ? ' · douleur ' + e.pain + (e.where ? ' (' + e.where + ')' : '') : '');
+        return '<div class="sv-item"><div class="sv-ico">' + (e.breath ? '🌬️' : '💪') + '</div><div><div class="t">' + esc(e.title || 'Séance') + '</div><div class="d">' + esc(info) + '</div>' + (e.note ? '<div class="d sv-note">📝 ' + esc(e.note) + '</div>' : '') + '</div></div>';
       }).join('');
     }
     $('#svHistAll').addEventListener('click', function(){ if(selDay){ selDay = null; renderCal(hist()); } else showAll = true; renderHist(hist()); });
@@ -24330,7 +24342,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var h;
     if(CT.state === 'fin'){
       var nEx2 = 0, seenI = {}; CT.steps.forEach(function(x){ if(x.k === 'ex' && !x.wu && !seenI[x.i]){ seenI[x.i] = 1; nEx2++; } });
-      h = '<div class="stp-wait clt-end"><i>' + IC('trophy') + '</i><b>Bravo' + (CT.nom && CT.nom !== 'Ta séance' ? ' ' + esc(String(CT.nom).trim().split(/\s+/)[0]) : '') + '\u00a0!</b><span>Séance terminée</span><div class="clt-stats"><div><b>' + mmss((Date.now() - (CT.t0 || Date.now())) / 1000) + '</b><small>durée</small></div><div><b>' + (CT.o.t || 1) + '</b><small>tour' + ((CT.o.t || 1) > 1 ? 's' : '') + '</small></div><div><b>' + nEx2 + '</b><small>exercices</small></div></div>' + (function(){ var cc = ctClient(); return cc ? fbBlock(CT.s, String(cc.nom).trim().split(/\s+/)[0], 'cltFb') + '<button type="button" class="stp-sm" data-r="hw">' + IC('file') + 'Envoyer un devoir maison</button>' : ''; })() + '<button type="button" class="stp-sm pri" data-r="close">Terminer</button><button type="button" class="stp-sm" data-r="restart">' + IC('reset') + 'Recommencer</button>' + (document.documentElement.classList.contains('ec-guest') && window.ecAboOpen && window.ecGuestCtaHtml ? window.ecGuestCtaHtml(true) : '') + '</div>';
+      h = '<div class="stp-wait clt-end"><i>' + IC('trophy') + '</i><b>Bravo' + (CT.nom && CT.nom !== 'Ta séance' ? ' ' + esc(String(CT.nom).trim().split(/\s+/)[0]) : '') + '\u00a0!</b><span>Séance terminée</span><div class="clt-stats"><div><b>' + mmss((Date.now() - (CT.t0 || Date.now())) / 1000) + '</b><small>durée</small></div><div><b>' + (CT.o.t || 1) + '</b><small>tour' + ((CT.o.t || 1) > 1 ? 's' : '') + '</small></div><div><b>' + nEx2 + '</b><small>exercices</small></div></div>' + (function(){ var cc = ctClient(); return cc ? fbBlock(CT.s, String(cc.nom).trim().split(/\s+/)[0], 'cltFb') + '<button type="button" class="stp-sm" data-r="hw">' + IC('file') + 'Envoyer un devoir maison</button>' : (window.ecAthFbHtml ? window.ecAthFbHtml({dur:mmss((Date.now() - (CT.t0 || Date.now())) / 1000), tours:CT.o.t || 1, nb:nEx2, titre:(CT.s && typeof CT.s.l === 'string' && CT.s.l) || 'Séance de coaching'}) : ''); })() + '<button type="button" class="stp-sm pri" data-r="close">Terminer</button><button type="button" class="stp-sm" data-r="restart">' + IC('reset') + 'Recommencer</button>' + (document.documentElement.classList.contains('ec-guest') && window.ecAboOpen && window.ecGuestCtaHtml ? window.ecGuestCtaHtml(true) : '') + '</div>';
     } else {
       var isRest = st.k === 'rest', p = isRest ? '' : photoOf(st.name), tag = [st.side || '', st.set ? 'Série ' + st.set : st.part ? 'Partie ' + st.part : ''].filter(Boolean).join(' · ');
       var hint = isRest ? '' : st.sec ? (st.txt ? st.txt : '') : st.reps ? st.reps + ' répétitions' : (st.txt || 'À ton rythme'), REP = !isRest && isRep(st);
@@ -26939,6 +26951,11 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   .cl-plan .cl-pwg .cl-pi-m small{font-size:.68rem;}
   .cl-plan .cl-pwg .cl-pl-none{text-align:center; margin:auto 0; opacity:.4;}
 }
+/* Fin de séance : retour gardé dans l'appli (abonnés) */
+.fb.fb-solo .fb-send{display:none !important;}
+.fb-solo-note{display:none; margin:14px 0 4px; padding:12px 14px; border-radius:14px; background:rgba(190,230,200,.12); font-size:.86rem; line-height:1.45; opacity:.92;}
+.fb.fb-solo .fb-solo-note{display:block;}
+.hist-note{display:block; margin-top:3px; font-style:italic;} .sv-item .sv-note{margin-top:3px; font-style:italic;}
 /* Fiche client : records */
 .cl-recs h4{display:flex; align-items:center; gap:8px; margin:0 0 8px; font:800 1rem/1.2 'Bricolage Grotesque', Inter, sans-serif;}
 .cl-recs h4 svg{width:19px; height:19px; color:#C9971E;}
@@ -27010,6 +27027,58 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     var mcv = document.getElementById('moncoachView');
     if(mcv) new MutationObserver(function(){ paint(); }).observe(mcv, {attributes:true, attributeFilter:['style'], childList:true});
     setTimeout(paint, 600); setTimeout(paint, 4000);
+  })();
+</script>
+<style id="ath-fb">
+/* Séance ou devoir maison envoyé par Benoît : retour de l'athlète en fin de séance */
+.ath-fb{width:100%; margin:6px 0 4px; padding:14px; border-radius:18px; background:color-mix(in srgb, currentColor 6%, transparent); border:1px solid color-mix(in srgb, currentColor 16%, transparent); text-align:left;}
+.ath-fb > b{display:block; font:800 1rem/1.2 Inter, sans-serif; margin-bottom:8px;}
+.ath-fb .af-q{font:700 .82rem/1.2 Inter, sans-serif; opacity:.8; margin:10px 0 6px;}
+.ath-fb .af-r{display:grid; grid-template-columns:repeat(10, 1fr); gap:4px;}
+.ath-fb .af-p{display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;}
+.ath-fb button{min-height:38px; border-radius:12px; border:1px solid color-mix(in srgb, currentColor 28%, transparent); background:transparent; color:inherit; font:700 .9rem/1 Inter, sans-serif; cursor:pointer; padding:0;}
+.ath-fb button[aria-pressed="true"]{background:#F0C772; color:#2A1E00; border-color:#F0C772;}
+.ath-fb textarea, .ath-fb input{width:100%; box-sizing:border-box; border-radius:12px; border:1px solid color-mix(in srgb, currentColor 28%, transparent); background:color-mix(in srgb, currentColor 5%, transparent); color:inherit; font:500 .92rem/1.35 Inter, sans-serif; padding:10px 12px;}
+.ath-fb .af-go{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;}
+.ath-fb .af-go a, .ath-fb .af-go button{display:flex; align-items:center; justify-content:center; min-height:44px; border-radius:14px; text-decoration:none; font:800 .9rem/1 Inter, sans-serif; color:#fff; background:#1FAF5A; border:0;}
+.ath-fb .af-go a.sms{background:#2E6BD8;} .ath-fb .af-go button{background:color-mix(in srgb, currentColor 14%, transparent); color:inherit;}
+</style>
+<script>
+  // ---------- Retour à Benoît sur les séances et devoirs maison qu'il envoie (chrono coaching côté athlète) ----------
+  (function(){
+    var WA = '33611323245', SMS = '+33611323245', S = {r:0, p:'', info:null};
+    window.ecAthFbHtml = function(info){
+      S = {r:0, p:'', info:info}; var nm = ''; try{ nm = localStorage.getItem('ec_fb_name') || ''; }catch(e){}
+      return '<div class="ath-fb" id="athFb"><b>Ton retour pour Benoît</b>'
+        + '<div class="af-q">Ressenti de la séance (1 très facile → 10 maximal)</div><div class="af-r">' + [1,2,3,4,5,6,7,8,9,10].map(function(v){ return '<button type="button" data-afr="' + v + '" aria-pressed="false">' + v + '</button>'; }).join('') + '</div>'
+        + '<div class="af-q">Une douleur ?</div><div class="af-p"><button type="button" data-afp="aucune" aria-pressed="false">Aucune</button><button type="button" data-afp="légère" aria-pressed="false">Légère</button><button type="button" data-afp="gênante" aria-pressed="false">Gênante</button></div>'
+        + '<div class="af-q">Un mot pour Benoît ?</div><textarea id="afNote" rows="2" maxlength="400" placeholder="Facultatif : facile, difficile, où était la gêne…"></textarea>'
+        + '<div class="af-q">Ton prénom</div><input id="afName" maxlength="40" autocomplete="given-name" value="' + String(nm).replace(/[&<>"]/g, '') + '" placeholder="ex. Marie">'
+        + '<div class="af-go"><a id="afWa" target="_blank" rel="noopener">WhatsApp</a><a id="afSms" class="sms">SMS</a><button type="button" id="afCopy">Copier</button></div></div>';
+    };
+    function msg(){
+      var i = S.info || {}, n = (document.getElementById('afName') || {}).value || '', note = ((document.getElementById('afNote') || {}).value || '').trim();
+      var L = ["Retour de séance — Ethik'Coach"];
+      L.push('👤 ' + [n.trim(), new Date().toLocaleDateString('fr-FR')].filter(Boolean).join(' · '));
+      if(i.titre) L.push('🏋️ ' + i.titre);
+      L.push('⏱ ' + (i.dur || '') + ' · ' + (i.tours || 1) + ' tour' + ((i.tours || 1) > 1 ? 's' : '') + ' · ' + (i.nb || 0) + ' exercices');
+      L.push('💪 Ressenti : ' + (S.r ? S.r + '/10' : 'non renseigné'));
+      L.push('🩹 Douleur : ' + (S.p || 'non renseignée'));
+      if(note) L.push('💬 ' + note);
+      return L.join('\n');
+    }
+    function refresh(){ var m = encodeURIComponent(msg()), a = document.getElementById('afWa'), b = document.getElementById('afSms'); if(a) a.href = 'https://wa.me/' + WA + '?text=' + m; if(b) b.href = 'sms:' + SMS + '?&body=' + m; }
+    document.addEventListener('click', function(e){
+      var box = e.target.closest && e.target.closest('#athFb'); if(!box) return; if(e.target.closest('#afWa, #afSms')) refresh();
+      var r = e.target.closest('[data-afr]'), p = e.target.closest('[data-afp]');
+      if(r){ S.r = +r.getAttribute('data-afr'); box.querySelectorAll('[data-afr]').forEach(function(x){ x.setAttribute('aria-pressed', x === r); }); }
+      if(p){ S.p = p.getAttribute('data-afp'); box.querySelectorAll('[data-afp]').forEach(function(x){ x.setAttribute('aria-pressed', x === p); }); }
+      if(e.target.id === 'afCopy'){ var t = msg(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ e.target.textContent = 'Copié ✓'; }, function(){}); }
+      refresh();
+    });
+    document.addEventListener('input', function(e){ if(e.target && (e.target.id === 'afNote' || e.target.id === 'afName')){ if(e.target.id === 'afName') try{ localStorage.setItem('ec_fb_name', e.target.value.trim()); }catch(x){} refresh(); } });
+    document.addEventListener('pointerdown', function(e){ if(e.target && e.target.closest && e.target.closest('#afWa, #afSms')) refresh(); }, true);
+    document.addEventListener('focusin', function(e){ if(e.target && e.target.closest && e.target.closest('#athFb')) refresh(); });
   })();
 </script>
 </body>
