@@ -2,19 +2,29 @@
 // La page s'ouvre tout de suite avec la dernière version enregistrée (même sans réseau),
 // et la nouvelle version éventuelle est téléchargée en arrière-plan.
 // Les visuels des exercices (photos.js) sont gardés en mémoire, une version à la fois.
-var CACHE = 'ethikcoach-v2';
+var CACHE = 'ethikcoach-v3';
 
+// Installation : on enregistre tout de suite la toute dernière version de la page (sans passer par un cache intermédiaire)
 self.addEventListener('install', function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.add('./').catch(function(){});
+    return fetch(new Request('./', {cache:'reload'})).then(function(res){ if(res && res.ok) return c.put('./', res); }).catch(function(){});
   }));
 });
 
+// Activation : on garde les visuels déjà téléchargés (photos.js), on efface le reste des anciennes versions
 self.addEventListener('activate', function(e){
   e.waitUntil(
-    caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
+    caches.open(CACHE).then(function(nc){
+      return caches.keys().then(function(keys){
+        return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){
+          return caches.open(k).then(function(oc){
+            return oc.keys().then(function(reqs){
+              return Promise.all(reqs.filter(function(r){ return /\/photos\.js/.test(r.url); }).map(function(r){ return oc.match(r).then(function(res){ return res && nc.put(r, res); }); }));
+            });
+          }).catch(function(){}).then(function(){ return caches.delete(k); });
+        }));
+      });
     }).then(function(){ return self.clients.claim(); })
   );
 });
@@ -32,25 +42,21 @@ self.addEventListener('fetch', function(e){
       return c.match('./').then(function(hit){
         function check(){
           return fetch(req, {cache:'no-cache'}).then(function(res){
-            if(res && res.ok){
-              // Étiquette de version (les serveurs de GitHub peuvent l'écrire W/"…" ou "…-gzip" selon la compression)
-              var tag = function(r){ return String(r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '').replace(/-(gzip|br)"?$/, '').replace(/"/g, ''); };
-              if(hit && tag(hit) && tag(hit) === tag(res)) return res;   // même version : rien à enregistrer
-              var copy = res.clone();
-              if(!hit){ c.put('./', copy); return res; }
-              // Étiquettes différentes : on compare le contenu, et on ne propose « Mettre à jour » que s'il a vraiment changé
-              Promise.all([hit.clone().text(), copy.clone().text()]).then(function(t){
-                var changed = t[0] !== t[1];
-                c.put('./', copy).then(function(){
-                  if(changed) self.clients.matchAll({type:'window'}).then(function(cl){ cl.forEach(function(w){ w.postMessage({type:'ec-maj'}); }); });
+            if(!res || !res.ok) return res;
+            var copy = res.clone();
+            // On relit la version enregistrée (celle servie à la page a déjà été lue) et on compare le contenu
+            return c.match('./').then(function(old){
+              return Promise.all([old ? old.text() : Promise.resolve(''), copy.clone().text()]).then(function(t){
+                if(t[0] === t[1]) return;   // même version : rien à faire
+                return c.put('./', copy).then(function(){
+                  if(t[0]) return self.clients.matchAll({type:'window'}).then(function(cl){ cl.forEach(function(w){ w.postMessage({type:'ec-maj'}); }); });
                 });
-              }).catch(function(){});
-            }
-            return res;
+              });
+            }).catch(function(){}).then(function(){ return res; });
           });
         }
-        // Version enregistrée : affichée tout de suite ; la vérification attend que l'appli soit ouverte
-        if(hit){ e.waitUntil(new Promise(function(r){ setTimeout(r, 2500); }).then(check).catch(function(){})); return hit; }
+        // Version enregistrée : affichée tout de suite ; la vérification part une seconde après l'ouverture
+        if(hit){ e.waitUntil(new Promise(function(r){ setTimeout(r, 1000); }).then(check).catch(function(){})); return hit; }
         var net = check();
         return net.catch(function(){ return caches.match(req, {ignoreSearch:true}).then(function(r){ return r || Response.error(); }); });
       });
