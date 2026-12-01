@@ -33,13 +33,18 @@ self.addEventListener('fetch', function(e){
         function check(){
           return fetch(req, {cache:'no-cache'}).then(function(res){
             if(res && res.ok){
-              var was = hit && (hit.headers.get('etag') || hit.headers.get('last-modified') || hit.headers.get('content-length'));
-              var now = res.headers.get('etag') || res.headers.get('last-modified') || res.headers.get('content-length');
-              if(hit && was && now && was === now) return res;   // même version : rien à enregistrer
+              // Étiquette de version (les serveurs de GitHub peuvent l'écrire W/"…" ou "…-gzip" selon la compression)
+              var tag = function(r){ return String(r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '').replace(/-(gzip|br)"?$/, '').replace(/"/g, ''); };
+              if(hit && tag(hit) && tag(hit) === tag(res)) return res;   // même version : rien à enregistrer
               var copy = res.clone();
-              c.put('./', copy).then(function(){
-                if(hit) self.clients.matchAll({type:'window'}).then(function(cl){ cl.forEach(function(w){ w.postMessage({type:'ec-maj'}); }); });
-              });
+              if(!hit){ c.put('./', copy); return res; }
+              // Étiquettes différentes : on compare le contenu, et on ne propose « Mettre à jour » que s'il a vraiment changé
+              Promise.all([hit.clone().text(), copy.clone().text()]).then(function(t){
+                var changed = t[0] !== t[1];
+                c.put('./', copy).then(function(){
+                  if(changed) self.clients.matchAll({type:'window'}).then(function(cl){ cl.forEach(function(w){ w.postMessage({type:'ec-maj'}); }); });
+                });
+              }).catch(function(){});
             }
             return res;
           });
