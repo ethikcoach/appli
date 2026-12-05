@@ -27271,5 +27271,76 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     document.addEventListener('focusin', function(e){ if(e.target && e.target.closest && e.target.closest('#athFb')) refresh(); });
   })();
 </script>
+<!-- ===================== Bonne année : message avec visuel, automatique du 1er au 10 janvier (une fois par an) ===================== -->
+<style id="ec-ny-css">
+  .ny-ov{position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); background:rgba(6,16,11,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:nyFade .4s ease both;}
+  @keyframes nyFade{from{opacity:0;}}
+  .ny-box{width:min(420px, 100%); max-height:100%; overflow:auto; border-radius:28px; background:#0F2A1E; color:#F4EFE3; box-shadow:0 30px 80px rgba(0,0,0,.5); animation:nyUp .6s cubic-bezier(.2,1.2,.4,1) both;}
+  @keyframes nyUp{from{opacity:0; transform:translateY(30px) scale(.94);}}
+  .ny-vis{position:relative; overflow:hidden; aspect-ratio:4/5; max-height:46vh; min-height:300px; width:100%; background:radial-gradient(120% 80% at 50% 0%, #2E7A52 0%, #17432F 45%, #0B2117 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+  .ny-vis::before{content:''; position:absolute; top:44%; right:-18%; width:92%; aspect-ratio:520/440; transform:translateY(-50%) rotate(-6deg); background:var(--ec-wm) no-repeat center / contain; opacity:.13; pointer-events:none;}
+  .ny-vis .ny-sky{position:absolute; inset:0; pointer-events:none;}
+  .ny-vis .ny-sky i{position:absolute; width:7px; height:12px; border-radius:2px; opacity:.9; animation:nyFall linear infinite;}
+  @keyframes nyFall{from{transform:translateY(-30px) rotate(0);} to{transform:translateY(110%) rotate(540deg);}}
+  .ny-vis .ny-st{position:absolute; border-radius:50%; background:#FFE9A8; box-shadow:0 0 8px 2px rgba(255,220,130,.7); animation:nyTw 2.4s ease-in-out infinite;}
+  @keyframes nyTw{50%{opacity:.25; transform:scale(.6);}}
+  .ny-vis svg.ny-mt{position:absolute; left:0; right:0; bottom:0; width:100%; height:34%;}
+  .ny-vis .ny-k{position:relative; font:800 .8rem/1 Inter, sans-serif; letter-spacing:.32em; text-transform:uppercase; color:#F3C969; margin-bottom:6px;}
+  .ny-vis .ny-y{position:relative; font:800 clamp(4.6rem, 26vw, 7.4rem)/.9 'Bricolage Grotesque', Inter, sans-serif; letter-spacing:-.03em; background:linear-gradient(180deg, #FFF3C4 0%, #F3C969 45%, #C98F2B 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 6px 18px rgba(0,0,0,.35));}
+  .ny-vis .ny-t{position:relative; margin-top:10px; font:800 clamp(1.5rem, 7vw, 2rem)/1.05 'Bricolage Grotesque', Inter, sans-serif; color:#fff;}
+  .ny-vis .ny-logo{position:absolute; bottom:14px; left:50%; transform:translateX(-50%); padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.92); display:flex; align-items:center;}
+  .ny-vis .ny-logo img{height:30px; width:auto; display:block;}
+  .ny-txt{padding:18px 20px 6px; font:500 1rem/1.5 Inter, sans-serif; color:#E9E3D3;}
+  .ny-txt b{color:#fff;}
+  .ny-sig{padding:0 20px 14px; font:700 .9rem/1.3 Inter, sans-serif; color:#F3C969;}
+  .ny-acts{display:grid; gap:8px; padding:4px 16px 18px;}
+  .ny-acts button{min-height:50px; border:0; border-radius:16px; font:800 1rem/1 Inter, sans-serif; cursor:pointer;}
+  .ny-acts .ny-go{background:linear-gradient(135deg, #F3C969, #E0A93A); color:#1D2B22;}
+  .ny-acts .ny-x{background:rgba(255,255,255,.08); color:#F4EFE3;}
+</style>
+<script>
+  (function(){
+    // Du 1er au 10 janvier, une seule fois par an et par appareil ; pas pour les invités (lien de séance, Avent, devoir)
+    function isGuest(){ try{ return !!(typeof EC_GUEST !== 'undefined' && EC_GUEST) || /^#[sprec]=/.test(location.hash || '') || /\bec-(guest|avpass)\b/.test(document.documentElement.className); }catch(e){ return false; } }
+    function key(y){ return 'ec_ny_' + y; }
+    function seen(y){ try{ return !!localStorage.getItem(key(y)); }catch(e){ return true; } }
+    function show(y){
+      if(document.querySelector('.ny-ov')) return;
+      var C = ['#F3C969', '#FFFFFF', '#7FD6A4', '#E8735A', '#9CC9F5'], sky = '', i;
+      for(i = 0; i < 26; i++) sky += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%; top:-' + Math.round(Math.random() * 40) + '%; background:' + C[i % C.length] + '; animation-duration:' + (4 + Math.random() * 5).toFixed(1) + 's; animation-delay:-' + (Math.random() * 6).toFixed(1) + 's"></i>';
+      for(i = 0; i < 9; i++){ var z = (2 + Math.random() * 3).toFixed(1); sky += '<b class="ny-st" style="left:' + (6 + Math.random() * 88).toFixed(1) + '%; top:' + (4 + Math.random() * 30).toFixed(1) + '%; width:' + z + 'px; height:' + z + 'px; animation-delay:-' + (Math.random() * 2.4).toFixed(1) + 's"></b>'; }
+      var logo = window.ecLogoDark || '';
+      var ov = document.createElement('div'); ov.className = 'ny-ov cl-noico'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Bonne année ' + y);
+      ov.innerHTML = '<div class="ny-box"><div class="ny-vis"><div class="ny-sky">' + sky + '</div>'
+        + '<svg class="ny-mt" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 140 L0 92 L46 58 L78 80 L128 30 L170 72 L206 50 L250 96 L292 44 L338 84 L372 66 L400 82 L400 140 Z" fill="#2C7553" opacity=".9"/><path d="M128 30 L142 44 L134 42 L126 50 L118 42 Z M292 44 L305 57 L297 55 L290 62 L282 56 Z" fill="#F4EFE3" opacity=".85"/><path d="M0 140 L0 112 L60 96 L120 114 L190 92 L262 116 L330 98 L400 112 L400 140 Z" fill="#123B2A"/><path d="M40 128 C 110 104, 180 136, 250 110 S 360 104, 400 118" fill="none" stroke="#F3C969" stroke-width="2" stroke-dasharray="5 7" opacity=".8"/></svg>'
+        + '<span class="ny-k">Ethik’Coach te souhaite une</span><span class="ny-t">Bonne année</span><span class="ny-y">' + y + '</span>'
+        + '</div>'
+        + '<p class="ny-txt">Merci de faire partie de l’aventure Ethik’Coach ! Pour <b>' + y + '</b>, je te souhaite <b>la santé, de l’énergie</b> et le plaisir de te sentir bien dans ton corps, séance après séance. On continue ensemble ? 💪</p>'
+        + '<p class="ny-sig">Benoît · Ethik’Coach</p>'
+        + '<div class="ny-acts"><button type="button" class="ny-go" data-ny="go">Ma 1re séance de ' + y + '</button><button type="button" class="ny-x" data-ny="x">Merci Benoît !</button></div></div>';
+      document.body.appendChild(ov);
+      try{ localStorage.setItem(key(y), String(Date.now())); }catch(e){}
+      ov.addEventListener('click', function(e){
+        var b = e.target.closest('[data-ny]');
+        if(!b && e.target !== ov) return;
+        ov.remove();
+        if(b && b.getAttribute('data-ny') === 'go'){ try{ if(window.ecShowView) window.ecShowView('today'); window.scrollTo(0, 0); }catch(x){} }
+      });
+    }
+    window.ecNewYear = function(y){ show(y || new Date().getFullYear()); };   // aperçu (coach)
+    function check(){
+      var d = new Date(), y = d.getFullYear();
+      if(d.getMonth() !== 0 || d.getDate() > 10 || seen(y) || isGuest()) return;
+      var html = document.documentElement;
+      if(html.classList.contains('ec-locked')){ var mo = new MutationObserver(function(){ if(!html.classList.contains('ec-locked')){ mo.disconnect(); setTimeout(check, 1500); } }); mo.observe(html, {attributes:true, attributeFilter:['class']}); return; }
+      // on attend que le questionnaire d'accueil ou une séance en cours soit fermé
+      if(document.querySelector('#obBackdrop:not([hidden]), .ec-hello, .tr-wrap, .q-ob:not([hidden]), #timerBackdrop.open, #bilanOffer, #tfDialog, .rc, .tr-end, .inv, .ec-dialog-backdrop, .stx, .clp')){ setTimeout(check, 4000); return; }
+      show(y);
+    }
+    setTimeout(check, 1600);
+    // appli restée ouverte la nuit du 31 : on revérifie au retour
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(check, 800); });
+  })();
+</script>
 </body>
 </html>
