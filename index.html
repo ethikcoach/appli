@@ -22408,6 +22408,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .cl-ai-ch button{padding:7px 11px; border-radius:999px; border:1px solid rgba(109,74,255,.3); background:rgba(109,74,255,.08); color:inherit; font:700 .78rem/1 Inter, sans-serif; cursor:pointer;}
   /* ===== Aujourd'hui, ressenti, plan, devoir maison ===== */
 .cl-tir-b{background:linear-gradient(135deg, #2E9E5E, #1F6B43) !important; color:#fff !important;}
+/* Préparation mentale (séance sans exercices) */
+.cl-pm-b{background:linear-gradient(135deg, #7A5CC4, #563C9A) !important; color:#fff !important;}
+.cl-pmb{display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border-radius:999px; background:rgba(122,92,196,.16); color:#6B4FB5; font-weight:800; font-size:.78em; white-space:nowrap; vertical-align:baseline;}
+:root[data-theme="dark"] .cl-pmb{color:#C9B6FF; background:rgba(160,130,240,.2);}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .cl-pmb{color:#C9B6FF; background:rgba(160,130,240,.2);} }
+.cl-plan .cl-pi.pm.pm{--lc:#7A5CC4;}
+.cl-ss.pm{box-shadow:inset 3px 0 0 #7A5CC4, var(--shadow-1, 0 1px 3px rgba(0,0,0,.06));}
+.cl-ss.pm.done{box-shadow:inset 3px 0 0 #2E9E5E, var(--shadow-1, 0 1px 3px rgba(0,0,0,.06));}
+.cl-pm-t{margin:8px 0 4px; font-size:.95rem; line-height:1.4;}
+.cl-pl-add{margin:0 0 12px;} .cl-pl-add .cl-btn{width:100%; background:rgba(122,92,196,.12); color:inherit; border:1px dashed rgba(122,92,196,.5); box-shadow:none;}
+.cl-pm-nl{display:block; margin:10px 0 4px; font-size:.74rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--stone);}
+.cl-pm-nl small{text-transform:none; letter-spacing:0; font-weight:600;}
+#clPmC{display:block; width:100%; box-sizing:border-box; height:46px; margin:4px 0 10px; padding:0 12px; font:inherit; font-size:1rem; font-weight:700; border-radius:12px; border:1.5px solid rgba(122,92,196,.45); background:var(--card, #fff); color:inherit;}
+.cl-pm-nl input{display:block; width:100%; margin-top:5px; box-sizing:border-box; font:inherit; font-size:1rem; font-weight:500; letter-spacing:0; text-transform:none; color:var(--ink, inherit); height:44px; padding:0 10px; border-radius:12px; border:1.5px solid rgba(127,127,127,.22); background:var(--card, #fff);}
+
 .cl-tir-plan{margin:12px 0 6px; padding:10px 12px; border-radius:14px; border:1px dashed rgba(127,127,127,.35);} .cl-tir-plan > b{display:block; margin-bottom:6px; font:800 .86rem/1.2 Inter, sans-serif;} .cl-tir-plan .cl-btn{width:100%; margin-top:8px;}
 .cl-tir .tmi{width:14px; height:14px; margin-right:4px;}
 .ss-pre{display:flex; align-items:center; gap:10px; margin:0 0 12px; padding:12px 14px; border-radius:16px; background:rgba(46,158,94,.12); border:1px solid rgba(46,158,94,.35);} .ss-pre .tmi{width:22px; height:22px; flex:none;}
@@ -22965,7 +22980,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function isoD(s){ return /^\d{4}-\d{2}-\d{2}$/.test(s.d || '') ? s.d : ''; }
   function isDone(s){ if(s.ok === 1) return true; if(s.ok === 0) return false; var d = isoD(s); return !!d && d < todayIso(); }
   // Dernière séance passée (pas une séance planifiée plus tard)
-  function lastDone(c){ var t = todayIso(); for(var i = c.s.length - 1; i >= 0; i--){ var d = isoD(c.s[i]); if(!d || d <= t) return c.s[i]; } return null; }
+  function lastDone(c){ var t = todayIso(); for(var i = c.s.length - 1; i >= 0; i--){ if(c.s[i].pm) continue; var d = isoD(c.s[i]); if(!d || d <= t) return c.s[i]; } return null; }
   function pastSess(c){ var t = todayIso(); return c.s.filter(function(x){ var d = isoD(x); return !d || d <= t; }); }
   function addDays(iso, n){ var x = new Date(iso + 'T12:00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
   function hTxt(h){ var m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) + ' h' + (m[2] !== '00' ? ' ' + m[2] : '') : ''; }
@@ -23053,7 +23068,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function remind(c, s){
     var first = String(c.nom || '').trim().split(/\s+/)[0];
     var d = new Date(s.d + 'T12:00:00'), jour = isNaN(d) ? '' : d.toLocaleDateString('fr-FR', {weekday:'long'});
-    var msg = 'Bonjour ' + first + ' ! Petit rappel : séance demain' + (jour ? ' (' + jour + ')' : '') + (s.h ? ' à ' + hTxt(s.h) : '') + (s.lieu ? ', ' + (s.lieu === 'Domicile' ? 'chez toi' : s.lieu === 'Studio' ? 'au studio' : s.lieu.toLowerCase()) : '') + '. À demain ! Benoît';
+    var msg = 'Bonjour ' + first + ' ! Petit rappel : ' + (s.pm ? 'séance de préparation mentale' : 'séance') + ' demain' + (jour ? ' (' + jour + ')' : '') + (s.h ? ' à ' + hTxt(s.h) : '') + (s.lieu ? ', ' + (s.lieu === 'Domicile' ? 'chez toi' : s.lieu === 'Studio' ? 'au studio' : s.lieu.toLowerCase()) : '') + '. À demain ! Benoît';
     try{ window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); }catch(e){}
   }
   // ---------- Séance « Tirage studio » : lancée tout de suite ou planifiée (le tirage se fait le jour J) ----------
@@ -23074,6 +23089,39 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       });
     d.addEventListener('click', function(e){ var b = e.target.closest('[data-tl]'); if(!b) return; var v = b.getAttribute('data-tl'); T.lieu = T.lieu === v ? '' : v; d.querySelectorAll('[data-tl]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-tl') === T.lieu)); }); });
   }
+  // ---------- Préparation mentale : séance sans exercices, juste une personne, une date, une heure (planning) ----------
+  var PM_LAB = 'Préparation mentale';
+  function pmSheet(c, s0, onSaved, d0){
+    var isNew = !s0, P = {d:(s0 && s0.d) || d0 || todayIso(), h:(s0 && s0.h) || '', lieu:(s0 && s0.lieu) || '', n:(s0 && s0.n) || ''};
+    var L = c ? null : D.clients.slice().sort(function(a, b){ return a.nom.localeCompare(b.nom); });
+    if(L && !L.length){ toast('Ajoute d’abord un client'); return; }
+    var d = sheet('<h4>🧠 ' + (isNew ? 'Préparation mentale' : 'Modifier la préparation mentale') + (c ? ' · ' + esc(c.nom) : '') + '</h4>'
+      + (L ? '<select class="cl-in" id="clPmC"><option value="">Choisir la personne…</option>' + L.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(x.nom) + '</option>'; }).join('') + '</select>' : '')
+      + '<div class="cl-row2"><label>Date<input type="date" id="clPmD" value="' + esc(P.d) + '"></label><label>Heure<input type="time" id="clPmH" value="' + esc(P.h) + '"></label></div>'
+      + '<span class="cl-chips cl-lieux">' + LIEUX.map(function(x){ return '<button type="button" class="cl-chip" data-pl="' + x + '" aria-pressed="' + (P.lieu === x) + '">' + x + '</button>'; }).join('') + '</span>'
+      + '<label class="cl-pm-nl">Thème <small>(facultatif)</small><input type="text" id="clPmN" value="' + esc(P.n) + '" placeholder="ex. séance 2 : confiance" autocomplete="off" autocapitalize="sentences"></label>'
+      + '<button type="button" class="cl-btn go" data-k="ok">' + IC('calendar') + (isNew ? 'Ajouter au planning' : 'Enregistrer') + '</button>'
+      + (isNew ? '' : '<button type="button" class="cl-btn red" data-k="del">Supprimer</button>')
+      + '<button type="button" class="cl-btn ghost" data-k="x">Annuler</button>', function(k, dd){
+        if(k === 'del'){ c.s = c.s.filter(function(x){ return x !== s0; }); save(); render(); toast('Séance supprimée'); if(onSaved) onSaved(); return; }
+        if(k !== 'ok') return;
+        var cc = c || clientById(dd.querySelector('#clPmC').value);
+        if(!cc){ toast('Choisis la personne'); dd.querySelector('#clPmC').focus(); return false; }
+        var o = s0 || {id:uid(), pm:1, t:0, r:'', w:0, ex:[]};
+        o.d = dd.querySelector('#clPmD').value || todayIso();
+        var h = dd.querySelector('#clPmH').value, n = dd.querySelector('#clPmN').value.trim();
+        if(h) o.h = h; else delete o.h;
+        if(P.lieu) o.lieu = P.lieu; else delete o.lieu;
+        if(n) o.n = n.slice(0, 80); else delete o.n;
+        if(isNew) cc.s.push(o);
+        sortSess(cc); save(); render();
+        toast('🧠 Préparation mentale ' + (isNew ? 'prévue' : 'enregistrée') + ' le ' + dShort(o) + (o.h ? ' à ' + hTxt(o.h) : ''));
+        if(onSaved) onSaved(o);
+      });
+    d.addEventListener('click', function(e){ var b = e.target.closest('[data-pl]'); if(!b) return; var v = b.getAttribute('data-pl'); P.lieu = P.lieu === v ? '' : v; d.querySelectorAll('[data-pl]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-pl') === P.lieu)); }); });
+    if(L && L.length > 8) pickSearch(d.querySelector('#clPmC'));
+    return d;
+  }
   // Une séance « Tirage studio » prévue se lance par le tirage (chrono, présenter, aujourd'hui, planning, bandeau)
   function tirGo(nom, s, c){
     if(!s || !s.tir || s.ok === 1 || !window.ecStudioFor) return false;
@@ -23081,7 +23129,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.querySelectorAll('.cl-ov.cl-plan').forEach(function(x){ x.remove(); });
     window.ecStudioFor(cc ? {id:cc.id, nom:cc.nom} : null, s.id, s); return true;
   }
-  function exLab(s){ if(s.tir && s.ok !== 1) return 'Tirage studio'; var n = s.ex.length - (s.w || 0); return n + ' exercice' + (n > 1 ? 's' : ''); }
+  function exLab(s){ if(s.pm) return '🧠 ' + PM_LAB + (s.n ? ' · ' + s.n : ''); if(s.tir && s.ok !== 1) return 'Tirage studio'; var n = s.ex.length - (s.w || 0); return n + ' exercice' + (n > 1 ? 's' : ''); }
   // ---------- Planning : vue jour, semaine, mois, année (toutes les séances datées, faites et prévues) ----------
   var PV = {v:'jour', d:''};
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -23108,8 +23156,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function item(x, full){
       var s = x.s, c = x.c, done = isDone(s), fut = isoD(s) > todayIso(), n = s.ex.length - (s.w || 0), tom = s.d === addDays(todayIso(), 1);
       var lk = {Studio:'st', Domicile:'do', 'Extérieur':'ex', Visio:'vi'}[s.lieu] || 'no', stt = done ? ['d', 'Faite'] : fut ? ['p', 'Prévue'] : ['a', 'À faire'];
-      return '<div class="cl-pi l-' + lk + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + esc([s.lieu, s.ti, s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + '</button>'
-        + (full ? (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>') : '') + '</div>';
+      return '<div class="cl-pi l-' + lk + (s.pm ? ' pm' : '') + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + (s.pm ? '<span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n || s.lieu ? ' ' : '') : '') + esc([s.lieu, s.ti, s.pm ? s.n : s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + '</button>'
+        + (full ? (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>')) : '') + '</div>';
     }
     function kpis(M, from, to){
       var a = 0, d = 0, f = 0, cl = {}, t = todayIso();
@@ -23158,6 +23206,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       el.innerHTML = '<div class="cl-ov-top"><button type="button" class="cl-btn ghost" data-pa="x">Fermer</button><b class="cl-pl-ttl">' + IC('calendar') + 'Planning</b><button type="button" class="cl-btn ghost" data-pa="today">Aujourd’hui</button></div>'
         + '<div class="cl-ov-body"><div class="cl-pl-tabs">' + [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année']].map(function(o){ return '<button type="button" data-pv="' + o[0] + '" aria-pressed="' + (PV.v === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'
         + '<div class="cl-pl-nav"><button type="button" data-pa="prev" aria-label="Précédent">' + IC('prev') + '</button><b><small>' + {jour:'Jour', semaine:'Semaine', mois:'Mois', annee:'Année'}[PV.v] + '</small>' + esc(label()) + '</b><button type="button" data-pa="next" aria-label="Suivant">' + IC('next') + '</button></div>'
+        + '<div class="cl-pl-add"><button type="button" class="cl-btn" data-pa="addpm">🧠 Ajouter une préparation mentale</button></div>'
         + '<div class="cl-pl-b' + (PV.v === 'semaine' ? ' wk' : '') + '">' + body() + '</div></div>';
     }
     draw();
@@ -23174,6 +23223,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var b = e.target.closest('[data-pa]'); if(!b) return; var a = b.getAttribute('data-pa');
       if(a === 'x'){ close(); return; }
       if(a === 'today'){ PV.d = todayIso(); draw(); return; }
+      if(a === 'addpm'){ pmSheet(null, null, function(o){ if(o && o.d) PV.d = o.d; var sc = el.querySelector('.cl-ov-body').scrollTop; draw(); el.querySelector('.cl-ov-body').scrollTop = sc; }, PV.d > todayIso() ? PV.d : todayIso()); return; }
       if(a === 'prev' || a === 'next'){ step(a === 'next' ? 1 : -1); draw(); return; }
       if(a === 'fac'){
         var fc = clientById(b.getAttribute('data-fc')), fym = b.getAttribute('data-fym'); if(!fc || !fym) return;
@@ -23183,6 +23233,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }
       var it = b.closest('[data-pc]'), c = it && clientById(it.getAttribute('data-pc')), s = c && c.s.find(function(x){ return x.id === it.getAttribute('data-ps'); });
       if(!s) return;
+      if(s.pm && (a === 'go' || a === 'show' || a === 'open')) return pmSheet(c, s, function(){ var sc = el.querySelector('.cl-ov-body').scrollTop; draw(); el.querySelector('.cl-ov-body').scrollTop = sc; });
       if(a === 'go') return launchSheet(c.nom, s, c);
       if(a === 'show') return present(c.nom, s, null);
       if(a === 'wa') return remind(c, s);
@@ -23203,7 +23254,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var cs = cur.s, key = cur.c.id + ':' + cs.id + ':' + (cur.gap < 0 ? 'b' : 'm');
       if(old && old.getAttribute('data-k') === key) return;
       var bn = old || document.createElement('div'); bn.id = 'clNowBn'; bn.className = 'cl-now-bn'; bn.setAttribute('data-k', key);
-      bn.innerHTML = '<span class="cl-now-i">' + IC('watch') + '</span><span class="cl-now-t"><small>' + (cur.gap < 0 ? 'Bientôt' : 'Maintenant') + ' · ' + esc(hTxt(cs.h)) + (cs.lieu ? ' · ' + esc(cs.lieu) : '') + '</small><b>' + esc(cur.c.nom) + '</b></span><button type="button" class="cl-td-b pri" data-nb="go">' + IC('play') + 'Chrono</button><button type="button" class="cl-td-b" data-nb="show" aria-label="Présenter">' + IC('screen') + '</button>';
+      bn.innerHTML = '<span class="cl-now-i">' + IC('watch') + '</span><span class="cl-now-t"><small>' + (cur.gap < 0 ? 'Bientôt' : 'Maintenant') + ' · ' + esc(hTxt(cs.h)) + (cs.lieu ? ' · ' + esc(cs.lieu) : '') + '</small><b>' + esc(cur.c.nom) + (cs.pm ? ' · 🧠 ' + PM_LAB : '') + '</b></span>' + (cs.pm ? '' : '<button type="button" class="cl-td-b pri" data-nb="go">' + IC('play') + 'Chrono</button><button type="button" class="cl-td-b" data-nb="show" aria-label="Présenter">' + IC('screen') + '</button>');
       if(!old){
         bn.addEventListener('click', function(e){ var b = e.target.closest('[data-nb]'); if(!b) return; var x = nowSess(); if(!x) return; if(b.getAttribute('data-nb') === 'go') launchSheet(x.c.nom, x.s, x.c); else present(x.c.nom, x.s, null); });
         host.insertBefore(bn, host.firstChild);
@@ -23238,7 +23289,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(!SHOW && cur){
       var cs = cur.s;
       return '<div class="cl-today td2 td2-now"><div class="td2-head"><span class="td2-pulse">' + IC('watch') + '</span><span class="td2-ttl"><b>' + (cur.gap < 0 ? 'Bientôt' : 'Maintenant') + '</b><small>' + esc(hTxt(cs.h)) + (cs.lieu ? ' · ' + esc(cs.lieu) : '') + '</small></span></div>'
-        + '<div class="cl-td now td2-r" data-tc="' + esc(cur.c.id) + '" data-ts="' + esc(cs.id) + '">' + tdAv(cur.c) + '<span class="cl-td-m"><b>' + esc(cur.c.nom) + '</b><small>' + tdMeta(cs) + '</small></span><span class="td2-acts"><button type="button" class="cl-td-b pri" data-a="tdgo">' + IC('play') + 'Chrono</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button></span></div>'
+        + '<div class="cl-td now td2-r" data-tc="' + esc(cur.c.id) + '" data-ts="' + esc(cs.id) + '">' + tdAv(cur.c) + '<span class="cl-td-m"><b>' + esc(cur.c.nom) + '</b><small>' + tdMeta(cs) + '</small></span><span class="td2-acts">' + (cs.pm ? '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button>' : '<button type="button" class="cl-td-b pri" data-a="tdgo">' + IC('play') + 'Chrono</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>') + '</span></div>'
         + (tod.length + tom.length > 1 ? '<button type="button" class="cl-today-more" data-a="reveal">' + IC('eye') + 'Les autres clients restent masqués · afficher</button>' : '') + '</div>';
     }
     if(!SHOW) return '<button type="button" class="cl-today td2 td2-m" data-a="reveal">' + cal + '<span class="td2-mt"><b>' + (tod.length ? tod.length + ' séance' + (tod.length > 1 ? 's' : '') + ' aujourd’hui' : 'Rien aujourd’hui') + (tom.length ? ' · ' + tom.length + ' demain' : '') + '</b><small>Affiche tes clients pour voir le détail</small></span><span class="td2-go">' + IC('eye') + 'Afficher</span></button>';
@@ -23246,7 +23297,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var s = x.s, c = x.c, done = s.ok === 1;
       var isNow = cur && cur.s === s;
       return '<div class="cl-td td2-r' + (done ? ' done' : '') + (isNow ? ' now' : '') + (demain ? ' tom' : '') + '" data-tc="' + esc(c.id) + '" data-ts="' + esc(s.id) + '"><span class="cl-td-h">' + esc(hTxt(s.h) || '—') + '</span><i class="td2-dot">' + (done ? IC('check') : '') + '</i>' + tdAv(c) + '<span class="cl-td-m"><b>' + esc(c.nom) + (isNow ? ' <em class="cl-now-b">' + (cur.gap < 0 ? 'bientôt' : 'maintenant') + '</em>' : '') + '</b><small>' + tdMeta(s) + '</small></span><span class="td2-acts">'
-        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<button type="button" class="cl-td-ok td2-undo" data-a="tdundo" aria-label="Séance faite : toucher deux fois pour annuler">Faite</button>' : '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button><button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>') + '</span></div>';
+        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<button type="button" class="cl-td-ok td2-undo" data-a="tdundo" aria-label="Séance faite : toucher deux fois pour annuler">Faite</button>' : '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button>' + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span></div>';
     }
     var dom = tod.filter(function(x){ return x.s.lieu === 'Domicile' && x.s.ok !== 1; }), mat = matOf(dom.map(function(x){ return x.s; }));
     var pct = tod.length ? Math.round(nDone / tod.length * 100) : 0;
@@ -23393,6 +23444,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     box.innerHTML = h;
   }
   function sessHtml(c, s){
+    if(s.pm) return '<div class="cl-ss pm' + (isDone(s) ? ' done' : '') + '" data-s="' + esc(s.id) + '"><div class="cl-ss-h"><b>' + esc(dLong(s)) + '</b>' + (s.h ? '<span class="cl-tag">' + esc(hTxt(s.h)) + '</span>' : '') + (s.lieu ? '<span class="cl-tag">' + esc(s.lieu) + '</span>' : '') + (isoD(s) > todayIso() ? '<span class="cl-tag cl-tag-pv">Prévue</span>' : '') + doneBtn(s) + '</div>'
+      + '<p class="cl-pm-t"><span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n ? ' ' + esc(s.n) : '') + '</p>'
+      + '<div class="cl-acts"><button type="button" class="pri" data-a="edit">' + IC('edit') + 'Modifier</button>' + (s.d === addDays(todayIso(), 1) ? '<button type="button" data-a="wa">' + IC('send') + 'Rappel</button>' : '') + '<button type="button" class="sec" data-a="del" aria-label="Supprimer">' + IC('trash') + '<span class="sm">Suppr.</span></button></div></div>';
     var w = s.w || 0, meta = fmtLine(s);
     return '<div class="cl-ss' + (isDone(s) ? ' done' : '') + '" data-s="' + esc(s.id) + '"><div class="cl-ss-h"><b>' + esc(dLong(s)) + '</b>' + (s.h ? '<span class="cl-tag">' + esc(hTxt(s.h)) + '</span>' : '') + (s.lieu ? '<span class="cl-tag">' + esc(s.lieu) + '</span>' : '') + (isoD(s) > todayIso() ? '<span class="cl-tag cl-tag-pv">Prévue</span>' : '') + (s.ti ? '<span class="cl-tag cl-tag-pl">' + esc(s.ti) + '</span>' : '') + (s.src === 'tirage' || s.tir ? '<span class="cl-tir" title="Séance du Tirage studio">' + IC('dice') + 'Tirage studio</span>' : '') + (s.ia ? '<span class="cl-ia" role="img" aria-label="Créée avec l’IA" title="Créée avec l’IA"></span>' : '') + (s.who ? '<span class="cl-tag">' + esc(s.who) + '</span>' : '') + doneBtn(s) + '</div>'
       + (meta ? '<p class="cl-meta">' + esc(meta) + '</p>' : '') + fbLine(s)
@@ -23490,12 +23544,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var el = pane.querySelector('.cl-ss[data-s="' + gid + '"]'); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
     if(!c) return;
     if(a === 'cmenu') return clientMenu(c);
-    if(a === 'new'){ var l0 = lastDone(c);
+    if(a === 'new'){ var l0 = null; for(var li = c.s.length - 1; li >= 0; li--){ var lz = c.s[li], ld = isoD(lz); if(!lz.pm && (!ld || ld <= todayIso())){ l0 = lz; break; } }
       sheet('<h4>＋ Nouvelle séance · ' + esc(c.nom) + '</h4><p>Comment veux-tu partir ?</p>'
         + '<button type="button" class="cl-btn cl-ai-b" data-k="ia">' + IC('spark') + 'Créer avec l’IA <small style="font-weight:600;opacity:.85">· à partir d’un objectif</small></button>'
         + (l0 ? '<button type="button" class="cl-btn go" data-k="last">' + IC('copy') + 'Dernière séance <small style="font-weight:600;opacity:.85">· ' + esc(dShort(l0)) + ' · ' + l0.ex.length + ' exercice' + (l0.ex.length > 1 ? 's' : '') + '</small></button>' : '')
         + '<button type="button" class="cl-btn cl-tir-b" data-k="tir">' + IC('dice') + 'Tirage studio <small style="font-weight:600;opacity:.85">· exercices tirés au sort sur l’iPad</small></button>'
-        + '<button type="button" class="cl-btn" data-k="blank">' + IC('file') + 'Séance vierge</button><button type="button" class="cl-btn ghost" data-k="x">Annuler</button>', function(k){
+        + '<button type="button" class="cl-btn" data-k="blank">' + IC('file') + 'Séance vierge</button>'
+        + '<button type="button" class="cl-btn cl-pm-b" data-k="pm">🧠 Préparation mentale <small style="font-weight:600;opacity:.85">· juste la date et l’heure</small></button><button type="button" class="cl-btn ghost" data-k="x">Annuler</button>', function(k){
+          if(k === 'pm') setTimeout(function(){ pmSheet(c, null); }, 0);
           if(k === 'tir') setTimeout(function(){ tirSheet(c); }, 0);
           if(k === 'ia') setTimeout(function(){ aiSheet(c); }, 0);
           if(k === 'last') setTimeout(function(){ openEditor(c, {d:todayIso(), t:l0.t, r:l0.r, w:l0.w, who:l0.who, ex:l0.ex.map(function(x){ return x.slice(); })}, true); }, 0);
@@ -23505,6 +23561,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(a === 'newlast_unused'){ var l = lastSess(c); return openEditor(c, l ? {d:todayIso(), t:l.t, r:l.r, w:l.w, who:l.who, ex:l.ex.map(function(x){ return x.slice(); })} : {d:todayIso(), ex:[['', '30"']]}, true); }
     if(a === 'blank') return openEditor(c, {d:todayIso(), ex:[['', '30"'], ['', '30"'], ['', '30"']]}, true);
     if(!s) return;
+    if(s.pm && a !== 'done' && a !== 'del' && a !== 'wa') return pmSheet(c, s);
     if(a === 'done'){ s.ok = isDone(s) ? 0 : 1; save(); var oc = pane.querySelector('.cl-ss[data-s="' + s.id + '"]'); if(oc){ oc.classList.toggle('done', isDone(s)); var ob = oc.querySelector('.cl-done'); if(ob) ob.outerHTML = doneBtn(s); } var bl = pane.querySelector('.cl-bil'); if(bl) bl.outerHTML = clientBilan(c); toast(isDone(s) ? '✓ Séance réalisée' : 'Séance remise « à faire »'); return; }
     if(a === 'go') return launchSheet(c.nom, s, c);
     if(a === 'show') return present(c.nom, s, null);
@@ -23950,6 +24007,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var hub = g.querySelector('.clp-hub'); if(hub){ var hs = Math.max(110, Math.min(230, 2 * b - ch - 30, 2 * a - cw - 30)); hub.style.width = hub.style.height = Math.round(hs) + 'px'; hub.style.fontSize = Math.round(hs / 11) + 'px'; }
   }
   function present(nom, s, opts){
+    if(s && s.pm){ toast('🧠 Préparation mentale : rien à présenter'); return document.createElement('div'); }
     if(!(opts && (opts.guest || opts.athlete || opts.saveTo)) && tirGo(nom, s, null)) return document.createElement('div');
     opts = opts || {};
     var el = document.createElement('div'); el.className = 'clp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Séance de ' + nom);
@@ -24284,6 +24342,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   try{ Object.assign(CO, JSON.parse(localStorage.getItem(CK) || '{}')); }catch(e){}
   function saveCO(){ try{ localStorage.setItem(CK, JSON.stringify(CO)); }catch(e){} }
   function launchSheet(nom, s, c){
+    if(s && s.pm){ toast('🧠 Préparation mentale : pas de chrono pour cette séance'); return; }
     if(tirGo(nom, s, c)) return;
     var T = s.t || (c && c.lt) || 3, Rr = s.r ? clean(s.r) : CO.rec, Au = !!CO.auto, Wu = CO.wu === 0 ? 0 : -1;
     var opt = function(id, arr, cur){ return '<div class="cl-chips" id="' + id + '">' + arr.map(function(o){ return '<button type="button" class="cl-chip" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(cur)) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
