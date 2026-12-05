@@ -15208,7 +15208,7 @@
       '💾':'save','📂':'folder','👤':'user','👥':'users','⚙':'gear','💬':'chat','📄':'doc','📨':'send','🔊':'sound','⛶':'full','📊':'bars',
       '⛰':'mount','🏔':'mount','🏅':'medal','🧭':'compass','🏟':'stadium','🤸':'body','🧍':'stand','🌱':'sprout','🧓':'heart','🚴':'bike','🚵':'mtb','🛶':'kayak','💳':'card','🎬':'film','🎁':'gift','🏁':'flag','🔗':'link','🔇':'mute','🔑':'key','🎵':'music','🎶':'music','📩':'mail','🖨':'print','📆':'cal'};
     var RE = /^(\s*)([←-⯿]|[☀-➿]|[\uD83C-\uD83E][\uDC00-\uDFFF])[️‍]*\s?/;
-    var SKIP = 'script,style,textarea,option,select,input,.bd-ico,.timer-ex-name,#timerExName';
+    var SKIP = 'script,style,textarea,option,select,input,.bd-ico,.timer-ex-name,#timerExName,.cl-noico';
     function svg(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + P[k] + '</svg>'; }
     function fix(t){
       var v = t.nodeValue; if(!v) return;
@@ -23356,7 +23356,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var n = ex.filter(function(l){ return TRAIL_X.test(nz(l[0])) || /\d\s*km\b|\b\d{3,}\s*m\b/i.test(String(l[1] || '') + ' ' + String(l[0] || '')); }).length;
     return n && n * 2 >= ex.length ? 'trail' : 'renfo';
   }
-  function kindSum(L){ var c = {}; L.forEach(function(x){ var k = sessKind(x); c[k] = (c[k] || 0) + 1; }); return ['renfo', 'trail', 'pm'].filter(function(k){ return c[k]; }).map(function(k){ return '<i class="cl-k k-' + k + '" title="' + KIND[k].l + '">' + KIND[k].i + ' ' + c[k] + '</i>'; }).join(''); }
+  function kindSum(L){ var c = {}; L.forEach(function(x){ var k = sessKind(x); c[k] = (c[k] || 0) + 1; }); return ['renfo', 'trail', 'pm'].filter(function(k){ return c[k]; }).map(function(k){ return '<i class="cl-k cl-noico k-' + k + '" title="' + KIND[k].l + '">' + KIND[k].i + ' ' + c[k] + '</i>'; }).join(''); }
   function bilanAll(embed){
     var ym = todayIso().slice(0, 7), mode = 'm', yr = +todayIso().slice(0, 4), FACM = false;
     function tabs(){ return '<div class="cl-ball-tabs" role="tablist"><button type="button" data-k="mode:m" aria-pressed="' + (mode === 'm') + '">Mois</button><button type="button" data-k="mode:y" aria-pressed="' + (mode === 'y') + '">Année</button></div>'; }
@@ -23390,9 +23390,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var mx = Math.max.apply(null, last12.map(function(k){ return all[k] || 0; }).concat([1])), y = ym.slice(0, 4), ty = 0; Object.keys(all).forEach(function(k){ if(k.slice(0, 4) === y) ty += all[k]; });
       return '<div class="cl-ball-nav"><button type="button" data-k="prev" aria-label="Mois précédent">' + IC('prev') + '</button><b>' + esc(mCap(ym)) + '</b><button type="button" data-k="next" aria-label="Mois suivant"' + (ym >= todayIso().slice(0, 7) ? ' disabled' : '') + '>' + IC('next') + '</button></div>'
         + '<div class="cl-ball-kpi"><div><b>' + tot + '</b><small>séance' + (tot > 1 ? 's' : '') + '</small></div><div><b>' + rows.length + '</b><small>client' + (rows.length > 1 ? 's' : '') + '</small></div><div><b>' + ty + '</b><small>en ' + y + '</small></div></div>'
-        + (rows.length ? '<p class="cl-k-leg">' + kindSum([].concat.apply([], rows.map(function(r){ return r.L; }))) + '<small>💪 renfo · ⛰️ trail · 🧠 prépa mentale</small></p>' : '')
+        + (rows.length ? '<p class="cl-k-leg">' + kindSum([].concat.apply([], rows.map(function(r){ return r.L; }))) + '<small class="cl-noico">💪 renfo · ⛰️ trail · 🧠 prépa mentale</small></p>' : '')
         + '<div class="cl-ball-ch" role="img" aria-label="Séances réalisées sur 12 mois">' + last12.map(function(k){ var v = all[k] || 0; return '<button type="button" data-k="m:' + k + '" class="' + (k === ym ? 'on' : '') + '" title="' + esc(mCap(k)) + ' : ' + v + '"><i style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i><em>' + (v || '') + '</em><small>' + MOIS[+k.slice(5) - 1].slice(0, 3) + '</small></button>'; }).join('') + '</div>'
-        + (rows.length ? '<div class="cl-ball-l">' + rows.map(function(r){ return '<div class="cl-ball-r' + (FACM && r.c.fac && r.c.fac[ym] ? ' fac-on' : '') + '"><div class="cl-ball-top"><button type="button" class="cl-ball-c" data-k="c:' + esc(r.c.id) + '"><em class="cl-av2" style="background:' + avCol(r.c.nom) + '">' + esc(ini(r.c.nom)) + '</em><b>' + esc(r.c.nom) + '</b><span>' + r.L.length + '</span></button>' + (FACM ? facBtn(r.c, ym) : '') + '</div><p>' + r.L.map(function(x){ var k = sessKind(x); return '<span class="k-' + k + '" title="' + KIND[k].l + '"><i aria-hidden="true">' + KIND[k].i + '</i>' + esc(dayLab(x.d)) + '</span>'; }).join('') + '<em class="cl-k-sum">' + kindSum(r.L) + '</em></p></div>'; }).join('') + '</div>'
+        + (rows.length ? '<div class="cl-ball-l">' + rows.map(function(r){ return '<div class="cl-ball-r' + (FACM && r.c.fac && r.c.fac[ym] ? ' fac-on' : '') + '"><div class="cl-ball-top"><button type="button" class="cl-ball-c" data-k="c:' + esc(r.c.id) + '"><em class="cl-av2" style="background:' + avCol(r.c.nom) + '">' + esc(ini(r.c.nom)) + '</em><b>' + esc(r.c.nom) + '</b><span>' + r.L.length + '</span></button>' + (FACM ? facBtn(r.c, ym) : '') + '</div><p>' + r.L.map(function(x){ var k = sessKind(x); return '<span class="k-' + k + '" title="' + KIND[k].l + '"><i class="cl-noico" aria-hidden="true">' + KIND[k].i + '</i>' + esc(dayLab(x.d)) + '</span>'; }).join('') + '<em class="cl-k-sum">' + kindSum(r.L) + '</em></p></div>'; }).join('') + '</div>'
           : '<div class="cl-empty">Aucune séance réalisée en ' + esc(mLab(ym)) + '.</div>');
     }
     if(embed){ if(embed.y){ yr = embed.y; return yearBody(); } ym = embed.ym || ym; FACM = !!embed.fac; return body(); }
