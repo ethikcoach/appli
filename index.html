@@ -21344,6 +21344,12 @@
   .stx-dlg > div{width:100%; max-width:520px; max-height:75vh; overflow:auto; border-radius:22px; background:var(--card, #fff); color:var(--ink, #18261E); padding:16px;}
   .stx-dlg .ss-chip{color:var(--ink, #18261E);} .stx-dlg .ss-chip[aria-pressed="true"]{color:#fff;}
   .stx-dlg h4{margin:0 0 10px; font-family:'Bricolage Grotesque', sans-serif; font-size:1.05rem;}
+  .stx-dlg .pk-s{position:sticky; top:-16px; z-index:2; margin:0 -16px 8px; padding:8px 16px; background:var(--card, #fff);}
+  .stx-dlg .pk-q{display:block; width:100%; box-sizing:border-box; height:44px; padding:0 14px; border-radius:12px; border:1.5px solid rgba(127,127,127,.3); background:rgba(127,127,127,.08); color:inherit; font:500 1rem/1 inherit; font-family:inherit;}
+  .stx-dlg .pk-q:focus{outline:none; border-color:#2E9E5E;}
+  .stx-dlg .pk[hidden]{display:none !important;}
+  .stx-dlg .pk-o{margin-left:auto; padding-left:8px; font-size:.7rem; font-weight:700; opacity:.55; white-space:nowrap;}
+  .stx-dlg .pk-none{margin:10px 0; text-align:center; opacity:.7; font-size:.9rem;}
   /* Choix du client avant le tirage (séance comptée dans Mes clients) */
   .tm-loud{display:flex; align-items:center; gap:12px; width:100%; margin:0 0 12px; padding:12px 14px; border:none; border-radius:16px; background:var(--card, #fff); box-shadow:var(--shadow-1); color:inherit; font:inherit; text-align:left; cursor:pointer;}
   .ct-loud-box .tm-loud{margin:0 0 14px;}
@@ -21453,7 +21459,7 @@
   // dur : avant le départ, on affiche la durée ronde (0:40,00)
   function fmtD(x){ return fmtC(Math.max(0, x || 0)); }
   function ppSet(pp, k){ if(!pp || pp._k === k) return; pp._k = k; pp.innerHTML = k === 'pause' ? I('pause') + 'Pause' : k === 'relance' ? I('reset') + 'Relancer' : I('play') + 'Démarrer'; }
-  var S = {eq:'pdc', zone:'full', sec:40, n:8, amb:'classique', cons:[], joker:true, defi:true};
+  var S = {lv:'int', eq:'pdc', zone:'full', sec:40, n:8, amb:'classique', cons:[], joker:true, defi:true};
   try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); }catch(e){}
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
@@ -21461,13 +21467,14 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var OPT = {
+    lv:[['deb', 'Débutant'], ['int', 'Intermédiaire'], ['av', 'Confirmé']],
     eq:[['pdc', 'Sans matériel'], ['trx', 'TRX'], ['mix', 'Mix', 'moitié TRX']],
     zone:[['full', 'Corps complet'], ['bas', 'Jambes'], ['haut', 'Haut du corps'], ['gainage', 'Gainage'], ['cardio', 'Cardio']],
     sec:[[20, '20 s'], [30, '30 s'], [40, '40 s'], [45, '45 s'], [60, '1 min'], [-1, '🎲 Aléatoire', '20 s à 1 min']],
     n:[[8, '8'], [9, '9'], [10, '10']],
     amb:[['classique', '🎲 Classique'], ['noel', '🎄 Noël'], ['nouvelan', '🎆 Nouvel An'], ['hiver', '⛷️ Hiver'], ['valentin', '❤️ Saint-Valentin'], ['carnaval', '🎭 Carnaval'], ['paques', '🐣 Pâques'], ['printemps', '🌸 Printemps'], ['ete', '☀️ Été'], ['trail', '⛰️ Trail'], ['jungle', '🦁 Jungle'], ['pirates', '🏴‍☠️ Pirates'], ['espace', '🚀 Espace'], ['heros', '🦸 Super-héros'], ['jo', '🏅 Jeux olympiques'], ['disco', '🪩 Disco'], ['automne', '🍂 Automne'], ['halloween', '🎃 Halloween']]
   };
-  var LAB = {eq:'Matériel', zone:'Zone de travail', sec:'Temps par exercice', n:'Nombre d’exercices', amb:'Ambiance'};
+  var LAB = {lv:'Niveau', eq:'Matériel', zone:'Zone de travail', sec:'Temps par exercice', n:'Nombre d’exercices', amb:'Ambiance'};
   var AMB = {
     classique:{ic:'🎲', fx:['✦', '·', '✧'], suf:[]},
     noel:{ic:'🎄', fx:['❄', '❅', '❆', '✦'], suf:['du lutin', 'de Rudolph', 'du Père Noël', 'des neiges', 'sous le sapin', 'en traîneau', 'de la bûche', 'du réveillon', 'givré', 'de l’étoile', 'des cadeaux', 'du bonhomme de neige']},
@@ -21565,7 +21572,7 @@
     return L.length ? L[Math.floor(Math.random() * L.length)].k : 'souffle';
   }
   function rndSec(){ return SECS[Math.floor(Math.random() * SECS.length)]; }
-  if(!AMB[S.amb]) S.amb = 'classique'; if(!S.sec) S.sec = 40; delete S.fmt; delete S.lvl;
+  if(!AMB[S.amb]) S.amb = 'classique'; if(!S.sec) S.sec = 40; if(!/^(deb|int|av)$/.test(S.lv || '')) S.lv = 'int'; delete S.fmt; delete S.lvl;
   // Les contraintes sont « du jour » : on repart de zéro le lendemain
   if(S.consDay !== new Date().toDateString()){ S.cons = []; S.consDay = new Date().toDateString(); }
   if(!Array.isArray(S.cons)) S.cons = [];
@@ -21575,7 +21582,7 @@
   function renderPane(){
     var h = '<div class="tm-hero ss-hero"><div class="tm-hero-t"><small>Espace coach · Ethik’Coach</small><h3>Tirage studio</h3><p>Une série de 8 à 10 exercices tirée au sort, en plein écran sur l’iPad ou la TV du studio.</p></div><div class="ss-hero-acts"><button type="button" class="ss-go" id="ssGo">' + I('dice') + 'Tirer la série</button><button type="button" class="ss-go alt" id="ssRemote">' + I('phone') + 'Chrono sur ce téléphone</button></div></div>'
       + '<div class="ss-card"><h3 class="ss-h">' + I('sliders') + 'Réglages du tirage</h3>';
-    ['eq', 'zone', 'sec', 'n', 'amb'].forEach(function(k){
+    ['lv', 'eq', 'zone', 'sec', 'n', 'amb'].forEach(function(k){
       h += '<span class="ss-lab">' + LAB[k] + '</span><div class="ss-chips" data-k="' + k + '">';
       OPT[k].forEach(function(o){ h += '<button type="button" class="ss-chip" data-v="' + o[0] + '" aria-pressed="' + (String(S[k]) === String(o[0])) + '">' + esc(o[1]) + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</button>'; });
       h += '</div>';
@@ -21605,7 +21612,18 @@
 
   // ---------- Choix des exercices ----------
   function eqOf(e){ return [].concat(e.equipment || []); }
-  function pool(){
+  // Niveau : Débutant (exercices accessibles), Intermédiaire, Confirmé (les plus exigeants)
+  function lvOk(e, lv){
+    var L = e.levels || []; if(!L.length) return true;
+    if(lv === 'deb') return L.indexOf('debutant') > -1 || L.indexOf('senior') > -1;
+    if(lv === 'av') return L.indexOf('avance') > -1 && L.indexOf('debutant') < 0;
+    return L.indexOf('intermediaire') > -1;
+  }
+  function pool(lvAny){
+    var P = pool0().filter(function(e){ return lvAny || lvOk(e, S.lv); });
+    return P.length >= 16 || lvAny ? P : pool0().filter(function(e){ return S.lv === 'av' ? lvOk(e, 'av') || lvOk(e, 'int') : lvOk(e, S.lv) || lvOk(e, 'int'); });
+  }
+  function pool0(){
     var EX = window.ecEX || [];
     return EX.filter(function(e){
       if(e.type !== 'temps') return false;
@@ -21613,7 +21631,6 @@
       var isT = q[0] === 'trx', isP = q[0] === 'poids_du_corps';
       if(S.eq === 'pdc' && !isP) return false; if(S.eq === 'trx' && !isT) return false; if(S.eq === 'mix' && !isT && !isP) return false;
       if(!(e.block === 'principal' || (e.block === 'cardio' && isP))) return false;
-      if(e.levels && e.levels.length && e.levels.indexOf('intermediaire') < 0 && e.levels.indexOf('avance') < 0) return false;
       // Studio : pas d'exercices qui demandent un support (chaise, banc, barre, mur…) ni de versions assises
       if(e.chair || /assis|chaise|barre|banc|\bbox|step|\bmur\b|wall|tabouret|escalier|canap|table|abmat|ballon|serviette|slider|glissé|disque|sur une marche/i.test(e.name)) return false;
       if(/sur les genoux|genoux au sol|debout contre|appui mural/i.test(e.name)) return false;
@@ -21794,7 +21811,7 @@
   function head(){
     var z = OPT.zone.find(function(o){ return o[0] === S.zone; }), q = OPT.eq.find(function(o){ return o[0] === S.eq; });
     var cs = consOn().map(function(c){ return CONS.find(function(o){ return o[0] === c; })[1]; });
-    st.el.querySelector('#stxTour').innerHTML = AMB[AM].ic + ' Tour ' + (st.cur + 1) + '<small>' + esc(z[1]) + ' · ' + esc(q[1]) + ' · ' + st.tours[st.cur].length + ' exercices' + (cs.length ? ' · ' + esc(cs.join(' · ')) : '') + '</small>';
+    st.el.querySelector('#stxTour').innerHTML = AMB[AM].ic + ' Tour ' + (st.cur + 1) + '<small>' + esc(z[1]) + ' · ' + esc(q[1]) + ' · ' + st.tours[st.cur].length + ' exercices · ' + esc((OPT.lv.find(function(o){ return o[0] === S.lv; }) || OPT.lv[1])[1]) + (cs.length ? ' · ' + esc(cs.join(' · ')) : '') + '</small>';
     st.el.querySelector('#stxFmt').innerHTML = fmtLine(st.tours[st.cur].length);
     var h = ''; st.tours.forEach(function(_, i){ h += '<button type="button" data-t="' + i + '" aria-current="' + (i === st.cur) + '">' + (AMB[st.ambs[i]] || AMB.classique).ic + ' Tour ' + (i + 1) + '</button>'; });
     st.el.querySelector('#stxHist').innerHTML = st.tours.length > 1 ? h : '';
@@ -21884,14 +21901,24 @@
     delete used[old.id]; used[e.id] = 1; T[i] = e; if(st.secs[st.cur]) st.secs[st.cur][i] = rndSec(); head(); pushTour();
     var c = st.el.querySelector('.stx-c[data-i="' + i + '"]'); if(c) spinReveal(c, e, pool(), false);
   }
+  function nzs(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function pickList(i){
     var T = st.tours[st.cur], ids = {}; T.forEach(function(e){ ids[e.id] = 1; });
-    var old = T[i], L = pool().filter(function(x){ return !ids[x.id]; }).sort(function(a, b){ return (b.zone === old.zone) - (a.zone === old.zone) || a.name.localeCompare(b.name, 'fr'); });
+    var old = T[i], inLv = {}; pool().forEach(function(x){ inLv[x.id] = 1; });
+    // Le niveau choisi d'abord, puis les autres exercices du studio (la recherche les trouve tous)
+    var L = pool(true).filter(function(x){ return !ids[x.id]; }).sort(function(a, b){ return (inLv[b.id] ? 1 : 0) - (inLv[a.id] ? 1 : 0) || (b.zone === old.zone) - (a.zone === old.zone) || a.name.localeCompare(b.name, 'fr'); });
     var d = document.createElement('div'); d.className = 'stx-dlg';
-    var h = '<div><h4>Remplacer « ' + esc(old.name) + ' »</h4><button type="button" class="pk" data-pk="rand"><i>🎲</i>Au hasard (même zone)</button>';
-    L.forEach(function(x){ var p = photo(x); h += '<button type="button" class="pk" data-pk="' + esc(x.id) + '">' + (p ? '<img src="' + p + '" alt="">' : '<i>' + (ZIC[x.zone] || '•') + '</i>') + esc(x.name) + '</button>'; });
-    d.innerHTML = h + '</div>';
+    var h = '<div><h4>Remplacer « ' + esc(old.name) + ' »</h4><div class="pk-s"><input type="search" class="pk-q" placeholder="Rechercher un exercice par son nom…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Rechercher un exercice"></div><button type="button" class="pk" data-pk="rand"><i>🎲</i>Au hasard (même zone)</button>';
+    L.forEach(function(x){ var p = photo(x); h += '<button type="button" class="pk" data-pk="' + esc(x.id) + '" data-n="' + esc(nzs(x.name)) + '">' + (p ? '<img src="' + p + '" alt="">' : '<i>' + (ZIC[x.zone] || '•') + '</i>') + esc(x.name) + (inLv[x.id] ? '' : '<small class="pk-o">autre niveau</small>') + '</button>'; });
+    d.innerHTML = h + '<p class="pk-none" hidden>Aucun exercice ne correspond.</p></div>';
     st.el.appendChild(d);
+    var q = d.querySelector('.pk-q');
+    q.addEventListener('input', function(){
+      var w = nzs(q.value).split(' ').filter(Boolean), n = 0;
+      d.querySelectorAll('.pk[data-n]').forEach(function(b){ var ok = w.every(function(x){ return b.getAttribute('data-n').indexOf(x) > -1; }); b.hidden = !ok; if(ok) n++; });
+      d.querySelector('[data-pk="rand"]').hidden = w.length > 0;
+      d.querySelector('.pk-none').hidden = n > 0;
+    });
     d.addEventListener('click', function(ev){
       if(ev.target === d){ d.remove(); return; }
       var b = ev.target.closest('[data-pk]'); if(!b) return;
