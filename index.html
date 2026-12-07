@@ -21615,9 +21615,20 @@
   // Niveau : Débutant (exercices accessibles), Intermédiaire, Confirmé (les plus exigeants)
   function lvOk(e, lv){
     var L = e.levels || []; if(!L.length) return true;
-    if(lv === 'deb') return L.indexOf('debutant') > -1 || L.indexOf('senior') > -1;
+    if(lv === 'deb') return L.indexOf('debutant') > -1;
     if(lv === 'av') return L.indexOf('avance') > -1 && L.indexOf('debutant') < 0;
     return L.indexOf('intermediaire') > -1;
+  }
+  // Famille d'un exercice : deux exercices de la même famille (squat / squat sumo, pompes / pompes spiderman…) ne sortent pas dans le même tour
+  var FAM_SYN = {alpiniste:'mountain', climber:'mountain', climbers:'mountain', gainage:'planche', plank:'planche', crunch:'abdo', abdos:'abdo', sit:'abdo', thrust:'pont', hip:'pont', glute:'pont', frog:'pont', dorsale:'superman', push:'pompe', pushup:'pompe', row:'rowing', tirage:'rowing', jumping:'jack', jacks:'jack', lunge:'fente', fentes:'fente', squats:'squat', burpees:'burpee', saut:'saut', sauts:'saut', skater:'patineur', mountain:'mountain', dips:'dip', tractions:'traction', pull:'traction', chaise:'squat', curtsy:'fente', bulgare:'fente', pistol:'squat', donkey:'kick', kickback:'kick', hollow:'abdo', v:'abdo', russian:'abdo', bicyclette:'abdo', ciseaux:'abdo', battements:'abdo', bug:'deadbug', bear:'ours', crabe:'crabe', spiderman:'pompe'};
+  var FAM_SKIP = {trx:1, au:1, sol:1, de:1, du:1, la:1, le:1, les:1, en:1, avec:1, sur:1, a:1, d:1, l:1, des:1, et:1, un:1, une:1, petit:1, petits:1, grand:1, grands:1, mini:1, demi:1, double:1, simple:1, lent:1, lente:1, rapide:1, dynamique:1, statique:1, alterne:1, alternes:1, alternee:1, alternees:1, marche:1, marchee:1, marchees:1, isometrique:1, unilateral:1, unilaterale:1, inverse:1, inversee:1, lateral:1, laterale:1, laterales:1, arriere:1, avant:1};
+  function famOf(e){
+    if(e.__fam) return e.__fam;
+    var w = nzs(e.name).split(' ').filter(function(x){ return x && !FAM_SKIP[x]; }), f = w[0] || e.id;
+    for(var i = 0; i < Math.min(w.length, 3); i++){ if(FAM_SYN[w[i]]){ f = FAM_SYN[w[i]]; break; } }
+    if(/^(extension|touche|rotation|ouverture)$/.test(f) && w[1]) f += '_' + w[1];   // « extension des mollets » ≠ « extension triceps »
+    f = f.replace(/(s|x)$/, '');
+    return (e.__fam = f);
   }
   function pool(lvAny){
     var P = pool0().filter(function(e){ return lvAny || lvOk(e, S.lv); });
@@ -21635,6 +21646,11 @@
       if(e.chair || /assis|chaise|barre|banc|\bbox|step|\bmur\b|wall|tabouret|escalier|canap|table|abmat|ballon|serviette|slider|glissé|disque|sur une marche/i.test(e.name)) return false;
       if(/sur les genoux|genoux au sol|debout contre|appui mural/i.test(e.name)) return false;
       if(consBlocks(e)) return false;
+      // Pas d'exercices pensés pour les seniors au studio
+      var Lv = e.levels || []; if(Lv.indexOf('senior') > -1 && Lv.indexOf('intermediaire') < 0 && Lv.indexOf('avance') < 0) return false;
+      if(/senior/i.test(e.name)) return false;
+      // … ni les exercices d'équilibre et de mobilité douce du programme seniors
+      if(/appui unipodal|yeux ferm|talon-pointe|transfert d.appui|ouverture en w|flamant|pas chass|mont[ée]es sur pointes|extension des mollets|[ée]l[ée]vations? de bras|crunch debout|clamshell|palourde/i.test(e.name)) return false;
       return true;
     });
   }
@@ -21645,8 +21661,8 @@
   function shuffle(a){ for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   var used = {};   // exercices déjà sortis pendant cette séance (évite les répétitions d'un tour à l'autre)
   function pick(n, keep){
-    var P = pool(), out = [], ids = {};
-    (keep || []).forEach(function(e, i){ if(e){ out[i] = e; ids[e.id] = 1; } });
+    var P = pool(), out = [], ids = {}, fams = {};
+    (keep || []).forEach(function(e, i){ if(e){ out[i] = e; ids[e.id] = 1; fams[famOf(e)] = 1; } });
     var plan = [];
     if(S.zone === 'full'){ var cyc = ['bas', 'haut', 'gainage', 'full']; for(var i = 0; i < n; i++) plan.push(cyc[i % 4]); }
     else for(var j = 0; j < n; j++) plan.push(S.zone);
@@ -21664,11 +21680,14 @@
         function(){ return true; }
       ];
       var prev = out[k - 1], got = null;
-      for(var t = 0; t < tries.length && !got; t++){
-        var c = shuffle(P.filter(function(e){ return !ids[e.id] && tries[t](e); }));
-        got = c.find(function(e){ return !prev || !e.pattern || e.pattern !== prev.pattern; }) || c[0] || null;
+      // D'abord sans exercice qui ressemble à un autre du tour ; en dernier recours seulement, on l'accepte
+      for(var strict = 1; strict >= 0 && !got; strict--){
+        for(var t = 0; t < tries.length && !got; t++){
+          var c = shuffle(P.filter(function(e){ return !ids[e.id] && (!strict || !fams[famOf(e)]) && tries[t](e); }));
+          got = c.find(function(e){ return !prev || !e.pattern || e.pattern !== prev.pattern; }) || c[0] || null;
+        }
       }
-      if(got){ out[k] = got; ids[got.id] = 1; }
+      if(got){ out[k] = got; ids[got.id] = 1; fams[famOf(got)] = 1; }
     }
     return out.filter(Boolean);
   }
@@ -21891,16 +21910,18 @@
     var pj = st.jk[st.cur]; st.jk[st.cur] = rollJoker(N, keep, pj && pj.k); st.df[st.cur] = rollDefi(st.df[st.cur]); paint(true);
   }
   function swapOne(i, chosen){
-    var T = st.tours[st.cur], old = T[i], ids = {}; T.forEach(function(e){ ids[e.id] = 1; });
+    var T = st.tours[st.cur], old = T[i], ids = {}, fm = {}; T.forEach(function(e, j){ ids[e.id] = 1; if(j !== i) fm[famOf(e)] = 1; });
     var e = chosen;
     if(!e){
-      var P = pool().filter(function(x){ return !ids[x.id] && (S.zone === 'full' ? x.zone === old.zone : zoneOk(x, S.zone)) && !used[x.id]; });
+      var P = pool().filter(function(x){ return !ids[x.id] && !fm[famOf(x)] && (S.zone === 'full' ? x.zone === old.zone : zoneOk(x, S.zone)) && !used[x.id]; });
+      if(!P.length) P = pool().filter(function(x){ return !ids[x.id] && (S.zone === 'full' ? x.zone === old.zone : zoneOk(x, S.zone)) && !used[x.id]; });
       if(!P.length) P = pool().filter(function(x){ return !ids[x.id]; });
       e = P[Math.floor(Math.random() * P.length)]; if(!e) return;
     }
     delete used[old.id]; used[e.id] = 1; T[i] = e; if(st.secs[st.cur]) st.secs[st.cur][i] = rndSec(); head(); pushTour();
     var c = st.el.querySelector('.stx-c[data-i="' + i + '"]'); if(c) spinReveal(c, e, pool(), false);
   }
+  window.ecStudioTest = {pool:function(){ return pool(); }, fam:function(e){ return famOf(e); }, pick:function(n){ return pick(n); }, set:function(o){ Object.assign(S, o); AM = S.amb; }};
   function nzs(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function pickList(i){
     var T = st.tours[st.cur], ids = {}; T.forEach(function(e){ ids[e.id] = 1; });
