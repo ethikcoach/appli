@@ -4524,6 +4524,7 @@
       <button type="button" role="tab" data-pane="send"><span>📨</span>Envois</button>
       <button type="button" role="tab" data-pane="clients"><span>🏋️</span>Coaching</button>
       <button type="button" role="tab" data-pane="timers"><span>⏱️</span>Timers</button>
+      <button type="button" role="tab" data-pane="stats"><span>📊</span>Stats</button>
       <button type="button" role="tab" data-pane="set"><span>⚙️</span>Réglages</button>
     </div>
     <div class="ct-sub" id="ctPeople" hidden role="group" aria-label="Afficher">
@@ -4596,6 +4597,7 @@
     <div class="ct-pane" data-pane="clients" id="ctClientsPane" hidden></div>
     <div class="ct-pane" data-pane="studio" id="ctStudioPane" hidden></div>
     <div class="ct-pane" data-pane="timers" id="ctTimersPane" hidden></div>
+    <div class="ct-pane" data-pane="stats" id="ctStatsPane" hidden></div>
     <div class="ct-pane" data-pane="grp">
     <div class="ct-card" id="ctAvpCard">
       <div class="ct-h3row"><h3>🎄 Calendrier de l’Avent ouvert à tous</h3></div>
@@ -10485,7 +10487,7 @@
     // Sauvegarde / restauration
     function backupKeys(){
       var out = {};
-      try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^(ec_|ethikcoach)/.test(k) && k !== 'ec_access' && k !== 'ec_run_v1' && k !== 'ec_notif_dev' && k !== 'ec_live_dev2' && k !== 'ec_dev_id' && k !== 'ec_acc' && k !== 'ec_coach_gh' && k !== 'ec_coach_abo' && k !== 'ec_coach_lien' && k !== 'ec_lien_ok' && k.indexOf('ec_sync_') !== 0 && k !== 'ec_acl' && k !== 'ec_coach_min') out[k] = localStorage.getItem(k); } }catch(e){}
+      try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^(ec_|ethikcoach)/.test(k) && k !== 'ec_access' && k !== 'ec_run_v1' && k !== 'ec_notif_dev' && k !== 'ec_live_dev2' && k !== 'ec_dev_id' && k !== 'ec_acc' && k !== 'ec_coach_gh' && k !== 'ec_coach_abo' && k !== 'ec_coach_lien' && k !== 'ec_lien_ok' && k.indexOf('ec_sync_') !== 0 && k.indexOf('ec_an_') !== 0 && k !== 'ec_acl' && k !== 'ec_coach_min') out[k] = localStorage.getItem(k); } }catch(e){}
       return out;
     }
     // Partie coach (clés et téléphones des athlètes, clients, séances de coaching) : chiffrée avec la clé coach
@@ -10527,7 +10529,7 @@
         if(!data || data.app !== 'ethikcoach' || !data.data){ showToast('Ce fichier n’est pas une sauvegarde Ethik’Coach.', false); return; }
         var n = 0; try{ n = JSON.parse(data.data.ec_history_v1 || '[]').length; }catch(e){}
         ecConfirm('Restaurer cette sauvegarde (' + n + ' séance' + (n > 1 ? 's' : '') + ' dans l’historique) ? Les données actuelles de cet appareil seront remplacées.', 'Restaurer', function(){
-          function put(o){ try{ Object.keys(o).forEach(function(k){ if(/^(ec_|ethikcoach)/.test(k) && k !== 'ec_access' && k !== 'ec_run_v1' && k !== 'ec_notif_dev' && k !== 'ec_live_dev2' && k !== 'ec_dev_id' && k !== 'ec_acc' && k !== 'ec_coach_gh' && k !== 'ec_coach_abo' && k !== 'ec_coach_lien' && k !== 'ec_lien_ok' && k.indexOf('ec_sync_') !== 0 && k !== 'ec_acl' && k !== 'ec_coach_min') localStorage.setItem(k, o[k]); }); }catch(e){} }
+          function put(o){ try{ Object.keys(o).forEach(function(k){ if(/^(ec_|ethikcoach)/.test(k) && k !== 'ec_access' && k !== 'ec_run_v1' && k !== 'ec_notif_dev' && k !== 'ec_live_dev2' && k !== 'ec_dev_id' && k !== 'ec_acc' && k !== 'ec_coach_gh' && k !== 'ec_coach_abo' && k !== 'ec_coach_lien' && k !== 'ec_lien_ok' && k.indexOf('ec_sync_') !== 0 && k.indexOf('ec_an_') !== 0 && k !== 'ec_acl' && k !== 'ec_coach_min') localStorage.setItem(k, o[k]); }); }catch(e){} }
           put(data.data);
           if(!data.coach){ location.reload(); return; }
           if(!(EC_IS_COACH && EC_KEY && window.crypto && crypto.subtle)){ showToast('Suivi restauré. La partie coach est chiffrée : restaure-la depuis l’appli ouverte avec ta clé coach.', false); setTimeout(function(){ location.reload(); }, 2500); return; }
@@ -10908,7 +10910,7 @@
     function setPane(p){
       if(p === 'abo' || p === 'grp'){ ctPf = p; p = 'ath'; }
       if(p === 'studio'){ ctCo = 'tirage'; p = 'clients'; }
-      if(['ath', 'send', 'clients', 'timers', 'set'].indexOf(p) < 0) p = 'ath';
+      if(['ath', 'send', 'clients', 'timers', 'stats', 'set'].indexOf(p) < 0) p = 'ath';
       ctPane = p; var ctEl = document.getElementById('coachTools'); if(ctEl) ctEl.setAttribute('data-pane', p);
       document.querySelectorAll('#ctTabs [data-pane]').forEach(function(b){ var on = b.getAttribute('data-pane') === p; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
       document.querySelectorAll('#coachTools .ct-pane').forEach(function(x){
@@ -10922,6 +10924,7 @@
       if(pe){ pe.hidden = p !== 'ath'; pe.querySelectorAll('[data-pf]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-pf') === ctPf); }); }
       if(co){ co.hidden = p !== 'clients'; co.querySelectorAll('[data-sub]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-sub') === (ctCo === 'tirage' ? 'tirage' : 'cl')); }); }
       if(p === 'ath' && (ctPf === 'all' || ctPf === 'abo') && window.ecAboLoadOnce) window.ecAboLoadOnce();
+      if(p === 'stats' && window.ecStatsRender) window.ecStatsRender();
       if(p === 'set' && window.ecCoachDataCard){ var dc = document.getElementById('ctDataCard'); if(dc) window.ecCoachDataCard(dc); }
       try{ localStorage.setItem('ec_coach_pane', p); localStorage.setItem('ec_coach_pf', ctPf); localStorage.setItem('ec_coach_cosub', ctCo); }catch(e){}
     }
@@ -18049,7 +18052,7 @@
     // Remise à zéro de l'historique (ex. séances venues de l'ancien accès test commun) : date de coupure, synchronisée
     // sur tous les appareils du même lien, pour qu'aucune ancienne séance ne revienne par la sauvegarde en ligne
     var RST = 'ec_hist_reset_at';
-    var EXCL = /^(ec_access|ec_run_v1|ec_acl|ec_sub|ec_abotest|ec_notif_dev|ec_live_dev2?|ec_dev_id|ec_acc|ec_fb_name|ec_fb_name_h|ec_defi_rank|ec_defi_push|ec_sync_.*|ec_coach_.*|ec_tts_.*|ec_vx_.*)$/;
+    var EXCL = /^(ec_access|ec_run_v1|ec_acl|ec_sub|ec_abotest|ec_notif_dev|ec_live_dev2?|ec_dev_id|ec_acc|ec_fb_name|ec_fb_name_h|ec_defi_rank|ec_defi_push|ec_sync_.*|ec_coach_.*|ec_tts_.*|ec_vx_.*|ec_an_.*)$/;
     var LS = window.localStorage, setRaw = Storage.prototype.setItem, delRaw = Storage.prototype.removeItem;
     function g(k){ try{ return LS.getItem(k); }catch(e){ return null; } }
     function s(k, v){ try{ setRaw.call(LS, k, v); }catch(e){} }
@@ -25415,7 +25418,7 @@ html:root .clp .clp-c em .tmi{color:#5A3A04;} html:root .clp .clp-c em small{col
 #coachTools .ct-hero-stats{margin-top:0;}
 #coachTools .ct-hero-stats span{padding:5px 10px; font-size:.74rem;}
 #coachTools .ct-pub{padding:8px 12px; margin-bottom:10px; font-size:.78rem; border-radius:14px;}
-#coachTools .ct-tabs, #ctTabs{display:grid !important; grid-template-columns:repeat(5, minmax(0, 1fr)) !important; overflow:visible !important; -webkit-mask-image:none !important; mask-image:none !important; margin-bottom:10px;}
+#coachTools .ct-tabs, #ctTabs{display:grid !important; grid-template-columns:repeat(6, minmax(0, 1fr)) !important; overflow:visible !important; -webkit-mask-image:none !important; mask-image:none !important; margin-bottom:10px;}
 #coachTools .ct-tabs button{min-height:54px; font-size:.74rem; font-weight:800;}
 .ct-sub{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:-2px 0 12px; padding:2px;}
 .ct-sub::-webkit-scrollbar{display:none;}
@@ -27269,6 +27272,236 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     document.addEventListener('input', function(e){ if(e.target && (e.target.id === 'afNote' || e.target.id === 'afName')){ if(e.target.id === 'afName') try{ localStorage.setItem('ec_fb_name', e.target.value.trim()); }catch(x){} refresh(); } });
     document.addEventListener('pointerdown', function(e){ if(e.target && e.target.closest && e.target.closest('#afWa, #afSms')) refresh(); }, true);
     document.addEventListener('focusin', function(e){ if(e.target && e.target.closest && e.target.closest('#athFb')) refresh(); });
+  })();
+</script>
+<!-- ===================== Statistiques d'utilisation (anonymes) : collecte sur l'appareil + tableau de bord coach ===================== -->
+<style id="ec-an-css">
+  .an-wrap{display:grid; gap:12px;}
+  .an-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between;}
+  .an-head h3{margin:0; font-size:1.15rem;}
+  .an-head small{display:block; font-weight:500; opacity:.7; font-size:.78rem; margin-top:2px;}
+  .an-per{display:inline-flex; gap:4px; padding:3px; border-radius:12px; background:rgba(127,127,127,.12);}
+  .an-per button{border:0; background:transparent; color:inherit; font:inherit; font-weight:800; font-size:.82rem; padding:7px 11px; border-radius:9px; cursor:pointer;}
+  .an-per button.on{background:var(--forest); color:#fff;}
+  .an-kpi{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;}
+  .an-kpi div{border-radius:16px; padding:12px 10px; background:rgba(127,127,127,.08); text-align:center;}
+  .an-kpi b{display:block; font-size:1.55rem; line-height:1.05; font-weight:800; font-variant-numeric:tabular-nums;}
+  .an-kpi small{display:block; margin-top:4px; font-size:.72rem; font-weight:700; opacity:.72; line-height:1.25;}
+  .an-kpi div.k1{background:linear-gradient(135deg, #2E9E5E, #1F6B43); color:#fff;}
+  .an-kpi div.k2{background:linear-gradient(135deg, #3E8FD8, #2867B0); color:#fff;}
+  .an-kpi div.k3{background:linear-gradient(135deg, #E0A93A, #C98F2B); color:#1D2B22;}
+  .an-card h4{margin:0 0 2px; font-size:1rem;}
+  .an-card .an-sub{margin:0 0 10px; font-size:.78rem; opacity:.7;}
+  .an-cols{display:flex; align-items:flex-end; gap:3px; height:140px; padding-top:16px;}
+  .an-cols .c{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; position:relative;}
+  .an-cols .c i{display:block; width:100%; max-width:26px; border-radius:6px 6px 2px 2px; background:#2E9E5E; min-height:2px;}
+  .an-cols .c.pk i{background:#E0A93A;}
+  .an-cols .c em{position:absolute; top:-15px; font-style:normal; font-size:.62rem; font-weight:800; opacity:.8; white-space:nowrap;}
+  .an-cols .c span{margin-top:4px; font-size:.6rem; font-weight:700; opacity:.65; white-space:nowrap; height:1em;}
+  .an-rows{display:grid; gap:7px;}
+  .an-row{display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; align-items:center; gap:8px; font-size:.86rem;}
+  .an-row b{font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .an-row .bar{position:relative; height:12px; border-radius:6px; background:rgba(127,127,127,.12); overflow:hidden;}
+  .an-row .bar i{position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:#2E9E5E;}
+  .an-row .bar i.l{background:rgba(46,158,94,.35);}
+  .an-row em{font-style:normal; font-weight:800; font-variant-numeric:tabular-nums; font-size:.82rem; min-width:3.2em; text-align:right;}
+  .an-split{display:flex; height:14px; border-radius:7px; overflow:hidden; background:rgba(127,127,127,.12);}
+  .an-split i{display:block; height:100%;}
+  .an-leg{display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:7px; font-size:.8rem;}
+  .an-leg span{display:inline-flex; align-items:center; gap:5px; font-weight:600;}
+  .an-leg span::before{content:''; width:10px; height:10px; border-radius:3px; background:var(--c);}
+  .an-two{display:grid; gap:12px;}
+  @media (min-width:760px){ .an-two{grid-template-columns:1fr 1fr;} .an-kpi{grid-template-columns:repeat(6, minmax(0,1fr));} }
+  .an-empty{padding:18px; text-align:center; opacity:.8; font-size:.92rem; line-height:1.5;}
+  .an-note{font-size:.76rem; opacity:.65; line-height:1.45; margin:2px 4px 0;}
+</style>
+<script>
+  (function(){
+    var LIVE = location.hostname === 'appli.ethikcoach.fr';
+    function lg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+    function ls(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+    function lj(k, d){ try{ var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } }
+    function pad(n){ return (n < 10 ? '0' : '') + n; }
+    function dayIso(t){ var d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    var html = document.documentElement;
+    function isCoach(){ try{ return typeof EC_IS_COACH !== 'undefined' && !!EC_IS_COACH && !(typeof EC_GUEST !== 'undefined' && EC_GUEST); }catch(e){ return false; } }
+    function isGuest(){ try{ return !!(typeof EC_GUEST !== 'undefined' && EC_GUEST) || /^#[sprec]=/.test(location.hash || '') || /\bec-(guest|avpass)\b/.test(html.className); }catch(e){ return false; } }
+    function off(){ return lg('ec_an_off') === '1'; }
+
+    // ---------- Collecte (jamais sur l'appareil du coach) ----------
+    // Un identifiant tiré au hasard, renouvelé chaque mois ; aucun lien avec la clé, le nom ou l'e-mail
+    function devId(){
+      var m = dayIso().slice(0, 7), o = lj('ec_an_id', null);
+      if(!o || o.m !== m || !/^[a-z0-9]{16}$/.test(o.id || '')){ var A = 'abcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(16), id = ''; try{ crypto.getRandomValues(a); }catch(e){ for(var r = 0; r < 16; r++) a[r] = Math.floor(Math.random() * 256); } for(var i = 0; i < 16; i++) id += A[a[i] % 36]; o = {m:m, id:id}; ls('ec_an_id', JSON.stringify(o)); }
+      return o.id;
+    }
+    function devType(){ var u = navigator.userAgent || ''; if(/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ipad'; if(/iPhone|iPod/.test(u)) return 'iphone'; if(/Android/.test(u)) return 'android'; return 'ordi'; }
+    function profil(){ if(isGuest()) return 'in'; try{ if(typeof EC_KEY !== 'undefined' && EC_KEY) return /^ab-/.test(EC_KEY) ? 'ab' : 'at'; }catch(e){} return 'x'; }
+    var B = null, dirty = false;
+    function buf(){ if(!B) B = lj('ec_an_buf', {}); return B; }
+    function today(){
+      var b = buf(), d = dayIso();
+      if(!b[d]) b[d] = {o:0, s:0, h:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], vw:{}, ss:{}, sf:{}, sm:{}};
+      return b[d];
+    }
+    function save(){ if(!dirty) return; dirty = false; var b = buf(), ks = Object.keys(b).sort(); while(ks.length > 12) delete b[ks.shift()]; ls('ec_an_buf', JSON.stringify(b)); }
+    function inc(map, k, n){ if(!active()) return; var t = today(); t[map][k] = (t[map][k] || 0) + (n || 1); dirty = true; }
+    function active(){ return LIVE && !off() && !isCoach(); }
+    window.ecStat = function(k){ if(/^[a-z_]{1,20}$/.test(k)) inc('vw', k); };
+
+    // Ouvertures et temps passé (on ne compte que les moments où l'appli est utilisée : écran allumé, geste récent ou séance en cours)
+    var lastAct = Date.now(), lastHide = 0;
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(ev){ addEventListener(ev, function(){ lastAct = Date.now(); }, {passive:true, capture:true}); });
+    function running(){ return !!document.querySelector('#timerBackdrop.open, .tmr, .stx'); }
+    function open1(){ if(!active()) return; var t = today(); t.o++; dirty = true; save(); }
+    setInterval(function(){
+      if(document.hidden || !active()) return;
+      if(Date.now() - lastAct > 180000 && !running()) return;
+      var t = today(); t.s += 15; t.h[new Date().getHours()] += 15; dirty = true;
+    }, 15000);
+    setInterval(save, 60000);
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden){ lastHide = Date.now(); save(); send(false); }
+      else { if(lastHide && Date.now() - lastHide > 30 * 60000) open1(); lastAct = Date.now(); setTimeout(function(){ send(false); }, 3000); }
+    });
+    addEventListener('pagehide', save);
+
+    // Rubriques ouvertes et contexte de la séance lancée
+    var ctx = 'renfo', ctxAt = 0;
+    document.addEventListener('click', function(e){
+      if(!active()) return;
+      var t = e.target && e.target.closest ? e.target : null; if(!t) return;
+      var b;
+      if((b = t.closest('[data-bn]'))){ var bn = b.getAttribute('data-bn'); inc('vw', 'nav_' + bn); if(bn === 'breath') { ctx = 'recup'; ctxAt = Date.now(); } if(bn === 'renfo'){ ctx = 'renfo'; ctxAt = Date.now(); } return; }
+      if((b = t.closest('[data-w]'))){ var w = b.getAttribute('data-w'); if(/^[a-z]{2,10}$/.test(w)){ inc('vw', 'w_' + w); ctx = w === 'breath' ? 'recup' : w; ctxAt = Date.now(); } return; }
+      if((b = t.closest('[data-gtab]'))){ inc('vw', 'g_' + String(b.getAttribute('data-gtab')).replace(/[^a-z]/g, '').slice(0, 12)); return; }
+      if((b = t.closest('#generateBtn, #mobGenerateBtn, #breathGenerateBtn'))){ inc('vw', 'gen'); return; }
+      if((b = t.closest('[data-set]'))){ var st = String(b.getAttribute('data-set')).replace(/[^a-z]/g, '').slice(0, 12); if(st) inc('vw', 'set_' + st); return; }
+      if(t.closest('.set-gear, #setGear, .hdr-gear')){ inc('vw', 'reglages'); return; }
+      if(t.closest('#ecParrainBtn, .fb-invite, .mc-inv, [data-a="invite"], .td-inv')){ inc('vw', 'parrain'); return; }
+      if(t.closest('[class*="av-"], [id*="avent"], [id*="Avent"]')){ if(Date.now() - ctxAt > 5000 || ctx !== 'avent') inc('vw', 'avent'); ctx = 'avent'; ctxAt = Date.now(); return; }
+    }, true);
+
+    // Séances : lancée à l'ouverture du chrono, terminée à l'écran de fin (sans arrêt en route)
+    var tb = document.getElementById('timerBackdrop'), was = false, fin = false, typ = 'renfo', t0 = 0;
+    function typeNow(){ if(isGuest()) return 'lien'; var c = ctx; if(tb && tb.classList.contains('calm') && c !== 'defi' && c !== 'avent') c = 'recup'; if(!/^(renfo|recup|defi|prog|avent)$/.test(c)) c = 'renfo'; return c; }
+    if(tb) new MutationObserver(function(){
+      var op = tb.classList.contains('open'), fb = tb.classList.contains('feedback');
+      if(op && !was){ was = true; fin = false; typ = typeNow(); t0 = Date.now(); inc('ss', typ); save(); }
+      if(op && fb && !fin){
+        fin = true;
+        var h = lj('ec_history_v1', []), e = Array.isArray(h) && h.length ? h[h.length - 1] : null;
+        if(e && Date.now() - (e.at || 0) < 120000 && !e.stopped){ inc('sf', typ); inc('sm', typ, Math.max(1, Math.round(+e.minutes || (Date.now() - t0) / 60000))); }
+        save();
+      }
+      if(!op && was){ was = false; }
+    }).observe(tb, {attributes:true, attributeFilter:['class']});
+    // Timers de la partie Outils
+    new MutationObserver(function(ms){ ms.forEach(function(m){ for(var i = 0; i < m.addedNodes.length; i++){ var n = m.addedNodes[i]; if(n.nodeType === 1 && n.classList.contains('tmr')){ inc('ss', 'timer'); inc('vw', 'timer'); } } }); }).observe(document.body, {childList:true});
+
+    // Envoi : les journées finies, puis la journée en cours toutes les 20 min au plus
+    var sending = false;
+    function send(force){
+      if(!active() || sending || !navigator.onLine || !window.fetch) return;
+      save();
+      var b = buf(), d0 = dayIso(), ks = Object.keys(b).sort(), lastT = +(lg('ec_an_last') || 0);
+      var list = ks.filter(function(d){ return d < d0 || force || Date.now() - lastT > 20 * 60000; }).filter(function(d){ var x = b[d]; return x && (x.o || x.s || Object.keys(x.vw).length || Object.keys(x.ss).length); });
+      if(!list.length) return;
+      sending = true;
+      var id = devId(), dev = devType(), pwa = (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 1 : 0, k = ''; try{ k = (typeof EC_KEY !== 'undefined' && EC_KEY) ? String(EC_KEY) : ''; }catch(e){}
+      var nw = lg('ec_an_first') ? 0 : 1;
+      (function next(i){
+        if(i >= list.length){ sending = false; ls('ec_an_last', String(Date.now())); return; }
+        var d = list[i], x = b[d];
+        fetch(EC_SUB_API + '/stats/envoi', {method:'POST', headers:{'content-type':'application/json'}, cache:'no-store', keepalive:true,
+          body:JSON.stringify({k:k, r:{d:d, id:id, ty:profil(), dev:dev, pwa:pwa, nw:nw && i === 0 ? 1 : 0, o:x.o, s:x.s, h:x.h, vw:x.vw, ss:x.ss, sf:x.sf, sm:x.sm}})})
+          .then(function(r){ return r.json(); }).then(function(j){
+            if(j && j.ok){ if(!lg('ec_an_first')) ls('ec_an_first', '1'); if(d < d0){ delete b[d]; dirty = true; save(); } next(i + 1); }
+            else { sending = false; if(j && j.coach) ls('ec_an_off', '1'); }
+          }).catch(function(){ sending = false; });
+      })(0);
+    }
+    setTimeout(function(){ if(!isCoach()) { open1(); send(false); } }, 5000);
+
+    // ---------- Réglages : statistiques anonymes (on peut refuser) ----------
+    setTimeout(function(){
+      var help = document.querySelector('.set-sheet [data-set="help"]'); if(!help || isCoach()) return;
+      var lb = document.createElement('label'); lb.className = 'set-row';
+      lb.innerHTML = '<span class="set-l">Statistiques anonymes<small>Aide Benoît à améliorer l’appli : rubriques utilisées, temps et heures d’utilisation. Sans nom, sans e-mail, sans donnée de santé.</small></span><input type="checkbox" class="an-cb"' + (off() ? '' : ' checked') + '>';
+      help.parentNode.insertBefore(lb, help);
+      lb.querySelector('input').addEventListener('change', function(e){ if(e.target.checked){ try{ localStorage.removeItem('ec_an_off'); }catch(x){} } else { ls('ec_an_off', '1'); try{ localStorage.removeItem('ec_an_buf'); }catch(x){} B = null; } });
+    }, 1500);
+
+    // ---------- Tableau de bord (Espace coach › Stats) ----------
+    var LAB = {nav_renfo:'Onglet Renfo', nav_breath:'Onglet Récup', nav_lib:'Exercices', nav_suivi:'Suivi', nav_coach:'Mon coach', w_renfo:'Me renforcer', w_recup:'Récupération', w_defi:'Défis', w_prog:'Programmes', gen:'Générer une séance', avent:'Calendrier de l’Avent', parrain:'Parrainage', reglages:'Réglages', set_help:'Aide', set_data:'Mes données', set_notifs:'Notifications', set_rappels:'Rappels de séance', set_install:'Installer l’appli', set_voice:'Voix du coach', timer:'Timers (Outils)'};
+    var TYL = {renfo:'Renfo', recup:'Récup', defi:'Défi', prog:'Programme', avent:'Avent', lien:'Lien reçu', timer:'Timer'};
+    var PER = 30, DATA = null, LOADING = false, ERR = '';
+    function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
+    function code(){ return lg('ec_coach_abo') || ''; }
+    function load(){
+      var c = code(); if(!c){ ERR = 'code'; paint(); return; }
+      LOADING = true; ERR = ''; paint();
+      fetch(EC_SUB_API + '/coach/stats', {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer ' + c}, body:JSON.stringify({jours:PER}), cache:'no-store'})
+        .then(function(r){ return r.json(); }).then(function(j){ LOADING = false; if(j && j.ok){ DATA = j; } else ERR = (j && j.raison) || 'erreur'; paint(); })
+        .catch(function(){ LOADING = false; ERR = 'reseau'; paint(); });
+    }
+    function sum(o, k, n){ o[k] = (o[k] || 0) + n; }
+    function agg(D){
+      var A = {u:{}, n:0, o:0, s:0, h:new Array(24).fill(0), wd:new Array(7).fill(0), days:{}, vw:{}, ss:{}, sf:{}, sm:{}, ty:{}, dev:{}, pwa:0, nw:0};
+      var dd = Date.parse(D.debut), df = Date.parse(D.fin); for(var t = dd; t <= df; t += 864e5){ A.days[new Date(t).toISOString().slice(0, 10)] = 0; }
+      (D.lignes || []).forEach(function(l){
+        var j = l.j || {}; A.n++; A.u[l.u] = 1; A.o += j.o || 0; A.s += j.s || 0;
+        (j.h || []).forEach(function(v, i){ A.h[i] += v || 0; });
+        var wd = (new Date(l.d + 'T12:00:00').getDay() + 6) % 7; A.wd[wd] += j.s || 0;
+        if(l.d in A.days) A.days[l.d]++;
+        ['vw', 'ss', 'sf', 'sm'].forEach(function(m){ Object.keys(j[m] || {}).forEach(function(k){ sum(A[m], k, j[m][k]); }); });
+        sum(A.ty, l.ty, 1); sum(A.dev, l.dev, 1); if(j.pwa) A.pwa++; if(j.nw) A.nw++;
+      });
+      return A;
+    }
+    function cols(vals, labels, fmt, every){
+      var mx = Math.max.apply(null, vals.concat([1])), pk = vals.indexOf(Math.max.apply(null, vals));
+      return '<div class="an-cols">' + vals.map(function(v, i){ return '<div class="c' + (i === pk && v > 0 ? ' pk' : '') + '" title="' + esc(labels[i] + ' : ' + fmt(v)) + '">' + (v > 0 && (vals.length <= 14 || i === pk) ? '<em>' + fmt(v) + '</em>' : '') + '<i style="height:' + Math.max(1.5, v / mx * 100).toFixed(1) + '%"></i><span>' + (i % (every || 1) === 0 ? esc(labels[i]) : '') + '</span></div>'; }).join('') + '</div>';
+    }
+    function rows(list, fmt){
+      var mx = Math.max.apply(null, list.map(function(x){ return x.v; }).concat([1]));
+      return '<div class="an-rows">' + list.map(function(x){ return '<div class="an-row"><b title="' + esc(x.l) + '">' + esc(x.l) + '</b><span class="bar">' + (x.v2 != null ? '<i class="l" style="width:' + (x.v / mx * 100).toFixed(1) + '%"></i><i style="width:' + (x.v2 / mx * 100).toFixed(1) + '%"></i>' : '<i style="width:' + (x.v / mx * 100).toFixed(1) + '%"></i>') + '</span><em>' + fmt(x) + '</em></div>'; }).join('') + '</div>';
+    }
+    function split(parts){
+      var tot = parts.reduce(function(a, p){ return a + p.v; }, 0) || 1;
+      return '<div class="an-split">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<i style="width:' + (p.v / tot * 100).toFixed(1) + '%; background:' + p.c + '"></i>'; }).join('') + '</div><div class="an-leg">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<span style="--c:' + p.c + '">' + esc(p.l) + ' · ' + Math.round(p.v / tot * 100) + ' %</span>'; }).join('') + '</div>';
+    }
+    function mn(sec){ var m = Math.round(sec / 60); return m >= 120 ? Math.round(m / 6) / 10 + ' h' : m + ' min'; }
+    function paint(){
+      var el = document.getElementById('ctStatsPane'); if(!el) return;
+      var head = '<div class="ct-card an-card"><div class="an-head"><div><h3>📊 Statistiques de l’appli</h3><small>Anonymes · abonnés, athlètes et invités · tes appareils ne comptent pas</small></div><div class="an-per" role="group" aria-label="Période">' + [7, 30, 90].map(function(p){ return '<button type="button" data-anp="' + p + '" class="' + (p === PER ? 'on' : '') + '">' + p + ' j</button>'; }).join('') + '</div></div></div>';
+      if(ERR === 'code'){ el.innerHTML = '<div class="an-wrap">' + head + '<div class="ct-card an-empty">Pour voir les statistiques, saisis d’abord ton <b>code abonnés</b> dans Athlètes › Abonnés (le même code que pour la liste des abonnés).</div></div>'; return; }
+      if(ERR){ el.innerHTML = '<div class="an-wrap">' + head + '<div class="ct-card an-empty">' + (ERR === 'reseau' ? 'Pas de connexion pour le moment.' : ERR === 'base' ? 'La base de statistiques n’est pas encore prête côté serveur (mise à jour du worker à faire).' : 'Les statistiques ne répondent pas (' + esc(ERR) + ').') + '<br><button type="button" class="cl-btn" data-anr="1" style="margin-top:10px">Réessayer</button></div></div>'; return; }
+      if(LOADING && !DATA){ el.innerHTML = '<div class="an-wrap">' + head + '<div class="ct-card an-empty">Chargement…</div></div>'; return; }
+      if(!DATA){ el.innerHTML = '<div class="an-wrap">' + head + '</div>'; return; }
+      var A = agg(DATA), nu = Object.keys(A.u).length;
+      if(!A.n){ el.innerHTML = '<div class="an-wrap">' + head + '<div class="ct-card an-empty">Pas encore de données sur cette période.<br>Les appareils envoient leur résumé au fil de la journée : les premiers chiffres arrivent dans les heures qui suivent la mise à jour de l’appli.</div></div>'; return; }
+      var nd = Object.keys(A.days).length, ssT = 0, sfT = 0, smT = 0; Object.keys(A.ss).forEach(function(k){ if(k !== 'timer') ssT += A.ss[k]; }); Object.keys(A.sf).forEach(function(k){ sfT += A.sf[k]; }); Object.keys(A.sm).forEach(function(k){ smT += A.sm[k]; });
+      var kpi = '<div class="an-kpi"><div class="k1"><b>' + nu + '</b><small>appareils actifs</small></div><div class="k2"><b>' + (Math.round(A.n / nd * 10) / 10) + '</b><small>actifs par jour en moyenne</small></div><div class="k3"><b>' + Math.round(A.s / 60 / A.n) + ' min</b><small>par jour d’utilisation</small></div>'
+        + '<div><b>' + ssT + '</b><small>séances lancées</small></div><div><b>' + (ssT ? Math.round(sfT / ssT * 100) : 0) + ' %</b><small>séances terminées</small></div><div><b>' + (smT >= 120 ? Math.round(smT / 6) / 10 + ' h' : smT + ' min') + '</b><small>d’entraînement</small></div></div>';
+      var dk = Object.keys(A.days), dl = dk.map(function(d){ var x = new Date(d + 'T12:00:00'); return x.getDate() + '/' + (x.getMonth() + 1); });
+      var c1 = '<div class="ct-card an-card"><h4>Appareils actifs par jour</h4><p class="an-sub">' + nd + ' jours · ' + A.o + ' ouvertures de l’appli · ' + A.nw + ' nouvel' + (A.nw > 1 ? 's' : '') + ' appareil' + (A.nw > 1 ? 's' : '') + '</p>' + cols(dk.map(function(d){ return A.days[d]; }), dl, function(v){ return String(v); }, nd > 31 ? 14 : nd > 14 ? 5 : 1) + '</div>';
+      var hp = A.h.indexOf(Math.max.apply(null, A.h));
+      var c2 = '<div class="ct-card an-card"><h4>Heures d’utilisation</h4><p class="an-sub">Temps passé dans l’appli selon l’heure · pic entre ' + hp + ' h et ' + (hp + 1) + ' h</p>' + cols(A.h, A.h.map(function(_, i){ return i + 'h'; }), mn, 3) + '</div>';
+      var WD = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], wp = A.wd.indexOf(Math.max.apply(null, A.wd));
+      var c3 = '<div class="ct-card an-card"><h4>Jours de la semaine</h4><p class="an-sub">Temps passé · le ' + ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][wp] + ' en tête</p>' + cols(A.wd, WD, mn, 1) + '</div>';
+      var vl = Object.keys(A.vw).map(function(k){ return {l:LAB[k] || k.replace(/^(nav|w|set|g)_/, '').replace(/_/g, ' '), v:A.vw[k]}; }).sort(function(a, b){ return b.v - a.v; }).slice(0, 12);
+      var c4 = '<div class="ct-card an-card"><h4>Ce qui est le plus utilisé</h4><p class="an-sub">Nombre d’ouvertures par rubrique</p>' + (vl.length ? rows(vl, function(x){ return String(x.v); }) : '<p class="an-sub">—</p>') + '</div>';
+      var tl = Object.keys(TYL).filter(function(k){ return A.ss[k] || A.sf[k]; }).map(function(k){ return {l:TYL[k], v:A.ss[k] || 0, v2:A.sf[k] || 0, m:A.sm[k] || 0, k:k}; }).sort(function(a, b){ return b.v - a.v; });
+      var c5 = '<div class="ct-card an-card"><h4>Séances</h4><p class="an-sub">Clair : lancées · foncé : terminées · minutes d’entraînement</p>' + (tl.length ? rows(tl, function(x){ return x.k === 'timer' ? x.v + '' : x.v2 + '/' + x.v + (x.m ? ' · ' + x.m + ' min' : ''); }) : '<p class="an-sub">Aucune séance lancée sur la période.</p>') + '</div>';
+      var c6 = '<div class="ct-card an-card"><h4>Qui utilise l’appli</h4><p class="an-sub">Part des journées d’utilisation</p>' + split([{l:'Abonnés', v:A.ty.ab || 0, c:'#2E9E5E'}, {l:'Athlètes', v:A.ty.at || 0, c:'#3E8FD8'}, {l:'Invités (lien)', v:A.ty['in'] || 0, c:'#E0A93A'}, {l:'Autres', v:A.ty.x || 0, c:'#9AA39C'}])
+        + '<p class="an-sub" style="margin-top:14px">Appareils</p>' + split([{l:'iPhone', v:A.dev.iphone || 0, c:'#2E9E5E'}, {l:'iPad', v:A.dev.ipad || 0, c:'#7A5CC4'}, {l:'Android', v:A.dev.android || 0, c:'#3E8FD8'}, {l:'Ordinateur', v:A.dev.ordi || 0, c:'#9AA39C'}])
+        + '<p class="an-sub" style="margin-top:14px">Appli installée sur l’écran d’accueil</p>' + split([{l:'Installée', v:A.pwa, c:'#2E9E5E'}, {l:'Navigateur', v:A.n - A.pwa, c:'#E0A93A'}]) + '</div>';
+      el.innerHTML = '<div class="an-wrap">' + head + kpi + c1 + '<div class="an-two">' + c2 + c3 + '</div><div class="an-two">' + c4 + c5 + '</div>' + c6
+        + '<p class="an-note">Chiffres anonymes envoyés par les appareils (sauf si la personne a décoché « Statistiques anonymes » dans ses Réglages). Un appareil = un téléphone ou une tablette ; son identifiant change chaque mois. Du ' + esc(DATA.debut.split('-').reverse().join('/')) + ' au ' + esc(DATA.fin.split('-').reverse().join('/')) + (LOADING ? ' · mise à jour…' : '') + '.</p></div>';
+    }
+    window.ecStatsRender = function(){ var el = document.getElementById('ctStatsPane'); if(!el) return; if(!el.__an){ el.__an = 1; el.addEventListener('click', function(e){ var b = e.target.closest('[data-anp]'); if(b){ PER = +b.getAttribute('data-anp'); load(); return; } if(e.target.closest('[data-anr]')) load(); }); } if(!DATA || Date.now() - (el.__at || 0) > 120000){ el.__at = Date.now(); load(); } else paint(); };
+    window.ecStatsTest = {agg:agg, set:function(d){ DATA = d; ERR = ''; LOADING = false; paint(); }, buf:function(){ return buf(); }};
   })();
 </script>
 <!-- ===================== Bonne année : message avec visuel, automatique du 1er au 10 janvier (une fois par an) ===================== -->
