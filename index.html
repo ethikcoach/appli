@@ -21612,12 +21612,18 @@
 
   // ---------- Choix des exercices ----------
   function eqOf(e){ return [].concat(e.equipment || []); }
-  // Niveau : Débutant (exercices accessibles), Intermédiaire, Confirmé (les plus exigeants)
-  function lvOk(e, lv){
-    var L = e.levels || []; if(!L.length) return true;
-    if(lv === 'deb') return L.indexOf('debutant') > -1;
-    if(lv === 'av') return L.indexOf('avance') > -1 && L.indexOf('debutant') < 0;
-    return L.indexOf('intermediaire') > -1;
+  // Niveau : Débutant = exercices simples, voire très simples ; Intermédiaire = un peu plus complexes ; Confirmé = complexes
+  // Note de difficulté 1 à 3 : d'après les niveaux de la fiche, puis +1 pour ce qui saute, se fait sur 1 bras / 1 jambe, en suspension…
+  var DIF_HARD = /saut|bond|burpee|claqu|pistol|plyo|180|power|explosi|spiderman|hindu|pike|crocodile|1 bras|un bras|unijamb|unilat|unipodal|pieds suspendus|pieds sur[ée]lev|v-up|chandelle|hollow|relev[ée]s? de jambes|dragon|commando|jack|mountain|tuck|group[ée]|sprint|navette|shuttle|patineur|skater|torsion|twist|mont[ée]e-descente|invers[ée]e|1 jambe|diamant|archer|corbeau|essuie|mogul/i;
+  var DIF_VHARD = /claqu|pistol|180|1 bras 1 jambe|bond en longueur|dragon|commando|pieds suspendus|power|archer|corbeau|mogul/i;
+  // Ajustements à la main (nom de l'exercice → note)
+  var DIF_OVR = {'pompes':2, 'abdos rameur':2, 'russian twist au sol':2, 'releves de jambes au sol':2, 'pont fessier unilateral':2, 'pont unipodal tenu isometrie':2, 'planche inversee':2, 'gainage lateral avec torsion':2, 'planche twist bascule des hanches':2, 'squat saute':2, 'patineur skater':2, 'planche jacks':2, 'pont fessier unijambiste trx':2, 'mountain climbers trx':2, 'developpe horizontal unilateral trx':2, 'mogul jump':3};
+  function difOf(e){
+    if(e.__dif) return e.__dif;
+    var o = DIF_OVR[nzs(e.name)]; if(o) return (e.__dif = o);
+    var L = e.levels || [], d = L.indexOf('debutant') > -1 ? 1 : L.indexOf('intermediaire') > -1 ? 2 : L.indexOf('avance') > -1 ? 3 : 2;
+    if(DIF_HARD.test(e.name)) d++; if(DIF_VHARD.test(e.name)) d++;
+    return (e.__dif = Math.min(3, d));
   }
   // Famille d'un exercice : deux exercices de la même famille (squat / squat sumo, pompes / pompes spiderman…) ne sortent pas dans le même tour
   var FAM_SYN = {alpiniste:'mountain', climber:'mountain', climbers:'mountain', gainage:'planche', plank:'planche', crunch:'abdo', abdos:'abdo', sit:'abdo', thrust:'pont', hip:'pont', glute:'pont', frog:'pont', dorsale:'superman', push:'pompe', pushup:'pompe', row:'rowing', tirage:'rowing', jumping:'jack', jacks:'jack', lunge:'fente', fentes:'fente', squats:'squat', burpees:'burpee', saut:'saut', sauts:'saut', skater:'patineur', mountain:'mountain', dips:'dip', tractions:'traction', pull:'traction', chaise:'squat', curtsy:'fente', bulgare:'fente', pistol:'squat', donkey:'kick', kickback:'kick', hollow:'abdo', v:'abdo', russian:'abdo', bicyclette:'abdo', ciseaux:'abdo', battements:'abdo', bug:'deadbug', bear:'ours', crabe:'crabe', spiderman:'pompe'};
@@ -21630,9 +21636,18 @@
     f = f.replace(/(s|x)$/, '');
     return (e.__fam = f);
   }
+  var LV_N = {deb:1, int:2, av:3};
+  function lvOk(e, lv){ return difOf(e) === LV_N[lv]; }
   function pool(lvAny){
-    var P = pool0().filter(function(e){ return lvAny || lvOk(e, S.lv); });
-    return P.length >= 16 || lvAny ? P : pool0().filter(function(e){ return S.lv === 'av' ? lvOk(e, 'av') || lvOk(e, 'int') : lvOk(e, S.lv) || lvOk(e, 'int'); });
+    var A = pool0();
+    if(lvAny) return A;
+    var n = LV_N[S.lv], need = (S.n || 8) + 2;
+    function enough(L){ return (S.zone === 'full' ? L.length : L.filter(function(e){ return zoneOk(e, S.zone); }).length) >= need; }
+    var P = A.filter(function(e){ return difOf(e) === n; });
+    // Trop peu d'exercices pour ces réglages (zone, matériel…) : on complète avec le niveau voisin, puis tous niveaux
+    if(!enough(P)) P = A.filter(function(e){ var d = difOf(e); return d === n || d === 2; });
+    if(!enough(P) && n > 1) P = A;   // jamais d'exercice « confirmé » en débutant
+    return P;
   }
   function pool0(){
     var EX = window.ecEX || [];
