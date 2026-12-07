@@ -5455,6 +5455,44 @@
     return m;
   }
   function srcId(x){ return x.alias || x.id; }
+  // « Famille » d'un exercice : deux exercices qui se ressemblent (squat / squat sumo, planche / planche contre un mur,
+  // soulevé de terre / RDL, rowing / rowing 1 bras…) ne sont pas mis dans la même séance
+  var SIM_EQ = /\b(trx|sangles?|halteres?|haltere|kettlebell|elastiques?|mini bande|swiss ball|ballon|barre|poulie( haute| basse)?|machine|smith|sandbag|anneaux|banc|box|step|bosu|medecine ball|medball|charges?|avec charge|assiste|assistee|au sol|sur les genoux|contre un mur|mains sur une table|sur une table|sous une table|sur une chaise|pieds sur une chaise|debout|assis|assise|1 bras|un bras|1j|unilateral|unilaterale|unipodal|unipodale|unijambiste|alternes?|alternees?|marchees?|dynamique|isometrie|tenue?|lent|lente|classique)\b/g;
+  function ecSimKey(x){
+    if(!x) return '';
+    if(x.__sim) return x.__sim;
+    var n = String(x.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9+]+/g, ' ').trim();
+    var k = '';
+    if(/souleve de terre|dead ?lift|\brdl\b|roumain|good morning/.test(n)) k = 'hinge';
+    else if(/gainage lateral|planche laterale|side plank/.test(n)) k = 'gainage_lat';
+    else if(/\bplanche\b|gainage|plank/.test(n) && !/montee descente|jacks|twist|inversee|1 bras/.test(n)) k = 'planche';
+    else if(/fente|bulgare|lunge|curtsy/.test(n)) k = 'fente';
+    else if(/\bsquat\b|chaise contre un mur|assis debout|goblet|thruster/.test(n)) k = /saute|jump/.test(n) ? 'squat_saut' : 'squat';
+    else if(/pont|hip thrust|frog pump|extension de hanches?|kickback fessier/.test(n)) k = 'pont';
+    else if(/tirage vertical|traction|chin up|pull up/.test(n)) k = 'tirage_v';
+    else if(/rowing|tirage horizontal|tirage de pagaie|row\b/.test(n)) k = 'rowing';
+    else if(/developpe (epaules|militaire|au dessus)|push press|developpe des bras/.test(n)) k = 'dev_ep';
+    else if(/developpe (couche|poitrine|horizontal|incline)|chest press/.test(n)) k = 'dev_pec';
+    else if(/pompe|push up/.test(n)) k = 'pompe';
+    else if(/leg curl|slider curl|ischio/.test(n)) k = 'ischio';
+    else if(/curl/.test(n)) k = 'curl';
+    else if(/triceps|dips|repousser sur la chaise/.test(n)) k = 'triceps';
+    else if(/mollet|pointes|talons? (au mur|leves)/.test(n)) k = 'mollet';
+    else if(/elevation|lateral raise/.test(n) && !/\b(y|t|w)\b|oiseau/.test(n)) k = 'epaule';
+    else if(/\belevation (y|t|w)\b|elevations en y|oiseau|face pull|pull apart|ecartes a l elastique|reverse snow angel|ouverture en w|rotation externe/.test(n)) k = 'epaule_arr';
+    else if(/superman|extension (du dos|lombaire)/.test(n)) k = 'dos';
+    else if(/marche du fermier|marche valise|farmer|suitcase/.test(n)) k = 'carry';
+    else if(/russian|bicyclette|essuie glace|touche talons|rotation|bucheron|oblique|inclinaisons laterales|twist/.test(n)) k = 'abdo_rot';
+    else if(/crunch|abdos?|v up|sit up|releves? de (jambes|genoux)|ciseaux|chandelle|hollow|touche orteils|genoux poitrine/.test(n)) k = 'abdo';
+    else if(/donkey|fire hydrant|clamshell|abduction|marche laterale/.test(n)) k = 'fessier_lat';
+    else if(/mountain|alpiniste/.test(n)) k = 'mountain';
+    else if(/burpee/.test(n)) k = 'burpee';
+    else if(/crabe/.test(n)) k = 'crabe';
+    else if(/pallof/.test(n)) k = 'pallof';
+    else k = n.replace(SIM_EQ, ' ').replace(/\b(de|du|la|le|les|en|avec|sur|a|d|l|des|et|au|aux)\b/g, ' ').trim().split(/\s+/)[0] || x.id;
+    return (x.__sim = k);
+  }
+  window.ecSimKey = ecSimKey;
   function freshFirst(pool, need){
     if(!pool || !pool.length) return pool;
     need = Math.max(1, need || 1);
@@ -5559,6 +5597,19 @@
       if(ex.id === 't4' && ex.levels && ex.levels.indexOf('senior') < 0) ex.levels = ex.levels.concat('senior');   // pompes inclinées TRX très redressées : accessibles en APA
       if(FROM_INTER.indexOf(ex.id) > -1) ex.levels = ['intermediaire', 'avance'];
       else if(NO_SENIOR.indexOf(ex.id) > -1) ex.levels = (ex.levels || []).filter(function(l){ return l !== 'senior'; });
+    });
+    // Revue des niveaux (déc. 2026) — Débutant : simple, voire très simple ; Intermédiaire : un peu plus complexe ; Confirmé : complexe
+    // Trop exigeants pour un débutant (sur une jambe ou un bras, instables, sautés, techniques, gainage dur) : intermédiaire et confirmé
+    var NOT_DEB = ['p50','p3','p7','p12','p21','p25','t13','t23','t46','t32','t33','c14','c15','el4','el9','el14','el15','el17','k10','h5','x1','x2','x3','g3','g17','g18','g35','g37','g39','g44','g47','g55','g61','g62','cf7','cf11','cf35','cf38','n22','n23','sb2','sb9','sb10','q8','q11','q12','q22','q26'];
+    // Complexes : réservés au niveau confirmé
+    var BAL_SENIOR = ['p39','p40','p41','p42','p43','p44','p45','p46','v1'];
+    var ONLY_AV = ['p29','t14','t24','t29','t30','t37','t39','t41','t43','t45','p36','p47','x5','g53','cf10','cf12','cf13','cf14','cf15','cf18','cf22','cf25','cf27','cf28','cf37','cf41','n18','sb3','q2','q9','q18','q20','q29','q31'];
+    EX.forEach(function(ex){
+      var L = ex.levels || [];
+      if(NOT_DEB.indexOf(ex.id) > -1){ L = L.filter(function(l){ return l !== 'debutant'; }); if(L.indexOf('intermediaire') < 0) L.unshift('intermediaire'); if(L.indexOf('avance') < 0) L.push('avance'); ex.levels = L; }
+      if(ONLY_AV.indexOf(ex.id) > -1) ex.levels = ['avance'];
+      // Équilibre doux (appui unipodal, flamant rose, marche talon-pointe…) : programme seniors uniquement
+      if(BAL_SENIOR.indexOf(ex.id) > -1) ex.levels = ['senior'];
     });
   })();
   function floorOk(ex, noFloor){ return !noFloor || !ex.floor; }
@@ -7615,6 +7666,22 @@
         for(var i = main.length - 1; i >= 0; i--){ if(main[i].zone === big){ main[i] = c[Math.floor(Math.random() * c.length)]; break; } }
       });
     }
+    // Pas deux exercices qui se ressemblent dans le corps de séance : on remplace le second par un exercice d'une autre famille
+    (function(){
+      var seen = {}, inMain = {}; main.forEach(function(m){ inMain[m.id] = 1; });
+      for(var i = 0; i < main.length; i++){
+        var k = ecSimKey(main[i]);
+        if(!seen[k]){ seen[k] = 1; continue; }
+        var cur = main[i], fresh = function(x){ return !inMain[x.id] && !seen[ecSimKey(x)] && x.levels.indexOf(state.level) !== -1; };
+        var c = fitExtra.filter(fresh);
+        if(!c.length) c = mainPool.filter(function(x){ return fresh(x) && x.zone === cur.zone; });
+        if(!c.length) c = mainPool.filter(fresh);
+        if(!c.length){ continue; }
+        var nx = c[Math.floor(Math.random() * c.length)];
+        delete inMain[cur.id]; inMain[nx.id] = 1; main[i] = nx; seen[ecSimKey(nx)] = 1;
+        var fi = fitExtra.indexOf(nx); if(fi > -1) fitExtra.splice(fi, 1);
+      }
+    })();
     syncClones({warm:warm, main:main, level:state.level});
     // Pas de mouvement d'échauffement « repris » qui figure déjà dans le corps de séance
     warm = warm.filter(function(x){ return x.isWarmClone || !main.some(function(m){ return srcId(m) === srcId(x); }); });
@@ -8028,7 +8095,8 @@
       pool.filter(function(x){ return x.zone===ex.zone; }),
       pool
     ];
-    for(var t=0; t<tiers.length; t++){ if(tiers[t].length) return tiers[t]; }
+    var others = {}; (session.main || []).forEach(function(m){ if(m !== ex) others[ecSimKey(m)] = 1; });
+    for(var t=0; t<tiers.length; t++){ if(tiers[t].length){ var nd = tiers[t].filter(function(x){ return x.block !== 'principal' || !others[ecSimKey(x)]; }); return nd.length ? nd : tiers[t]; } }
     return [];
   }
 
@@ -8554,6 +8622,7 @@
   document.getElementById('modeSession').addEventListener('click', function(){ setMode('session'); });
   document.getElementById('modeProgram').addEventListener('click', function(){ setMode('program'); });
 
+  window.ecRenfoTest = function(o){ var sv = JSON.parse(JSON.stringify(state)); Object.assign(state, o); var r = null; try{ r = generateSession({silent:true}); }catch(e){ r = {err:String(e)}; } Object.keys(state).forEach(function(k){ delete state[k]; }); Object.assign(state, sv); return r; };
   function buildTemplate(zone, theme, prefer){
     var saved = {zone:state.zone, theme:state.theme};
     state.zone = zone; state.theme = theme;
