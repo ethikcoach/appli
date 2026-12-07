@@ -1551,7 +1551,29 @@
   function ecLienOk(id){ try{ return !!(JSON.parse(localStorage.getItem('ec_lien_ok') || '{}')[ecHash(id)]); }catch(e){ return false; } }
   function ecLienSave(id){ try{ var o = JSON.parse(localStorage.getItem('ec_lien_ok') || '{}'); o[ecHash(id)] = Date.now(); var ks = Object.keys(o); if(ks.length > 40) delete o[ks[0]]; localStorage.setItem('ec_lien_ok', JSON.stringify(o)); }catch(e){} }
   var EC_LIEN_PENDING = null;   // lien reçu, pas encore vérifié par le serveur sur ce téléphone
-  var EC_GUEST = (function(){ var m = /^#[sprec]=([A-Za-z0-9_-]+)&g=([a-z0-9]{10})$/.exec(location.hash || ''); if(!m) return false;
+  // ---------- Séances offertes (lien public, sans abonnement, pour une période donnée) ----------
+  // https://appli.ethikcoach.fr/?offert=fetes  → renfo « Spécial fêtes »
+  // https://appli.ethikcoach.fr/?offert=soir   → respiration « Respiration du soir »
+  // Du 20/12/2026 au 31/12/2026 inclus (heure de Paris) ; avant : « bientôt disponible » ; après : page d'abonnement.
+  var EC_OFFERS = {
+    fetes:{t:'Spécial fêtes', h:'s', du:'2026-12-20T00:00:00+01:00', au:'2027-01-01T00:00:00+01:00',
+      d:{t:'Spécial fêtes 🎄', l:'intermediaire', th:'equilibre', w:['o_w1', 'o_w2', 'o_w3'], c:[], m:['p1', 'p3', 'p2', 'p4', 'o_m5'], k:[], r:4, d:20, e:['poids_du_corps'], z:'full',
+        cm:'Ma séance offerte pour les fêtes : 20 min, sans matériel, à faire où tu veux. Joyeuses fêtes ! 🎄', no:{m1:'Option : pompes sur les genoux si c’est trop dur.'}, aj:{t:20, r:20, f:40}}},
+    soir:{t:'Respiration du soir', h:'r', du:'2026-12-20T00:00:00+01:00', au:'2027-01-01T00:00:00+01:00',
+      d:{v:1, i:'sommeil', d:10, p:'standard', o:'allonge', cm:'Ma séance offerte pour les fêtes : 10 min de respiration lente pour décompresser et préparer le sommeil. Belles fêtes ! 🌙'}}
+  };
+  var EC_OFFER = (function(){
+    var m = /[?&]offert=([a-z]+)/.exec(location.search || ''); if(!m || !EC_OFFERS[m[1]]) return null;
+    var o = EC_OFFERS[m[1]], now = Date.now();
+    if(now >= Date.parse(o.au)){ try{ location.replace('https://www.ethikcoach.fr/abonnement.html'); }catch(e){} return {k:m[1], fini:true}; }
+    if(now < Date.parse(o.du)) return {k:m[1], bientot:true};
+    var p = btoa(unescape(encodeURIComponent(JSON.stringify(o.d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try{ history.replaceState(null, '', location.pathname + location.search + '#' + o.h + '=' + p); }catch(e){ location.hash = o.h + '=' + p; }
+    return {k:m[1], ok:true};
+  })();
+  window.EC_OFFER = EC_OFFER;
+  var EC_GUEST = (function(){ if(EC_OFFER && EC_OFFER.ok) return true;   // séance offerte : appli légère, sans abonnement
+    var m = /^#[sprec]=([A-Za-z0-9_-]+)&g=([a-z0-9]{10})$/.exec(location.hash || ''); if(!m) return false;
     if(ecLienOk('s|' + m[1] + '|' + m[2])) return true; EC_LIEN_PENDING = {t:'s', p:m[1], s:m[2]}; return false; })();
   // « Calendrier de l'Avent seul » : lien signé par groupe (ex. École de Trail), valable jusqu'au 31 décembre de l'année du lien.
   // Donne accès uniquement au calendrier et aux séances de ses cases, sans abonnement. Gardé sur le téléphone pour l'icône d'accueil.
@@ -5526,7 +5548,7 @@
   // t = transition / récup entre deux exercices, r = récup entre deux tours
   var SESSION_ADJ = null;
   // x = réglage exercice par exercice (clé « m:id » corps de séance, « w:id » échauffement, « k:id » retour au calme)
-  function adjFor(s){ return (s && s.adj) ? {w:+s.adj.w || 0, t:s.adj.t, r:s.adj.r, x:s.adj.x || null, g:s.adj.g || null, main:s.main || [], warm:s.warm || [], cool:s.cool || []} : null; }
+  function adjFor(s){ return (s && s.adj) ? {w:+s.adj.w || 0, t:s.adj.t, r:s.adj.r, f:s.adj.f, x:s.adj.x || null, g:s.adj.g || null, main:s.main || [], warm:s.warm || [], cool:s.cool || []} : null; }
   function exAdjKey(ex){
     var A = SESSION_ADJ; if(!A || !ex) return null;
     return A.main.indexOf(ex) > -1 ? 'm:' + ex.id : (A.warm.indexOf(ex) > -1 ? 'w:' + ex.id : (A.cool.indexOf(ex) > -1 ? 'k:' + ex.id : null));
@@ -5538,6 +5560,7 @@
     n = Math.round(+a.w); if(Math.abs(n) > 2) n = (n > 0 ? 1 : -1) * Math.min(2, Math.max(1, Math.round(Math.abs(n) / 15))); if(n) o.w = n;
     n = Math.round(+a.t); if(a.t != null && n >= 0 && n <= 300) o.t = n;
     n = Math.round(+a.r); if(a.r != null && n >= 5 && n <= 600) o.r = n;
+    n = Math.round(+a.f); if(a.f != null && n >= 10 && n <= 120) o.f = n;   // temps d'effort fixe du corps de séance (séances offertes)
     if(a.x && typeof a.x === 'object'){
       var x = {};
       Object.keys(a.x).forEach(function(k){ var d = Math.round(+a.x[k]); if(d) d = d > 0 ? 1 : -1; if(/^[mwk]:[A-Za-z0-9_-]{1,20}$/.test(k) && d) x[k] = d; });
@@ -5889,6 +5912,7 @@
         if(xd) si += Math.max(-1, Math.min(1, xd));
       }
       secs = stepAt(si);
+      if(SESSION_ADJ && SESSION_ADJ.f && ex.block === 'principal' && SESSION_ADJ.main.indexOf(ex) > -1) secs = SESSION_ADJ.f;
     }
     // Respiration guidée : uniquement des cycles complets, pour finir sur une expiration
     if(ex.breath && ex.breath.length){
@@ -6805,7 +6829,7 @@
     document.getElementById('fbShare').style.display = navigator.share ? '' : 'none';
     // Retour envoyé au coach seulement pour les séances et devoirs maison qu'il envoie ; sinon, il reste dans l'appli
     var toCoach = false;
-    try{ toCoach = !!(typeof EC_GUEST !== 'undefined' && EC_GUEST) || /^#[sc]=/.test(location.hash || ''); }catch(e){}
+    try{ toCoach = !!(typeof EC_GUEST !== 'undefined' && EC_GUEST) || /^#[sc]=/.test(location.hash || ''); if(window.EC_OFFER && EC_OFFER.ok) toCoach = false; }catch(e){}
     document.getElementById('timerFeedback').classList.toggle('fb-solo', !toCoach);
     document.getElementById('fbNoteQ').textContent = toCoach ? 'Un mot pour ton coach ?' : 'Une note pour toi ?';
     document.getElementById('fbComment').placeholder = toCoach ? 'Facultatif : ce qui était facile, difficile, ce que tu as adapté…' : 'Facultatif : ce qui était facile, difficile, à refaire… (gardé dans ton Suivi)';
@@ -9004,8 +9028,18 @@
   function persistSavedList(list){
     try{ localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(list)); }catch(e){}
   }
+  var OFFER_EX = {
+    o_w1:{id:'o_w1', photoId:'e3', name:'Marche sur place', zone:'full', block:'echauffement', type:'temps', equipment:'poids_du_corps', levels:['debutant','intermediaire','avance','senior'], baseSeconds:60, note:'Rythme tranquille, bras qui accompagnent.',
+      detail:{start:'Debout, pieds sous les hanches.', exec:'Marcher sur place en levant les genoux à mi-hauteur, bras qui balancent naturellement.', error:'Rester raide : relâche les épaules et respire.'}},
+    o_w2:{id:'o_w2', photoId:'e1', name:'Cercles de bras vers l’avant', zone:'haut', block:'echauffement', type:'temps', equipment:'poids_du_corps', levels:['debutant','intermediaire','avance','senior'], baseSeconds:45, note:'Petits cercles, puis de plus en plus grands.',
+      detail:{start:'Debout, bras tendus sur les côtés.', exec:'Faire des cercles vers l’avant, d’abord petits puis de plus en plus grands.', error:'Hausser les épaules : garde-les basses.'}},
+    o_w3:{id:'o_w3', photoId:'e1', name:'Cercles de bras vers l’arrière', zone:'haut', block:'echauffement', type:'temps', equipment:'poids_du_corps', levels:['debutant','intermediaire','avance','senior'], baseSeconds:45, note:'Grands cercles, poitrine ouverte.',
+      detail:{start:'Debout, bras tendus sur les côtés.', exec:'Faire des cercles vers l’arrière, d’abord petits puis de plus en plus grands.', error:'Cambrer le dos : serre légèrement le ventre.'}},
+    o_m5:{id:'o_m5', photoId:'e3', name:'Montées de genoux sur place', zone:'full', block:'principal', type:'temps', equipment:'poids_du_corps', levels:['debutant','intermediaire','avance'], baseSeconds:40, pattern:'cardio', note:'Genoux à hauteur de hanches, sur l’avant du pied.',
+      detail:{start:'Debout, pieds sous les hanches, bras fléchis.', exec:'Monter les genoux à hauteur de hanches en alternant, rythme soutenu, bras qui accompagnent.', error:'Se pencher en arrière : garde le buste droit. Option plus douce : marcher en montant les genoux.'}}
+  };
   function exById(id){
-    return EX.filter(function(x){ return x.id === id; })[0];
+    return EX.filter(function(x){ return x.id === id; })[0] || OFFER_EX[id];
   }
   function idsOf(list){
     return list.map(function(ex){ return ex.id; });
@@ -27566,7 +27600,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     }, 1500);
 
     // ---------- Tableau de bord (Espace coach › Stats) ----------
-    var LAB = {nav_renfo:'Onglet Renfo', nav_breath:'Onglet Récup', nav_lib:'Exercices', nav_suivi:'Suivi', nav_coach:'Mon coach', w_renfo:'Me renforcer', w_recup:'Récupération', w_defi:'Défis', w_prog:'Programmes', gen:'Générer une séance', avent:'Calendrier de l’Avent', parrain:'Parrainage', reglages:'Réglages', set_help:'Aide', set_data:'Mes données', set_notifs:'Notifications', set_rappels:'Rappels de séance', set_install:'Installer l’appli', set_voice:'Voix du coach', timer:'Timers (Outils)'};
+    var LAB = {nav_renfo:'Onglet Renfo', nav_breath:'Onglet Récup', nav_lib:'Exercices', nav_suivi:'Suivi', nav_coach:'Mon coach', w_renfo:'Me renforcer', w_recup:'Récupération', w_defi:'Défis', w_prog:'Programmes', gen:'Générer une séance', avent:'Calendrier de l’Avent', parrain:'Parrainage', reglages:'Réglages', set_help:'Aide', set_data:'Mes données', set_notifs:'Notifications', set_rappels:'Rappels de séance', set_install:'Installer l’appli', set_voice:'Voix du coach', timer:'Timers (Outils)', offre_fetes:'Séance offerte « Spécial fêtes »', offre_soir:'Séance offerte « Respiration du soir »'};
     var TYL = {renfo:'Renfo', recup:'Récup', defi:'Défi', prog:'Programme', avent:'Avent', lien:'Lien reçu', timer:'Timer'};
     var PER = 30, DATA = null, LOADING = false, ERR = '';
     function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
@@ -27635,6 +27669,28 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     }
     window.ecStatsRender = function(){ var el = document.getElementById('ctStatsPane'); if(!el) return; if(!el.__an){ el.__an = 1; el.addEventListener('click', function(e){ var b = e.target.closest('[data-anp]'); if(b){ PER = +b.getAttribute('data-anp'); load(); return; } if(e.target.closest('[data-anr]')) load(); }); } if(!DATA || Date.now() - (el.__at || 0) > 120000){ el.__at = Date.now(); load(); } else paint(); };
     window.ecStatsTest = {agg:agg, set:function(d){ DATA = d; ERR = ''; LOADING = false; paint(); }, buf:function(){ return buf(); }};
+  })();
+</script>
+<!-- ===================== Séances offertes : écran « bientôt disponible » avant l'ouverture ===================== -->
+<script>
+  (function(){
+    var O = window.EC_OFFER; if(!O) return;
+    if(O.ok){ setTimeout(function(){ try{ window.ecStat && window.ecStat('offre_' + O.k); }catch(e){} }, 6000); return; }
+    if(!O.bientot) return;
+    var titre = {fetes:'Spécial fêtes', soir:'Respiration du soir'}[O.k] || 'Séance offerte';
+    function show(){
+      var st = document.createElement('style'); st.textContent = 'html.ec-offer-soon body > *:not(#ecOfferSoon){display:none !important;} html.ec-offer-soon.ec-offer-soon body > #ecOfferSoon{display:flex !important;}'; document.head.appendChild(st); document.documentElement.classList.add('ec-offer-soon');
+      var d = document.createElement('div'); d.className = 'cl-noico of-soon'; d.id = 'ecOfferSoon';
+      d.setAttribute('style', 'position:fixed; inset:0; z-index:2147483647; display:flex; align-items:center; justify-content:center; padding:24px 18px; background:radial-gradient(120% 80% at 50% 0%, #2E7A52, #12382A 60%, #0B2117); color:#F4EFE3; font-family:Inter, system-ui, sans-serif; text-align:center;');
+      d.innerHTML = '<div style="max-width:380px"><div style="font-size:3.2rem; line-height:1">' + (O.k === 'soir' ? '🌙' : '🎄') + '</div>'
+        + '<p style="margin:14px 0 4px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; font-size:.78rem; color:#F3C969">Séance offerte</p>'
+        + '<h1 style="margin:0 0 10px; font:800 1.9rem/1.1 \'Bricolage Grotesque\', Inter, sans-serif; color:#fff">« ' + titre + ' »</h1>'
+        + '<p style="margin:0 0 20px; font-size:1.02rem; line-height:1.5">Elle t’attend du <b>20 au 31 décembre</b>, gratuitement et sans abonnement.<br>Reviens sur ce lien dès le 20 décembre ! 🎁</p>'
+        + '<a href="https://www.ethikcoach.fr/abonnement.html" style="display:inline-block; padding:14px 20px; border-radius:16px; background:linear-gradient(135deg, #F3C969, #E0A93A); color:#1D2B22; font-weight:800; text-decoration:none">Découvrir l’appli Ethik’Coach</a>'
+        + '<p style="margin:16px 0 0; font-size:.82rem; opacity:.75">Benoît · Ethik’Coach</p></div>';
+      document.body.appendChild(d);
+    }
+    if(document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   })();
 </script>
 <!-- ===================== Bonne année : message avec visuel, automatique du 1er au 10 janvier (une fois par an) ===================== -->
