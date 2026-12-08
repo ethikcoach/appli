@@ -6580,7 +6580,7 @@
     loadStep(0);
     clearInterval(timerState.intervalId);
     timerState.lastTick = Date.now();
-    timerState.intervalId = setInterval(tick, 250);
+    timerState.intervalId = setInterval(tick, 50);
     requestWakeLock();
     document.getElementById('timerPause').textContent = 'Pause';
   }
@@ -6719,6 +6719,7 @@
 
   // Le chrono se cale sur l'horloge du téléphone : si la page a été mise en veille
   // (autre appli, écran verrouillé), il rattrape le temps écoulé au retour.
+  window.ecTimerTick = function(){ tick(); };
   function tick(){
     var now = Date.now();
     if(!timerState.running){ timerState.lastTick = now; return; }
@@ -19359,6 +19360,7 @@
       if(st){
         if(ts.timeline !== lastTl || ts.index !== lastIdx){ var first = ts.timeline !== lastTl; lastTl = ts.timeline; if(first) lastIdx = -1; onStep(ts, ts.index); lastIdx = ts.index; }
         if(st.type === 'work' && !st.side && !st.prep){ var sbl = document.getElementById('timerExSublabel'); if(sbl && sbl.textContent.indexOf('Exercice ') < 0){ var cc = exCounter(ts.timeline, ts.index); if(cc) sbl.textContent = sbl.textContent ? sbl.textContent + ' · ' + cc : cc; } }
+        if(ts.running && ts.lastTick && Date.now() - ts.lastTick >= 1000 && window.ecTimerTick){ window.ecTimerTick(); st = ts.timeline[ts.index] || st; }
         var frac = 0;
         if(ts.running && ts.lastTick) frac = Math.min(.999, Math.max(0, (Date.now() - ts.lastTick) / 1000));
         var rem = Math.max(0, ts.remaining - frac);
