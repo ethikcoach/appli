@@ -27478,7 +27478,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   .an-leg span{display:inline-flex; align-items:center; gap:5px; font-weight:600;}
   .an-leg span::before{content:''; width:10px; height:10px; border-radius:3px; background:var(--c);}
   .an-two{display:grid; gap:12px;}
-  @media (min-width:760px){ .an-two{grid-template-columns:1fr 1fr;} .an-kpi{grid-template-columns:repeat(6, minmax(0,1fr));} }
+  @media (min-width:760px){ .an-two{grid-template-columns:1fr 1fr;} .an-kpi{grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));} }
   .an-empty{padding:18px; text-align:center; opacity:.8; font-size:.92rem; line-height:1.5;}
   .an-note{font-size:.76rem; opacity:.65; line-height:1.45; margin:2px 4px 0;}
 </style>
@@ -27521,15 +27521,18 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(ev){ addEventListener(ev, function(){ lastAct = Date.now(); }, {passive:true, capture:true}); });
     function running(){ return !!document.querySelector('#timerBackdrop.open, .tmr, .stx'); }
     function open1(){ if(!active()) return; var t = today(); t.o++; dirty = true; save(); }
+    // Temps réel mesuré toutes les 5 s (et non par paliers de 15 s) ; rien si l'écran est éteint ou l'appli en fond
+    var lastTick = Date.now();
     setInterval(function(){
+      var now = Date.now(), dt = Math.min(10000, now - lastTick); lastTick = now;
       if(document.hidden || !active()) return;
-      if(Date.now() - lastAct > 180000 && !running()) return;
-      var t = today(); t.s += 15; t.h[new Date().getHours()] += 15; dirty = true;
-    }, 15000);
+      if(now - lastAct > 180000 && !running()) return;
+      var t = today(), sec = Math.round(dt / 1000); t.s += sec; t.h[new Date().getHours()] += sec; dirty = true;
+    }, 5000);
     setInterval(save, 60000);
     document.addEventListener('visibilitychange', function(){
-      if(document.hidden){ lastHide = Date.now(); save(); send(false); }
-      else { if(lastHide && Date.now() - lastHide > 30 * 60000) open1(); lastAct = Date.now(); setTimeout(function(){ send(false); }, 3000); }
+      if(document.hidden){ lastHide = Date.now(); save(); send(true); }
+      else { if(lastHide && Date.now() - lastHide > 10 * 60000) open1(); lastAct = Date.now(); lastTick = Date.now(); setTimeout(function(){ send(false); }, 3000); }
     });
     addEventListener('pagehide', save);
 
@@ -27539,7 +27542,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
       if(!active()) return;
       var t = e.target && e.target.closest ? e.target : null; if(!t) return;
       var b;
-      if((b = t.closest('[data-bn]'))){ var bn = b.getAttribute('data-bn'); inc('vw', 'nav_' + bn); if(bn === 'breath') { ctx = 'recup'; ctxAt = Date.now(); } if(bn === 'renfo'){ ctx = 'renfo'; ctxAt = Date.now(); } return; }
+      if((b = t.closest('[data-bn]'))){ var bn = b.getAttribute('data-bn'); try{ view(bn === 'coach' ? 'moncoach' : bn); }catch(x){} if(bn === 'breath') { ctx = 'recup'; ctxAt = Date.now(); } if(bn === 'renfo'){ ctx = 'renfo'; ctxAt = Date.now(); } return; }
       if((b = t.closest('[data-w]'))){ var w = b.getAttribute('data-w'); if(/^[a-z]{2,10}$/.test(w)){ inc('vw', 'w_' + w); ctx = w === 'breath' ? 'recup' : w; ctxAt = Date.now(); } return; }
       if((b = t.closest('[data-gtab]'))){ inc('vw', 'g_' + String(b.getAttribute('data-gtab')).replace(/[^a-z]/g, '').slice(0, 12)); return; }
       if((b = t.closest('#generateBtn, #mobGenerateBtn, #breathGenerateBtn'))){ inc('vw', 'gen'); return; }
@@ -27549,6 +27552,13 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
       if(t.closest('[class*="av-"], [id*="avent"], [id*="Avent"]')){ if(Date.now() - ctxAt > 5000 || ctx !== 'avent') inc('vw', 'avent'); ctx = 'avent'; ctxAt = Date.now(); return; }
     }, true);
 
+    // Pages vues : chaque page affichée compte une fois (même par les liens internes), y compris la page d'arrivée
+    var lastV = '', lastVt = 0;
+    function view(k){ if(!/^[a-z]{2,12}$/.test(k || '')) return; var now = Date.now(); if(k === lastV && now - lastVt < 3000) return; lastV = k; lastVt = now; inc('vw', 'v_' + k); }
+    setTimeout(function(){
+      var sv = window.ecShowView; if(sv && !sv.__an){ var w = function(k){ var r = sv.apply(this, arguments); try{ view(k); }catch(e){} return r; }; w.__an = 1; window.ecShowView = w; }
+      try{ view(window.__ecView || 'today'); }catch(e){}
+    }, 2500);
     // Séances : lancée à l'ouverture du chrono, terminée à l'écran de fin (sans arrêt en route)
     var tb = document.getElementById('timerBackdrop'), was = false, fin = false, typ = 'renfo', t0 = 0;
     function typeNow(){ if(isGuest()) return 'lien'; var c = ctx; if(tb && tb.classList.contains('calm') && c !== 'defi' && c !== 'avent') c = 'recup'; if(!/^(renfo|recup|defi|prog|avent)$/.test(c)) c = 'renfo'; return c; }
@@ -27572,7 +27582,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
       if(!active() || sending || !navigator.onLine || !window.fetch) return;
       save();
       var b = buf(), d0 = dayIso(), ks = Object.keys(b).sort(), lastT = +(lg('ec_an_last') || 0);
-      var list = ks.filter(function(d){ return d < d0 || force || Date.now() - lastT > 20 * 60000; }).filter(function(d){ var x = b[d]; return x && (x.o || x.s || Object.keys(x.vw).length || Object.keys(x.ss).length); });
+      var list = ks.filter(function(d){ return d < d0 || force || Date.now() - lastT > 10 * 60000; }).filter(function(d){ var x = b[d]; return x && (x.o || x.s || Object.keys(x.vw).length || Object.keys(x.ss).length); });
       if(!list.length) return;
       sending = true;
       var id = devId(), dev = devType(), pwa = (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) ? 1 : 0, k = ''; try{ k = (typeof EC_KEY !== 'undefined' && EC_KEY) ? String(EC_KEY) : ''; }catch(e){}
@@ -27600,7 +27610,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     }, 1500);
 
     // ---------- Tableau de bord (Espace coach › Stats) ----------
-    var LAB = {nav_renfo:'Onglet Renfo', nav_breath:'Onglet Récup', nav_lib:'Exercices', nav_suivi:'Suivi', nav_coach:'Mon coach', w_renfo:'Me renforcer', w_recup:'Récupération', w_defi:'Défis', w_prog:'Programmes', gen:'Générer une séance', avent:'Calendrier de l’Avent', parrain:'Parrainage', reglages:'Réglages', set_help:'Aide', set_data:'Mes données', set_notifs:'Notifications', set_rappels:'Rappels de séance', set_install:'Installer l’appli', set_voice:'Voix du coach', timer:'Timers (Outils)', offre_fetes:'Séance offerte « Spécial fêtes »', offre_soir:'Séance offerte « Respiration du soir »'};
+    var LAB = {v_today:'Page Aujourd’hui', v_renfo:'Page Renfo', v_breath:'Page Récup', v_lib:'Exercices', v_suivi:'Suivi', v_moncoach:'Mon coach', v_wod:'WOD', v_tests:'Tests', nav_today:'Page Aujourd’hui', nav_renfo:'Page Renfo', nav_breath:'Page Récup', nav_lib:'Exercices', nav_suivi:'Suivi', nav_coach:'Mon coach', nav_moncoach:'Mon coach', w_renfo:'Me renforcer', w_recup:'Récupération', w_defi:'Défis', w_prog:'Programmes', gen:'Générer une séance', avent:'Calendrier de l’Avent', parrain:'Parrainage', reglages:'Réglages', set_help:'Aide', set_data:'Mes données', set_notifs:'Notifications', set_rappels:'Rappels de séance', set_install:'Installer l’appli', set_voice:'Voix du coach', timer:'Timers (Outils)', offre_fetes:'Séance offerte « Spécial fêtes »', offre_soir:'Séance offerte « Respiration du soir »'};
     var TYL = {renfo:'Renfo', recup:'Récup', defi:'Défi', prog:'Programme', avent:'Avent', lien:'Lien reçu', timer:'Timer'};
     var PER = 30, DATA = null, LOADING = false, ERR = '';
     function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
@@ -27614,14 +27624,16 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     }
     function sum(o, k, n){ o[k] = (o[k] || 0) + n; }
     function agg(D){
-      var A = {u:{}, n:0, o:0, s:0, h:new Array(24).fill(0), wd:new Array(7).fill(0), days:{}, vw:{}, ss:{}, sf:{}, sm:{}, ty:{}, dev:{}, pwa:0, nw:0};
+      var A = {u:{}, ud:{}, uty:{}, udev:{}, upwa:{}, n:0, o:0, s:0, h:new Array(24).fill(0), wd:new Array(7).fill(0), days:{}, daysS:{}, vw:{}, ss:{}, sf:{}, sm:{}, ty:{}, dev:{}, pwa:0, nw:0, first:null};
       var dd = Date.parse(D.debut), df = Date.parse(D.fin); for(var t = dd; t <= df; t += 864e5){ A.days[new Date(t).toISOString().slice(0, 10)] = 0; }
       (D.lignes || []).forEach(function(l){
         var j = l.j || {}; A.n++; A.u[l.u] = 1; A.o += j.o || 0; A.s += j.s || 0;
+        A.ud[l.u] = (A.ud[l.u] || 0) + 1; A.uty[l.u] = l.ty; A.udev[l.u] = l.dev; if(j.pwa) A.upwa[l.u] = 1;
+        if(!A.first || l.d < A.first) A.first = l.d; A.daysS[l.d] = (A.daysS[l.d] || 0) + (j.s || 0);
         (j.h || []).forEach(function(v, i){ A.h[i] += v || 0; });
         var wd = (new Date(l.d + 'T12:00:00').getDay() + 6) % 7; A.wd[wd] += j.s || 0;
         if(l.d in A.days) A.days[l.d]++;
-        ['vw', 'ss', 'sf', 'sm'].forEach(function(m){ Object.keys(j[m] || {}).forEach(function(k){ sum(A[m], k, j[m][k]); }); });
+        ['vw', 'ss', 'sf', 'sm'].forEach(function(m){ Object.keys(j[m] || {}).forEach(function(k){ sum(A[m], m === 'vw' ? (LAB[k] || k) : k, j[m][k]); }); });
         sum(A.ty, l.ty, 1); sum(A.dev, l.dev, 1); if(j.pwa) A.pwa++; if(j.nw) A.nw++;
       });
       return A;
@@ -27636,7 +27648,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     }
     function split(parts){
       var tot = parts.reduce(function(a, p){ return a + p.v; }, 0) || 1;
-      return '<div class="an-split">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<i style="width:' + (p.v / tot * 100).toFixed(1) + '%; background:' + p.c + '"></i>'; }).join('') + '</div><div class="an-leg">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<span style="--c:' + p.c + '">' + esc(p.l) + ' · ' + Math.round(p.v / tot * 100) + ' %</span>'; }).join('') + '</div>';
+      return '<div class="an-split">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<i style="width:' + (p.v / tot * 100).toFixed(1) + '%; background:' + p.c + '"></i>'; }).join('') + '</div><div class="an-leg">' + parts.filter(function(p){ return p.v; }).map(function(p){ return '<span style="--c:' + p.c + '">' + esc(p.l) + ' · ' + p.v + ' (' + Math.round(p.v / tot * 100) + ' %)</span>'; }).join('') + '</div>';
     }
     function mn(sec){ var m = Math.round(sec / 60); return m >= 120 ? Math.round(m / 6) / 10 + ' h' : m + ' min'; }
     function paint(){
@@ -27648,22 +27660,30 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
       if(!DATA){ el.innerHTML = '<div class="an-wrap">' + head + '</div>'; return; }
       var A = agg(DATA), nu = Object.keys(A.u).length;
       if(!A.n){ el.innerHTML = '<div class="an-wrap">' + head + '<div class="ct-card an-empty">Pas encore de données sur cette période.<br>Les appareils envoient leur résumé au fil de la journée : les premiers chiffres arrivent dans les heures qui suivent la mise à jour de l’appli.</div></div>'; return; }
-      var nd = Object.keys(A.days).length, ssT = 0, sfT = 0, smT = 0; Object.keys(A.ss).forEach(function(k){ if(k !== 'timer') ssT += A.ss[k]; }); Object.keys(A.sf).forEach(function(k){ sfT += A.sf[k]; }); Object.keys(A.sm).forEach(function(k){ smT += A.sm[k]; });
-      var kpi = '<div class="an-kpi"><div class="k1"><b>' + nu + '</b><small>appareils actifs</small></div><div class="k2"><b>' + (Math.round(A.n / nd * 10) / 10) + '</b><small>actifs par jour en moyenne</small></div><div class="k3"><b>' + Math.round(A.s / 60 / A.n) + ' min</b><small>par jour d’utilisation</small></div>'
-        + '<div><b>' + ssT + '</b><small>séances lancées</small></div><div><b>' + (ssT ? Math.round(sfT / ssT * 100) : 0) + ' %</b><small>séances terminées</small></div><div><b>' + (smT >= 120 ? Math.round(smT / 6) / 10 + ' h' : smT + ' min') + '</b><small>d’entraînement</small></div></div>';
+      // Moyennes calculées depuis le premier jour où il y a des données (et non sur toute la période choisie)
+      var dAll = Object.keys(A.days), dEff = dAll.filter(function(d){ return d >= A.first; }), nd = dEff.length || 1, ssT = 0, sfT = 0, smT = 0; Object.keys(A.ss).forEach(function(k){ if(k !== 'timer') ssT += A.ss[k]; }); Object.keys(A.sf).forEach(function(k){ sfT += A.sf[k]; }); Object.keys(A.sm).forEach(function(k){ smT += A.sm[k]; });
+      var fr = function(v, d){ return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('fr-FR'); };
+      var dur = function(sec){ sec = Math.round(sec); if(sec < 60) return sec + ' s'; var m = Math.floor(sec / 60), r = sec % 60; if(m < 60) return m + ' min' + (r && m < 10 ? ' ' + r + ' s' : ''); return Math.floor(m / 60) + ' h ' + (m % 60 < 10 ? '0' : '') + (m % 60); };
+      var fid = Object.keys(A.ud).filter(function(u){ return A.ud[u] >= 2; }).length;
+      var kpi = '<div class="an-kpi"><div class="k1"><b>' + nu + '</b><small>appareils actifs</small></div><div class="k2"><b>' + fr(A.n / nd, 1) + '</b><small>actifs par jour en moyenne</small></div><div class="k3"><b>' + dur(A.s / A.n) + '</b><small>par appareil et par jour</small></div>'
+        + '<div><b>' + dur(A.o ? A.s / A.o : 0) + '</b><small>durée moyenne d’une visite</small></div><div><b>' + A.o + '</b><small>visites (ouvertures)</small></div><div><b>' + fid + '</b><small>appareil' + (fid > 1 ? 's revenus' : ' revenu') + ' (2 jours ou +)</small></div>'
+        + '<div><b>' + ssT + '</b><small>séances lancées</small></div><div><b>' + (ssT ? Math.round(sfT / ssT * 100) : 0) + ' %</b><small>séances terminées</small></div><div><b>' + (smT >= 120 ? fr(smT / 60, 1) + ' h' : smT + ' min') + '</b><small>d’entraînement</small></div></div>';
       var dk = Object.keys(A.days), dl = dk.map(function(d){ var x = new Date(d + 'T12:00:00'); return x.getDate() + '/' + (x.getMonth() + 1); });
-      var c1 = '<div class="ct-card an-card"><h4>Appareils actifs par jour</h4><p class="an-sub">' + nd + ' jours · ' + A.o + ' ouvertures de l’appli · ' + A.nw + ' nouvel' + (A.nw > 1 ? 's' : '') + ' appareil' + (A.nw > 1 ? 's' : '') + '</p>' + cols(dk.map(function(d){ return A.days[d]; }), dl, function(v){ return String(v); }, nd > 31 ? 14 : nd > 14 ? 5 : 1) + '</div>';
+      var nD = dk.length;
+      var c1 = '<div class="ct-card an-card"><h4>Appareils actifs par jour</h4><p class="an-sub">Données depuis le ' + esc(A.first.split('-').reverse().slice(0, 2).join('/')) + ' · ' + A.nw + ' nouvel' + (A.nw > 1 ? 's' : '') + ' appareil' + (A.nw > 1 ? 's' : '') + ' · aujourd’hui : chiffres envoyés au fil de la journée (toutes les 10 min environ)</p>' + cols(dk.map(function(d){ return A.days[d]; }), dl, function(v){ return String(v); }, nD > 31 ? 14 : nD > 14 ? 5 : 1)
+        + '<p class="an-sub" style="margin-top:12px">Temps passé par jour (tous appareils)</p>' + cols(dk.map(function(d){ return A.daysS[d] || 0; }), dl, function(v){ return dur(v); }, nD > 31 ? 14 : nD > 14 ? 5 : 1) + '</div>';
       var hp = A.h.indexOf(Math.max.apply(null, A.h));
-      var c2 = '<div class="ct-card an-card"><h4>Heures d’utilisation</h4><p class="an-sub">Temps passé dans l’appli selon l’heure · pic entre ' + hp + ' h et ' + (hp + 1) + ' h</p>' + cols(A.h, A.h.map(function(_, i){ return i + 'h'; }), mn, 3) + '</div>';
+      var c2 = '<div class="ct-card an-card"><h4>Heures d’utilisation</h4><p class="an-sub">Temps passé dans l’appli selon l’heure (heure du téléphone) · pic entre ' + hp + ' h et ' + (hp + 1) + ' h</p>' + cols(A.h, A.h.map(function(_, i){ return i + 'h'; }), dur, 3) + '</div>';
       var WD = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], wp = A.wd.indexOf(Math.max.apply(null, A.wd));
-      var c3 = '<div class="ct-card an-card"><h4>Jours de la semaine</h4><p class="an-sub">Temps passé · le ' + ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][wp] + ' en tête</p>' + cols(A.wd, WD, mn, 1) + '</div>';
-      var vl = Object.keys(A.vw).map(function(k){ return {l:LAB[k] || k.replace(/^(nav|w|set|g)_/, '').replace(/_/g, ' '), v:A.vw[k]}; }).sort(function(a, b){ return b.v - a.v; }).slice(0, 12);
+      var c3 = '<div class="ct-card an-card"><h4>Jours de la semaine</h4><p class="an-sub">Temps passé · le ' + ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][wp] + ' en tête</p>' + cols(A.wd, WD, dur, 1) + '</div>';
+      var vl = Object.keys(A.vw).map(function(k){ return {l:k.replace(/^(nav|v|w|set|g)_/, '').replace(/_/g, ' '), v:A.vw[k]}; }).sort(function(a, b){ return b.v - a.v; }).slice(0, 14);
       var c4 = '<div class="ct-card an-card"><h4>Ce qui est le plus utilisé</h4><p class="an-sub">Nombre d’ouvertures par rubrique</p>' + (vl.length ? rows(vl, function(x){ return String(x.v); }) : '<p class="an-sub">—</p>') + '</div>';
       var tl = Object.keys(TYL).filter(function(k){ return A.ss[k] || A.sf[k]; }).map(function(k){ return {l:TYL[k], v:A.ss[k] || 0, v2:A.sf[k] || 0, m:A.sm[k] || 0, k:k}; }).sort(function(a, b){ return b.v - a.v; });
       var c5 = '<div class="ct-card an-card"><h4>Séances</h4><p class="an-sub">Clair : lancées · foncé : terminées · minutes d’entraînement</p>' + (tl.length ? rows(tl, function(x){ return x.k === 'timer' ? x.v + '' : x.v2 + '/' + x.v + (x.m ? ' · ' + x.m + ' min' : ''); }) : '<p class="an-sub">Aucune séance lancée sur la période.</p>') + '</div>';
-      var c6 = '<div class="ct-card an-card"><h4>Qui utilise l’appli</h4><p class="an-sub">Part des journées d’utilisation</p>' + split([{l:'Abonnés', v:A.ty.ab || 0, c:'#2E9E5E'}, {l:'Athlètes', v:A.ty.at || 0, c:'#3E8FD8'}, {l:'Invités (lien)', v:A.ty['in'] || 0, c:'#E0A93A'}, {l:'Autres', v:A.ty.x || 0, c:'#9AA39C'}])
-        + '<p class="an-sub" style="margin-top:14px">Appareils</p>' + split([{l:'iPhone', v:A.dev.iphone || 0, c:'#2E9E5E'}, {l:'iPad', v:A.dev.ipad || 0, c:'#7A5CC4'}, {l:'Android', v:A.dev.android || 0, c:'#3E8FD8'}, {l:'Ordinateur', v:A.dev.ordi || 0, c:'#9AA39C'}])
-        + '<p class="an-sub" style="margin-top:14px">Appli installée sur l’écran d’accueil</p>' + split([{l:'Installée', v:A.pwa, c:'#2E9E5E'}, {l:'Navigateur', v:A.n - A.pwa, c:'#E0A93A'}]) + '</div>';
+      var cu = function(map, k){ return Object.keys(map).filter(function(u){ return map[u] === k; }).length; }, npwa = Object.keys(A.upwa).length;
+      var c6 = '<div class="ct-card an-card"><h4>Qui utilise l’appli</h4><p class="an-sub">Nombre d’appareils sur la période</p>' + split([{l:'Abonnés', v:cu(A.uty, 'ab'), c:'#2E9E5E'}, {l:'Athlètes', v:cu(A.uty, 'at'), c:'#3E8FD8'}, {l:'Invités (lien)', v:cu(A.uty, 'in'), c:'#E0A93A'}, {l:'Autres', v:cu(A.uty, 'x'), c:'#9AA39C'}])
+        + '<p class="an-sub" style="margin-top:14px">Appareils</p>' + split([{l:'iPhone', v:cu(A.udev, 'iphone'), c:'#2E9E5E'}, {l:'iPad', v:cu(A.udev, 'ipad'), c:'#7A5CC4'}, {l:'Android', v:cu(A.udev, 'android'), c:'#3E8FD8'}, {l:'Ordinateur', v:cu(A.udev, 'ordi'), c:'#9AA39C'}])
+        + '<p class="an-sub" style="margin-top:14px">Appli installée sur l’écran d’accueil</p>' + split([{l:'Installée', v:npwa, c:'#2E9E5E'}, {l:'Navigateur', v:nu - npwa, c:'#E0A93A'}]) + '</div>';
       el.innerHTML = '<div class="an-wrap">' + head + kpi + c1 + '<div class="an-two">' + c2 + c3 + '</div><div class="an-two">' + c4 + c5 + '</div>' + c6
         + '<p class="an-note">Chiffres anonymes envoyés par les appareils (sauf si la personne a décoché « Statistiques anonymes » dans ses Réglages). Un appareil = un téléphone ou une tablette ; son identifiant change chaque mois. Du ' + esc(DATA.debut.split('-').reverse().join('/')) + ' au ' + esc(DATA.fin.split('-').reverse().join('/')) + (LOADING ? ' · mise à jour…' : '') + '.</p></div>';
     }
