@@ -229,6 +229,22 @@
   input.effort::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; border-radius: 50%; background: #222; border: 3px solid rgba(255,255,255,.25); box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
   input.effort::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #222; border: 3px solid rgba(255,255,255,.25); box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
   input.effort:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(255,255,255,.6); }
+  .matin .ligne-m { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin: 8px 0; }
+  .matin .ligne-m b { font-size: 14px; }
+  .matin .mini { display: flex; justify-content: space-between; gap: 4px; }
+  .matin .mini button { border: 0; background: none; padding: 2px; width: 40px; height: 40px; border-radius: 50%; opacity: .45; cursor: pointer; }
+  .matin .mini button[aria-checked="true"] { opacity: 1; box-shadow: 0 0 0 3px var(--lime, #b5ca2c); }
+  .matin .mini svg { width: 100%; height: 100%; }
+  .matin .aide-m { font-size: 12px; color: var(--gris, #5d6166); grid-column: 2; display: flex; justify-content: space-between; margin-top: -6px; }
+  .bulle { border-radius: 14px; padding: 9px 12px; margin: 8px 0; max-width: 88%; font-size: 14.5px; white-space: pre-line; }
+  .bulle small { display: block; font-size: 11.5px; opacity: .7; margin-top: 3px; }
+  .bulle.athlete { background: #eef0ea; margin-left: auto; }
+  .bulle.coach { background: #e6f1d4; }
+  .consigne { background: #fff7e0; border-left: 4px solid var(--lime, #b5ca2c); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
+  .alerte-fil { display: flex; align-items: center; gap: 10px; background: #e6f1d4; border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; cursor: pointer; border: 0; width: 100%; text-align: left; font: inherit; color: inherit; }
+  .charge-ratio { display: flex; align-items: center; gap: 12px; }
+  .charge-ratio .jauge-c { flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #2a7fd4 0 27%, #3fa34d 27% 54%, #f28c18 54% 67%, #e0322b 67%); position: relative; }
+  .charge-ratio .jauge-c i { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: #1d2419; transform: translateX(-2px); }
   .smileys { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
   .smiley { width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; opacity: .55; transition: transform .15s, opacity .15s, box-shadow .15s; }
   .smiley svg { width: 46px; height: 46px; }
@@ -393,6 +409,8 @@
         <circle cx="400" cy="30" r="4" fill="#b5ca2c"/>
       </svg>
     </div>
+    <div id="pFil"></div>
+    <div id="pMatin"></div>
     <div id="pMots"></div>
     <div id="pBandeaux"></div>
     <div id="pCourse"></div>
@@ -415,6 +433,7 @@
       <h1 id="sTitre"></h1>
       <p class="muted" id="sSous"></p>
     </div>
+    <div id="sConsigne"></div>
     <div class="carte" id="sFrise" hidden></div>
     <div class="carte" id="sBlocs"></div>
     <div id="sRenfo"></div>
@@ -464,6 +483,13 @@
       <textarea id="sCom" placeholder="Ajouter mon commentaire… (sensations, météo, terrain)"></textarea>
       <div class="erreur" id="errS"></div>
       <button class="btn" id="btnEnvoyer" type="button">Enregistrer</button>
+    </div>
+    <div class="carte" id="sFil">
+      <h2 style="margin-top:0">Échange avec Benoît</h2>
+      <div id="sFilListe"></div>
+      <textarea id="sFilTxt" placeholder="Une question, un doute sur cette séance ? Écris à Benoît."></textarea>
+      <button class="btn second" id="btnFil" type="button">Envoyer à Benoît</button>
+      <div class="erreur" id="errFil"></div>
     </div>
   </section>
 
@@ -1095,6 +1121,17 @@ const PC = (() => {
       alerts.push({ type: 'fatigue_recente', count: durs.length, until, changed: k ? k.date : null });
     }
 
+    // 1 ter. forme du matin (sommeil, fatigue, courbatures, stress de 1 = très bien à 5 = très mal) :
+    //    moyenne ≥ 4 ce matin, ou ≥ 3,5 deux matins de suite → la séance intense du jour devient un footing court
+    const M = plan.matin || {}, moy = m => m ? (m.sommeil + m.fatigue + m.courbatures + m.stress) / 4 : 0;
+    const mAuj = M[today], mHier = M[addDays(today, -1)];
+    if (mAuj && plan.matinLeve !== today && (moy(mAuj) >= 4 || (moy(mAuj) >= 3.5 && moy(mHier) >= 3.5)) && !alerts.some(a => a.type.startsWith('douleur'))) {
+      const k = allSessions(plan).find(x => x.date === today && !feedbacks[x.id] && (INTENSE.includes(x.type) || x.type === 'specifique') && !x.matinAdjusted);
+      if (k) { Object.assign(k, makeSession(k.id, k.date, 'ef', Math.max(25, k.durationMin * 0.6), race), { matinAdjusted: true }); k.title = 'Footing (adapté : forme du matin)'; }
+      const kk = allSessions(plan).find(x => x.date === today && x.matinAdjusted);
+      alerts.push({ type: 'forme_matin', date: today, moyenne: Math.round(moy(mAuj) * 10) / 10, changed: kk ? kk.date : null });
+    }
+
     // 2. bilan de la semaine passée, appliqué une fois sur la semaine en cours
     const wi = plan.weeks.findIndex(w => today >= w.monday && today < addDays(w.monday, 7));
     if (wi >= 1) {
@@ -1188,12 +1225,63 @@ const PC = (() => {
       else if (old && addDays(old.monday, 7) <= today) { w.adapted = old.adapted; w.notes = old.notes; w.volume = old.volume; }
     });
     Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [],
-      douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [] });
+      douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [], matin: plan.matin || {}, matinLeve: plan.matinLeve || null });
     return fresh;
   }
 
   const APP_BASE = 'https://appli.ethikcoach.fr/';
-  return { loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  // ---------- charge d'entraînement : effort perçu × minutes (méthode « RPE de séance », comme iDO) ----------
+  function charge(plan, feedbacks, today) {
+    const parJour = {};
+    for (const x of allSessions(plan)) {
+      const f = feedbacks[x.id];
+      if (!f || !f.done || !f.rpe) continue;
+      const d = x.date <= today ? x.date : (f.at || today).slice(0, 10);
+      parJour[d] = (parJour[d] || 0) + (+f.rpe) * (+f.minutes || x.durationMin || 0);
+    }
+    const somme = (n, fin) => { let t = 0; for (let i = 0; i < n; i++) t += parJour[addDays(fin, -i)] || 0; return t; };
+    const aigue = somme(7, today), chronique = somme(28, today) / 4;
+    const jours = Object.keys(parJour).sort(), depuis = jours.length ? daysBetween(jours[0], today) : 0;
+    const ratio = chronique > 0 && depuis >= 14 ? Math.round(aigue / chronique * 100) / 100 : null;
+    const semaines = plan.weeks.filter(w => w.monday <= today).map(w => ({ index: w.index, monday: w.monday,
+      prevue: w.sessions.filter(x => x.durationMin && x.type !== 'course').reduce((t, x) => t + x.durationMin * (x.expectedRpe || (x.extra ? 3 : 3)), 0),
+      faite: [0, 1, 2, 3, 4, 5, 6].reduce((t, i) => t + (parJour[addDays(w.monday, i)] || 0), 0) }));
+    return { aigue, chronique: Math.round(chronique), ratio, depuis, semaines, zone: ratio == null ? 'inconnue' : ratio > 1.5 ? 'risque' : ratio > 1.3 ? 'haute' : ratio < 0.8 ? 'basse' : 'ok' };
+  }
+
+  // ---------- modification d'une séance par le coach ----------
+  const TYPES_COACH = {
+    ef: 'Footing endurance', ef_court: 'Footing court', sl: 'Sortie longue', cotes: 'Côtes', fartlek: 'Fartlek', seuil: 'Seuil',
+    vma: 'VMA courte', specifique: 'Allure spécifique', 'renfo:A': 'Renfo bas du corps et gainage', 'renfo:B': 'Renfo hanches, pieds et équilibre',
+    'renfo:T': 'Renfo trail descentes et chevilles', 'renfo:L': 'Renfo léger gainage', 'recup:R1': 'Récup mobilité', 'recup:R2': 'Récup yoga jambes et hanches', supprimer: 'Supprimer la séance (repos)',
+  };
+  function editSession(plan, id, { type, minutes, note }) {
+    const x = allSessions(plan).find(s => s.id === id);
+    if (!x) return 'Séance introuvable';
+    if (x.type === 'course') return 'Le jour de la course ne se modifie pas';
+    if (type && !TYPES_COACH[type]) return 'Type de séance inconnu';
+    if (type === 'supprimer') {
+      const w = plan.weeks.find(w => w.sessions.includes(x));
+      w.sessions.splice(w.sessions.indexOf(x), 1);
+      w.volume = w.sessions.filter(s => !s.extra && s.type !== 'course').reduce((t, s) => t + s.durationMin, 0);
+      return null;
+    }
+    if (type) {
+      const [t, v] = type.split(':');
+      const fresh = makeSession(x.id, x.date, t, v || Math.max(15, Math.min(240, +minutes || x.durationMin || 45)), plan.race);
+      ['painAdjusted', 'fatigueAdjusted', 'matinAdjusted', 'renfoRemplace', 'title', 'appPayload', 'renfo', 'recup', 'extra', 'key'].forEach(k => delete x[k]);
+      Object.assign(x, fresh, { id: x.id, date: x.date });
+    } else if (minutes && x.blocks && x.blocks.length && !x.extra) {
+      const f = Math.max(15, Math.min(240, +minutes)) / (x.durationMin || 1);
+      x.blocks.forEach(b => { b.min = Math.max(1, Math.round(b.min * f)); });
+      finalize(x);
+    }
+    x.coachEdit = true;
+    if (note !== undefined) x.coachNote = String(note || '').trim().slice(0, 500) || undefined;
+    return null;
+  }
+
+  return { charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -1247,7 +1335,7 @@ $('btnActiver').onclick = async () => {
   try {
     $('btnActiver').disabled = true;
     const r = await api('/api/activate', { code });
-    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '' };
+    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '', fil: r.fil || [] };
     save();
     S.plan ? renderPlan() : openQuestionnaire();
   } catch (e) { $('errCode').textContent = e.message; }
@@ -1408,7 +1496,7 @@ function renderPlan() {
   const vue = S.view || 'semaine';
   $('vSemaine').hidden = vue !== 'semaine'; $('vEnsemble').hidden = vue !== 'ensemble'; $('vStats').hidden = vue !== 'stats';
   if (vue === 'stats') renderStats(P);
-  renderMots(); renderCourse(P);
+  renderMots(); renderCourse(P); renderMatin(P); renderFilAlerte();
   verifierBadges(P);
   document.querySelectorAll('.onglets button').forEach(bt => { bt.classList.toggle('on', bt.dataset.v === vue); bt.setAttribute('aria-selected', bt.dataset.v === vue); bt.onclick = () => { S.view = bt.dataset.v; save(); renderPlan(); }; });
   $('fakeDate').value = t;
@@ -1500,6 +1588,8 @@ function renderSession(id) {
   const s = curSession = findSession(id);
   const fc = S.plan.fcmax;
   $('sTitre').textContent = s.title;
+  $('sConsigne').innerHTML = s.coachNote ? `<div class="consigne"><b>Consigne de Benoît :</b> ${esc(s.coachNote)}</div>` : s.coachEdit ? '<div class="consigne">Séance ajustée par Benoît pour toi.</div>' : '';
+  renderFil(s);
   $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}`;
   const fz = friseHTML(s, true);
   $('sFrise').hidden = !fz; $('sFrise').innerHTML = fz;
@@ -1920,6 +2010,59 @@ $('btnMove').onclick = () => {
   });
 };
 
+// ===== Forme du matin =====
+const MATIN = [['sommeil', 'Sommeil', 'Excellent', 'Très mauvais'], ['fatigue', 'Fatigue', 'Aucune', 'Épuisé'], ['courbatures', 'Courbatures', 'Aucune', 'Très fortes'], ['stress', 'Stress', 'Zen', 'Très stressé']];
+let matinRep = {};
+function renderMatin(P) {
+  const t = today(), m = (P.matin || {})[t];
+  if (t > S.race.date || t < P.weeks[0].monday) return ($('pMatin').innerHTML = '');
+  if (m) {
+    const adapt = (P.alerts || []).find(a => a.type === 'forme_matin');
+    $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2"><b>Forme du matin notée.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : '';
+    return;
+  }
+  if (S.matinPasse === t) return ($('pMatin').innerHTML = '');
+  matinRep = {};
+  $('pMatin').innerHTML = `<div class="carte matin"><h2 style="margin-top:0">Comment tu te sens ce matin ?</h2><p class="muted" style="margin-top:-6px">10 secondes : ton plan s’adapte si tu es dans le dur.</p>
+    ${MATIN.map(([k, l, bas, haut]) => `<div class="ligne-m"><b>${l}</b><div class="mini" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="false" aria-label="${l} ${v} sur 5" data-v="${v}">${visage(FORME[v])}</button>`).join('')}</div><div class="aide-m"><span>${bas}</span><span>${haut}</span></div></div>`).join('')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="btn" id="btnMatin" type="button" style="margin:0">Envoyer</button><button class="btn second" id="btnMatinPasse" type="button" style="margin:0">Pas aujourd’hui</button></div><div class="erreur" id="errMatin"></div></div>`;
+  $('pMatin').querySelectorAll('.mini').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { matinRep[g.dataset.k] = +b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false')); }));
+  $('btnMatinPasse').onclick = () => { S.matinPasse = t; save(); renderMatin(P); };
+  $('btnMatin').onclick = async () => {
+    if (MATIN.some(([k]) => !matinRep[k])) return ($('errMatin').textContent = 'Choisis un visage sur chaque ligne.');
+    try {
+      if (S.mode === 'demo') { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }
+      else { const r = await envoyer('/api/matin', matinRep, () => { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }); if (r) { S.plan = r.plan; S.feedbacks = r.feedbacks; } }
+      save(); renderPlan();
+    } catch (e) { $('errMatin').textContent = e.message; }
+  };
+}
+
+// ===== Échange avec Benoît (par séance) =====
+const filDe = id => (S.fil || []).filter(m => m.session_id === id);
+function renderFilAlerte() {
+  const nl = (S.fil || []).filter(m => m.auteur === 'coach' && !m.lu);
+  const sid = nl.length ? nl[nl.length - 1].session_id : null;
+  $('pFil').innerHTML = sid && findSession(sid) ? `<button class="alerte-fil" type="button" id="btnFilAlerte"><span style="font-size:22px">💬</span><span><b>Benoît t’a répondu</b><br><span class="muted">« ${esc(nl[nl.length - 1].text.slice(0, 90))}${nl[nl.length - 1].text.length > 90 ? '…' : ''} »</span></span></button>` : '';
+  const b = $('btnFilAlerte'); if (b) b.onclick = () => renderSession(sid);
+}
+function renderFil(s) {
+  const f = S.feedbacks[s.id] || {}, msgs = filDe(s.id);
+  const h = (f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(msgs);
+  $('sFil').style.display = S.mode === 'api' || S.mode === 'demo' ? '' : 'none';
+  $('sFilListe').innerHTML = h.length ? h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Benoît' : m.com ? 'Ton commentaire de séance' : 'Toi'}${m.at ? ' · ' + fmt(String(m.at).slice(0, 10)) : ''}</small></div>`).join('') : '<p class="muted">Pas encore d’échange sur cette séance.</p>';
+  $('sFilTxt').value = ''; $('errFil').textContent = '';
+  if (S.mode === 'api' && msgs.some(m => m.auteur === 'coach' && !m.lu)) api('/api/fil/lu', { sessionId: s.id }).then(r => { S.fil = r.fil; save(); }).catch(() => {});
+}
+$('btnFil').onclick = async () => {
+  const t = $('sFilTxt').value.trim(); if (!t) return ($('errFil').textContent = 'Écris ton message.');
+  try {
+    if (S.mode === 'demo') S.fil = (S.fil || []).concat([{ session_id: curSession.id, auteur: 'athlete', text: t, at: new Date().toISOString() }]);
+    else S.fil = (await api('/api/fil', { sessionId: curSession.id, text: t })).fil;
+    save(); renderFil(curSession); toast('Message envoyé à Benoît.');
+  } catch (e) { $('errFil').textContent = e.offline ? 'Pas de réseau : réessaie dès que tu as du réseau.' : e.message; }
+};
+
 // ===== Mot du coach =====
 function renderMots() {
   const M = S.mode === 'demo' ? { course: { text: 'Bienvenue dans ta prépa ! Écoute tes sensations, note chaque séance, et si quelque chose coince, coche la douleur ou laisse-moi un commentaire : je lis tout.' } } : (S.messages || {});
@@ -2013,7 +2156,22 @@ function renderStats(P) {
       <div class="legende"><span><i style="background:var(--vert)"></i>Conforme ${nb('conforme')}</span><span><i style="background:var(--z2)"></i>Plus facile ${nb('plus_facile')}</span><span><i style="background:var(--z4)"></i>Plus dur ${nb('plus_dur')}</span></div>` : '<p class="muted">Note tes séances pour voir tes ressentis ici.</p>'}
       ${totF ? `<div class="smileys" style="margin-top:14px">${[1, 2, 3, 4, 5].map(v => `<div style="text-align:center;width:44px;opacity:${formes[v - 1] ? 1 : .35}"><span style="display:block;width:40px;height:40px;margin:0 auto">${visage(FORME[v])}</span><div class="muted" style="font-size:12px">${formes[v - 1]}</div></div>`).join('')}</div>` : ''}
     </div>
+    ${chargeHTML(P)}
     <div class="carte"><h2 style="margin-top:0">Mes badges</h2><div class="badges">${badges(P).map(b => `<div class="badge${b.ok ? ' ok' : ''}"><div class="med">${b.ico}</div>${esc(b.nom)}</div>`).join('')}</div></div>`;
+}
+
+// ===== Charge d'entraînement =====
+function chargeHTML(P) {
+  const c = PC.charge(P, S.feedbacks, today());
+  if (!c.semaines.some(w => w.faite)) return '';
+  const max = Math.max(1, ...c.semaines.map(w => Math.max(w.prevue, w.faite)));
+  const txt = { inconnue: 'Encore quelques semaines de retours et je pourrai comparer ta semaine à ton habitude.', ok: 'Ta charge de la semaine est dans ton habitude : parfait pour progresser sans te blesser.', haute: 'Ta charge monte vite par rapport à ton habitude : reste attentif à tes sensations.', risque: 'Ta charge a beaucoup augmenté par rapport à ton habitude : c’est là que les blessures arrivent. Lève le pied ou parles-en à Benoît.', basse: 'Ta charge est plus basse que d’habitude : normal en semaine allégée ou en affûtage.' }[c.zone];
+  const pos = c.ratio == null ? null : Math.max(0, Math.min(100, (c.ratio - 0.5) / 1.5 * 100));
+  return `<div class="carte"><h2 style="margin-top:0">Charge d’entraînement</h2>
+    <p class="muted" style="margin-top:-6px">Effort perçu × minutes de chaque séance. Vert : réalisé · clair : prévu.</p>
+    <div class="barres-sem">${c.semaines.map(w => `<div class="rang"><b>S${w.index}</b><span class="piste"><i class="prevu" style="width:${w.prevue / max * 100}%"></i><i class="fait" style="width:${w.faite / max * 100}%"></i></span><span class="val">${Math.round(w.faite)}</span></div>`).join('')}</div>
+    ${pos != null ? `<div class="charge-ratio" style="margin-top:14px"><span class="muted">7 derniers jours / habitude</span><span class="jauge-c"><i style="left:${pos}%"></i></span><b>${String(c.ratio).replace('.', ',')}</b></div>` : ''}
+    <p style="margin-bottom:0">${txt}</p></div>`;
 }
 
 // ===== Badges =====
@@ -2090,7 +2248,7 @@ let dernierRafraichi = 0;
 async function rafraichir() {
   if (S.mode !== 'api' || !S.token) return false;
   await viderFile();
-  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; save(); dernierRafraichi = Date.now(); return true; }
+  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; save(); dernierRafraichi = Date.now(); return true; }
   catch (e) { return false; /* hors ligne : on garde la copie locale */ }
 }
 // L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient

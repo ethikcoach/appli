@@ -125,6 +125,16 @@
   dialog::backdrop { background: rgba(20,28,15,.45); }
   dialog .in { padding: 20px; }
   dialog h2 { margin-bottom: 4px; }
+  .bulle { border-radius: 14px; padding: 9px 12px; margin: 8px 0; max-width: 88%; font-size: 14.5px; white-space: pre-line; }
+  .bulle small { display: block; font-size: 11.5px; color: var(--gris); margin-top: 3px; }
+  .bulle.athlete { background: #eef0ea; }
+  .bulle.coach { background: #e6f1d4; margin-left: auto; }
+  .seance .outils { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .seance .outils button { border: 1px solid var(--bord); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; cursor: pointer; color: var(--vert-fonce); font-weight: 600; }
+  .seance .outils button .nb { background: var(--rouge); color: #fff; border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+  .matin-t td, .matin-t th { padding: 5px 6px; text-align: center; border-bottom: 1px solid var(--bord); font-size: 13.5px; }
+  .matin-t th { color: var(--gris); font-weight: 600; font-size: 12px; }
+  .pt { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; }
   .vu { flex: none; border: 1.5px solid var(--vert); background: #fff; color: var(--vert-fonce); border-radius: 999px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
   .vu:hover { background: #eef5e0; }
   .ligne-w { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--bord); }
@@ -177,6 +187,15 @@
     <div class="carte">
       <h2>Douleurs signalées</h2>
       <div class="liste" id="lDouleurs"></div>
+    </div>
+    <div class="carte">
+      <h2>Messages des athlètes</h2>
+      <div class="liste" id="lMessages"></div>
+    </div>
+    <div class="carte">
+      <h2>Forme et charge</h2>
+      <p class="muted" style="margin-top:-6px">Forme du matin mauvaise, ou charge d’entraînement qui monte trop vite (plus de 1,5 fois l’habitude).</p>
+      <div class="liste" id="lForme"></div>
     </div>
     <div class="carte">
       <h2>Retours à lire</h2>
@@ -295,6 +314,7 @@
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
     </div>
     <div class="msg" id="mA"></div>
+    <div id="aMatin"></div>
     <div id="aApres"></div>
     <div class="carte">
       <h2>Son plan</h2>
@@ -311,6 +331,26 @@
   <textarea id="dMotTxt" placeholder="Super régularité, continue comme ça !"></textarea>
   <div class="actions"><button class="btn" id="dMotOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDMot"></div>
+</div></dialog>
+<dialog id="dFil"><div class="in">
+  <h2>Échange sur la séance</h2>
+  <p class="muted" id="dFilSes"></p>
+  <div id="dFilListe" style="max-height:45vh;overflow:auto"></div>
+  <textarea id="dFilTxt" placeholder="Ta réponse…"></textarea>
+  <div class="actions"><button class="btn" id="dFilOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+  <p class="muted">Il reçoit une notification s’il a activé les rappels, et voit ta réponse sous la séance.</p>
+  <div class="msg" id="mDFil"></div>
+</div></dialog>
+<dialog id="dEdit"><div class="in">
+  <h2>Modifier la séance</h2>
+  <p class="muted" id="dEditSes"></p>
+  <label for="dEditType">Type de séance</label><select id="dEditType"></select>
+  <label for="dEditMin">Durée (min)</label><input id="dEditMin" type="number" inputmode="numeric" min="15" max="240">
+  <label for="dEditNote">Consigne pour lui <span class="muted">(facultatif)</span></label>
+  <textarea id="dEditNote" placeholder="Ex. : fais-la sur la côte de la rue des Bigards, 6 à 8 répétitions"></textarea>
+  <div class="actions"><button class="btn" id="dEditOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <p class="muted">Il reçoit une notification s’il a activé les rappels. « Ça va mieux : remettre le plan normal » ou un changement de ses réglages reconstruisent les séances à venir : tes modifications seraient alors perdues.</p>
+  <div class="msg" id="mDEdit"></div>
 </div></dialog>
 <dialog id="dMove"><div class="in">
   <h2>Déplacer une séance</h2>
@@ -366,10 +406,10 @@ async function call(path, body) {
 // ---------- Données ----------
 const D = { races: [], alerts: [], retours: [], course: null, athlete: null };
 async function chargerBase() {
-  const [r, a, rt, st] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours'), call('/api/admin/statut').catch(() => null)]);
-  D.statut = st;
+  const [r, a, rt, st, su] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours'), call('/api/admin/statut').catch(() => null), call('/api/admin/suivi').catch(() => ({ messages: [], forme: [], charge: [] }))]);
+  D.statut = st; D.suivi = su;
   D.races = r.races; D.alerts = a.alerts; D.retours = rt.retours.filter(x => !x.pain);
-  const n = D.alerts.length; $('navPast').hidden = !n; $('navPast').textContent = n;
+  const n = D.alerts.length + su.messages.length + su.forme.length + su.charge.length; $('navPast').hidden = !n; $('navPast').textContent = n;
 }
 
 // ---------- Navigation ----------
@@ -416,6 +456,8 @@ function afficherAccueil() {
   const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
   $('tuiles').innerHTML = `
     <div class="tuile ${D.alerts.length ? 'rouge' : ''}"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
     <div class="tuile ${D.retours.length ? 'orange' : ''}"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
     <div class="tuile"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
     <div class="tuile"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
@@ -429,6 +471,19 @@ function afficherAccueil() {
       <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.seance)} · ${ilya(x.at)}</span><br>
       <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
     || '<div class="vide">Rien à lire pour l’instant.</div>';
+  const su = D.suivi;
+  $('lMessages').innerHTML = su.messages.map(m => `<a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">💬</span><span class="corps">
+      <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span><span class="com">« ${esc(m.text)} »</span></span><span class="fl">›</span></a>`).join('')
+    || '<div class="vide">Aucun message en attente.</div>';
+  const pts = m => ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `${k} ${m[k]}/5`).join(' · ');
+  $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">☀</span><span class="corps">
+      <span class="titre">${esc(m.athlete)} · forme du matin ${String(m.moyenne).replace('.', ',')}/5</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
+      <button class="vu" type="button" data-a="${esc(m.athlete_id)}" data-s="${esc(m.cle)}">✓ Traité</button></div>`).join('')
+    + su.charge.map(c => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(c.athlete_id)}" data-depuis="accueil"><span class="ico rouge">↗</span><span class="corps">
+      <span class="titre">${esc(c.athlete)} · charge ${String(c.ratio).replace('.', ',')} × l’habitude</span><br><span class="muted">${esc(c.race)} · 7 derniers jours ${Math.round(c.aigue)} contre ${c.chronique} d’habitude</span></span><span class="fl">›</span></a>
+      <button class="vu" type="button" data-a="${esc(c.athlete_id)}" data-s="${esc(c.cle)}">✓ Traité</button></div>`).join('')
+    || '<div class="vide">Tout le monde est en forme.</div>';
+  document.querySelectorAll('#lMessages [data-fil]').forEach(a => a.addEventListener('click', () => { D.ouvrirFil = a.dataset.fil; }));
   document.querySelectorAll('#v-accueil .vu').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
   marquerDepuis();
 }
@@ -560,7 +615,10 @@ async function afficherAthlete(id) {
   const j = jours(P.race.date);
   $('aTuiles').innerHTML = `<div class="tuile"><b>${passees.length ? Math.round(faites.length / passees.length * 100) : 0} %</b><span>séances faites (${faites.length}/${passees.length})</span></div>
     <div class="tuile"><b>${j > 0 ? 'J-' + j : '—'}</b><span>avant la course</span></div>
+    <div class="tuile ${r.charge && r.charge.zone === 'risque' ? 'rouge' : r.charge && r.charge.zone === 'haute' ? 'orange' : ''}"><b>${r.charge && r.charge.ratio != null ? String(r.charge.ratio).replace('.', ',') : '—'}</b><span>charge 7 j / habitude${r.charge && r.charge.ratio == null ? ' (pas assez de recul)' : ''}</span></div>
     <div class="tuile"><b>${P.fcmax || '—'}</b><span>FC max${P.fcmax ? '' : ' (pas encore)'}</span></div>`;
+  const coul = v => ['', '#3fa34d', '#8bbd3c', '#d9b43a', '#e0843a', '#e0322b'][v];
+  $('aMatin').innerHTML = (r.matin || []).length ? `<div class="carte"><h2>Forme du matin</h2><table class="matin-t"><thead><tr><th style="text-align:left">Jour</th><th>Sommeil</th><th>Fatigue</th><th>Courbatures</th><th>Stress</th></tr></thead><tbody>${r.matin.slice(0, 7).map(m => `<tr><td style="text-align:left">${fmt(m.date)}</td>${['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `<td><span class="pt" style="background:${coul(m[k])}">${m[k]}</span></td>`).join('')}</tr>`).join('')}</tbody></table><p class="muted">1 = très bien, 5 = très mal.</p></div>` : '';
   $('btnAUnlock').hidden = !P.healthFlag;
   // WhatsApp : message prêt à envoyer, plus précis s'il y a une douleur
   const tel = waNum(P.answers.phone), prenom = (r.athlete.nom || '').split(/[\s@]/)[0];
@@ -587,10 +645,50 @@ async function afficherAthlete(id) {
     return `<details class="semaine"${w.index === semCourante ? ' open' : ''}><summary><span class="phase" style="background:${w.recovery ? '#9b7fd1' : PHASE[w.phase] || '#999'}"></span>
       Semaine ${w.index} · ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} <span class="muted" style="font-weight:400">· ${fmt(w.monday)}${fw.length ? ` · ${ok}/${fw.length} faites` : ''}</span><span class="fl">›</span></summary>
       ${(w.notes || []).map(n => `<div class="muted" style="padding:0 4px 6px 24px">${esc(n)}</div>`).join('')}
-      ${ses.map(x => { const f = F[x.id]; return `<div class="seance"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}</span>
+      ${ses.map(x => { const f = F[x.id]; return `<div class="seance"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${x.coachEdit ? ' <span class="muted">(modifiée par toi)</span>' : ''}${x.coachNote ? `<span class="com">Ta consigne : ${esc(x.coachNote)}</span>` : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}${filHTML(x.id)}
+          <span class="outils"><button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
         <span class="etat">${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
+  document.querySelectorAll('#aPlan [data-fil]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.fil));
+  document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
+  $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
 }
+// ---------- Échange par séance ----------
+const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
+const nbFil = id => filDe(id).filter(m => m.auteur === 'athlete' && !m.lu).length;
+const filHTML = id => filDe(id).map(m => `<span class="com" style="font-style:normal">${m.auteur === 'coach' ? '<b>Toi</b>' : '<b>Lui</b>'} : ${esc(m.text)}</span>`).join('');
+function ouvrirFil(id) {
+  const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;
+  const f = (D.athlete.feedbacks || {})[id];
+  $('dFilSes').textContent = `${fmt(x.date)} · ${x.title}`;
+  const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
+  $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
+  $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
+  $('dFil').showModal();
+}
+$('dFilOk').onclick = async () => {
+  const t = $('dFilTxt').value.trim(); if (!t) return msg('mDFil', 'Écris ta réponse.', true);
+  try { const r = await call('/api/admin/fil', { athlete_id: D.athlete.athlete.id, session_id: D.filSes, text: t }); D.athlete.fil = r.fil; ouvrirFil(D.filSes); toast('Réponse envoyée.'); afficherAthlete(D.athlete.athlete.id); }
+  catch (e) { msg('mDFil', e.message, true); }
+};
+// ---------- Modifier une séance ----------
+function ouvrirEdit(id) {
+  const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;
+  D.editSes = id;
+  $('dEditSes').textContent = `${fmt(x.date)} · ${x.title}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}`;
+  $('dEditType').value = ''; $('dEditMin').value = x.durationMin || ''; $('dEditNote').value = x.coachNote || ''; msg('mDEdit', '');
+  $('dEdit').showModal();
+}
+$('dEditType').onchange = () => { $('dEditMin').disabled = /^(renfo|recup):|^supprimer$/.test($('dEditType').value); };
+$('dEditOk').onclick = async () => {
+  const type = $('dEditType').value;
+  if (type === 'supprimer' && !confirm('Supprimer cette séance de son plan ?')) return;
+  try {
+    await call('/api/admin/athlete/edit', { athlete_id: D.athlete.athlete.id, sessionId: D.editSes, type: type || null, minutes: +$('dEditMin').value || null, note: $('dEditNote').value });
+    $('dEdit').close(); toast(type === 'supprimer' ? 'Séance supprimée.' : 'Séance modifiée.'); await afficherAthlete(D.athlete.athlete.id);
+  } catch (e) { msg('mDEdit', e.message, true); }
+};
 // Numéro au format international pour WhatsApp (06… → 336…)
 function waNum(t) { let d = String(t || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '33' + d.slice(1); return /^\d{10,15}$/.test(d) ? d : ''; }
 const addJ = (s, n) => { const d = d0(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
