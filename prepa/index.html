@@ -1534,6 +1534,135 @@ const PC = (() => {
     return { aigue, chronique: Math.round(chronique), ratio, depuis, semaines, zone: ratio == null ? 'inconnue' : ratio > 1.5 ? 'risque' : ratio > 1.3 ? 'haute' : ratio < 0.8 ? 'basse' : 'ok' };
   }
 
+  // ---------- pic de forme : niveau (42 j), fatigue (7 j), forme = niveau − fatigue, avec projection jusqu'au jour J ----------
+  function picForme(plan, feedbacks, today) {
+    const debut = plan.createdAt && plan.createdAt < today ? plan.weeks[0].monday : plan.weeks[0].monday, fin = plan.race.date;
+    const reel = {}, prevu = {}, aRetour = {};
+    for (const x of allSessions(plan)) {
+      const f = feedbacks[x.id];
+      if (f && f.done && f.rpe) {
+        const d = x.date <= today ? x.date : (f.at || today).slice(0, 10);
+        reel[d] = (reel[d] || 0) + (+f.rpe) * (+f.minutes || x.durationMin || 0); aRetour[d] = 1;
+      } else if (f) aRetour[x.date] = 1;
+      if (x.type === 'course' || !x.durationMin || (x.absent && !f)) continue;
+      prevu[x.date] = (prevu[x.date] || 0) + x.durationMin * (x.expectedRpe || 3);
+    }
+    // point de départ : l'habitude déclarée au questionnaire (évite une fausse montée depuis zéro)
+    const hab = ((plan.answers && +plan.answers.weeklyMinutes) || 150) * 4 / 7;
+    let ctl = hab, atl = hab;
+    const jours = [];
+    for (let d = debut; d <= fin; d = addDays(d, 1)) {
+      const proj = d > today || (d === today && !aRetour[d]);
+      const l = proj ? (prevu[d] || 0) : (reel[d] || 0);
+      ctl += (l - ctl) / 42; atl += (l - atl) / 7;
+      jours.push({ d, l: Math.round(l), niveau: Math.round(ctl), fatigue: Math.round(atl), forme: Math.round(ctl - atl), proj });
+    }
+    const iAuj = Math.max(0, Math.min(jours.length - 1, daysBetween(debut, today)));
+    const etat = j => { const r = j.niveau ? j.forme / j.niveau : 0; return r < -0.5 ? 'surcharge' : r < -0.1 ? 'construction' : r < 0.1 ? 'equilibre' : r < 0.55 ? 'pic' : 'repos'; };
+    const ratio = j => j.niveau ? j.forme / j.niveau : 0;
+    const auj = jours[iAuj], avant = jours[Math.max(0, iAuj - 7)], jj = jours[jours.length - 1];
+    const nbRetours = Object.keys(reel).filter(d => d <= today).length;
+    const r3 = [0, 1, 2].map(k => ratio(jours[Math.max(0, iAuj - k)])).reduce((a, b) => a + b, 0) / 3;   // moyenne 3 jours : évite que l'état saute d'un jour à l'autre
+    const etatR = r => r < -0.5 ? 'surcharge' : r < -0.1 ? 'construction' : r < 0.1 ? 'equilibre' : r < 0.55 ? 'pic' : 'repos';
+    return { jours, iAuj, auj, avant, jourJ: jj, etat: etatR(r3), etatJourJ: etat(jj), ratio: r3, ratioJourJ: ratio(jj), nbRetours };
+  }
+  const ETATS_FORME = {
+    surcharge: { nom: 'Surcharge', txt: 'La fatigue dépasse nettement ton niveau : attention au surentraînement, le plan doit s’alléger.', tc: 'La fatigue dépasse nettement son niveau : risque de surentraînement, allège son plan.', c: '#c0392b' },
+    construction: { nom: 'En construction', txt: 'Fatigue normale d’une période de travail : c’est là que tu progresses. Soigne ta récup.', tc: 'Fatigue normale d’une période de travail : il progresse. Surveille sa récup.', c: '#d99a12' },
+    equilibre: { nom: 'Équilibre', txt: 'Fatigue et niveau s’équilibrent : tu entretiens ta forme.', tc: 'Fatigue et niveau s’équilibrent : il entretient sa forme.', c: '#6a9a1f' },
+    pic: { nom: 'Pic de forme', txt: 'Tu es frais avec un bon niveau : c’est le moment idéal pour performer.', tc: 'Frais avec un bon niveau : moment idéal pour performer.', c: '#2f80c9' },
+    repos: { nom: 'Très reposé', txt: 'Peu de fatigue mais le niveau baisse si ça dure : reprends l’entraînement.', tc: 'Peu de fatigue mais son niveau baisse si ça dure.', c: '#7d8590' },
+  };
+  // graphique SVG (appli athlète et espace coach) + jauge
+  function picFormeSVG(pf, W) {
+    const J = pf.jours, n = J.length; if (n < 2) return '';
+    W = Math.max(300, Math.round(W || 700));
+    const H = W < 500 ? 200 : 230, B = 64, L = 40, R = 12, T = 14, PW = W - L - R;
+    const vals = J.flatMap(j => [j.niveau, j.fatigue, j.forme]);
+    let mx = Math.max(10, ...vals), mn = Math.min(0, ...vals);
+    const pas = [10, 20, 25, 50, 100, 200, 250, 500].find(p => (mx - mn) / p <= 6) || 1000;
+    mx = Math.ceil(mx / pas) * pas; mn = Math.floor(mn / pas) * pas;
+    const x = i => L + i / (n - 1) * PW, y = v => T + (mx - v) / (mx - mn) * (H - T - 10);
+    const mxL = Math.max(1, ...J.map(j => j.l)), bw = Math.max(1, PW / n - 1.2);
+    const seg = (k, proj) => { let d = '', on = false; J.forEach((j, i) => { const dans = proj ? i >= pf.iAuj : i <= pf.iAuj; if (dans) { d += (on ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(j[k]).toFixed(1); on = true; } }); return d; };
+    const aire = proj => { const idx = J.map((j, i) => i).filter(i => proj ? i >= pf.iAuj : i <= pf.iAuj); if (idx.length < 2) return ''; return 'M' + x(idx[0]) + ' ' + y(0) + idx.map(i => 'L' + x(i).toFixed(1) + ' ' + y(J[i].forme).toFixed(1)).join('') + 'L' + x(idx[idx.length - 1]) + ' ' + y(0) + 'Z'; };
+    let grille = ''; for (let v = mn; v <= mx; v += pas) grille += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#b9bdb3' : '#eceee8'}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#7d8590">${v}</text>`;
+    let mois = '', mt = '';
+    J.forEach((j, i) => { const m = j.d.slice(0, 7); if (m !== mois) { mois = m; if (x(i) < x(n - 1) - 48) mt += `<line x1="${x(i)}" x2="${x(i)}" y1="${H + B - 4}" y2="${H + B}" stroke="#b9bdb3"/><text x="${x(i) + 3}" y="${H + B + 13}" font-size="11" fill="#7d8590">${new Date(j.d + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'short' })}</text>`; } });
+    const barres = J.map((j, i) => j.l ? `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${(H + B - 4 - j.l / mxL * (B - 14)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(j.l / mxL * (B - 14)).toFixed(1)}" rx="1" fill="${j.proj ? '#c9d6b0' : '#3d5a1e'}"/>` : '').join('');
+    const C = { niveau: '#a8431f', fatigue: '#d99a12', forme: '#2f80c9' };
+    const ligne = (k, w) => `<path d="${seg(k, false)}" fill="none" stroke="${C[k]}" stroke-width="${w}" stroke-linejoin="round"/><path d="${seg(k, true)}" fill="none" stroke="${C[k]}" stroke-width="${w}" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+    const fin = J[n - 1], lab = [['niveau', 'Niveau'], ['fatigue', 'Fatigue'], ['forme', 'Forme']].map(([k, t]) => ({ k, t, v: y(fin[k]) })).sort((a, b) => a.v - b.v);
+    for (let i = 1; i < lab.length; i++) if (lab[i].v - lab[i - 1].v < 13) lab[i].v = lab[i - 1].v + 13;
+    return `<svg class="pf-svg" data-w="${W}" viewBox="0 0 ${W + 56} ${H + B + 18}" role="img" aria-label="Courbes de niveau, fatigue et forme, avec projection jusqu’au jour de la course">
+      ${grille}
+      <path d="${aire(false)}" fill="#2f80c9" fill-opacity=".12"/><path d="${aire(true)}" fill="#2f80c9" fill-opacity=".06"/>
+      ${ligne('forme', 2)}${ligne('fatigue', 2)}${ligne('niveau', 2.5)}
+      <line x1="${x(pf.iAuj)}" x2="${x(pf.iAuj)}" y1="${T}" y2="${H + B - 4}" stroke="#26331f" stroke-dasharray="2 3"/><text x="${x(pf.iAuj)}" y="${T - 3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#26331f">aujourd’hui</text>
+      <text x="${x(n - 1)}" y="${H + B + 13}" text-anchor="end" font-size="11" font-weight="700" fill="#26331f">Jour J</text>
+      ${lab.map(l => `<text x="${W - R + 5}" y="${l.v + 4}" font-size="11" font-weight="700" fill="#3b3f44"><tspan fill="${C[l.k]}">●</tspan> ${l.t}</text>`).join('')}
+      <line x1="${L}" x2="${W - R}" y1="${H + B - 4}" y2="${H + B - 4}" stroke="#b9bdb3"/>${barres}${mt}
+      <text x="${L}" y="${H + 12}" font-size="10.5" fill="#7d8590">Charge du jour (effort × minutes)</text>
+      <line class="pf-curseur" x1="0" x2="0" y1="${T}" y2="${H + B - 4}" stroke="#26331f" stroke-opacity=".35" visibility="hidden"/>
+      <rect class="pf-zone" x="${L}" y="0" width="${PW}" height="${H + B}" fill="transparent"/>
+    </svg>`;
+  }
+  function picFormeHTML(pf, opts) {
+    opts = opts || {};
+    if (pf.jours.length < 2) return '';
+    const fin = pf.jours[pf.jours.length - 1];
+    const svg = picFormeSVG(pf, 700);
+    // jauge
+    const E = ETATS_FORME, r = Math.max(-0.7, Math.min(0.75, pf.ratio)), ang = Math.PI * (1 - (r + 0.7) / 1.45);
+    const arc = (a0, a1, col) => { const p = a => [100 + 78 * Math.cos(a), 92 - 78 * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A78 78 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="14" fill="none"/>`; };
+    const A = v => Math.PI * (1 - (v + 0.7) / 1.45);
+    const jauge = `<svg class="pf-jauge" viewBox="-6 -10 220 124" aria-hidden="true">${arc(A(-0.7), A(-0.5), E.surcharge.c)}${arc(A(-0.5), A(-0.1), E.construction.c)}${arc(A(-0.1), A(0.1), E.equilibre.c)}${arc(A(0.1), A(0.55), E.pic.c)}${arc(A(0.55), A(0.75), E.repos.c)}
+      <line x1="100" y1="92" x2="${(100 + 62 * Math.cos(ang)).toFixed(1)}" y2="${(92 - 62 * Math.sin(ang)).toFixed(1)}" stroke="#26331f" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="92" r="6" fill="#26331f"/>
+      <text x="22" y="110" font-size="10.5" text-anchor="middle" fill="#7d8590">Surcharge</text><text x="178" y="110" font-size="10.5" text-anchor="middle" fill="#7d8590">Repos</text><text x="${(100 + 98 * Math.cos(A(0.32))).toFixed(1)}" y="${(92 - 98 * Math.sin(A(0.32))).toFixed(1)}" font-size="10.5" text-anchor="start" fill="#2f80c9" font-weight="700">Pic</text></svg>`;
+    const fl = (a, b) => a > b + 1 ? '↗' : a < b - 1 ? '↘' : '→';
+    const C = { niveau: '#a8431f', fatigue: '#d99a12', forme: '#2f80c9' };
+    const e = E[pf.etat], ej = E[pf.etatJourJ];
+    const chiffres = [['Niveau', pf.auj.niveau, pf.avant.niveau, C.niveau], ['Fatigue', pf.auj.fatigue, pf.avant.fatigue, C.fatigue], ['Forme', pf.auj.forme, pf.avant.forme, C.forme]]
+      .map(([t, v, av, c]) => `<div><b style="color:${c}">${v} <span class="pf-fl">${fl(v, av)}</span></b><span>${t}</span></div>`).join('');
+    return `<div class="pf">
+      <div class="pf-haut"><div class="pf-ind">${jauge}<div class="pf-etat" style="color:${e.c}">${e.nom}</div></div>
+        <div class="pf-txt"><div class="pf-chiffres">${chiffres}</div><p>${opts.coach ? e.tc : e.txt}</p>
+        <p class="pf-jj"><b>Le jour J</b> (si le plan est suivi) : forme ${fin.forme > 0 ? '+' : ''}${fin.forme} · <b style="color:${ej.c}">${ej.nom}</b>${pf.etatJourJ === 'pic' ? ' 🎯' : ''}</p></div></div>
+      <div class="pf-graph">${svg}<div class="pf-bulle" hidden></div></div>
+      <p class="pf-note">Trait plein : réalisé (d’après ${opts.coach ? 'ses' : 'tes'} retours de séance) · pointillés : projection avec les séances prévues. Niveau = charge moyenne des 6 dernières semaines, fatigue = des 7 derniers jours, forme = niveau − fatigue.${pf.nbRetours < 10 ? ' Les courbes deviennent fiables après une dizaine de retours.' : ''}</p>
+    </div>`;
+  }
+  // survol / toucher du graphique (navigateur uniquement)
+  function picFormeBind(racine, pf) {
+    const graph = racine.querySelector('.pf-graph'); if (!graph || !racine.querySelector('.pf-svg')) return;
+    const bulle = racine.querySelector('.pf-bulle'), J = pf.jours, n = J.length, L = 40;
+    // redessine à la largeur réelle (1 unité = 1 pixel : texte lisible sur téléphone)
+    const ajuster = () => { const w = graph.clientWidth; const svg = graph.querySelector('.pf-svg'); if (w > 0 && Math.abs(+svg.dataset.w + 56 - w) > 8) { svg.outerHTML = picFormeSVG(pf, w - 56); brancher(); } };
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(ajuster).observe(graph);
+    function brancher() {
+    const svg = graph.querySelector('.pf-svg'), zone = svg.querySelector('.pf-zone'), cur = svg.querySelector('.pf-curseur');
+    const vb = svg.viewBox.baseVal, PW = +svg.dataset.w - 40 - 12;
+    const montrer = ev => {
+      const pt = ev.touches ? ev.touches[0] : ev, rc = svg.getBoundingClientRect();
+      const sx = (pt.clientX - rc.left) / rc.width * vb.width, i = Math.max(0, Math.min(n - 1, Math.round((sx - L) / PW * (n - 1)))), j = J[i];
+      const xi = L + i / (n - 1) * PW; cur.setAttribute('x1', xi); cur.setAttribute('x2', xi); cur.setAttribute('visibility', 'visible');
+      bulle.innerHTML = `<b>${new Date(j.d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${j.proj ? ' · prévu' : ''}</b><span><i style="background:#a8431f"></i>Niveau ${j.niveau}</span><span><i style="background:#d99a12"></i>Fatigue ${j.fatigue}</span><span><i style="background:#2f80c9"></i>Forme ${j.forme}</span><span><i style="background:${j.proj ? '#c9d6b0' : '#3d5a1e'}"></i>Charge ${j.l}</span>`;
+      bulle.hidden = false;
+      const px = xi / vb.width * rc.width, bw = bulle.offsetWidth;
+      bulle.style.left = Math.max(0, Math.min(rc.width - bw, px + (px > rc.width / 2 ? -bw - 10 : 10))) + 'px';
+    };
+    const cacher = () => { bulle.hidden = true; cur.setAttribute('visibility', 'hidden'); };
+    zone.addEventListener('mousemove', montrer); zone.addEventListener('mouseleave', cacher);
+    zone.addEventListener('touchstart', montrer, { passive: true }); zone.addEventListener('touchmove', montrer, { passive: true }); zone.addEventListener('touchend', () => setTimeout(cacher, 1800));
+    }
+    brancher(); ajuster();
+  }
+  const PF_CSS = `.pf-haut{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.pf-ind{text-align:center;flex:none;width:170px}.pf-jauge{width:170px;display:block}.pf-etat{font-weight:800;font-size:17px;margin-top:-2px}
+  .pf-txt{flex:1;min-width:220px}.pf-txt p{margin:8px 0 0}.pf-chiffres{display:flex;gap:18px}.pf-chiffres div{display:flex;flex-direction:column}.pf-chiffres b{font-size:24px;line-height:1.1}.pf-chiffres span{font-size:12.5px;color:#5d6166}.pf-fl{font-size:16px}
+  .pf-jj{background:#f3f6ec;border-radius:10px;padding:8px 10px}.pf-graph{position:relative;margin-top:12px}.pf-svg{width:100%;height:auto;display:block;touch-action:pan-y}
+  .pf-bulle{position:absolute;top:24px;background:#fff;border:1px solid #e1e5d6;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(38,51,31,.12);pointer-events:none;white-space:nowrap;display:flex;flex-direction:column;gap:2px;z-index:2}
+  .pf-bulle[hidden]{display:none}.pf-bulle i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}.pf-note{font-size:12.5px;color:#5d6166;margin:8px 0 0}`;
+
   // ---------- modification d'une séance par le coach ----------
   const TYPES_COACH = {
     ef: 'Footing endurance', ef_court: 'Footing court', sl: 'Sortie longue', cotes: 'Côtes', fartlek: 'Fartlek', seuil: 'Seuil',
@@ -1566,7 +1695,7 @@ const PC = (() => {
     return null;
   }
 
-  return { tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -2587,8 +2716,11 @@ function renderStats(P) {
       <div class="legende"><span><i style="background:var(--vert)"></i>Conforme ${nb('conforme')}</span><span><i style="background:var(--z2)"></i>Plus facile ${nb('plus_facile')}</span><span><i style="background:var(--z4)"></i>Plus dur ${nb('plus_dur')}</span></div>` : '<p class="muted">Note tes séances pour voir tes ressentis ici.</p>'}
       ${totF ? `<div class="smileys" style="margin-top:14px">${[1, 2, 3, 4, 5].map(v => `<div style="text-align:center;width:44px;opacity:${formes[v - 1] ? 1 : .35}"><span style="display:block;width:40px;height:40px;margin:0 auto">${visage(FORME[v])}</span><div class="muted" style="font-size:12px">${formes[v - 1]}</div></div>`).join('')}</div>` : ''}
     </div>
+    <div class="carte" id="cPicForme"><h2 style="margin-top:0">Ta forme jusqu’au jour J</h2>${PC.picFormeHTML(PC.picForme(P, S.feedbacks, t))}</div>
     ${chargeHTML(P)}
     <div class="carte"><h2 style="margin-top:0">Mes badges</h2><div class="badges">${badges(P).map(b => `<div class="badge${b.ok ? ' ok' : ''}"><div class="med">${b.ico}</div>${esc(b.nom)}</div>`).join('')}</div></div>`;
+  if (!document.getElementById('pfCss')) { const st = document.createElement('style'); st.id = 'pfCss'; st.textContent = PC.PF_CSS; document.head.appendChild(st); }
+  PC.picFormeBind($('cPicForme'), PC.picForme(P, S.feedbacks, t));
 }
 
 // ===== Charge d'entraînement =====
