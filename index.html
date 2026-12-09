@@ -24653,6 +24653,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     // Centièmes : l'affichage du temps suit chaque image de l'écran
     (function cltRaf(){ if(!CT || CT.el !== el) return; var st = cur(), t = el.querySelector('#cltTime');
       if(CT.state === 'chrono' && st.sec && CT.endAt <= Date.now()){ tickT(); requestAnimationFrame(cltRaf); return; }
+      if(st.sec){ var pgp = CT.state === 'chrono' ? 1 - (CT.endAt - Date.now()) / (st.sec * 1000) : (CT.state === 'pret' || CT.state === 'pause') ? 1 - (CT.left != null ? CT.left : st.sec) / st.sec : 1; el.style.setProperty('--pgp', Math.max(0, Math.min(1, pgp)).toFixed(4)); } else el.style.setProperty('--pgp', CT.state === 'chrono' ? 1 : 0);
       if(t && CT.state === 'chrono') t.innerHTML = st.sec ? fmtD((CT.endAt - Date.now()) / 1000, st.sec) : fmtC((Date.now() - CT.sw) / 1000);
       else if(t && CT.state === 'over') t.innerHTML = '+' + fmtC((Date.now() - CT.overAt) / 1000);
       requestAnimationFrame(cltRaf); })();
@@ -24663,12 +24664,34 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function closeTimer(){ if(!CT) return; liveSend(true); clearInterval(CT.iv); window.ecCdStop(CT); window.ecAliveOff(AC); clearInterval(CT.hb); try{ window.ecKeepAwake && window.ecKeepAwake(false); }catch(e){} CT.el.remove(); CT = null; if(!document.querySelector('.cl-ov, .clp, .stx')) document.documentElement.style.overflow = ''; }
   function cur(){ return CT.steps[CT.k]; }
   function nextEx(from){ for(var j = from; j < CT.steps.length; j++){ if(CT.steps[j].k === 'ex') return CT.steps[j]; } return null; }
+  // Barre de progression du chrono : un bloc par tour (+ échauffement), un segment par exercice, le segment en cours se remplit
+  function pgHtml(){
+    var fin = CT.state === 'fin', K = CT.k, G = [], g = null, nT = CT.o.t || 0, short = nT > 5;
+    function st8(j){ return fin || j < K ? 'ok' : j === K ? 'on' : ''; }
+    CT.steps.forEach(function(x, j){
+      if(x.tourRest){ G.push({gap:1, j:j}); g = null; return; }
+      var key = (x.wu || x.wup) ? 'E' : (x.tour || (g ? g.key : 'X'));
+      if(!g || g.key !== key){ g = {key:key, segs:[]}; G.push(g); }
+      if(x.wup && x.k === 'rest'){ g.intro = j; return; }
+      g.segs.push({j:j, r:x.k === 'rest'});
+    });
+    return G.map(function(b){
+      if(b.gap) return '<span class="cpg-gap ' + st8(b.j) + '" title="Récup entre les tours"></span>';
+      var js = b.segs.map(function(q){ return q.j; }); if(b.intro != null) js.push(b.intro);
+      var lo = Math.min.apply(null, js), hi = Math.max.apply(null, js);
+      var state = fin || hi < K ? 'ok' : (K >= lo && K <= hi) ? 'on' : '';
+      var nEx = b.segs.filter(function(q){ return !q.r; }).length || 1;
+      var many = G.filter(function(z){ return !z.gap; }).length > 3 || short;
+      var lab = b.key === 'E' ? (state === 'on' ? 'Échauffement' : state === 'ok' ? 'Éch.' : 'Échauff.') : state === 'on' ? 'Tour ' + b.key + (nT > 1 ? '/' + nT : '') : state === 'ok' || many ? 'T' + b.key : 'Tour ' + b.key;
+      return '<span class="cpg-b ' + state + '" style="--n:' + nEx + '"><span class="cpg-s">' + (b.segs.length ? b.segs.map(function(q){ return '<em class="' + st8(q.j) + (q.r ? ' r' : '') + '"><b></b></em>'; }).join('') : '<em class="' + st8(b.intro) + '"><b></b></em>') + '</span><span class="cpg-l">' + lab + '</span></span>';
+    }).join('');
+  }
   function renderT(){
     if(!CT) return;
     var st = cur(), nT = CT.o.t, ns = CT.steps[CT.k + 1] || null, nx = nextEx(CT.k + 1);
     var sub = CT.state === 'fin' ? 'Séance terminée' : st.wup ? 'Échauffement' : st.wu ? 'Échauffement' : st.k === 'rest' ? st.lab : ('Tour ' + st.tour + '/' + nT + ' · Exercice ' + (st.i + 1) + '/' + st.n);
     CT.el.querySelector('#cltT small').textContent = sub;
-    CT.el.querySelector('#cltPg').innerHTML = CT.steps.map(function(x, j){ return '<i class="' + (CT.state === 'fin' || j < CT.k ? 'ok' : j === CT.k ? 'on' : '') + (x.k === 'rest' ? ' r' : '') + '"></i>'; }).join('');
+    CT.el.querySelector('#cltPg').innerHTML = pgHtml();
     CT.el.classList.toggle('wupm', CT.state !== 'fin' && !!st.wup); CT.el.classList.toggle('fin', CT.state === 'fin');
     var h;
     if(CT.state === 'fin'){
@@ -28074,6 +28097,40 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   #coachTools .ct-hero .ct-prepa-fl{font-size:.95rem; line-height:1; opacity:.6; margin-left:1px;}
   #coachTools .ct-hero .ct-hero-h{order:1;} #coachTools .ct-hero .ct-hero-stats{order:4;}
   @media (max-width:600px){ #coachTools .ct-hero .ct-prepa{order:2; margin-left:auto; align-self:flex-start;} #coachTools .ct-hero .ct-hero-h{flex:1 1 0; min-width:0;} }
+</style>
+<style id="ec-cpg">
+  /* ===== Chrono coaching : barre de progression par tours ===== */
+  .stx.clt{--pg0:rgba(255,255,255,.12); --pg1:rgba(255,255,255,.82); --pgl:rgba(255,255,255,.45); --pgL:#fff; --pgbg:#0B140F;}
+  :root:not([data-theme="dark"]) .stx.clt{--pg0:rgba(14,26,20,.09); --pg1:#1F4A35; --pgl:rgba(14,26,20,.42); --pgL:#0E1A14; --pgbg:#fff;}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .stx.clt{--pg0:rgba(255,255,255,.12); --pg1:rgba(255,255,255,.82); --pgl:rgba(255,255,255,.45); --pgL:#fff; --pgbg:#0B140F;} }
+  .stx.clt .clt-pg{display:flex; align-items:flex-start; gap:8px; margin:12px 0 6px;}
+  .cpg-b{flex:var(--n, 1) 1 0; min-width:0; display:flex; flex-direction:column; gap:5px; transition:flex-grow .5s cubic-bezier(.3,1.1,.4,1);}
+  .cpg-b.on{flex-grow:calc(var(--n, 1) * 1.9);}
+  .cpg-s{display:flex; gap:3px; padding:3px; border-radius:99px; background:var(--pg0);}
+  .cpg-s em{flex:1 1 0; position:relative; height:6px; border-radius:99px; overflow:hidden; background:transparent; font-style:normal;}
+  .cpg-s em.r{flex:0 0 4px;}
+  .cpg-s em b{position:absolute; inset:0 auto 0 0; width:0; border-radius:inherit; background:var(--pg1); transition:width .35s ease;}
+  .cpg-s em.ok b{width:100%;}
+  .cpg-s em.on{background:color-mix(in srgb, var(--acc) 22%, transparent);}
+  .cpg-s em.on b{width:max(6px, calc(var(--pgp, 0) * 100%)); background:var(--acc); box-shadow:0 0 10px color-mix(in srgb, var(--acc) 70%, transparent); transition:none;}
+    .cpg-b.on .cpg-s{background:var(--pg0); box-shadow:0 0 0 1.5px color-mix(in srgb, var(--acc) 55%, transparent);}
+  .cpg-b.on .cpg-s em{height:8px;}
+  .cpg-b.on .cpg-s em:not(.ok):not(.on){background:var(--pg0);}
+  .cpg-l{font:700 .64rem/1 Inter, sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--pgl); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:4px;}
+  .cpg-b.on .cpg-l{color:var(--pgL); font-weight:800;}
+  .cpg-b.on .cpg-l::before{content:''; display:inline-block; width:6px; height:6px; margin:0 5px 1px 0; border-radius:50%; background:var(--acc); vertical-align:middle; box-shadow:0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent);}
+  .cpg-b.ok .cpg-l{color:var(--pg1); opacity:.7; padding-left:0; text-align:center;}
+  .cpg-b.ok{flex:0 0 auto; align-items:center;}
+  .cpg-b.ok .cpg-s{width:30px; height:12px; padding:0; box-sizing:border-box; justify-content:center; align-items:center; background:var(--pg1);}
+  .cpg-b.ok .cpg-s em{display:none;}
+  .cpg-b.ok .cpg-s::before{content:''; width:9px; height:5px; margin-top:-2px; border-left:2px solid var(--pgbg, #fff); border-bottom:2px solid var(--pgbg, #fff); transform:rotate(-45deg);}
+  .cpg-b.on{min-width:38%;}
+  .cpg-gap{flex:none; width:8px; height:8px; margin-top:4px; border-radius:50%; background:var(--pg0);}
+  .cpg-gap.ok{background:var(--pg1); opacity:.6;}
+  .cpg-gap.on{background:var(--acc); animation:cpgPulse 1.2s ease-in-out infinite;}
+  @keyframes cpgPulse{50%{transform:scale(1.5); box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 25%, transparent);}}
+  @media (orientation:landscape) and (max-height:600px){ .stx.clt:not(.clv) .clt-pg{margin:6px 0 2px; gap:6px;} .stx.clt .cpg-l{display:none;} .stx.clt .cpg-b.ok .cpg-s{height:10px; width:24px;} .stx.clt .cpg-s em{height:5px;} .stx.clt .cpg-b.on .cpg-s em{height:6px;} .stx.clt .cpg-gap{margin-top:3px;} }
+  @media (prefers-reduced-motion:reduce){ .cpg-gap.on{animation:none;} .cpg-b{transition:none;} }
 </style>
 </body>
 </html>
