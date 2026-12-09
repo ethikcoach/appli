@@ -125,6 +125,15 @@
   dialog::backdrop { background: rgba(20,28,15,.45); }
   dialog .in { padding: 20px; }
   dialog h2 { margin-bottom: 4px; }
+  .vu { flex: none; border: 1.5px solid var(--vert); background: #fff; color: var(--vert-fonce); border-radius: 999px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .vu:hover { background: #eef5e0; }
+  .ligne-w { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--bord); }
+  .ligne-w:first-child { border-top: 0; }
+  .ligne-w .ligne { flex: 1; border-top: 0; }
+  #toast button { margin-left: 12px; background: none; border: 0; color: var(--lime); font-weight: 700; cursor: pointer; text-decoration: underline; }
+  .bandeau .btn { margin-top: 8px; margin-right: 6px; }
+  .btn.wa { background: #25d366; color: #fff; }
+  .btn.wa:hover { background: #1ebe5a; }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
   @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; } nav a { padding: 10px 10px; } }
 </style>
@@ -278,6 +287,7 @@
     <div class="actions" style="margin:14px 0">
       <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
+      <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
       <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
     </div>
@@ -327,7 +337,11 @@ const jours = s => Math.round((d0(s) - d0(auj())) / 864e5);
 const ilya = s => { if (!s) return ''; const n = -jours(s); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
 let toastT;
-function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3200); }
+function toast(t, action, fn) {
+  $('toast').textContent = t;
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action; b.onclick = () => { $('toast').hidden = true; fn(); }; $('toast').appendChild(b); }
+  $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, action ? 6000 : 3200);
+}
 function msg(id, t, err) { $(id).textContent = t || ''; $(id).className = 'msg' + (err ? ' err' : ''); }
 
 $('api').value = ls.get('pc_api') || 'https://prepa-api.ethikcoach.workers.dev'; $('key').value = ls.get('pc_key');
@@ -403,15 +417,24 @@ function afficherAccueil() {
     <div class="tuile"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
     <div class="tuile"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
-  $('lDouleurs').innerHTML = D.alerts.map(x => `<a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
+  const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
+  $('lDouleurs').innerHTML = D.alerts.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
       <span class="titre">${esc(x.athlete)} · ${esc(x.painZone || 'douleur')}${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</span><br>
-      <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>`).join('')
-    || '<div class="vide">Aucune douleur signalée. 👍</div>';
-  $('lRetours').innerHTML = D.retours.map(x => `<a class="ligne" ${lien(x)}><span class="ico ${x.lecture === 'plus dur que prévu' ? 'orange' : 'vert'}">${x.lecture === 'plus dur que prévu' ? '↑' : '✎'}</span><span class="corps">
+      <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
+    || '<div class="vide">Aucune douleur à traiter. 👍</div>';
+  $('lRetours').innerHTML = D.retours.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico ${x.lecture === 'plus dur que prévu' ? 'orange' : 'vert'}">${x.lecture === 'plus dur que prévu' ? '↑' : '✎'}</span><span class="corps">
       <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.seance)} · ${ilya(x.at)}</span><br>
-      <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>`).join('')
+      <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
     || '<div class="vide">Rien à lire pour l’instant.</div>';
+  document.querySelectorAll('#v-accueil .vu').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
   marquerDepuis();
+}
+async function marquerVu(a, s, annuler) {
+  try {
+    await call('/api/admin/vu', { athlete_id: a, session_id: s, annuler: !!annuler });
+    await chargerBase(); afficherAccueil();
+    if (!annuler) toast('Marqué comme traité.', 'Annuler', () => marquerVu(a, s, true));
+  } catch (e) { toast(e.message); }
 }
 function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a => a.addEventListener('click', () => { D.depuis = a.dataset.depuis; D.depuisCourse = a.dataset.course || null; })); }
 
@@ -505,9 +528,10 @@ async function afficherAthlete(id) {
   if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan'].forEach(i => { $(i).innerHTML = ''; }); return; }
   $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
+  const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
   $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
-      ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until)}.</div>`
-      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.</div>` : '').join('')
+      ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until).replace(/\.$/, '')}.${btnLever}</div>`
+      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.${btnLever}</div>` : '').join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
@@ -516,6 +540,18 @@ async function afficherAthlete(id) {
     <div class="tuile"><b>${j > 0 ? 'J-' + j : '—'}</b><span>avant la course</span></div>
     <div class="tuile"><b>${P.fcmax || '—'}</b><span>FC max${P.fcmax ? '' : ' (pas encore)'}</span></div>`;
   $('btnAUnlock').hidden = !P.healthFlag;
+  // WhatsApp : message prêt à envoyer, plus précis s'il y a une douleur
+  const tel = waNum(P.answers.phone), prenom = (r.athlete.nom || '').split(/[\s@]/)[0];
+  const dl = al.find(a => a.type.startsWith('douleur'));
+  let texte = `Bonjour ${prenom}, c'est Benoît (Ethik'Coach). `;
+  if (dl) { const sd = dl.sessionId && P.weeks.flatMap(w => w.sessions).find(x => x.id === dl.sessionId);
+    texte += `J'ai vu que tu as signalé une douleur${dl.zone ? ' au niveau ' + (/^[aeiouyéèh]/i.test(dl.zone) ? "de l'" : 'du ') + dl.zone.toLowerCase() : ''}${dl.level != null ? ' (' + dl.level + '/10)' : ''}${sd ? ' après ta séance « ' + sd.title.replace(/ \(.*\)$/, '') + ' » du ' + fmt(sd.date).replace(/\.$/, '') : ''}. Comment ça va aujourd'hui ? Est-ce que la douleur est toujours là, et à quel moment la ressens-tu (en montée, en descente, au repos) ?`; }
+  else texte += 'Comment se passe ta préparation ?';
+  $('btnAWa').hidden = !tel;
+  if (tel) $('btnAWa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texte);
+  $('aInfo').textContent += tel ? ' · ' + P.answers.phone : ' · pas de numéro de téléphone';
+  if (dl && tel) $('aBandeaux').querySelector('.bandeau.rouge').insertAdjacentHTML('beforeend', `<a class="btn wa petit" target="_blank" rel="noopener" href="${$('btnAWa').href}">Lui écrire sur WhatsApp</a>`);
+  document.querySelectorAll('#aBandeaux [data-lever]').forEach(b => b.onclick = leverAllegement);
   const pr = r.postrace;
   $('aApres').innerHTML = pr ? `<div class="carte"><h2>Après la course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b> · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
     <p>Souhaite : <b>${esc({ coaching: 'un suivi avec toi', plan: 'un plan pour une autre course', pause: 'une pause' }[pr.suite] || '—')}</b></p>${pr.commentaire ? `<p class="com">« ${esc(pr.commentaire)} »</p>` : ''}</div>` : '';
@@ -530,6 +566,8 @@ async function afficherAthlete(id) {
         <span class="etat">${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
 }
+// Numéro au format international pour WhatsApp (06… → 336…)
+function waNum(t) { let d = String(t || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '33' + d.slice(1); return /^\d{10,15}$/.test(d) ? d : ''; }
 const addJ = (s, n) => { const d = d0(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('btnAMot').onclick = () => {
@@ -553,6 +591,11 @@ $('btnAPush').onclick = async () => {
   try { const r = await call('/api/admin/push-test', { athlete_id: D.athlete.athlete.id }); r.abonnements ? toast(`Notification envoyée sur ${r.envoyees} téléphone${r.envoyees > 1 ? 's' : ''}.`) : msg('mA', 'Il n’a pas activé les rappels dans son appli (Profil > Rappels).', true); }
   catch (e) { msg('mA', e.message, true); }
 };
+async function leverAllegement() {
+  if (!confirm('Remettre son plan normal à partir d’aujourd’hui ? Les séances allégées à cause de la douleur ou de la fatigue redeviennent celles prévues. Il reçoit une notification s’il a activé les rappels.')) return;
+  try { await call('/api/admin/athlete/lever', { athlete_id: D.athlete.athlete.id }); toast('Plan remis à la normale.'); await afficherAthlete(D.athlete.athlete.id); }
+  catch (e) { msg('mA', e.message, true); }
+}
 $('btnAUnlock').onclick = async () => {
   if (!confirm('Débloquer le plan complet ? Les séances d’intensité reviendront à partir d’aujourd’hui.')) return;
   try { await call('/api/admin/athlete/unlock', { athlete_id: D.athlete.athlete.id }); toast('Plan complet débloqué.'); await afficherAthlete(D.athlete.athlete.id); }

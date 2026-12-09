@@ -328,6 +328,9 @@
     <div class="carte">
       <label for="qPrenom">Ton prénom</label>
       <input id="qPrenom" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" placeholder="Pour que Benoît sache qui tu es">
+      <label for="qTel">Ton numéro de téléphone <span class="muted">(facultatif)</span></label>
+      <input id="qTel" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="06 12 34 56 78">
+      <p class="muted" style="margin-top:4px">Pour que Benoît puisse t’écrire sur WhatsApp, par exemple si tu signales une douleur. Il ne sert à rien d’autre.</p>
       <div id="qBy" hidden>
         <label for="qBoucles">Ton objectif : combien de boucles ?</label>
         <input id="qBoucles" type="number" inputmode="numeric" min="1" max="24" value="6">
@@ -476,6 +479,14 @@
       <p class="muted">Tes zones de fréquence cardiaque sont recalculées avec ces valeurs.</p>
       <button class="btn" id="btnFc" type="button">Enregistrer</button>
       <div class="erreur" id="errPr"></div>
+    </div>
+    <div class="carte">
+      <h2 style="margin-top:0">Me contacter</h2>
+      <label for="prTel">Mon numéro de téléphone (WhatsApp)</label>
+      <input id="prTel" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="06 12 34 56 78">
+      <p class="muted">Benoît peut t’écrire sur WhatsApp, par exemple si tu signales une douleur. Laisse vide si tu préfères ne pas le donner.</p>
+      <button class="btn" id="btnTel" type="button">Enregistrer</button>
+      <div class="erreur" id="errTel"></div>
     </div>
     <div class="carte" id="prAllCarte">
       <h2 style="margin-top:0">Mes allures</h2>
@@ -1035,7 +1046,7 @@ const PC = (() => {
     // 1. douleur : simple → 7 jours sans intensité et sortie longue -30 % ;
     //    répétée (2 fois en 14 jours) ou forte (≥ 7/10) → 14 jours sans intensité et sortie longue -40 %, alerte prioritaire
     const pains = Object.entries(feedbacks)
-      .filter(([, f]) => f.pain && f.at && daysBetween(f.at, today) >= 0 && daysBetween(f.at, today) <= 14)
+      .filter(([id, f]) => f.pain && f.at && daysBetween(f.at, today) >= 0 && daysBetween(f.at, today) <= 14 && !(plan.douleursLevees || []).includes(id))
       .sort((x, y) => x[1].at < y[1].at ? 1 : -1);
     const last = pains[0];
     if (last) {
@@ -1062,7 +1073,7 @@ const PC = (() => {
     // 1 bis. fatigue anormale : 2 séances « plus dures que prévu » (en tenant compte du contexte) sur les 4 derniers jours
     //       → la prochaine séance intense des 3 jours suivants devient un footing
     const recents = Object.keys(feedbacks).map(id => analyse(plan, feedbacks, id)).filter(a => a && daysBetween(a.date, today) >= 0 && daysBetween(a.date, today) <= 4);
-    const durs = recents.filter(a => a.verdict === 'plus_dur').sort((x, y) => x.date < y.date ? 1 : -1);
+    const durs = recents.filter(a => a.verdict === 'plus_dur' && !(plan.fatigueLevees || []).includes(a.id)).sort((x, y) => x.date < y.date ? 1 : -1);
     if (durs.length >= 2 && !alerts.some(a => a.type.startsWith('douleur'))) {
       const until = addDays(durs[0].date, 3);
       const k = allSessions(plan).find(x => x.date > durs[0].date && x.date <= until && !feedbacks[x.id] && (INTENSE.includes(x.type) || x.type === 'specifique') && !x.fatigueAdjusted);
@@ -1162,7 +1173,8 @@ const PC = (() => {
       if (old && old.monday + '' <= today && today < addDays(old.monday, 7)) { w.adapted = old.adapted; w.notes = old.notes.slice(); }
       else if (old && addDays(old.monday, 7) <= today) { w.adapted = old.adapted; w.notes = old.notes; w.volume = old.volume; }
     });
-    Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [] });
+    Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [],
+      douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [] });
     return fresh;
   }
 
@@ -1284,11 +1296,13 @@ $('btnGenerer').onclick = async () => {
   if (restDay !== null && days.includes(restDay)) return ($('errQ').textContent = `Ton jour de repos (${JOURS[restDay]}) ne peut pas être un jour de course : décoche-le ou choisis un autre repos.`);
   if (restDay !== null && days.filter(d => d !== restDay).length < n) return ($('errQ').textContent = `Il faut ${n} jours de course en plus de ton jour de repos.`);
   if (!$('qPrenom').value.trim()) return ($('errQ').textContent = 'Indique ton prénom.');
+  if (!telValide($('qTel').value)) return ($('errQ').textContent = 'Ton numéro de téléphone semble incomplet.');
   if (!$('qRgpd').checked) return ($('errQ').textContent = 'Ton accord est nécessaire pour générer le plan.');
   const goal = +$('qBoucles').value;
   if (S.race.type === 'backyard' && !(goal >= 1 && goal <= 24)) return ($('errQ').textContent = 'Objectif de boucles attendu entre 1 et 24.');
   const answers = {
     firstName: $('qPrenom').value.trim().slice(0, 40),
+    phone: $('qTel').value.trim() || null,
     goalLoops: S.race.type === 'backyard' ? goal : null,
     paceRef: ROUTE.includes(S.race.type) && $('qChDist').value && parseTemps($('qChTemps').value) ? { dist: $('qChDist').value, sec: parseTemps($('qChTemps').value) } : null,
     level: document.querySelector('input[name=niv]:checked').value,
@@ -1755,6 +1769,7 @@ $('btnMenu').onclick = () => {
   $('prFc').value = S.plan.fcmax || ''; $('prRepos').value = S.plan.fcrepos || ''; $('errPr').textContent = ''; $('errPg').textContent = '';
   $('pgBy').hidden = S.race.type !== 'backyard';
   $('prAllCarte').hidden = !ROUTE.includes(S.race.type);
+  $('prTel').value = (S.plan.answers && S.plan.answers.phone) || ''; $('errTel').textContent = '';
   const pr = S.plan.answers.paceRef; $('prChDist').value = pr ? pr.dist : ''; $('prChTemps').value = pr ? tempsTxt(pr.sec) : ''; $('errAll').textContent = ''; montrerAllures();
   majNotif(); majInstall();
   $('pgBoucles').value = S.plan.race.goalLoops || '';
@@ -1796,6 +1811,16 @@ $('btnFc').onclick = async () => {
     else S.plan = (await api('/api/profile', { fcmax: fc, fcrepos: rep })).plan;
     save(); renderPlan();
   } catch (e) { $('errPr').textContent = e.message; }
+};
+const telValide = t => { const d = String(t || '').replace(/[^\d+]/g, ''); return !d || /^(\+|00)?\d{9,15}$/.test(d); };
+$('btnTel').onclick = async () => {
+  const tel = $('prTel').value.trim(); $('errTel').textContent = '';
+  if (!telValide(tel)) return ($('errTel').textContent = 'Numéro incomplet.');
+  try {
+    if (S.mode === 'demo') S.plan.answers.phone = tel || null;
+    else S.plan = (await api('/api/contact', { phone: tel })).plan;
+    save(); toast(tel ? 'Numéro enregistré.' : 'Numéro retiré.');
+  } catch (e) { $('errTel').textContent = e.message; }
 };
 let quitArmed = false;
 $('btnQuitter').onclick = () => {
