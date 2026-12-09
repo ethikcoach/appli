@@ -95,6 +95,10 @@
   .vide { color: var(--gris); padding: 8px 4px; }
 
   /* Cartes de course */
+  table.ventes, table.ventes td, table.ventes th { font-family: Inter, sans-serif; }
+  .ventes tr[data-href] { cursor: pointer; } .ventes tr[data-href]:hover td { background: #f6f8f0; } .ventes td { vertical-align: top; }
+  .etat-v { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .etat-v.vert { background: #e6f2d3; color: #3d6512; } .etat-v.orange { background: #fff1d6; color: #8a5a00; } .etat-v.gris { background: #eceee8; color: #5d6166; }
   .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .tete { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 18px 20px; margin: 6px 0 14px; color: #fff;
     background: var(--topo-b) -40px -30px / 480px 480px, linear-gradient(160deg, var(--foret) 0%, var(--foret-2) 65%, #56762a 100%); }
@@ -232,6 +236,7 @@
     <h1>Mes courses</h1>
     <p class="sous">Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
     <div class="courses" id="lCourses"></div>
+    <div id="lVentes"></div>
   </section>
 
   <!-- Nouvelle course -->
@@ -1790,8 +1795,31 @@ function afficherCourses() {
       <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}</div>
       <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''} sur ${r.codes} code${r.codes > 1 ? 's' : ''}</div></a>`; };
   const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
-  $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>'
-    + (direct.length ? `<h2 style="grid-column:1/-1;margin:18px 0 0">Plans achetés en direct (${direct.length})</h2>` + tri(direct).map(carte).join('') : '');
+  $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
+  if (direct.length) afficherVentes(); else $('lVentes').innerHTML = '';
+}
+// ---------- Ventes directes ----------
+const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'] };
+const euro = c => (c / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
+function objTxt(v) {
+  if (v.type === 'backyard') return +v.objectif ? v.objectif + ' boucles' : '';
+  const o = PC.OBJECTIFS[v.type] && PC.OBJECTIFS[v.type].liste.find(x => x.id === v.objectif);
+  return o ? o.label : /^trail_/.test(v.type) ? 'Finir' : '';
+}
+async function afficherVentes() {
+  let V;
+  try { V = (await call('/api/admin/ventes')).ventes; } catch (e) { $('lVentes').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  const mois = auj().slice(0, 7), duMois = V.filter(v => (v.at || '').slice(0, 7) === mois);
+  const tot = l => l.reduce((a, v) => a + (v.montant || 0), 0);
+  $('lVentes').innerHTML = `<h2 style="margin:26px 0 8px">Plans achetés en direct</h2>
+    <div class="tuiles"><div class="tuile"><b>${duMois.length}</b><span>vente${duMois.length > 1 ? 's' : ''} ce mois-ci</span></div><div class="tuile"><b>${euro(tot(duMois))}</b><span>ce mois-ci</span></div>
+      <div class="tuile"><b>${V.length}</b><span>vente${V.length > 1 ? 's' : ''} au total</span></div><div class="tuile"><b>${euro(tot(V))}</b><span>au total</span></div></div>
+    <div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Course</th><th>Objectif</th><th>Montant</th><th>État</th></tr></thead><tbody>
+    ${V.map(v => { const [et, c] = ETAT_V[v.etat] || ['', '']; const href = v.athlete_id ? `#athlete=${encodeURIComponent(v.athlete_id)}` : `#course=${encodeURIComponent(v.race_id)}`;
+      return `<tr data-href="${href}" data-depuis="courses"><td>${v.at ? fmtA(v.at.slice(0, 10)) : ''}</td><td><b>${esc(v.prenom || '—')}</b><br><span class="muted">${esc(v.email)}</span></td>
+        <td>${esc(v.course)}<br><span class="muted">${v.date ? fmtA(v.date) : ''} · ${esc(TYPES[v.type] || v.type)}</span></td><td>${esc(objTxt(v))}</td><td>${euro(v.montant || 0)}</td><td><span class="etat-v ${c}">${et}</span></td></tr>`; }).join('')}
+    </tbody></table></div>`;
+  $('lVentes').querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => { D.depuis = 'courses'; D.depuisCourse = null; location.hash = tr.dataset.href.slice(1); });
 }
 
 // ---------- Nouvelle course ----------
