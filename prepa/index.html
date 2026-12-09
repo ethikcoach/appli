@@ -242,6 +242,9 @@
   .mot img { width: 44px; height: 44px; border-radius: 50%; background: #fff; flex: none; box-shadow: 0 0 0 2px var(--lime); }
   .mot b { font-family: var(--titre); font-size: 18px; }
   .mot p { margin: 4px 0 0; white-space: pre-line; }
+  .mot { position: relative; padding-right: 44px; }
+  .mot .fermer { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--gris, #5d6166); font-size: 22px; line-height: 1; cursor: pointer; }
+  .mot .fermer:hover { background: rgba(0,0,0,.06); }
   .check { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px dashed var(--bord); font-size: 15px; }
   .check:first-of-type { border-top: 0; }
   .check input { width: 20px; height: 20px; accent-color: var(--vert); flex: none; }
@@ -1876,8 +1879,12 @@ $('btnMove').onclick = () => {
 function renderMots() {
   const M = S.mode === 'demo' ? { course: { text: 'Bienvenue dans ta prépa ! Écoute tes sensations, note chaque séance, et si quelque chose coince, coche la douleur ou laisse-moi un commentaire : je lis tout.' } } : (S.messages || {});
   const logo = document.querySelector('header img').src;
-  const one = (m, titre) => m && m.text ? `<div class="carte mot"><img src="${logo}" alt=""><div><b>${titre}</b><p>${esc(m.text)}</p></div></div>` : '';
-  $('pMots').innerHTML = one(M.perso, 'Un mot de Benoît pour toi') + one(M.course, 'Le mot de Benoît');
+  // Un mot fermé par l'athlète reste masqué ; un nouveau mot du coach réapparaît
+  const cle = m => m ? (m.created_at || '') + '|' + m.text : '';
+  S.motsMasques = S.motsMasques || {};
+  const one = (k, m, titre) => m && m.text && S.motsMasques[k] !== cle(m) ? `<div class="carte mot"><img src="${logo}" alt=""><div><b>${titre}</b><p>${esc(m.text)}</p></div><button class="fermer" type="button" data-k="${k}" aria-label="Fermer ce message">×</button></div>` : '';
+  $('pMots').innerHTML = one('perso', M.perso, 'Un mot de Benoît pour toi') + one('course', M.course, 'Le mot de Benoît');
+  $('pMots').querySelectorAll('.fermer').forEach(b => b.onclick = () => { S.motsMasques[b.dataset.k] = cle(M[b.dataset.k]); save(); renderMots(); });
 }
 
 // ===== Semaine de course et après-course =====
