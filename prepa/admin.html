@@ -134,6 +134,7 @@
   .bandeau .btn { margin-top: 8px; margin-right: 6px; }
   .btn.wa { background: #25d366; color: #fff; }
   .btn.wa:hover { background: #1ebe5a; }
+  .btn.wa.off { background: #eef0ea; color: var(--gris); }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
   @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; } nav a { padding: 10px 10px; } }
 </style>
@@ -547,8 +548,11 @@ async function afficherAthlete(id) {
   if (dl) { const sd = dl.sessionId && P.weeks.flatMap(w => w.sessions).find(x => x.id === dl.sessionId);
     texte += `J'ai vu que tu as signalé une douleur${dl.zone ? ' au niveau ' + (/^[aeiouyéèh]/i.test(dl.zone) ? "de l'" : 'du ') + dl.zone.toLowerCase() : ''}${dl.level != null ? ' (' + dl.level + '/10)' : ''}${sd ? ' après ta séance « ' + sd.title.replace(/ \(.*\)$/, '') + ' » du ' + fmt(sd.date).replace(/\.$/, '') : ''}. Comment ça va aujourd'hui ? Est-ce que la douleur est toujours là, et à quel moment la ressens-tu (en montée, en descente, au repos) ?`; }
   else texte += 'Comment se passe ta préparation ?';
-  $('btnAWa').hidden = !tel;
-  if (tel) $('btnAWa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texte);
+  $('btnAWa').hidden = false;
+  $('btnAWa').classList.toggle('off', !tel);
+  $('btnAWa').textContent = tel ? 'WhatsApp' : 'WhatsApp : pas de numéro';
+  if (tel) $('btnAWa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texte); else $('btnAWa').removeAttribute('href');
+  $('btnAWa').onclick = tel ? null : e => { e.preventDefault(); msg('mA', 'Il n’a pas donné de numéro. Il peut l’ajouter dans son appli : Profil > Me contacter.', true); };
   $('aInfo').textContent += tel ? ' · ' + P.answers.phone : ' · pas de numéro de téléphone';
   if (dl && tel) $('aBandeaux').querySelector('.bandeau.rouge').insertAdjacentHTML('beforeend', `<a class="btn wa petit" target="_blank" rel="noopener" href="${$('btnAWa').href}">Lui écrire sur WhatsApp</a>`);
   document.querySelectorAll('#aBandeaux [data-lever]').forEach(b => b.onclick = leverAllegement);
