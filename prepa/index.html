@@ -249,6 +249,10 @@
   .seance.absente { opacity: .45; }
   .seance.absente .quoi b { text-decoration: line-through; }
   .coche[hidden], .contact-b[hidden] { display: none !important; }
+  .achat-cta { margin-top: 14px; }
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prix-achat { font-size: 20px; font-weight: 800; color: var(--foret, #26331f); margin: 16px 0 6px; }
+  input[type=email], input[type=time] { width: 100%; font-size: 16px; padding: 12px 13px; border: 1.5px solid var(--bord); border-radius: 12px; background: #fff; }
   .contact-b { background: #fff6e0; border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
   .contact-b a { color: var(--foret, #26331f); font-weight: 700; }
   .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
@@ -378,7 +382,49 @@
       <div class="erreur" id="errCode"></div>
       <button class="btn" id="btnActiver" type="button">Activer mon plan</button>
     </div>
+    <div class="carte achat-cta">
+      <b>Pas de code ?</b>
+      <p class="muted" style="margin:4px 0 10px">Achète ton plan pour la course de ton choix : 10 km, semi, marathon, trail ou backyard.</p>
+      <button class="btn second" id="btnVersAchat" type="button">Acheter mon plan</button>
+    </div>
     <button class="lien" id="btnDemo" type="button">Tester en mode démo</button>
+  </section>
+
+  <!-- 1 ter. Achat direct -->
+  <section id="s-achat">
+    <h1>Ton plan de préparation</h1>
+    <p class="muted">Choisis ta course et ton objectif. Après le paiement, tu arrives directement sur ton plan, et tu reçois ton code par e-mail.</p>
+    <div class="carte">
+      <label for="aType">Ta course</label>
+      <select id="aType"></select>
+      <div id="aObjR"><label for="aObj">Ton objectif de temps</label><select id="aObj"></select></div>
+      <div id="aObjT"><label>Ton objectif</label><div class="choix" id="aObjTrail"></div></div>
+      <div id="aObjB"><label for="aBoucles">Ton objectif : combien de boucles ?</label><input id="aBoucles" type="number" inputmode="numeric" min="1" max="24" value="8"></div>
+      <label class="coche" id="aPreL" hidden><input type="checkbox" id="aPre"> <span id="aPreTxt"></span></label>
+      <div class="contact-b" id="aContact" hidden></div>
+      <label for="aNom">Nom de la course</label>
+      <input id="aNom" type="text" maxlength="80" placeholder="ex. Trail des Givrés">
+      <label for="aDate">Date de la course</label>
+      <input id="aDate" type="date">
+      <div class="grille2" id="aDist">
+        <div><label for="aKm" id="aKmL">Distance (km)</label><input id="aKm" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label for="aDp" id="aDpL">D+ (m)</label><input id="aDp" type="number" inputmode="numeric"></div>
+      </div>
+      <div id="aDepB"><label for="aDep">Heure de départ de la 1re boucle</label><input id="aDep" type="time" value="09:00"></div>
+      <label for="aMail">Ton e-mail</label>
+      <input id="aMail" type="email" autocomplete="email" placeholder="pour recevoir ton code">
+      <p class="prix-achat" id="aPrix"></p>
+      <div class="erreur" id="errAchat"></div>
+      <button class="btn" id="btnPayer" type="button">Payer et recevoir mon plan</button>
+      <p class="muted" style="margin-bottom:0">Paiement sécurisé par Stripe. Plan de 4 mois au plus, jusqu’au jour de ta course.</p>
+    </div>
+    <button class="lien" id="btnAchatRetour" type="button">‹ J’ai déjà un code</button>
+  </section>
+
+  <!-- 1 quater. Retour de paiement -->
+  <section id="s-paye">
+    <h1>Merci !</h1>
+    <div class="carte"><p id="payeTxt">Paiement reçu. Préparation de ton plan…</p><div class="erreur" id="errPaye"></div></div>
   </section>
 
   <!-- 1 bis. Course de démo -->
@@ -2016,6 +2062,79 @@ $('btnActiver').onclick = async () => {
 };
 $('btnDemo').onclick = () => startDemo();
 
+// ===== 1 ter. Achat direct (paiement Stripe via le serveur d'abonnement Ethik'Coach) =====
+const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
+let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_court: 3900, trail_long: 4900, backyard: 4900 };
+fetch(ABO + '/prepa/tarifs').then(r => r.json()).then(j => { if (j && j.prix) { PRIX = j.prix; if ($('s-achat').classList.contains('on')) majAchat(); } }).catch(() => {});
+function ouvrirAchat() {
+  $('aType').innerHTML = Object.entries(PC.RACES).map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('');
+  $('aType').value = 'semi';
+  const d = new Date(Date.now() + 100 * 864e5); $('aDate').min = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10); $('aDate').max = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
+  $('errAchat').textContent = '';
+  majAchat(true); show('achat');
+}
+function majAchat(nouveau) {
+  const t = $('aType').value, OB = PC.OBJECTIFS[t], TN = PC.TRAIL_NIV[t], by = t === 'backyard';
+  $('aObjR').hidden = !OB; $('aObjT').hidden = !TN; $('aObjB').hidden = !by; $('aDepB').hidden = !by;
+  $('aDist').hidden = !TN && !by;
+  $('aKmL').textContent = by ? 'Longueur de la boucle (km)' : 'Distance (km)'; $('aDpL').textContent = by ? 'D+ par boucle (m)' : 'D+ (m)';
+  if (nouveau || $('aObj').dataset.t !== t) {
+    $('aObj').dataset.t = t;
+    if (OB) { $('aObj').innerHTML = OB.liste.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('') + `<option value="contact">Plus rapide (${esc(OB.contact)})</option>`; $('aObj').value = OB.liste[Math.floor(OB.liste.length / 2)].id; }
+    if (TN) $('aObjTrail').innerHTML = [['finir', 'Finir dans de bonnes conditions'], ['perf', 'Un chrono ou une place']].map(([v, l], i) => `<label><input type="radio" name="aobj" value="${v}"${i ? '' : ' checked'}><span class="pastille">${l}</span></label>`).join('');
+    document.querySelectorAll('input[name=aobj]').forEach(r => r.onchange = () => majAchat());
+    if (by) { $('aKm').value = '6.6'; $('aDp').value = ''; } else if (TN) { $('aKm').value = ''; $('aDp').value = ''; }
+  }
+  const L = +$('aBoucles').value || 0;
+  let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') || (by && L > 18);
+  const pre = t === 'trail_long' ? 'J’ai déjà fini un trail d’au moins 20 km ou un semi-marathon' : by && L >= 13 && L <= 18 ? 'J’ai déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles' : '';
+  $('aPreL').hidden = !pre; $('aPreTxt').textContent = pre;
+  $('aContact').hidden = !contact; $('aContact').innerHTML = contact ? CONTACT_HTML : '';
+  $('btnPayer').disabled = contact;
+  $('aPrix').textContent = PRIX[t] ? `${(PRIX[t] / 100).toFixed(2).replace('.', ',').replace(',00', '')} €` : '';
+}
+['aType', 'aObj'].forEach(i => $(i).onchange = () => majAchat());
+$('aBoucles').oninput = () => majAchat();
+$('btnVersAchat').onclick = ouvrirAchat;
+$('btnAchatRetour').onclick = () => show('activation');
+$('btnPayer').onclick = async () => {
+  const t = $('aType').value, err = m => { $('errAchat').innerHTML = m; };
+  err('');
+  if (!$('aNom').value.trim()) return err('Indique le nom de ta course.');
+  if (!$('aDate').value) return err('Indique la date de ta course.');
+  const j = (Date.parse($('aDate').value) - Date.now()) / 864e5;
+  if (j < 13) return err('La course est trop proche : il faut au moins 2 semaines pour un plan.');
+  if (j > 366) return err('La course est dans plus d’un an : reviens un peu plus tard.');
+  if (!$('aPreL').hidden && !$('aPre').checked) return err('Coche la case ci-dessus, ou choisis un objectif plus court. Tu peux aussi ' + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
+  if ((PC.TRAIL_NIV[t]) && !(+$('aKm').value > 0)) return err('Indique la distance de ta course.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('aMail').value.trim())) return err('Indique ton e-mail : ton code t’y sera envoyé.');
+  const objectif = PC.OBJECTIFS[t] ? $('aObj').value : t === 'backyard' ? String(Math.max(1, Math.min(18, +$('aBoucles').value || 6))) : 'finir';
+  try {
+    $('btnPayer').disabled = true;
+    const r = await fetch(ABO + '/prepa/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: t, nom: $('aNom').value.trim(), date: $('aDate').value, km: +$('aKm').value || null, dplus: +$('aDp').value || null, depart: t === 'backyard' ? $('aDep').value : '', objectif, email: $('aMail').value.trim() }) }).then(x => x.json());
+    if (!r.ok || !r.url) throw new Error(r.raison === 'date' ? 'Date de course hors plage (entre 2 semaines et 1 an).' : 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.');
+    location.href = r.url;
+  } catch (e) { err(e.message); $('btnPayer').disabled = false; }
+};
+// Retour de Stripe : le serveur Prépa vérifie le paiement et crée l'accès, puis le plan s'ouvre
+async function retourAchat(sid) {
+  show('paye'); history.replaceState(null, '', location.pathname);
+  for (let k = 0; k < 8; k++) {
+    try {
+      const r = await api('/api/achat/valider', { session_id: sid });
+      if (r.code) { S.achatObj = r.objectif || ''; $('payeTxt').innerHTML = `Ton code : <b>${esc(r.code)}</b> (aussi envoyé par e-mail).<br>Ouverture de ton plan…`; return activerCode(r.code, r.objectif); }
+    } catch (e) { if (k === 7) $('errPaye').textContent = e.message; }
+    await new Promise(res => setTimeout(res, 1500));
+  }
+  $('errPaye').textContent = $('errPaye').textContent || 'Ton plan met plus de temps que prévu à se préparer. Utilise le code reçu par e-mail, ou écris à Benoît.';
+}
+async function activerCode(code, objectif) {
+  const r = await api('/api/activate', { code });
+  S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '', fil: r.fil || [], tpCode: r.tpCode || '', achatObj: objectif || '' };
+  save();
+  S.plan ? renderPlan() : openQuestionnaire();
+}
+
 function startDemo() {
   $('dType').innerHTML = Object.entries(PC.RACES).map(([k, r]) => `<option value="${k}"${k === 'backyard' ? ' selected' : ''}>${r.label}</option>`).join('');
   $('dDate').value = PC.addDays(localToday(), 7 * 14);
@@ -2056,6 +2175,7 @@ function openQuestionnaire() {
   if (OB) {
     $('qObj').innerHTML = OB.liste.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('') + `<option value="contact">Plus rapide (${esc(OB.contact)})</option>`;
     $('qObj').value = OB.liste[Math.floor(OB.liste.length / 2)].id;
+    if (S.achatObj && OB.liste.some(o => o.id === S.achatObj)) $('qObj').value = S.achatObj;
   }
   if (TN) {
     $('qObjTrail').innerHTML = [['finir', 'Finir dans de bonnes conditions'], ['perf', 'Un chrono ou une place']].map(([v, l], i) => `<label><input type="radio" name="tobj" value="${v}"${i ? '' : ' checked'}><span class="pastille">${l}</span></label>`).join('');
@@ -2067,6 +2187,7 @@ function openQuestionnaire() {
   majObj();
   const by = S.race.type === 'backyard';
   $('qBy').hidden = !by;
+  if (by && +S.achatObj >= 1) $('qBoucles').value = Math.min(18, +S.achatObj);
   if (by) updBoucles();
   show('questionnaire');
 }
@@ -3130,6 +3251,9 @@ document.addEventListener('visibilitychange', async () => {
   await rafraichir();
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
+  else if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
+  else if (/#code=([A-Z0-9-]+)/i.test(location.hash) && !S.plan) { const c = /#code=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); show('activation'); $('code').value = c; return activerCode(c).catch(e => { $('errCode').textContent = e.message; }); }
+  else if (/#acheter/.test(location.hash) && !S.plan) { history.replaceState(null, '', location.pathname); ouvrirAchat(); }
   else if (S.plan) renderPlan();
   else if (S.race) openQuestionnaire();
   else show('activation');

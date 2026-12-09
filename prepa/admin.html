@@ -1784,12 +1784,14 @@ function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a 
 // ---------- Mes courses ----------
 function afficherCourses() {
   const t = auj();
-  const tri = [...D.races].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
-  $('lCourses').innerHTML = tri.map(r => { const j = jours(r.date), pct = r.codes ? Math.round(r.activated / r.codes * 100) : 0;
+  const tri = l => [...l].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+  const carte = r => { const j = jours(r.date), pct = r.codes ? Math.round(r.activated / r.codes * 100) : 0;
     return `<a class="course" href="#course=${encodeURIComponent(r.id)}"><div class="j">${j > 0 ? 'J-' + j : j === 0 ? 'Aujourd’hui' : 'Passée'}</div>
       <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}</div>
-      <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''} sur ${r.codes} code${r.codes > 1 ? 's' : ''}</div></a>`; }).join('')
-    + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
+      <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''} sur ${r.codes} code${r.codes > 1 ? 's' : ''}</div></a>`; };
+  const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
+  $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>'
+    + (direct.length ? `<h2 style="grid-column:1/-1;margin:18px 0 0">Plans achetés en direct (${direct.length})</h2>` + tri(direct).map(carte).join('') : '');
 }
 
 // ---------- Nouvelle course ----------
