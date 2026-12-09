@@ -33,7 +33,7 @@ self.addEventListener('fetch', function(e){
   var req = e.request;
   if(req.method !== 'GET') return;
   var url = new URL(req.url);
-  if(url.pathname.indexOf('/prepa/') === 0) return;   // Prépa Course a son propre fonctionnement hors ligne
+  if(url.pathname === '/prepa' || url.pathname.indexOf('/prepa/') === 0) return;   // Prépa Course a son propre fonctionnement hors ligne
 
   // La page de l'appli : ouverture instantanée avec la version enregistrée, puis mise à jour en arrière-plan.
   // Si une nouvelle version est arrivée, l'appli propose « Mettre à jour » (ou elle sera là à la prochaine ouverture).
