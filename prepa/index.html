@@ -1067,6 +1067,17 @@ const PC = (() => {
             scaleEasy(x, f, race); x.painAdjusted = mark;
             x.title = 'Sortie longue (raccourcie : douleur signalée)';
           }
+          else if ((x.type === 'ef' || x.type === 'ef_court') && !x.painAdjusted) {
+            scaleEasy(x, strong ? 0.6 : 0.8, race); x.painAdjusted = mark;
+            x.title = x.title + ' (raccourci : douleur signalée)';
+          }
+          else if (x.renfo) {
+            // Renfo remplacé par une séance douce de l'appli : yoga jambes et hanches pour le dos, mobilité sinon
+            const v = /dos/i.test(last[1].painZone || '') ? 'R2' : 'R1';
+            Object.assign(x, makeSession(x.id, x.date, 'recup', v, race), { painAdjusted: mark, renfoRemplace: true });
+            x.title = APP_SESSIONS[v].titre + ' (à la place du renfo : douleur signalée)';
+            x.blocks[0].detail = 'Pas de renfo tant que la douleur est là. Reste dans une amplitude sans douleur et saute un exercice s’il la réveille. Le lien n’ouvre que cette séance.';
+          }
         }
       }
     }
