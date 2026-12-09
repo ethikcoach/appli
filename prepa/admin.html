@@ -293,6 +293,13 @@
         </div>
       </div>
       <div class="carte">
+        <h2>Trail Planner pour les inscrits</h2>
+        <p class="muted">Crée dans ta gestion du Trail Planner un code pour cette course (avec une date de fin après la course), puis colle-le ici : tous les inscrits le verront dans leur appli, à côté du bouton « Ouvrir le Trail Planner ». Laisse vide pour qu’ils te le demandent.</p>
+        <div class="grille"><div><label for="cTp">Code Trail Planner</label><input id="cTp" autocapitalize="characters" autocorrect="off"></div></div>
+        <div class="actions"><button class="btn" id="btnTp" type="button">Enregistrer</button><a class="btn second" href="https://www.ethikcoach.fr/tp-gestion.html" target="_blank" rel="noopener">Ouvrir ma gestion du Trail Planner</a></div>
+        <div class="msg" id="mTp"></div>
+      </div>
+      <div class="carte">
         <h2>Tous les codes de la course</h2>
         <div class="actions" style="margin-top:0;margin-bottom:8px"><button class="btn second petit" id="btnCopier" type="button">Copier les codes libres</button></div>
         <div id="cCodes"></div>
@@ -320,6 +327,8 @@
       <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
+      <button class="btn second" type="button" id="btnAAbs">Absence</button>
+      <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
       <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
     </div>
@@ -361,6 +370,24 @@
   <div class="actions"><button class="btn" id="dEditOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <p class="muted">Il reçoit une notification s’il a activé les rappels. « Ça va mieux : remettre le plan normal » ou un changement de ses réglages reconstruisent les séances à venir : tes modifications seraient alors perdues.</p>
   <div class="msg" id="mDEdit"></div>
+</div></dialog>
+<dialog id="dAbs"><div class="in">
+  <h2>Absence</h2>
+  <p class="muted">Ses séances sont mises de côté sur ces jours, puis la reprise se fait en douceur.</p>
+  <div class="grille"><div><label for="dAbDu">Du</label><input id="dAbDu" type="date"></div><div><label for="dAbAu">Au</label><input id="dAbAu" type="date"></div></div>
+  <label for="dAbMotif">Motif</label><select id="dAbMotif"><option value="malade">Malade</option><option value="vacances">Vacances</option><option value="blessure">Blessure</option></select>
+  <div class="actions"><button class="btn" id="dAbsOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div id="dAbsListe"></div>
+  <div class="msg" id="mDAbs"></div>
+</div></dialog>
+<dialog id="dPrep"><div class="in">
+  <h2>Course préparatoire</h2>
+  <p class="muted">La course remplace la séance du jour, mini-affûtage les 2 jours d’avant, récupération les 3 jours d’après.</p>
+  <label for="dCpNom">Nom</label><input id="dCpNom" maxlength="60">
+  <div class="grille"><div><label for="dCpDate">Date</label><input id="dCpDate" type="date"></div><div><label for="dCpKm">Distance (km)</label><input id="dCpKm" type="number" step="0.1"></div><div><label for="dCpDp">D+ (m)</label><input id="dCpDp" type="number"></div></div>
+  <div class="actions"><button class="btn" id="dPrepOk" type="button">Ajouter</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div id="dPrepListe"></div>
+  <div class="msg" id="mDPrep"></div>
 </div></dialog>
 <dialog id="dMove"><div class="in">
   <h2>Déplacer une séance</h2>
@@ -577,6 +604,7 @@ async function afficherCourse(id) {
     $('btnCopier').hidden = !D.codesLibres.length;
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
+  $('cTp').value = r.tp_code || ''; msg('mTp', '');
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}</div>` : '';
   ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
   marquerDepuis();
@@ -597,6 +625,10 @@ $('btnImport').onclick = async () => {
   if (!/@/.test($('iCsv').value)) return msg('mImport', 'Colle au moins une ligne « e-mail;prénom ».', true);
   try { const r = await call('/api/admin/import', { race_id: D.course.id, csv: $('iCsv').value }); $('iCsv').value = ''; msg('mImport', ''); toast(`${r.created} accès créés, ${r.emailed} e-mails envoyés.`); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
   catch (e) { msg('mImport', e.message, true); }
+};
+$('btnTp').onclick = async () => {
+  try { await call('/api/admin/race/tp', { race_id: D.course.id, tp_code: $('cTp').value }); toast($('cTp').value.trim() ? 'Code enregistré : les inscrits le voient dans leur appli.' : 'Code retiré.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
+  catch (e) { msg('mTp', e.message, true); }
 };
 $('btnMot').onclick = async () => {
   const t = $('cMot').value.trim(); if (!t) return msg('mMot', 'Écris ton mot avant de publier.', true);
@@ -622,6 +654,7 @@ async function afficherAthlete(id) {
       : a.type === 'charge_haute' ? `<div class="bandeau rouge"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b>${a.forme ? ` et forme du matin ${String(a.forme).replace('.', ',')}/5` : ''} · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -20 %.${btnLever}</div>`
       : a.type === 'forme_tendance' ? `<div class="bandeau orange"><b>Forme du matin basse sur ${a.jours} jours</b> (${String(a.moyenne).replace('.', ',')}/5) · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -15 %.${btnLever}</div>`
       : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
+      : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
       : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin ${String(a.moyenne).replace('.', ',')}/5</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
@@ -661,7 +694,7 @@ async function afficherAthlete(id) {
       ${(w.notes || []).map(n => `<div class="muted" style="padding:0 4px 6px 24px">${esc(n)}</div>`).join('')}
       ${ses.map(x => { const f = F[x.id]; return `<div class="seance"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${x.coachEdit ? ' <span class="muted">(modifiée par toi)</span>' : ''}${x.coachNote ? `<span class="com">Ta consigne : ${esc(x.coachNote)}</span>` : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}${filHTML(x.id)}
           <span class="outils"><button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
-        <span class="etat">${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
+        <span class="etat">${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.absent ? `<span class="ko">absent (${esc(x.absent)})</span>` : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
   document.querySelectorAll('#aPlan [data-fil]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.fil));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
@@ -686,6 +719,23 @@ $('dFilOk').onclick = async () => {
   try { const r = await call('/api/admin/fil', { athlete_id: D.athlete.athlete.id, session_id: D.filSes, text: t }); D.athlete.fil = r.fil; ouvrirFil(D.filSes); toast('Réponse envoyée.'); afficherAthlete(D.athlete.athlete.id); }
   catch (e) { msg('mDFil', e.message, true); }
 };
+// ---------- Absences et courses préparatoires ----------
+async function planCoach(body, msgId) {
+  try { await call('/api/admin/athlete/plan', Object.assign({ athlete_id: D.athlete.athlete.id }, body)); await afficherAthlete(D.athlete.athlete.id); return true; }
+  catch (e) { msg(msgId, e.message, true); return false; }
+}
+function listesCoach() {
+  const P = D.athlete.plan, t = auj();
+  $('dAbsListe').innerHTML = (P.absences || []).map(a => `<div class="ligne"><span class="corps">${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure' }[a.motif])} · du ${fmt(a.from)} au ${fmt(a.to)}</span>${a.to >= t ? `<button class="btn gris petit" type="button" data-ab="${esc(a.id)}">Retirer</button>` : ''}</div>`).join('');
+  $('dPrepListe').innerHTML = (P.coursesPrep || []).map(c => `<div class="ligne"><span class="corps">${esc(c.name)} · ${fmt(c.date)}${c.km ? ' · ' + c.km + ' km' : ''}</span>${c.date >= t ? `<button class="btn gris petit" type="button" data-cp="${esc(c.id)}">Retirer</button>` : ''}</div>`).join('');
+  $('dAbsListe').querySelectorAll('[data-ab]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'absence-', id: b.dataset.ab }, 'mDAbs')) { listesCoach(); toast('Absence retirée.'); } });
+  $('dPrepListe').querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'prep-', id: b.dataset.cp }, 'mDPrep')) { listesCoach(); toast('Course retirée.'); } });
+}
+$('btnAAbs').onclick = () => { if (!D.athlete.plan) return; msg('mDAbs', ''); listesCoach(); $('dAbs').showModal(); };
+$('btnAPrep').onclick = () => { if (!D.athlete.plan) return; msg('mDPrep', ''); listesCoach(); $('dPrep').showModal(); };
+$('dAbsOk').onclick = async () => { if (await planCoach({ action: 'absence', from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }, 'mDAbs')) { $('dAbs').close(); toast('Absence enregistrée, plan adapté.'); } };
+$('dPrepOk').onclick = async () => { if (await planCoach({ action: 'prep', name: $('dCpNom').value, date: $('dCpDate').value, km: +$('dCpKm').value || null, dplus: +$('dCpDp').value || null }, 'mDPrep')) { $('dPrep').close(); toast('Course préparatoire ajoutée.'); } };
+
 // ---------- Modifier une séance ----------
 function ouvrirEdit(id) {
   const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;

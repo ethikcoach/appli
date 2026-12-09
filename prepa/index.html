@@ -245,6 +245,20 @@
   .charge-ratio { display: flex; align-items: center; gap: 12px; }
   .charge-ratio .jauge-c { flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #2a7fd4 0 27%, #3fa34d 27% 54%, #f28c18 54% 67%, #e0322b 67%); position: relative; }
   .charge-ratio .jauge-c i { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: #1d2419; transform: translateX(-2px); }
+  .seance.absente { opacity: .45; }
+  .seance.absente .quoi b { text-decoration: line-through; }
+  .liens-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 10px 4px 4px; }
+  .tp { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cfd8b6; }
+  .tp-code { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; }
+  .tp-code span { font-size: 13px; color: var(--gris, #5d6166); }
+  .tp-code b { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 17px; letter-spacing: .5px; }
+  .nutri { background: #f3f7e8; border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+  .nutri h3 { margin: 0 0 6px; font-size: 15px; }
+  .nutri ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 14.5px; }
+  .liste-p { margin: 8px 0; padding: 0; list-style: none; }
+  .liste-p li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--bord, #e1e5d6); font-size: 14.5px; }
+  .liste-p li span { flex: 1; }
+  .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
   .smileys { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
   .smiley { width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; opacity: .55; transition: transform .15s, opacity .15s, box-shadow .15s; }
   .smiley svg { width: 46px; height: 46px; }
@@ -423,6 +437,7 @@
     <div class="resume"><h2 id="pSemTitre" style="margin:8px 0"></h2><span class="muted" id="pSemVol"></span></div>
     <div id="pNotes"></div>
     <div id="pSeances"></div>
+    <div class="liens-plan"><button class="lien" type="button" id="btnAbsence">Malade, en vacances, blessé ? Préviens ton plan</button><button class="lien" type="button" id="btnPrepLien">Ajouter une course préparatoire</button></div>
     </div>
   </section>
 
@@ -436,6 +451,7 @@
     <div id="sConsigne"></div>
     <div class="carte" id="sFrise" hidden></div>
     <div class="carte" id="sBlocs"></div>
+    <div id="sNutri"></div>
     <div id="sRenfo"></div>
     <button class="btn" id="btnGo" type="button" style="margin:4px 0 14px">▶ Démarrer la séance guidée</button>
     <div id="sDeplacer" style="margin:-4px 0 12px">
@@ -505,6 +521,29 @@
       <p class="muted">Tes zones de fréquence cardiaque sont recalculées avec ces valeurs.</p>
       <button class="btn" id="btnFc" type="button">Enregistrer</button>
       <div class="erreur" id="errPr"></div>
+    </div>
+    <div class="carte" id="prAbsCarte">
+      <h2 style="margin-top:0">Je ne peux pas m’entraîner</h2>
+      <p class="muted">Malade, en vacances, blessé : indique les jours. Les séances sont mises de côté, puis la reprise se fait en douceur. Benoît est prévenu.</p>
+      <div class="grille2"><div><label for="abDu">Du</label><input id="abDu" type="date"></div><div><label for="abAu">Au</label><input id="abAu" type="date"></div></div>
+      <div class="choix" style="margin-top:8px">
+        <label><input type="radio" name="abMotif" value="malade" checked><span class="pastille">Malade</span></label>
+        <label><input type="radio" name="abMotif" value="vacances"><span class="pastille">Vacances</span></label>
+        <label><input type="radio" name="abMotif" value="blessure"><span class="pastille">Blessé</span></label>
+      </div>
+      <button class="btn" id="btnAbs" type="button">Prévenir mon plan</button>
+      <div class="erreur" id="errAbs"></div>
+      <ul class="liste-p" id="abListe"></ul>
+    </div>
+    <div class="carte" id="prPrepCarte">
+      <h2 style="margin-top:0">Mes courses préparatoires</h2>
+      <p class="muted">Une course avant ton objectif ? Ton plan l’intègre : séances allégées les jours d’avant, récupération après.</p>
+      <label for="cpNom">Nom de la course</label><input id="cpNom" type="text" maxlength="60" placeholder="Trail des Givrés">
+      <div class="grille2"><div><label for="cpDate">Date</label><input id="cpDate" type="date"></div><div><label for="cpKm">Distance (km)</label><input id="cpKm" type="number" inputmode="decimal" step="0.1"></div></div>
+      <label for="cpDp">D+ (m) <span class="muted">(facultatif)</span></label><input id="cpDp" type="number" inputmode="numeric">
+      <button class="btn" id="btnPrep" type="button">Ajouter à mon plan</button>
+      <div class="erreur" id="errPrep"></div>
+      <ul class="liste-p" id="cpListe"></ul>
     </div>
     <div class="carte">
       <h2 style="margin-top:0">Me contacter</h2>
@@ -1072,6 +1111,8 @@ const PC = (() => {
   function applyFeedback(plan, feedbacks, today) {
     const alerts = [];
     const race = plan.race;
+    appliquerCoursesPrep(plan, feedbacks, today);
+    appliquerAbsences(plan, feedbacks, today, alerts);
     // 1. douleur : simple → 7 jours sans intensité et sortie longue -30 % ;
     //    répétée (2 fois en 14 jours) ou forte (≥ 7/10) → 14 jours sans intensité et sortie longue -40 %, alerte prioritaire
     const pains = Object.entries(feedbacks)
@@ -1260,11 +1301,115 @@ const PC = (() => {
     });
     Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [],
       douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [], matin: plan.matin || {}, matinLeve: plan.matinLeve || null,
-      chargeLevee: plan.chargeLevee || null, formeLevee: plan.formeLevee || null, notifies: plan.notifies || [] });
+      chargeLevee: plan.chargeLevee || null, formeLevee: plan.formeLevee || null, notifies: plan.notifies || [],
+      absences: plan.absences || [], coursesPrep: plan.coursesPrep || [] });
     return fresh;
   }
 
   const APP_BASE = 'https://appli.ethikcoach.fr/';
+  // ---------- absences (malade, vacances, blessure) : séances marquées « absent », puis reprise progressive ----------
+  const REPRISE = {
+    vacances: { a: 2, fa: 0.8, b: 5, fb: 0.9, txt: 'vacances' },
+    malade: { a: 3, fa: 0.7, b: 4, fb: 0.85, txt: 'maladie' },
+    blessure: { a: 7, fa: 0.7, b: 7, fb: 0.85, txt: 'blessure', doux: true },
+  };
+  function appliquerAbsences(plan, feedbacks, today, alerts) {
+    for (const ab of plan.absences || []) {
+      const R = REPRISE[ab.motif] || REPRISE.vacances;
+      const long = daysBetween(ab.from, ab.to) + 1 > 10 ? 2 : 1;
+      const finA = addDays(ab.to, R.a * long), finB = addDays(finA, R.b * long);
+      for (const x of allSessions(plan)) {
+        if (x.type === 'course' || feedbacks[x.id]) continue;
+        if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; } continue; }
+        if (ab.leve || x.date <= ab.to || x.date > finB || x.repriseAdjusted === ab.id) continue;
+        const phaseA = x.date <= finA, f = phaseA ? R.fa : R.fb;
+        if (phaseA && (INTENSE.includes(x.type) || x.type === 'specifique')) {
+          Object.assign(x, makeSession(x.id, x.date, 'ef', Math.max(25, x.durationMin * f), plan.race)); x.title = `Footing (reprise après ${R.txt})`;
+        } else if (['ef', 'ef_court', 'sl'].includes(x.type)) {
+          scaleEasy(x, f, plan.race); x.title = x.title.replace(/ \(.*\)$/, '') + ` (reprise après ${R.txt})`;
+        } else if (phaseA && R.doux && x.renfo) {
+          Object.assign(x, makeSession(x.id, x.date, 'recup', 'R1', plan.race)); x.title = APP_SESSIONS.R1.titre + ' (à la place du renfo : reprise)';
+        } else continue;
+        x.repriseAdjusted = ab.id;
+      }
+      if (today >= ab.from && today <= finB && !ab.leve) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
+    }
+  }
+  function declareAbsence(plan, { from, to, motif }, today) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '')) return 'Dates manquantes';
+    if (to < from) return 'La date de fin est avant la date de début';
+    if (to < addDays(today, -14)) return 'Cette absence est trop ancienne';
+    if (from >= plan.race.date) return 'Cette absence est après la course';
+    if (daysBetween(from, to) > 42) return 'Absence trop longue : écris à ton coach pour revoir ton plan';
+    plan.absences = (plan.absences || []).concat([{ id: 'ab' + Date.now().toString(36), from, to, motif: REPRISE[motif] ? motif : 'vacances' }]);
+    return null;
+  }
+
+  // ---------- courses préparatoires : la course remplace la séance du jour, mini-affûtage avant, récup après ----------
+  function appliquerCoursesPrep(plan, feedbacks, today) {
+    for (const c of plan.coursesPrep || []) {
+      const km = +c.km || 10, min = Math.round(km * (c.dplus > 300 ? 8 : 6) + (+c.dplus || 0) / 20);
+      let jour = allSessions(plan).find(x => x.id === 'prep-' + c.id);
+      if (!jour) {
+        const w = plan.weeks.find(w => c.date >= w.monday && c.date < addDays(w.monday, 7)); if (!w) continue;
+        const sameDay = w.sessions.filter(x => x.date === c.date && !x.extra && !feedbacks[x.id]);
+        sameDay.forEach(x => w.sessions.splice(w.sessions.indexOf(x), 1));
+        // une sortie longue à 2 jours de la course disparaît (la course la remplace)
+        const sl = w.sessions.find(x => x.type === 'sl' && Math.abs(daysBetween(x.date, c.date)) <= 2 && !feedbacks[x.id]);
+        if (sl) w.sessions.splice(w.sessions.indexOf(sl), 1);
+        jour = finalize({ id: 'prep-' + c.id, date: c.date, type: 'course_prep', title: `Course préparatoire : ${c.name}`, key: true,
+          blocks: [B('Échauffement', 15, 2, 'Footing tranquille + 3 accélérations progressives.'), B(`${c.name}${km ? ' · ' + String(km).replace('.', ',') + ' km' : ''}${c.dplus ? ' · ' + c.dplus + ' m D+' : ''}`, min, 4, 'Une course pour te tester sans te mettre dans le rouge : pars prudemment, teste ton ravito, ton matériel et ton allure objectif.'), B('Retour au calme', 10, 1)] });
+        w.sessions.push(jour); w.sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+      }
+      for (const x of allSessions(plan)) {
+        if (x.id === jour.id || feedbacks[x.id] || x.prepAdjusted === c.id || x.type === 'course') continue;
+        const d = daysBetween(c.date, x.date);
+        if (d === -1 && !x.extra) { Object.assign(x, makeSession(x.id, x.date, 'ef_court', 20, plan.race)); x.title = 'Déblocage (veille de course)'; x.blocks[0].detail = '20 min très tranquilles + 3 accélérations de 15 s.'; }
+        else if ((d === -1 || d === -2) && x.renfo) { Object.assign(x, makeSession(x.id, x.date, 'recup', 'R1', plan.race)); x.title = APP_SESSIONS.R1.titre + ' (à la place du renfo : course proche)'; }
+        else if (d === -2 && (INTENSE.includes(x.type) || x.type === 'specifique')) { Object.assign(x, makeSession(x.id, x.date, 'ef', 35, plan.race)); x.title = 'Footing (avant ta course)'; }
+        else if (d >= 1 && d <= 3 && (INTENSE.includes(x.type) || x.type === 'specifique' || x.type === 'sl')) { Object.assign(x, makeSession(x.id, x.date, 'ef', Math.max(25, x.durationMin * 0.6), plan.race)); x.title = 'Footing de récupération (après ta course)'; }
+        else continue;
+        x.prepAdjusted = c.id;
+      }
+    }
+  }
+  function ajouterCoursePrep(plan, { date, name, km, dplus }, today) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Date manquante';
+    if (date < today) return 'Cette date est passée';
+    if (date > addDays(plan.race.date, -7)) return 'Elle doit avoir lieu au moins 7 jours avant ta course objectif';
+    if (!String(name || '').trim()) return 'Indique le nom de la course';
+    plan.coursesPrep = (plan.coursesPrep || []).concat([{ id: 'cp' + Date.now().toString(36), date, name: String(name).trim().slice(0, 60), km: Math.max(0, Math.min(200, +km || 0)) || null, dplus: Math.max(0, Math.min(10000, +dplus || 0)) || null }]);
+    return null;
+  }
+
+  // ---------- conseils nutrition et hydratation ----------
+  // Backyard : base du plan de Benoît (Backyard de la Drourie). Autres courses : stratégie avec le Trail Planner Ethik'Coach.
+  const BY_NUTRI = [
+    'À chaque boucle : 250 ml de boisson iso (1,5 L couvre 6 boucles) + un produit sucré, en alternant compote et moelleux (environ 40 g de glucides).',
+    'Toutes les 3 à 4 boucles : 150 ml d’eau gazeuse salée (type St-Yorre) pour le sel.',
+    'Repas : riz + jambon 1 h avant le départ, pâtes ou purée + jambon (thermos) vers la 8e boucle, soupe + pain vers la 11e.',
+    'La nuit (à partir de 12 à 13 boucles) : renfort à 60-70 g par boucle (deux produits), gomme caféinée une boucle sur deux, 100 à 150 ml de Coca.',
+    'Change-toi toutes les 6 à 7 boucles, et sors la frontale avant la tombée de la nuit.',
+    'Prépare une boîte à 24 cases, une par boucle : tu n’as plus qu’à te servir.',
+  ];
+  function nutrition(s, race) {
+    if (!s) return null;
+    const by = race.type === 'backyard';
+    if (s.type === 'course') return by ? { titre: 'Ton plan nutrition de backyard', lignes: BY_NUTRI }
+      : { titre: 'Nutrition le jour J', lignes: ['La veille : repas riche en glucides, sans nouveauté.', 'Le matin : petit-déjeuner habituel 3 h avant le départ.'], trailPlanner: true };
+    if (s.type === 'specifique' && by) return { titre: 'Teste ta routine de backyard', lignes: [
+      'Fais exactement comme le jour J : à chaque fin de boucle, 250 ml de boisson iso + une compote ou un moelleux.',
+      'Toutes les 3 boucles, 150 ml d’eau gazeuse salée.',
+      'Note ce qui passe bien et ce qui écœure : c’est la base de ta boîte à 24 cases.'] };
+    if (s.type === 'course_prep') return { titre: 'Teste ton ravito', lignes: ['C’est le moment de tester ton ravito de course : mêmes produits, même boisson, même horaire de prise.', 'Le matin : le petit-déjeuner que tu prévois pour le jour J.'], trailPlanner: !by };
+    if (s.type === 'sl' && s.durationMin >= 75) return by
+      ? { titre: 'Nutrition', lignes: ['Prends 250 ml de boisson iso et une compote ou un moelleux toutes les heures, comme en backyard.', 'Emporte de l’eau gazeuse salée s’il fait chaud.'] }
+      : { titre: 'Nutrition', lignes: s.durationMin >= 120
+        ? ['Emporte de l’eau : 400 à 700 ml par heure.', 'Mange 30 à 60 g de glucides par heure à partir de 40 min (gel, barre, pâte de fruit, compote).', 'C’est l’entraînement idéal pour tester ton ravito du jour J.']
+        : ['Emporte de l’eau, surtout s’il fait chaud.', 'Au-delà d’1 h 15, prends un gel ou une barre vers 45 min pour tester ton ravito.'], trailPlanner: s.durationMin >= 120 };
+    return null;
+  }
+
   // ---------- charge d'entraînement : effort perçu × minutes (méthode « RPE de séance », comme iDO) ----------
   function charge(plan, feedbacks, today) {
     const parJour = {};
@@ -1316,12 +1461,19 @@ const PC = (() => {
     return null;
   }
 
-  return { charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
 // ===== Réglages =====
-const TRAIL_PLANNER_URL = 'https://www.ethikcoach.fr'; // adresse de ton Trail Planner
+const TRAIL_PLANNER_URL = 'https://www.ethikcoach.fr/trail-planner.html'; // adresse de ton Trail Planner
+// Accès au Trail Planner : code de la course (réglé par Benoît dans l'espace coach), sinon demande d'accès
+function tpHTML(intro) {
+  const c = S.tpCode;
+  return `<div class="tp"><p style="margin:0 0 8px">${intro}</p>${c ? `<div class="tp-code"><span>Ton code d’accès</span><b>${esc(c)}</b><button type="button" class="lien" data-copie="${esc(c)}">Copier</button></div>` : '<p class="muted" style="margin:0 0 8px">Demande ton code d’accès à Benoît (WhatsApp ou e-mail).</p>'}
+    <a class="btn second" style="text-align:center;text-decoration:none;margin:0" href="${TRAIL_PLANNER_URL}" target="_blank" rel="noopener">Ouvrir le Trail Planner Ethik’Coach</a></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copie) : Promise.reject()).then(() => toast('Code copié : colle-le dans le Trail Planner.')).catch(() => toast('Code : ' + b.dataset.copie)); });
 const CONTACT_WA = 'https://wa.me/33611323245';
 const API_BASE = 'https://prepa-api.ethikcoach.workers.dev'; // ex. 'https://prepa-api.ethikcoach.workers.dev' — laisser vide tant que le serveur n'est pas branché (démo seulement)
 
@@ -1370,7 +1522,7 @@ $('btnActiver').onclick = async () => {
   try {
     $('btnActiver').disabled = true;
     const r = await api('/api/activate', { code });
-    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '', fil: r.fil || [] };
+    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '', fil: r.fil || [], tpCode: r.tpCode || '' };
     save();
     S.plan ? renderPlan() : openQuestionnaire();
   } catch (e) { $('errCode').textContent = e.message; }
@@ -1490,6 +1642,7 @@ function renderPlan() {
   (P.alerts || []).forEach(a => {
     const ou = a.zone ? ` (${a.zone.toLowerCase()})` : '';
     if (a.type === 'fatigue_recente') b.push(['alerte', `Tes dernières séances ont été plus dures que prévu, même en tenant compte de leur intensité et des jours précédents.${a.changed ? ` La séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing tranquille.` : ''} Priorité au sommeil et à la récupération.`]);
+    if (a.type === 'absence') b.push(['info', a.reprise ? `Reprise en douceur après ${{ malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure' }[a.motif] || 'ton absence'} : séances raccourcies et sans intensité jusqu’au ${fmt(a.finReprise, { day: 'numeric', month: 'long' })}.${a.motif === 'blessure' ? ' Si la douleur revient, arrête-toi et écris à Benoît.' : ''}` : `Absence notée (${{ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[a.motif]}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté. Reprise en douceur ensuite.`]);
     if (a.type === 'charge_haute') b.push(['alerte', `Ta charge d’entraînement des 7 derniers jours est ${String(a.ratio).replace('.', ',')} fois ton habitude${a.forme ? ' et ta forme du matin est moyenne' : ''} : c’est là que les blessures arrivent. Ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''} et les footings sont raccourcis.`]);
     if (a.type === 'forme_tendance') b.push(['alerte', `Ta forme du matin est basse depuis plusieurs jours (${String(a.moyenne).replace('.', ',')}/5 en moyenne) : ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''}. Dors bien et n’hésite pas à écrire à Benoît.`]);
     if (a.type === 'charge_vigilance') b.push(['info', `Ta charge d’entraînement monte vite (${String(a.ratio).replace('.', ',')} fois ton habitude) : reste attentif à tes sensations et note bien ta forme le matin.`]);
@@ -1510,13 +1663,13 @@ function renderPlan() {
   $('pNotes').innerHTML = (W.notes || []).map(n => `<div class="bandeau info">${esc(n)}</div>`).join('');
   $('pSeances').innerHTML = W.sessions.map(s => {
     const f = S.feedbacks[s.id];
-    const etat = f ? (f.done ? '✓' : '✕') : '';
+    const etat = f ? (f.done ? '✓' : '✕') : s.absent ? '—' : '';
     const d = new Date(s.date + 'T12:00:00');
     const cap = !s.extra && s.type !== 'course';
-    return `<button type="button" ${cap ? `style="--zc:var(--z${s.mainZone || 2})"` : ''} class="seance${cap ? ' cap' : ''}${s.key ? ' cle' : ''}${s.date === t ? ' aujourdhui' : ''}${f ? ' fait' : ''}" data-id="${s.id}">
+    return `<button type="button" ${cap ? `style="--zc:var(--z${s.mainZone || 2})"` : ''} class="seance${cap ? ' cap' : ''}${s.key ? ' cle' : ''}${s.absent && !f ? ' absente' : ''}${s.date === t ? ' aujourdhui' : ''}${f ? ' fait' : ''}" data-id="${s.id}">
       <div class="jour">${JOURS[PC.weekday(s.date)]}<b>${d.getDate()}</b></div>
       ${icone(s)}
-      <div class="quoi"><b>${esc(s.title)}</b><span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${friseHTML(s, false)}</div>
+      <div class="quoi"><b>${esc(s.title)}</b>${s.absent && !f ? `<span class="muted">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[s.absent] || s.absent)}) · </span>` : ''}<span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${friseHTML(s, false)}</div>
       <div class="etat">${etat}</div></button>`;
   }).join('');
   if (P.restDay != null) {
@@ -1544,7 +1697,7 @@ function renderPlan() {
 // ===== Vue d'ensemble du plan =====
 const PH_COL = { base: 'var(--ph-base)', dev: 'var(--ph-dev)', spec: 'var(--ph-spec)', taper: 'var(--ph-taper)' };
 function renderEnsemble(P, cw) {
-  const run = w => w.sessions.filter(x => !x.extra && x.type !== 'course');
+  const run = w => w.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id]));
   const vols = P.weeks.map(w => run(w).reduce((a, x) => a + x.durationMin, 0));
   const max = Math.max(...vols, 1);
   const all = P.weeks.flatMap(w => w.sessions);
@@ -1615,6 +1768,7 @@ function icone(s) {
   if (s.renfo) return `<div class="ico renfo">${ICO.renfo}</div>`;
   if (s.recup) return `<div class="ico recup">${ICO.recup}</div>`;
   if (s.type === 'test_fc') return `<div class="ico iz5">${ICO.test}</div>`;
+  if (s.type === 'course_prep') return `<div class="ico course">${ICO.course}</div>`;
   return `<div class="ico iz${s.mainZone || 2}">${ICO.run}</div>`;
 }
 
@@ -1626,6 +1780,8 @@ function renderSession(id) {
   const s = curSession = findSession(id);
   const fc = S.plan.fcmax;
   $('sTitre').textContent = s.title;
+  const nu = PC.nutrition(s, S.race);
+  $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner || (S.race.type === 'backyard' && s.type === 'course') ? tpHTML(S.race.type === 'backyard' ? 'Ton plan boucle par boucle (produits, quantités, horaires) se prépare dans le Trail Planner Ethik’Coach.' : 'Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}</div>` : '';
   $('sConsigne').innerHTML = s.coachNote ? `<div class="consigne"><b>Consigne de Benoît :</b> ${esc(s.coachNote)}</div>` : s.coachEdit ? '<div class="consigne">Séance ajustée par Benoît pour toi.</div>' : '';
   renderFil(s);
   $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}`;
@@ -1913,6 +2069,7 @@ $('btnMenu').onclick = () => {
   $('pgBy').hidden = S.race.type !== 'backyard';
   $('prAllCarte').hidden = !ROUTE.includes(S.race.type);
   $('prTel').value = (S.plan.answers && S.plan.answers.phone) || ''; $('errTel').textContent = '';
+  listesProfil();
   const pr = S.plan.answers.paceRef; $('prChDist').value = pr ? pr.dist : ''; $('prChTemps').value = pr ? tempsTxt(pr.sec) : ''; $('errAll').textContent = ''; montrerAllures();
   majNotif(); majInstall();
   $('pgBoucles').value = S.plan.race.goalLoops || '';
@@ -1965,6 +2122,41 @@ $('btnTel').onclick = async () => {
     save(); toast(tel ? 'Numéro enregistré.' : 'Numéro retiré.');
   } catch (e) { $('errTel').textContent = e.message; }
 };
+// ===== Absences et courses préparatoires =====
+const LIB_ABS = { malade: 'Malade', vacances: 'Vacances', blessure: 'Blessé' };
+function listesProfil() {
+  const t = today();
+  $('abListe').innerHTML = (S.plan.absences || []).map(a => `<li><span><b>${LIB_ABS[a.motif] || a.motif}</b> · du ${fmt(a.from)} au ${fmt(a.to)}</span>${a.to >= t ? `<button class="lien" type="button" data-ab="${esc(a.id)}">Annuler</button>` : ''}</li>`).join('');
+  $('cpListe').innerHTML = (S.plan.coursesPrep || []).map(c => `<li><span><b>${esc(c.name)}</b> · ${fmt(c.date)}${c.km ? ' · ' + String(c.km).replace('.', ',') + ' km' : ''}${c.dplus ? ' · ' + c.dplus + ' m D+' : ''}</span>${c.date >= t ? `<button class="lien" type="button" data-cp="${esc(c.id)}">Retirer</button>` : ''}</li>`).join('');
+  $('abListe').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => modifPlan('/api/absence/annuler', { id: b.dataset.ab }, 'errAbs', 'Absence annulée.'));
+  $('cpListe').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => modifPlan('/api/prep/supprimer', { id: b.dataset.cp }, 'errPrep', 'Course retirée de ton plan.'));
+}
+async function modifPlan(path, body, errId, ok) {
+  $(errId).textContent = '';
+  try {
+    if (S.mode === 'demo') {
+      const t = today(); let err = null, P = S.plan;
+      if (path === '/api/absence') err = PC.declareAbsence(P, body, t);
+      else if (path === '/api/prep') err = PC.ajouterCoursePrep(P, body, t);
+      else if (path === '/api/absence/annuler') { P.absences = (P.absences || []).filter(x => x.id !== body.id); P = PC.updatePlan(P, {}, t); }
+      else { P.coursesPrep = (P.coursesPrep || []).filter(x => x.id !== body.id); P = PC.updatePlan(P, {}, t); }
+      if (err) throw new Error(err);
+      PC.applyFeedback(P, S.feedbacks, t); S.plan = P;
+    } else { const r = await api(path, body); S.plan = r.plan; S.feedbacks = r.feedbacks || S.feedbacks; }
+    save(); listesProfil(); toast(ok); return true;
+  } catch (e) { $(errId).textContent = e.offline ? 'Pas de réseau : réessaie dès que possible.' : e.message; return false; }
+}
+$('btnAbs').onclick = async () => {
+  const motif = document.querySelector('input[name=abMotif]:checked').value;
+  if (await modifPlan('/api/absence', { from: $('abDu').value, to: $('abAu').value || $('abDu').value, motif }, 'errAbs', 'C’est noté : ton plan s’est adapté.')) { $('abDu').value = ''; $('abAu').value = ''; }
+};
+$('btnPrep').onclick = async () => {
+  if (await modifPlan('/api/prep', { name: $('cpNom').value, date: $('cpDate').value, km: +$('cpKm').value || null, dplus: +$('cpDp').value || null }, 'errPrep', 'Course ajoutée à ton plan.')) { ['cpNom', 'cpDate', 'cpKm', 'cpDp'].forEach(i => { $(i).value = ''; }); }
+};
+const ouvrirProfilSur = id => { $('btnMenu').click(); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+$('btnAbsence').onclick = () => ouvrirProfilSur('prAbsCarte');
+$('btnPrepLien').onclick = () => ouvrirProfilSur('prPrepCarte');
+
 let quitArmed = false;
 $('btnQuitter').onclick = () => {
   if (!quitArmed) { quitArmed = true; $('btnQuitter').textContent = 'Confirmer la déconnexion'; return; }
@@ -2132,7 +2324,7 @@ function renderCourse(P) {
       : 'C’est le jour J ! Pars prudemment, mange et bois tôt, et profite.';
     h = `<div class="carte"><h2 style="margin-top:0">Semaine de course · J-${j}</h2><p>${conseil}</p>
       ${liste.map((x, i) => `<label class="check"><input type="checkbox" data-i="${i}"${S.check[i] ? ' checked' : ''}> ${esc(x)}</label>`).join('')}
-      <a class="btn second" style="text-align:center;text-decoration:none" href="${TRAIL_PLANNER_URL}" target="_blank" rel="noopener">Préparer mon plan de course (Trail Planner)</a></div>`;
+      ${tpHTML('Prépare ton plan de course (allure, passages, ravitos) dans le Trail Planner Ethik’Coach.')}</div>`;
   } else if (t > S.race.date) {
     if (!S.postrace) {
       h = `<div class="carte" id="apres"><h2 style="margin-top:0">Alors, cette course ?</h2>
@@ -2171,7 +2363,7 @@ function renderCourse(P) {
 const hc = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m}'`; };
 function renderStats(P) {
   const t = today(), F = S.feedbacks;
-  const run = w => w.sessions.filter(x => !x.extra && x.type !== 'course');
+  const run = w => w.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id]));
   const passees = P.weeks.flatMap(run).filter(x => x.date < t || F[x.id]);
   const faites = passees.filter(x => F[x.id] && F[x.id].done);
   const minFaites = faites.reduce((a, x) => a + ((F[x.id] && F[x.id].minutes) || x.durationMin), 0);
@@ -2286,7 +2478,7 @@ let dernierRafraichi = 0;
 async function rafraichir() {
   if (S.mode !== 'api' || !S.token) return false;
   await viderFile();
-  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; save(); dernierRafraichi = Date.now(); return true; }
+  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; if (r.tpCode !== undefined) S.tpCode = r.tpCode; save(); dernierRafraichi = Date.now(); return true; }
   catch (e) { return false; /* hors ligne : on garde la copie locale */ }
 }
 // L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient
