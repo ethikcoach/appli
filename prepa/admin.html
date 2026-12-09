@@ -70,6 +70,13 @@
   .tuile span { color: var(--gris); font-size: 13.5px; }
   .tuile.rouge b { color: var(--rouge); }
   .tuile.orange b { color: var(--orange); }
+  .tuile[data-go] { cursor: pointer; position: relative; transition: transform .12s, border-color .12s; }
+  .tuile[data-go]::after { content: '›'; position: absolute; right: 14px; top: 12px; font-size: 20px; color: var(--gris); }
+  .tuile[data-go]:hover { border-color: var(--lime); transform: translateY(-1px); }
+  .tuile[data-go]:active { transform: scale(.98); }
+  .carte, .onglets { scroll-margin-top: 14px; }
+  .flash { animation: flash 1.4s ease-out; }
+  @keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--lime); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
   /* Listes cliquables */
   .liste { display: flex; flex-direction: column; }
@@ -499,12 +506,12 @@ function afficherAccueil() {
   const aVenir = D.races.filter(r => r.date >= auj());
   const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
   $('tuiles').innerHTML = `
-    <div class="tuile ${D.alerts.length ? 'rouge' : ''}"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
-    <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
-    <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
-    <div class="tuile ${D.retours.length ? 'orange' : ''}"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
-    <div class="tuile"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
-    <div class="tuile"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
+    <div class="tuile ${D.alerts.length ? 'rouge' : ''}" role="button" tabindex="0" data-go="lDouleurs"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lMessages"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lForme"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
+    <div class="tuile ${D.retours.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lRetours"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
+    <div class="tuile" role="button" tabindex="0" data-go="#courses"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
+    <div class="tuile" role="button" tabindex="0" data-go="#courses"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
   const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
   $('lDouleurs').innerHTML = D.alerts.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
@@ -582,6 +589,19 @@ $('btnRace').onclick = async () => {
 
 // ---------- Une course ----------
 document.querySelectorAll('#cOnglets button').forEach(b => b.onclick = () => ongletCourse(b.dataset.o));
+// Tuiles cliquables : vont directement à l'info correspondante
+function allerTuile(t) {
+  const g = t.dataset.go;
+  if (g[0] === '#') { location.hash = g.slice(1); return; }
+  let cible;
+  if (g.startsWith('onglet:')) { ongletCourse(g.slice(7)); cible = $('cOnglets'); }
+  else cible = $(g) && $(g).closest('.carte');
+  if (!cible) return;
+  cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (cible.classList.contains('carte')) { cible.classList.remove('flash'); void cible.offsetWidth; cible.classList.add('flash'); }
+}
+document.addEventListener('click', e => { const t = e.target.closest('.tuile[data-go]'); if (t) allerTuile(t); });
+document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.tuile[data-go]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); allerTuile(t); } });
 function ongletCourse(o) {
   D.ongletCourse = o;
   document.querySelectorAll('#cOnglets button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
@@ -597,10 +617,10 @@ async function afficherCourse(id) {
   const [ath, cod] = await Promise.all([call('/api/admin/athletes?race=' + encodeURIComponent(id)), call('/api/admin/codes?race=' + encodeURIComponent(id)).catch(() => null)]);
   const A = ath.athletes;
   const douleurs = A.filter(a => a.douleurs).length, notif = A.filter(a => a.notif).length;
-  $('cTuiles').innerHTML = `<div class="tuile"><b>${r.activated}</b><span>plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}</span></div>
-    <div class="tuile"><b>${r.codes - r.activated}</b><span>code${r.codes - r.activated > 1 ? 's' : ''} pas encore utilisé${r.codes - r.activated > 1 ? 's' : ''}</span></div>
-    <div class="tuile ${douleurs ? 'rouge' : ''}"><b>${douleurs}</b><span>avec une douleur récente</span></div>
-    <div class="tuile"><b>${notif}</b><span>avec les rappels activés</span></div>`;
+  $('cTuiles').innerHTML = `<div class="tuile" role="button" tabindex="0" data-go="onglet:inscrits"><b>${r.activated}</b><span>plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}</span></div>
+    <div class="tuile" role="button" tabindex="0" data-go="onglet:acces"><b>${r.codes - r.activated}</b><span>code${r.codes - r.activated > 1 ? 's' : ''} pas encore utilisé${r.codes - r.activated > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${douleurs ? 'rouge' : ''}" role="button" tabindex="0" data-go="onglet:inscrits"><b>${douleurs}</b><span>avec une douleur récente</span></div>
+    <div class="tuile" role="button" tabindex="0" data-go="onglet:inscrits"><b>${notif}</b><span>avec les rappels activés</span></div>`;
   $('cInscrits').innerHTML = A.map(a => { const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null;
     return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="courses" data-course="${esc(id)}"><span class="ico ${a.douleurs ? 'rouge' : 'vert'}">${esc((a.nom || '?').trim().charAt(0).toUpperCase())}</span><span class="corps">
       <span class="titre">${esc(a.nom)}</span> ${a.douleurs ? `<span class="tag" style="background:var(--rouge)">douleur</span>` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé à vérifier</span>' : ''}${a.notif ? '<span class="tag" style="background:var(--vert)">rappels</span>' : ''}<br>
