@@ -166,6 +166,9 @@
   .btn.wa.off { background: #eef0ea; color: var(--gris); }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
   @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; } nav a { padding: 10px 10px; } }
+  .notif-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1.5px solid var(--lime); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
+  .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
+  .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -202,6 +205,7 @@
     <h1>À faire</h1>
     <p class="sous">Ce qui mérite ton attention sur les 14 derniers jours.</p>
     <div id="statut"></div>
+    <div id="notifCoach"></div>
     <div class="tuiles" id="tuiles"></div>
     <div class="carte">
       <h2>Douleurs signalées</h2>
@@ -1488,6 +1492,7 @@ $('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.h
 
 // ---------- À faire ----------
 function afficherAccueil() {
+  majNotifCoach();
   const st = D.statut;
   $('statut').innerHTML = st && !st.lien ? `<div class="bandeau orange"><b>Séances renfo et récup</b> · elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</div>` : '';
   const aVenir = D.races.filter(r => r.date >= auj());
@@ -1819,6 +1824,13 @@ $('btnAUnlock').onclick = async () => {
 };
 
 route();
+
+// ---------- Alertes : elles arrivent dans l'appli Ethik'Coach (mêmes appareils que les alertes abonnés) ----------
+function majNotifCoach() {
+  const z = $('notifCoach'); if (!z) return;
+  z.innerHTML = `<div class="notif-c ok">🔔 Les alertes Prépa arrivent sur ton iPhone et ton iPad par l’appli Ethik’Coach (espace coach › Abonnés › « Alertes sur cet appareil »). <button class="lien-c" type="button" id="ncTest">Tester</button></div>`;
+  $('ncTest').onclick = async () => { try { const r = await call('/api/admin/coach-push', { action: 'test' }); toast(r.envoyees ? `Alerte envoyée sur ${r.envoyees} appareil${r.envoyees > 1 ? 's' : ''}.` : 'Aucun appareil prévenu : active « Alertes sur cet appareil » dans l’appli Ethik’Coach (espace coach › Abonnés).'); } catch (e) { toast(e.message); } };
+}
 </script>
 </body>
 </html>
