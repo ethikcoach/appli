@@ -2033,11 +2033,21 @@ $('btnInstall').onclick = async () => { if (!promptInstall) return; promptInstal
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ===== Démarrage =====
+// Récupère la dernière version du plan (mot du coach, séances déplacées par le coach…)
+let dernierRafraichi = 0;
+async function rafraichir() {
+  if (S.mode !== 'api' || !S.token) return false;
+  await viderFile();
+  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; save(); dernierRafraichi = Date.now(); return true; }
+  catch (e) { return false; /* hors ligne : on garde la copie locale */ }
+}
+// L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || Date.now() - dernierRafraichi < 20000) return;
+  if (await rafraichir() && $('s-plan').classList.contains('on')) renderPlan();
+});
 (async function init() {
-  if (S.mode === 'api' && S.token) {
-    await viderFile();
-    try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; save(); } catch (e) { /* hors ligne : on garde la copie locale */ }
-  }
+  await rafraichir();
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
   else if (S.plan) renderPlan();
