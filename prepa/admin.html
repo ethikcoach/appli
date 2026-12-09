@@ -1413,8 +1413,8 @@ const PC = (() => {
   // ---------- conseils nutrition et hydratation ----------
   // Backyard : base du plan de Benoît (Backyard de la Drourie). Autres courses : stratégie avec le Trail Planner Ethik'Coach.
   const BY_NUTRI = [
-    'À chaque boucle : 250 ml de boisson iso (1,5 L couvre 6 boucles) + un produit sucré, en alternant compote et moelleux (environ 40 g de glucides).',
-    'Toutes les 3 à 4 boucles : 150 ml d’eau gazeuse salée (type St-Yorre) pour le sel.',
+    'À chaque boucle : 250 ml de boisson iso (≈ 15 g de glucides ; 1,5 L couvre 6 boucles) + un produit sucré d’environ 22 à 30 g de glucides, en alternant compote et moelleux, + 20 cl d’eau. Soit environ 40 g de glucides par boucle.',
+    'Toutes les 3 à 4 boucles : les 20 cl d’eau en eau gazeuse salée (type St-Yorre) pour le sel.',
     'Repas : riz + jambon 1 h avant le départ, pâtes ou purée + jambon (thermos) vers la 8e boucle, soupe + pain vers la 11e.',
     'La nuit (à partir de 12 à 13 boucles) : renfort à 60-70 g par boucle (deux produits), gomme caféinée une boucle sur deux, 100 à 150 ml de Coca.',
     'Change-toi toutes les 6 à 7 boucles, et sors la frontale avant la tombée de la nuit.',
@@ -1422,6 +1422,7 @@ const PC = (() => {
   ];
   // Tableau boucle par boucle de backyard : préconisations de Benoît (base : sa backyard de la Drourie).
   // Pour chaque boucle : idée de prise, glucides visés, boisson en plus, et un exemple. L'athlète y met SES produits.
+  const BY_ISO_G = 15;   // glucides dans 250 ml de boisson iso (6 g pour 100 ml)
   const BY_TABLE = [
     ['Rien ou presque : repas 1 h avant le départ (riz + jambon)', 15, 'eau', 'boisson iso seule'],
     ['Sucré facile à avaler', 45, 'eau', 'compote'], ['Sucré solide', 37, 'eau', 'moelleux, barre'], ['Sucré facile', 41, 'eau gazeuse salée 150 ml', 'compote'],
@@ -1436,8 +1437,12 @@ const PC = (() => {
     ['Sucré facile', 56, 'boisson sucrée 150 ml (type cola)', 'pâte de fruit, gomme'], ['Sucré facile (+ caféine si coup de barre)', 57, 'boisson sucrée 150 ml (type cola)', 'compote'],
     ['Sucré facile', 56, 'boisson sucrée 150 ml (type cola)', 'pâte de fruit, gomme'],
   ];
-  function tableauBackyard(nbBoucles, depart) {
+  // gh = glucides visés par heure, choisis par l'athlète (40 g/h par défaut) : toutes les recommandations du tableau s'ajustent
+  function tableauBackyard(nbBoucles, depart, gh) {
     const n = clampN(Math.round(+nbBoucles || 6), 1, 24);
+    const g = clampN(+gh || 40, 20, 100), f = g / 40;
+    // boisson modulée pour équilibrer : 60 g de glucides par litre jusqu'à 40 g/h, puis +1 g/L par g/h, jusqu'à 100 g/L à 80 g/h
+    const isoL = clampN(60 + (g - 40), 60, 100), isoG = Math.round(isoL / 4 * 2) / 2;
     const [h0, m0] = String(depart || '12:00').split(':').map(Number);
     let nuitVue = false;
     return BY_TABLE.slice(0, n).map((r, i) => {
@@ -1446,7 +1451,11 @@ const PC = (() => {
       const frontale = nuit && !nuitVue; if (nuit) nuitVue = true;
       const change = i > 0 && (i + 1) % 7 === 6;
       const notes = [frontale ? 'frontale' : '', change ? 'te changer' : '', r[4] === 'repas' ? 'repas' : ''].filter(Boolean);
-      return { n: i + 1, heure, iso: 250, idee: r[0], gluc: r[1], extra: r[2], exemple: r[3], nuit, renfort: r[4] === 'renfort', notes };
+      // 250 ml de boisson iso ≈ 15 g de glucides ; 20 cl d'eau en plus à chaque boucle ; le produit apporte le reste
+      const extra = r[2] === 'eau' ? 'eau 20 cl' : /gazeuse salée/.test(r[2]) ? 'eau gazeuse salée 20 cl' : r[2];
+      const colaG = /cola/.test(r[2]) ? 10 : 0;
+      const gluc = Math.min(130, Math.max(isoG, Math.round(r[1] * f)));
+      return { n: i + 1, heure, iso: 250, isoG, isoL, idee: r[0], gluc, prodG: Math.max(0, Math.round(gluc - isoG - colaG)), colaG, extra, exemple: r[3], nuit, renfort: r[4] === 'renfort', notes };
     });
   }
 
@@ -1457,12 +1466,12 @@ const PC = (() => {
       : { titre: 'Nutrition le jour J', lignes: ['La veille : repas riche en glucides, sans nouveauté.', 'Le matin : petit-déjeuner habituel 3 h avant le départ.',
           ...(['semi', 'marathon'].includes(race.type) ? ['Pendant : 30 à 60 g de glucides par heure (gel, barre, boisson) dès 40 min, et de l’eau à chaque ravitaillement.'] : race.type === '10k' ? ['Pendant : de l’eau suffit sur un 10 km.'] : [])], trailPlanner: /^trail_/.test(race.type) };
     if (s.type === 'specifique' && by) return { titre: 'Teste ta routine de backyard', lignes: [
-      'Fais exactement comme le jour J : à chaque fin de boucle, 250 ml de boisson iso + une compote ou un moelleux.',
-      'Toutes les 3 boucles, 150 ml d’eau gazeuse salée.',
+      'Fais exactement comme le jour J : à chaque fin de boucle, 250 ml de boisson iso (≈ 15 g de glucides) + une compote ou un moelleux (≈ 22 à 30 g) + 20 cl d’eau.',
+      'Toutes les 3 boucles, les 20 cl d’eau en eau gazeuse salée.',
       'Note ce qui passe bien et ce qui écœure : c’est la base de ta boîte à 24 cases.'] };
     if (s.type === 'course_prep') return { titre: 'Teste ton ravito', lignes: ['C’est le moment de tester ton ravito de course : mêmes produits, même boisson, même horaire de prise.', 'Le matin : le petit-déjeuner que tu prévois pour le jour J.'], trailPlanner: /^trail_/.test(race.type) };
     if (s.type === 'sl' && s.durationMin >= 75) return by
-      ? { titre: 'Nutrition', lignes: ['Prends 250 ml de boisson iso et une compote ou un moelleux toutes les heures, comme en backyard.', 'Emporte de l’eau gazeuse salée s’il fait chaud.'] }
+      ? { titre: 'Nutrition', lignes: ['Toutes les heures, comme en backyard : 250 ml de boisson iso (≈ 15 g de glucides) + une compote ou un moelleux (≈ 22 à 30 g) + 20 cl d’eau.', 'Emporte de l’eau gazeuse salée s’il fait chaud.'] }
       : { titre: 'Nutrition', lignes: s.durationMin >= 120
         ? ['Emporte de l’eau : 400 à 700 ml par heure.', 'Mange 30 à 60 g de glucides par heure à partir de 40 min (gel, barre, pâte de fruit, compote).', 'C’est l’entraînement idéal pour tester ton ravito du jour J.']
         : ['Emporte de l’eau, surtout s’il fait chaud.', 'Au-delà d’1 h 15, prends un gel ou une barre vers 45 min pour tester ton ravito.'], trailPlanner: s.durationMin >= 120 && /^trail_/.test(race.type) };
@@ -2026,10 +2035,11 @@ $('dFilOk').onclick = async () => {
 // ---------- Tableau nutrition backyard de l'athlète (lecture) ----------
 $('btnATab').onclick = () => {
   const P = D.athlete.plan, T = P.byTab || {}, rows = D.athlete.tableau || [], perso = T.rows || {};
-  $('dTabInfo').textContent = `${rows.length} boucles · départ ${(T.depart || '12:00').replace(':', 'h')}${T.maj ? ' · mis à jour ' + ilya(T.maj) : ''}. En gris : ton conseil. En gras : ce qu’il a prévu.`;
-  $('dTabT').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Ton conseil</th><th>Son produit</th><th>Sa boisson</th><th>g</th></tr></thead><tbody>${rows.map(x => { const p = perso[x.n] || {};
-    const ecart = p.gluc == null ? '' : (+p.gluc >= x.gluc * 0.85 && +p.gluc <= x.gluc * 1.3 ? ' <span class="ok">✓</span>' : ` <span style="color:#c0642b;font-weight:700">${+p.gluc - x.gluc > 0 ? '+' : ''}${+p.gluc - x.gluc}</span>`);
-    return `<tr style="background:${x.renfort ? '#fbefdc' : x.nuit ? '#e8f0fb' : 'transparent'}"><td>${x.n}</td><td>${x.heure}</td><td class="muted">${esc(x.idee)} · ${x.gluc} g · ${esc(x.extra)}</td><td><b>${esc(p.produit || '—')}</b></td><td>${esc(p.boisson || '')}</td><td>${p.gluc ?? '—'}${ecart}</td></tr>`; }).join('')}</tbody>`;
+  $('dTabInfo').textContent = `${rows.length} boucles · départ ${(T.depart || '12:00').replace(':', 'h')} · objectif ${T.gh || 40} g/h${T.maj ? ' · mis à jour ' + ilya(T.maj) : ''}. En gris : ton conseil. En gras : ce qu’il a prévu.`;
+  $('dTabT').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Ton conseil</th><th>Son produit</th><th>Sa boisson</th><th>g produit</th></tr></thead><tbody>${rows.map(x => { const p = perso[x.n] || {};
+    const c = x.prodG != null ? x.prodG : x.gluc;
+    const ecart = p.gluc == null ? '' : (+p.gluc >= c * 0.85 && +p.gluc <= c * 1.3 ? ' <span class="ok">✓</span>' : ` <span style="color:#c0642b;font-weight:700">${+p.gluc - c > 0 ? '+' : ''}${+p.gluc - c}</span>`);
+    return `<tr style="background:${x.renfort ? '#fbefdc' : x.nuit ? '#e8f0fb' : 'transparent'}"><td>${x.n}</td><td>${x.heure}</td><td class="muted">${esc(x.idee)} · ${x.gluc} g/boucle (boisson ${x.isoG || 15} g${x.prodG ? ' + produit ' + x.prodG + ' g' : ''}) · ${esc(x.extra)}</td><td><b>${esc(p.produit || '—')}</b></td><td>${esc(p.boisson || '')}</td><td>${p.gluc ?? '—'}${ecart}</td></tr>`; }).join('')}</tbody>`;
   $('dTab').showModal();
 };
 $('dTabRep').onclick = () => { $('dTab').close(); ouvrirFil('race'); };
