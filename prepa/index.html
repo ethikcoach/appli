@@ -248,14 +248,11 @@
   .charge-ratio .jauge-c i { position: absolute; top: -5px; width: 4px; height: 20px; border-radius: 2px; background: #1d2419; transform: translateX(-2px); }
   .seance.absente { opacity: .45; }
   .seance.absente .quoi b { text-decoration: line-through; }
-  .liens-plan { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 14px 0 4px; }
-  @media (min-width: 640px) { .liens-plan { grid-template-columns: 1fr 1fr; } }
-  .action-plan { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--bord, #e1e5d6); border-radius: 16px; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(38,51,31,.05); }
+  .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
+  .action-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; background: #fff; border: 1.5px solid #e1e5d6; border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--foret, #26331f); cursor: pointer; line-height: 1.2; text-align: center; }
   .action-plan:hover { border-color: var(--lime, #b5ca2c); }
-  .action-plan .ap-ico { width: 40px; height: 40px; border-radius: 12px; background: #eef5e0; display: grid; place-items: center; font-size: 20px; flex: none; }
-  .action-plan b { display: block; font-size: 15px; color: var(--foret, #26331f); }
-  .action-plan small { display: block; font-size: 13px; color: var(--gris, #5d6166); margin-top: 1px; }
-  .action-plan .ap-fl { margin-left: auto; font-size: 22px; color: var(--gris, #5d6166); }
+  .action-plan:active { transform: scale(.98); }
+  .action-plan .ap-ico { font-size: 15px; flex: none; }
   .tp { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cfd8b6; }
   .tp-code { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; }
   .tp-code span { font-size: 13px; color: var(--gris, #5d6166); }
@@ -468,6 +465,10 @@
         <circle cx="400" cy="30" r="4" fill="#b5ca2c"/>
       </svg>
     </div>
+    <div class="liens-plan">
+      <button class="action-plan" type="button" id="btnAbsence"><span class="ap-ico">🤒</span><span>Je ne peux pas m’entraîner</span></button>
+      <button class="action-plan" type="button" id="btnPrepLien"><span class="ap-ico">🏁</span><span>Course préparatoire</span></button>
+    </div>
     <div id="pFil"></div>
     <div id="pMatin"></div>
     <div id="pMots"></div>
@@ -482,10 +483,6 @@
     <div class="resume"><h2 id="pSemTitre" style="margin:8px 0"></h2><span class="muted" id="pSemVol"></span></div>
     <div id="pNotes"></div>
     <div id="pSeances"></div>
-    <div class="liens-plan">
-      <button class="action-plan" type="button" id="btnAbsence"><span class="ap-ico">🤒</span><span><b>Je ne peux pas m’entraîner</b><small>Malade, en vacances, blessé : ton plan s’adapte</small></span><span class="ap-fl">›</span></button>
-      <button class="action-plan" type="button" id="btnPrepLien"><span class="ap-ico">🏁</span><span><b>Ajouter une course préparatoire</b><small>Une course avant ton objectif : ton plan l’intègre</small></span><span class="ap-fl">›</span></button>
-    </div>
     </div>
   </section>
 
