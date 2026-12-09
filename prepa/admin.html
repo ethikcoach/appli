@@ -161,6 +161,7 @@
   <section id="v-accueil" hidden>
     <h1>À faire</h1>
     <p class="sous">Ce qui mérite ton attention sur les 14 derniers jours.</p>
+    <div id="statut"></div>
     <div class="tuiles" id="tuiles"></div>
     <div class="carte">
       <h2>Douleurs signalées</h2>
@@ -348,7 +349,8 @@ async function call(path, body) {
 // ---------- Données ----------
 const D = { races: [], alerts: [], retours: [], course: null, athlete: null };
 async function chargerBase() {
-  const [r, a, rt] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours')]);
+  const [r, a, rt, st] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours'), call('/api/admin/statut').catch(() => null)]);
+  D.statut = st;
   D.races = r.races; D.alerts = a.alerts; D.retours = rt.retours.filter(x => !x.pain);
   const n = D.alerts.length; $('navPast').hidden = !n; $('navPast').textContent = n;
 }
@@ -391,6 +393,8 @@ $('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.h
 
 // ---------- À faire ----------
 function afficherAccueil() {
+  const st = D.statut;
+  $('statut').innerHTML = st && !st.lien ? `<div class="bandeau orange"><b>Séances renfo et récup</b> · elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</div>` : '';
   const aVenir = D.races.filter(r => r.date >= auj());
   const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
   $('tuiles').innerHTML = `
