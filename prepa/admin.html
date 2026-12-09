@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prépa Course · Espace coach</title>
+<style>
+  :root { --vert: #3f9b56; --vert-fonce: #2d7440; --gris: #5b6168; --bord: #dfe2e5; --fond: #f3f4f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--fond); color: #1f2326; }
+  header { background: var(--vert); color: #fff; padding: 14px 18px; font-weight: 700; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .carte { background: #fff; border-radius: 14px; padding: 16px; margin: 14px 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font-size: 15px; padding: 10px; border: 1px solid var(--bord); border-radius: 8px; }
+  textarea { min-height: 110px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+  button { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 11px 16px; font-size: 15px; font-weight: 600; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--bord); }
+  th { color: var(--gris); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  .msg { font-size: 14px; margin-top: 8px; color: var(--vert-fonce); min-height: 18px; }
+  .msg.err { color: #c0392b; }
+  .muted { color: var(--gris); font-size: 13px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .sem-a { border-top: 1px solid var(--bord); padding: 8px 0; font-size: 13.5px; }
+  .sem-a b { display: inline-block; min-width: 60px; }
+  .ses-a { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; padding: 3px 0 3px 10px; }
+  .tag { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; color: #fff; }
+  .alerte { background: #fdf1e4; color: #8a4a0c; border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 14px; }
+  button.petit { padding: 6px 10px; font-size: 13px; margin-top: 0; }
+</style>
+</head>
+<body>
+<header>Ethik'Coach · Prépa Course — espace coach</header>
+<main>
+  <div class="carte">
+    <h2>Connexion</h2>
+    <div class="grille">
+      <div><label>Adresse du serveur</label><input id="api" placeholder="https://prepa-api.ethikcoach.workers.dev"></div>
+      <div><label>Clé coach (ADMIN_KEY)</label><input id="key" type="password"></div>
+    </div>
+    <p class="muted">Gardés uniquement sur cet appareil.</p>
+    <button id="btnCo">Se connecter</button>
+    <div class="msg" id="mCo"></div>
+  </div>
+
+  <div class="carte">
+    <h2>Courses partenaires</h2>
+    <table><thead><tr><th>Course</th><th>Date</th><th>Type</th><th>Codes</th><th>Activés</th><th>Id</th></tr></thead><tbody id="races"></tbody></table>
+  </div>
+
+  <div class="carte">
+    <h2>Mes athlètes</h2>
+    <label>Course</label><select id="aRace"></select>
+    <table style="margin-top:10px"><thead><tr><th>Athlète</th><th>Séances faites</th><th>Dernier retour</th><th>Alertes</th><th></th></tr></thead><tbody id="aListe"></tbody></table>
+  </div>
+
+  <div class="carte" id="fiche" hidden>
+    <h2 id="fNom"></h2>
+    <p class="muted" id="fInfo"></p>
+    <div id="fAlertes"></div>
+    <div class="grille">
+      <div><label>Un mot pour cet athlète</label><textarea id="fMot" style="min-height:70px" placeholder="Il s’affichera en haut de son plan"></textarea><button id="fMotOk">Envoyer le mot</button></div>
+      <div><label>Déplacer une séance</label><select id="fSes"></select><input id="fDate" type="date" style="margin-top:8px"><button id="fMove">Déplacer</button>
+        <p class="muted">Toi, tu peux tout déplacer, même sur le jour de repos.</p></div>
+    </div>
+    <button id="fUnlock" hidden style="background:#b5651d">Débloquer le plan complet (questionnaire santé vérifié)</button>
+    <button id="fPush" style="background:#5d6166">Envoyer une notification de test</button>
+    <div class="msg" id="mFiche"></div>
+    <div id="fApres"></div>
+    <h3>Son plan</h3>
+    <div id="fPlan"></div>
+  </div>
+
+  <div class="carte">
+    <h2>Mot du coach pour toute une course</h2>
+    <label>Course</label><select id="mRace"></select>
+    <label>Message (affiché en haut du plan de tous les inscrits)</label><textarea id="mTexte" style="min-height:80px" placeholder="Bienvenue à tous ! …"></textarea>
+    <button id="mOk">Publier</button>
+    <div class="msg" id="mMot"></div>
+  </div>
+
+  <div class="carte">
+    <h2>Nouvelle course</h2>
+    <div class="grille">
+      <div><label>Nom</label><input id="rNom"></div>
+      <div><label>Date</label><input id="rDate" type="date"></div>
+      <div><label>Type</label><select id="rType">
+        <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
+        <option value="trail_court">Trail court</option><option value="trail_long">Trail long</option><option value="backyard">Backyard</option></select></div>
+      <div><label>Distance (km)</label><input id="rKm" type="number"></div>
+      <div><label>D+ (m)</label><input id="rDp" type="number"></div>
+      <div><label>Format (texte libre)</label><input id="rFormat" placeholder="Boucle de 6,6 km toutes les heures, 150 m D+"></div>
+      <div><label>Organisation</label><input id="rOrga"></div>
+      <div><label>Prix de l'option plan (€ TTC)</label><input id="rPrix" type="number"></div>
+      <div><label>Ta part par plan (€)</label><input id="rPart" type="number"></div>
+      <div><label>Association bénéficiaire</label><input id="rAsso"></div>
+      <div><label>Montant reversé par plan (€)</label><input id="rDon" type="number"></div>
+    </div>
+    <button id="btnRace">Créer la course</button>
+    <div class="msg" id="mRace"></div>
+  </div>
+
+  <div class="carte">
+    <h2>Codes d'activation</h2>
+    <div class="grille">
+      <div><label>Id de la course</label><input id="cRace"></div>
+      <div><label>Nombre de codes</label><input id="cNb" type="number" value="50"></div>
+      <div><label>Préfixe</label><input id="cPre" value="PREPA" maxlength="6"></div>
+    </div>
+    <button id="btnCodes">Générer</button>
+    <div class="msg" id="mCodes"></div>
+    <label>Codes générés (à transmettre à l'organisation)</label>
+    <textarea id="codes" readonly></textarea>
+  </div>
+
+  <div class="carte">
+    <h2>Importer les inscrits ayant pris l'option</h2>
+    <p class="muted">Une ligne par inscrit : e-mail;prénom. Chacun reçoit son code par e-mail.</p>
+    <label>Id de la course</label><input id="iRace">
+    <label>Liste</label><textarea id="iCsv" placeholder="marie@exemple.fr;Marie"></textarea>
+    <button id="btnImport">Importer et envoyer les accès</button>
+    <div class="msg" id="mImport"></div>
+  </div>
+
+  <div class="carte">
+    <h2>Alertes douleur (14 derniers jours)</h2>
+    <table><thead><tr><th>Date</th><th>Athlète</th><th>Course</th><th>Séance</th><th>Douleur</th><th>Commentaire</th></tr></thead><tbody id="alerts"></tbody></table>
+  </div>
+
+  <div class="carte">
+    <h2>Derniers retours à regarder (14 derniers jours) : commentaires, douleurs, séances plus dures que prévu</h2>
+    <table><thead><tr><th>Date</th><th>Athlète</th><th>Séance</th><th>RPE</th><th>Forme</th><th>Lecture</th><th>Commentaire</th></tr></thead><tbody id="retours"></tbody></table>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+$('api').value = ls.get('pc_api'); $('key').value = ls.get('pc_key');
+
+async function call(path, body) {
+  const res = await fetch($('api').value.replace(/\/$/, '') + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + $('key').value },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+  return data;
+}
+function msg(id, t, err) { $(id).textContent = t; $(id).className = 'msg' + (err ? ' err' : ''); }
+
+const Z = ['#5d6166', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];
+const FORME = ['', 'très fort', 'fort', 'normal', 'faible', 'très faible'];
+let races = [], ficheId = null;
+async function listeAthletes() {
+  const race = $('aRace').value; if (!race) return;
+  const r = await call('/api/admin/athletes?race=' + encodeURIComponent(race));
+  $('aListe').innerHTML = r.athletes.map(a => `<tr><td><b>${esc(a.nom)}</b><br><span class="muted">${esc(a.email || a.code)}</span></td><td>${a.plan ? `${a.faites} / ${a.passees}` : '<span class="muted">pas encore de plan</span>'}</td><td>${esc(a.dernier || '—')}</td>
+    <td>${a.douleurs ? `<span class="tag" style="background:#e0322b">${a.douleurs} douleur${a.douleurs > 1 ? 's' : ''}</span> ` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé</span> ' : ''}${a.notif ? '<span class="tag" style="background:#6a9a1f">notif</span>' : ''}</td>
+    <td>${a.plan ? `<button class="petit" data-id="${esc(a.id)}">Voir</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucun athlète activé</td></tr>';
+  $('aListe').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => fiche(b.dataset.id));
+}
+async function fiche(id) {
+  ficheId = id;
+  const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
+  const P = r.plan, F = r.feedbacks || {};
+  $('fiche').hidden = false; $('mFiche').textContent = '';
+  $('fNom').textContent = r.athlete.nom;
+  $('fInfo').textContent = `${r.athlete.email || ''} · code ${r.athlete.code} · ${P.race.name} le ${P.race.date}${P.race.goalLoops ? ' · objectif ' + P.race.goalLoops + ' boucles' : ''} · ${P.answers.sessionsPerWeek} séances/sem.`;
+  $('fUnlock').hidden = !P.healthFlag;
+  $('fAlertes').innerHTML = (P.alerts || []).map(a => `<div class="alerte">${a.type.startsWith('douleur') ? `Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''} — plan allégé jusqu’au ${esc(a.until)}` : a.type === 'fatigue_recente' ? 'Fatigue anormale récente : une séance intense remplacée par un footing' : esc(a.type)}</div>`).join('') + (P.healthFlag ? '<div class="alerte">Questionnaire santé : plan limité à l’endurance.</div>' : '');
+  const pr = r.postrace;
+  $('fApres').innerHTML = pr ? `<h3>Après-course</h3><p>Résultat : <b>${esc(pr.resultat || '—')}</b> · course ${pr.note}/5 · préparation ${pr.preparation}/5 · suite : ${esc(pr.suite || '—')}<br>${esc(pr.commentaire || '')}</p>` : '';
+  const ses = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course');
+  $('fSes').innerHTML = ses.map(x => `<option value="${esc(x.id)}">${esc(x.date)} · ${esc(x.title)}</option>`).join('');
+  $('fPlan').innerHTML = P.weeks.map(w => `<div class="sem-a"><b>S${w.index}</b> ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} · ${esc(w.monday)}${(w.notes || []).map(n => `<div class="muted">${esc(n)}</div>`).join('')}
+    ${w.sessions.map(x => { const f = F[x.id]; return `<div class="ses-a"><span>${esc(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span> ` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${f && f.comment ? `<br><span class="muted">« ${esc(f.comment)} »</span>` : ''}</span>
+      <span>${f ? (f.done ? `✓${f.rpe ? ' RPE ' + f.rpe : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` · <b style="color:#c0392b">douleur ${esc(f.painZone || '')}</b>` : ''}` : '✕ pas faite') : ''}</span></div>`; }).join('')}</div>`).join('');
+  $('fiche').scrollIntoView({ behavior: 'smooth' });
+}
+$('aRace').onchange = () => listeAthletes().catch(e => msg('mCo', e.message, true));
+$('fMotOk').onclick = async () => { try { await call('/api/admin/message', { athlete_id: ficheId, text: $('fMot').value }); $('fMot').value = ''; msg('mFiche', 'Mot envoyé : il s’affiche en haut de son plan.'); } catch (e) { msg('mFiche', e.message, true); } };
+$('fMove').onclick = async () => { try { await call('/api/admin/athlete/move', { athlete_id: ficheId, sessionId: $('fSes').value, date: $('fDate').value }); await fiche(ficheId); msg('mFiche', 'Séance déplacée.'); } catch (e) { msg('mFiche', e.message, true); } };
+$('fUnlock').onclick = async () => { try { await call('/api/admin/athlete/unlock', { athlete_id: ficheId }); await fiche(ficheId); msg('mFiche', 'Plan complet débloqué à partir d’aujourd’hui.'); } catch (e) { msg('mFiche', e.message, true); } };
+$('fPush').onclick = async () => { try { const r = await call('/api/admin/push-test', { athlete_id: ficheId }); msg('mFiche', r.abonnements ? `${r.envoyees} notification(s) envoyée(s) sur ${r.abonnements} téléphone(s).` : 'Cet athlète n’a pas activé les notifications.', !r.abonnements); } catch (e) { msg('mFiche', e.message, true); } };
+$('mOk').onclick = async () => { try { await call('/api/admin/message', { race_id: $('mRace').value, text: $('mTexte').value }); $('mTexte').value = ''; msg('mMot', 'Mot publié pour tous les inscrits de la course.'); } catch (e) { msg('mMot', e.message, true); } };
+
+async function load() {
+  const r = await call('/api/admin/races');
+  races = r.races;
+  const opts = races.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.date)})</option>`).join('');
+  const keep = $('aRace').value; $('aRace').innerHTML = opts; $('mRace').innerHTML = opts; if (keep) $('aRace').value = keep;
+  listeAthletes().catch(() => {});
+  $('races').innerHTML = r.races.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.date)}</td><td>${esc(x.type)}</td><td>${x.codes}</td><td>${x.activated}</td><td><code>${esc(x.id)}</code></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune course</td></tr>';
+  const a = await call('/api/admin/alerts');
+  $('alerts').innerHTML = a.alerts.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.athlete)}</td><td>${esc(x.race)}</td><td>${esc(x.seance)}</td><td><b>${esc(x.painZone || '?')}</b>${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</td><td>${esc(x.comment)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune alerte</td></tr>';
+  const rt = await call('/api/admin/retours');
+  $('retours').innerHTML = rt.retours.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.athlete)}</td><td>${esc(x.seance)}</td><td>${x.rpe ? esc(x.rpe) : ''}</td><td>${esc(x.feeling || '')}</td><td>${x.lecture === 'plus dur que prévu' ? '<b style="color:#b9770e">plus dur que prévu</b>' : esc(x.lecture || '')}</td><td>${x.pain ? '<b style="color:#c0392b">Douleur</b> · ' : ''}${esc(x.comment)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucun retour</td></tr>';
+}
+
+$('btnCo').onclick = async () => {
+  ls.set('pc_api', $('api').value); ls.set('pc_key', $('key').value);
+  try { await load(); msg('mCo', 'Connecté.'); } catch (e) { msg('mCo', e.message, true); }
+};
+$('btnRace').onclick = async () => {
+  try {
+    const r = await call('/api/admin/races', { name: $('rNom').value, date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null });
+    msg('mRace', 'Course créée : ' + r.id); $('cRace').value = $('iRace').value = r.id; load();
+  } catch (e) { msg('mRace', e.message, true); }
+};
+$('btnCodes').onclick = async () => {
+  try { const r = await call('/api/admin/codes', { race_id: $('cRace').value, count: +$('cNb').value, prefix: $('cPre').value }); $('codes').value = r.codes.join('\n'); msg('mCodes', r.codes.length + ' codes créés.'); load(); }
+  catch (e) { msg('mCodes', e.message, true); }
+};
+$('btnImport').onclick = async () => {
+  try { const r = await call('/api/admin/import', { race_id: $('iRace').value, csv: $('iCsv').value }); msg('mImport', `${r.created} accès créés, ${r.emailed} e-mails envoyés.`); load(); }
+  catch (e) { msg('mImport', e.message, true); }
+};
+if ($('api').value && $('key').value) load().catch(() => {});
+</script>
+</body>
+</html>
