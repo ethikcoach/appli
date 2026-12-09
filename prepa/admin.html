@@ -245,7 +245,7 @@
         <div><label for="rDate">Date *</label><input id="rDate" type="date"></div>
         <div><label for="rType">Type *</label><select id="rType">
           <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
-          <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long</option><option value="backyard">Backyard</option></select></div>
+          <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long (30 à 50 km)</option><option value="backyard">Backyard</option></select></div>
         <div><label for="rKm" id="lKm">Distance (km)</label><input id="rKm" type="number" inputmode="decimal" step="0.1"></div>
         <div><label for="rDp" id="lDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
         <div><label for="rOrga">Organisation</label><input id="rOrga"></div>
@@ -435,13 +435,46 @@ const PC = (() => {
 
   // Plans modèles : à ajuster par Benoît
   const RACES = {
-    '10k':       { label: '10 km',                 minWeeks: 6,  taper: 1, peakMin: 300, slMax: 80,  trail: false, specZone: 4 },
-    semi:        { label: 'Semi-marathon',         minWeeks: 8,  taper: 1, peakMin: 360, slMax: 110, trail: false, specZone: 3 },
-    marathon:    { label: 'Marathon',              minWeeks: 12, taper: 2, peakMin: 480, slMax: 150, trail: false, specZone: 3 },
-    trail_court: { label: 'Trail court (< 30 km)', minWeeks: 8,  taper: 1, peakMin: 420, slMax: 150, trail: true,  specZone: 3 },
-    trail_long:  { label: 'Trail long',            minWeeks: 12, taper: 2, peakMin: 600, slMax: 240, trail: true,  specZone: 3 },
-    backyard:    { label: 'Backyard',              minWeeks: 10, taper: 2, peakMin: 540, slMax: 210, trail: true,  specZone: 2 },
+    '10k':       { label: '10 km',                 minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 300, slMax: 80,  trail: false, specZone: 4 },
+    semi:        { label: 'Semi-marathon',         minWeeks: 10, maxWeeks: 14, taper: 1, peakMin: 360, slMax: 110, trail: false, specZone: 3 },
+    marathon:    { label: 'Marathon',              minWeeks: 14, maxWeeks: 16, taper: 2, peakMin: 480, slMax: 150, trail: false, specZone: 3 },
+    trail_court: { label: 'Trail court (< 30 km)', minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 420, slMax: 150, trail: true,  specZone: 3 },
+    trail_long:  { label: 'Trail long (30 à 50 km)', minWeeks: 12, maxWeeks: 16, taper: 2, peakMin: 600, slMax: 240, trail: true,  specZone: 3 },
+    backyard:    { label: 'Backyard',              minWeeks: 10, maxWeeks: 16, taper: 2, peakMin: 540, slMax: 210, trail: true,  specZone: 2 },
   };
+
+  // Objectifs de temps sur route (tranches validées par Benoît, déc. 2026). sec = milieu de tranche ; nb = séances conseillées ;
+  // peak = volume hebdo au pic (min) ; sl = sortie longue max (min) ; q = séances qualité par semaine. Plus rapide que la dernière tranche : contact.
+  const OBJECTIFS = {
+    '10k': { contact: 'moins de 40 min', liste: [
+      { id: 't60', label: 'Plus de 60 min (finir)', sec: 3900, nb: 3, peak: 165, sl: 70, q: 1 },
+      { id: 't55', label: '55 à 60 min', sec: 3450, nb: 3, peak: 195, sl: 75, q: 2 },
+      { id: 't50', label: '50 à 55 min', sec: 3150, nb: 3, peak: 225, sl: 75, q: 2 },
+      { id: 't45', label: '45 à 50 min', sec: 2850, nb: 4, peak: 255, sl: 80, q: 2 },
+      { id: 't40', label: '40 à 45 min', sec: 2550, nb: 4, peak: 300, sl: 80, q: 2 } ] },
+    semi: { contact: 'moins de 1 h 30', liste: [
+      { id: 't215', label: 'Plus de 2 h 15 (finir)', sec: 8400, nb: 3, peak: 195, sl: 100, q: 1 },
+      { id: 't200', label: '2 h 00 à 2 h 15', sec: 7650, nb: 3, peak: 225, sl: 105, q: 2 },
+      { id: 't150', label: '1 h 50 à 2 h 00', sec: 6900, nb: 3, peak: 255, sl: 105, q: 2 },
+      { id: 't140', label: '1 h 40 à 1 h 50', sec: 6300, nb: 4, peak: 285, sl: 110, q: 2 },
+      { id: 't130', label: '1 h 30 à 1 h 40', sec: 5700, nb: 4, peak: 330, sl: 110, q: 2 } ] },
+    marathon: { contact: 'moins de 3 h 15', liste: [
+      { id: 't430', label: 'Plus de 4 h 30 (finir)', sec: 17100, nb: 4, peak: 270, sl: 165, q: 1 },
+      { id: 't400', label: '4 h 00 à 4 h 30', sec: 15300, nb: 4, peak: 315, sl: 165, q: 2 },
+      { id: 't330', label: '3 h 30 à 4 h 00', sec: 13500, nb: 4, peak: 360, sl: 160, q: 2 },
+      { id: 't315', label: '3 h 15 à 3 h 30', sec: 12150, nb: 5, peak: 420, sl: 150, q: 2 } ] },
+  };
+  const objectifDe = (type, answers) => { const o = OBJECTIFS[type]; if (!o) return null; return o.liste.find(x => x.id === (answers && answers.goal)) || o.liste[Math.floor(o.liste.length / 2)]; };
+  // Trail : objectif « finir dans de bonnes conditions ». Réglages par niveau ; speed = km-effort par heure (km + D+/100) pour estimer la durée de course.
+  const TRAIL_NIV = {
+    trail_court: { debutant: { label: 'Découverte', nb: 3, peak: 180, sl: 105, dp: 1.0, speed: 6, q: 1, choc: 0 },
+                   intermediaire: { label: 'Intermédiaire', nb: 3, peak: 240, sl: 135, dp: 1.2, speed: 7.5, q: 2, choc: 0 },
+                   confirme: { label: 'Confirmé', nb: 4, peak: 300, sl: 150, dp: 1.5, speed: 9, q: 2, choc: 1, chocMin: [0, 60] }, frac: 0.7 },
+    trail_long:  { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 360, sl: 210, dp: 0.9, speed: 7.5, q: 2, choc: 1, chocMin: [180, 90] },
+                   confirme: { label: 'Confirmé', nb: 4, peak: 420, sl: 240, dp: 1.1, speed: 9, q: 2, choc: 2, chocMin: [210, 120] }, frac: 0.55 },
+  };
+  const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
+  const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
 
   // Backyard : une boucle de 6,6 km (100 à 200 m D+) toutes les heures. Objectif = nombre de boucles (1 à 24, soit 24 h max)
   const BACKYARD = { loopKm: 6.6, dplusMin: 100, dplusMax: 200, maxLoops: 24 };
@@ -581,14 +614,14 @@ const PC = (() => {
   };
 
   const PHASES = {
-    gen:   { label: 'Préparation générale', prio: ['sl', 'ef', 'fartlek', 'ef', 'ef'] },
+    gen:   { label: 'Entretien',         prio: ['sl', 'ef', 'fartlek', 'ef', 'ef'] },
     base:  { label: 'Fondations',        prio: ['sl', 'cotes', 'ef', 'fartlek', 'ef'] },
     dev:   { label: 'Développement',     prio: ['sl', 'seuil', 'ef', 'vma', 'ef'] },
     spec:  { label: 'Spécifique course', prio: ['sl', 'specifique', 'ef', 'seuil', 'ef'] },
     taper: { label: 'Affûtage',          prio: ['rappel', 'ef', 'ef_court', 'ef', 'ef'] },
   };
   const RECOVERY_PRIO = ['sl', 'fartlek', 'ef', 'ef', 'ef'];
-  const INTENSE = ['cotes', 'fartlek', 'seuil', 'vma', 'rappel', 'test_fc'];
+  const INTENSE = ['cotes', 'fartlek', 'seuil', 'vma', 'rappel', 'test_fc', 'test_vma'];
   const WEIGHT = { sl: 0.33, specifique: 0.22, cotes: 0.2, fartlek: 0.2, seuil: 0.2, vma: 0.2, rappel: 0.2, test_fc: 0.2 };
 
   // ---------- dates (chaînes AAAA-MM-JJ, en UTC) ----------
@@ -599,6 +632,7 @@ const PC = (() => {
   const monday = s => addDays(s, -weekday(s));
   const daysBetween = (a, b) => Math.round((s2d(b) - s2d(a)) / DAY);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const frDateCourt = s => s ? new Date(s + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
 
   function bpm(fcmax, z, fcrepos) {
     if (!fcmax || !z) return '';
@@ -612,53 +646,91 @@ const PC = (() => {
   const W = (sec, zone, label) => ({ sec, zone, label });
 
   // ---------- bibliothèque de séances ----------
-  function build(type, d, race) {
+  function build(type, d, race, ctx) {
     const R = profile(race);
     const trail = R.trail;
+    ctx = ctx || {};
+    const p = clamp(+ctx.p || 0, 0, 1), phase = ctx.phase || '';
+    const pick = arr => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
+    const RT = race.type, longT = RT === 'trail_long';
+    // durée estimée d'une répétition en distance (pour le total de la séance) : allure course connue sinon 5'30/km
+    const allure = +ctx.pace || 330, vmaPace = ctx.vma ? 3600 / ctx.vma : allure * 0.85;
+    const dist = (m, pace) => m / 1000 * pace;   // secondes
+    const rpD = (n, m, zone, label, recSec, pace) => ({ n, work: W(Math.round(dist(m, pace)), zone, label), rec: W(recSec, 1, 'Récup') });
+    const seance = (title, corps, zone, detail, rp, chauffe = 15, calme = 10) => ({ title, key: true, blocks: [B(chauffe >= 20 ? 'Échauffement + 3 accélérations' : 'Échauffement', chauffe, 2), B(corps.label, corps.min, zone, detail, rp), B('Retour au calme', calme, 1)] });
+    const nomAll = { '10k': 'allure 10 km', semi: 'allure semi', marathon: 'allure marathon' }[RT] || 'allure course';
     switch (type) {
       case 'ef':
-        return { title: 'Footing endurance', key: false, blocks: [B(trail ? 'Footing sur chemins' : 'Footing', d, 2, 'Aisance respiratoire : tu dois pouvoir parler.')] };
+        return { title: 'Footing endurance', key: false, blocks: [B(trail ? 'Footing sur chemins' : 'Footing', d, 2, 'Aisance respiratoire : tu dois pouvoir parler.' + (ctx.lignes ? ' Termine par 4 lignes droites de 15" en accélérant, récup en marchant.' : ''))] };
       case 'ef_court':
         return { title: 'Footing court', key: false, blocks: [B('Footing tranquille', d, 2, 'Juste pour garder les jambes.')] };
       case 'sl': {
-        const det = race.type === 'backyard'
-          ? 'Rythme très facile, marche les montées, entraîne-toi à manger et boire en courant.'
-          : trail ? 'Terrain vallonné, marche les montées raides, teste ta nutrition.' : 'Allure facile et régulière.';
-        return { title: 'Sortie longue', key: true, blocks: [B('Sortie longue', d, 2, det)] };
+        const ravito = d > 120 ? ' Teste ton ravito : 40 à 60 g de glucides par heure, 300 à 400 ml d’eau par heure par temps frais (environ 500 ml à 20 °C).' : '';
+        if (RT === 'backyard') return { title: 'Sortie longue', key: true, blocks: [B('Sortie longue', d, 2, 'Rythme très facile, marche les montées, entraîne-toi à manger et boire en courant.')] };
+        if (trail) return { title: 'Sortie longue vallonnée', key: true, blocks: [B('Sortie longue', d, 2, 'Terrain vallonné, marche active dans les montées raides, descentes souples.' + (phase === 'spec' ? ' Pars avec ton sac, ton matériel et ton ravito de course.' : '') + ravito)] };
+        if (phase === 'spec' && RT === 'semi' && d >= 80) return { title: 'Sortie longue avec allure semi', key: true, blocks: [B('Footing', d - 40, 2, 'Allure facile.'), B("2 × 15' allure semi, récup 5' facile", 35, 3, 'Dans la 2e heure, sur jambes fatiguées : cale-toi sur ton allure objectif.', { n: 2, work: W(900, 3, 'Allure semi'), rec: W(300, 2, 'Facile') }), B('Retour au calme', 5, 1)] };
+        if (phase === 'spec' && RT === 'marathon' && d >= 120) return { title: 'Sortie longue avec allure marathon', key: true, blocks: [B('Footing', d - 70, 2, 'Allure facile.' + ravito), B("2 × 30' allure marathon, récup 5' facile", 65, 3, 'Cale-toi sur ton allure objectif, ravito comme le jour J.', { n: 2, work: W(1800, 3, 'Allure marathon'), rec: W(300, 2, 'Facile') }), B('Retour au calme', 5, 1)] };
+        const fin = phase === 'dev' && RT === 'semi' ? ' Finis les 10 dernières minutes un peu plus vite.' : '';
+        return { title: 'Sortie longue', key: true, blocks: [B('Sortie longue', d, 2, 'Allure facile et régulière.' + fin + (RT === 'marathon' ? ravito : ''))] };
       }
       case 'cotes': {
-        const body = Math.max(10, d - 30), n = clamp(Math.round(body / 1.75), 6, 12);
-        return { title: 'Côtes courtes', key: true, blocks: [B('Échauffement', 20, 2), B(`${n} × 45" en côte`, body, 4, 'Montée dynamique, récupération en redescendant au trot.', { n, work: W(45, 4, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }), B('Retour au calme', 10, 1)] };
+        if (trail && phase === 'dev') {
+          const [n, m] = pick(longT ? [[6, 4], [5, 5], [4, 6]] : [[5, 3], [6, 3], [5, 4], [6, 4]]);
+          return seance('Côtes longues', { label: `${n} × ${m}' en côte (Z4), descente active`, min: Math.round(n * m * 1.8) }, 4, 'Montée soutenue et régulière, bâtons si tu cours avec ; redescends en trottinant, souple, en travaillant tes appuis.', { n, work: W(m * 60, 4, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }, 20);
+        }
+        const n = trail ? 10 : pick([8, 9, 10, 11, 12]);
+        return seance('Côtes courtes', { label: `${n} × 45" en côte`, min: Math.round(n * 1.75) }, 4, 'Montée dynamique, récupération en redescendant au trot.', { n, work: W(45, 4, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }, 20);
       }
       case 'fartlek': {
-        const body = Math.max(12, d - 25), n = clamp(Math.round(body / 4), 3, 8);
-        return { title: 'Fartlek', key: true, blocks: [B('Échauffement', 15, 2), B(`${n} × (2' Z3 / 2' Z1)`, n * 4, 3, 'Change de rythme au feeling, sur terrain varié.', { n, work: W(120, 3, 'Vite'), rec: W(120, 1, 'Lent') }), B('Retour au calme', 10, 1)] };
+        const long = RT === 'semi' || RT === 'marathon', w = long ? 3 : 2;
+        return seance(trail ? 'Fartlek nature' : 'Fartlek', { label: `6 × (${w}' vite / 2' lent)`, min: 6 * (w + 2) }, 3, trail ? 'Sur chemins, change de rythme au feeling en profitant du terrain.' : 'Change de rythme au feeling.', { n: 6, work: W(w * 60, 3, 'Vite'), rec: W(120, 1, 'Lent') });
       }
       case 'seuil': {
-        const body = Math.max(15, d - 25), rep = body >= 40 ? 10 : 8, n = clamp(Math.floor(body / (rep + 2)), 2, 4);
-        return { title: 'Seuil', key: true, blocks: [B('Échauffement', 15, 2), B(`${n} × ${rep}' au seuil, récup 2' trot`, n * (rep + 2), 4, 'Effort soutenu mais maîtrisé, régulier d’une répétition à l’autre.', { n, work: W(rep * 60, 4, 'Seuil'), rec: W(120, 1, 'Trot') }), B('Retour au calme', 10, 1)] };
+        let n, m;
+        if (trail) { n = 3; m = longT ? 10 : 8; }
+        else if (phase === 'spec') { n = 2; m = 15; }
+        else [n, m] = pick(RT === '10k' ? [[3, 8], [2, 12]] : RT === 'semi' ? [[3, 10], [2, 15]] : RT === 'marathon' ? [[3, 12], [2, 20]] : [[3, 8], [2, 12]]);
+        return seance(trail ? 'Seuil vallonné' : 'Seuil', { label: `${n} × ${m}' au seuil, récup 2' trot`, min: n * (m + 2) }, 4, trail ? 'Sur un parcours vallonné, effort soutenu et régulier (Z4), même en montée.' : 'Effort soutenu mais maîtrisé, régulier d’une répétition à l’autre.', { n, work: W(m * 60, 4, 'Seuil'), rec: W(120, 1, 'Trot') });
       }
       case 'vma': {
+        const v = RT === 'marathon' ? 'k1000' : RT === 'semi' ? pick(['r400', 'k1000']) : RT === '10k' ? pick(['30', 'r400']) : '30';
+        if (v === 'k1000') { const pa = allure * (RT === 'semi' ? 0.95 : RT === 'marathon' ? 0.9 : 1); return seance('1 000 m allure 10 km', { label: `6 × 1 000 m allure 10 km, récup 1'30`, min: Math.round(6 * (dist(1000, pa) + 90) / 60) }, 4, 'Allure 10 km, régulière sur chaque 1 000 m.', rpD(6, 1000, 4, 'Allure 10 km', 90, pa), 20); }
+        if (v === 'r400') return seance('VMA 400 m', { label: `10 × 400 m, récup 1'15`, min: Math.round(10 * (dist(400, vmaPace) + 75) / 60) }, 5, 'Vite mais régulier : le dernier aussi rapide que le premier.', rpD(10, 400, 5, '400 m', 75, vmaPace), 20);
         const series = d >= 55 ? 3 : 2;
-        return { title: 'VMA courte', key: true, blocks: [B('Échauffement + 3 accélérations', 20, 2), B(`${series} séries de 8 × 30"/30", récup 3' entre séries`, series * 11, 5, '30" vite / 30" trot. Arrête-toi si la qualité baisse.', { n: 8, series, between: 180, work: W(30, 5, 'Vite'), rec: W(30, 1, 'Trot') }), B('Retour au calme', 10, 1)] };
+        return seance('VMA courte', { label: `${series} séries de 8 × 30"/30", récup 3' entre séries`, min: series * 11 }, 5, '30" vite / 30" trot. Arrête-toi si la qualité baisse.', { n: 8, series, between: 180, work: W(30, 5, 'Vite'), rec: W(30, 1, 'Trot') }, 20);
       }
       case 'specifique': {
-        if (race.type === 'backyard') {
+        if (RT === 'backyard') {
           const n = clamp(Math.round(d / 60), 2, R.maxSimLoops || 4);
           return { title: 'Simulation backyard', key: true, blocks: [B(`${n} boucles d’une heure`, n * 60, 2, `Départ toutes les heures : boucle d’environ ${kmTxt(loopKm(race))} km avec du dénivelé (${loopDp(race)}) bouclée en 45 à 50 min, le reste de l’heure pour marcher, manger, boire et repartir à l’heure pile. Exactement comme le jour J.`, { n, work: W(null, 2, `Boucle ${kmTxt(loopKm(race))} km (Lap)`), rec: W(null, 1, 'Pause jusqu’au départ') })] };
         }
-        const body = Math.max(15, d - 25), z = R.specZone;
-        let label, rp;
-        if (race.type === '10k') { const n = Math.max(3, Math.floor(body / 6)); label = `${n} × 4' allure 10 km, récup 2'`; rp = { n, work: W(240, z, 'Allure 10 km'), rec: W(120, 1, 'Récup') }; }
-        else if (race.type === 'semi') { const n = Math.max(2, Math.floor(body / 12)); label = `${n} × 10' allure semi, récup 2'`; rp = { n, work: W(600, z, 'Allure semi'), rec: W(120, 1, 'Récup') }; }
-        else if (race.type === 'marathon') label = `${body}' allure marathon en continu`;
-        else { const n = Math.max(3, Math.floor(body / 9)); label = `${n} × 6' en montée, récup en descente`; rp = { n, work: W(360, z, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }; }
-        const det = trail ? 'Utilise les côtes du coin pour reproduire le D+ de la course (avec bâtons si tu cours avec).' : 'Cale-toi sur ton allure objectif, sans la dépasser.';
-        return { title: 'Allure spécifique', key: true, blocks: [B('Échauffement', 15, 2), B(label, body, R.specZone, det, rp), B('Retour au calme', 10, 1)] };
+        const det = 'Cale-toi sur ton allure objectif, sans la dépasser.';
+        if (RT === '10k') {
+          const [n, m, r] = ctx.k ? [2, 3000, 180] : pick([[5, 1000, 90], [3, 2000, 120]]);
+          return seance('Allure 10 km', { label: `${n} × ${m.toLocaleString('fr-FR')} m allure 10 km, récup ${r >= 120 ? r / 60 + "'" : "1'30"}`, min: Math.round(n * (dist(m, allure) + r) / 60) }, 4, det, rpD(n, m, 4, 'Allure 10 km', r, allure));
+        }
+        if (RT === 'semi') { const [n, m] = pick([[3, 10], [3, 15], [2, 20]]); return seance('Allure semi', { label: `${n} × ${m}' allure semi, récup 3'`, min: n * (m + 3) }, 3, det, { n, work: W(m * 60, 3, 'Allure semi'), rec: W(180, 1, 'Récup') }); }
+        if (RT === 'marathon') {
+          const st = pick(['3x15', '2x25', '60']);
+          if (st === '60') return seance('Allure marathon', { label: `1 h allure marathon en continu`, min: 60 }, 3, det + ' Ravito comme le jour J.');
+          const [n, m] = st === '3x15' ? [3, 15] : [2, 25];
+          return seance('Allure marathon', { label: `${n} × ${m}' allure marathon, récup 3'`, min: n * (m + 3) }, 3, det, { n, work: W(m * 60, 3, 'Allure marathon'), rec: W(180, 1, 'Récup') });
+        }
+        if (longT) { const m = pick([12, 15]); return seance('Montées longues', { label: `3 × ${m}' en montée (Z3) + descentes techniques`, min: Math.round(3 * m * 1.9) }, 3, 'Montée régulière en Z3, bâtons si tu cours avec ; descentes techniques à vitesse maîtrisée, regard loin devant.', { n: 3, work: W(m * 60, 3, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }, 20); }
+        const n = pick([4, 5, 6]);
+        return seance('Montée-descente', { label: `${n} × (6' de montée Z3 + descente rapide maîtrisée)`, min: Math.round(n * 10) }, 3, 'Utilise les côtes du coin pour reproduire le D+ de la course (bâtons si tu cours avec). En descente : petits pas, regard loin devant.', { n, work: W(360, 3, 'Montée'), rec: W(null, 2, 'Descente (Lap)') }, 20);
       }
+      case 'rando':
+        return { title: 'Rando-course', key: true, blocks: [B('Rando-course', d, 3, 'Alterne marche active dans les montées et course sur le plat et en descente, comme en course. Bâtons si tu cours avec : entraîne-toi à les sortir et les ranger.')] };
+      case 'choc':
+        return { title: 'Week-end choc : 2e sortie', key: true, blocks: [B('Sortie sur jambes fatiguées', d, 2, 'À la suite de ta sortie longue : rythme facile, marche les montées. Habitue ton corps à enchaîner, comme en fin de course.')] };
       case 'rappel':
-        if (race.type === 'backyard') return { title: 'Boucle de rappel', key: true, blocks: [B(`1 boucle de ${kmTxt(loopKm(race))} km à ton allure backyard`, 50, 2, 'Vise 45 à 50 min, détendu : c’est le rythme du jour J.')] };
-        return { title: 'Rappel d’allure', key: true, blocks: [B('Échauffement', 15, 2), B(`4 × 3' allure course, récup 2'`, 20, Math.max(3, R.specZone), 'Pour garder le rythme sans fatigue.', { n: 4, work: W(180, Math.max(3, R.specZone), 'Allure course'), rec: W(120, 1, 'Récup') }), B('Retour au calme', 10, 1)] };
+        if (RT === 'backyard') return { title: 'Boucle de rappel', key: true, blocks: [B(`1 boucle de ${kmTxt(loopKm(race))} km à ton allure backyard`, 50, 2, 'Vise 45 à 50 min, détendu : c’est le rythme du jour J.')] };
+        if (trail) { const m = longT ? 4 : 3; return seance('Rappel en côte', { label: `4 × ${m}' en côte`, min: 4 * m * 2 }, 4, 'Juste pour garder le rythme, sans te fatiguer.', { n: 4, work: W(m * 60, 4, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }); }
+        if (RT === '10k') return seance('Rappel d’allure', { label: `3 × 1 000 m allure 10 km, récup 1'30`, min: Math.round(3 * (dist(1000, allure) + 90) / 60) }, 4, 'Pour garder le rythme sans fatigue.', rpD(3, 1000, 4, 'Allure 10 km', 90, allure));
+        return seance('Rappel d’allure', { label: `3 × 10' ${nomAll}, récup 2'`, min: 36 }, 3, 'Pour garder le rythme sans fatigue.', { n: 3, work: W(600, 3, nomAll), rec: W(120, 1, 'Récup') });
+      case 'test_vma':
+        return { title: 'Test VMA (demi-Cooper)', key: true, blocks: [B('Échauffement + 3 accélérations', 20, 2), B('6 min à fond', 6, 5, 'Sur piste ou terrain plat : cours le plus loin possible en 6 minutes, à allure régulière. Note la distance en mètres et saisis-la dans « Mon profil » : tes allures seront calculées.'), B('Retour au calme', 10, 1)] };
       case 'test_fc':
         return { title: 'Test FC max', key: true, blocks: [B('Échauffement progressif', 20, 2), B(`3 × 3' en côte, de plus en plus vite`, 15, 5, 'Le dernier à fond. Note la FC la plus haute affichée et saisis-la dans ton profil : tes zones seront recalculées.', { n: 3, work: W(180, 0, 'Côte progressive'), rec: W(null, 1, 'Descente (Lap)') }), B('Retour au calme', 10, 1)] };
       case 'renfo':
@@ -681,8 +753,8 @@ const PC = (() => {
     return s;
   }
 
-  function makeSession(id, date, type, minutes, race) {
-    return finalize(Object.assign({ id, date, type }, build(type, minutes, race)));
+  function makeSession(id, date, type, minutes, race, ctx) {
+    return finalize(Object.assign({ id, date, type }, build(type, minutes, race, ctx)));
   }
 
   // Ordonne les jours : sortie longue le dernier jour, séance clé le plus loin d'elle
@@ -738,71 +810,134 @@ const PC = (() => {
     const nRecup = clamp(answers.recupPerWeek == null ? 0 : +answers.recupPerWeek, 0, 2);
     const healthFlag = !!answers.healthFlag;
 
+    // Objectif : tranche de temps (route) ou niveau trail ; allures calées sur la VMA (chrono récent ou test demi-Cooper)
+    const route = !!OBJECTIFS[race.type];
+    const obj = objectifDe(race.type, answers), tn = trailNiv(race.type, answers.level);
+    const al = route ? paces(answers.paceRef, race.type, obj && obj.sec) : null;
+    const coursePace = al ? al.course : obj ? obj.sec / DIST[race.type] : null;
+    const vmaCtx = al ? al.vma : obj ? DIST[race.type] / obj.sec * 3600 / FRAC[race.type] : null;
+    const nQual = obj ? obj.q : tn ? tn.q : 2;
+
     const raceMon = monday(race.date);
     let startMon = monday(startDate);
     let total = daysBetween(startMon, raceMon) / 7 + 1;
     if (total < 2) throw new Error('La course est trop proche pour générer un plan (moins de 2 semaines).');
-    const waitUntil = null;
-    // Course lointaine (plus de 20 semaines) : « préparation générale » d'entretien jusqu'au début de la prépa spécifique de 20 semaines
     if (total > 52) throw new Error('La course est dans plus d’un an : reviens un peu plus tard pour générer ton plan.');
-    const G = total > 20 ? total - 20 : 0, T = total - G;
+    // Chaque prépa dure au plus 4 mois (maxWeeks). Avant : semaines d'entretien ; pour une prépa plus longue, l'athlète contacte Benoît.
+    const MAXW = R.maxWeeks || 16;
+    const G = total > MAXW ? total - MAXW : 0, T = total - G;
+    const waitUntil = G ? addDays(startMon, G * 7) : null;
     const taper = Math.min(R.taper, T - 1);
     const rest = T - taper;
-    let spec = Math.max(1, Math.round(T * 0.15)), dev = Math.round(T * 0.35), base = rest - spec - dev;
+    let spec = Math.max(1, Math.round(T * 0.2)), dev = Math.round(T * 0.35), base = rest - spec - dev;
     while (base < 0) { if (dev > 0) dev--; else spec--; base = rest - spec - dev; }
     const phaseOf = i => i < G ? 'gen' : (i - G) < base ? 'base' : (i - G) < base + dev ? 'dev' : (i - G) < rest ? 'spec' : 'taper';
+    const phStart = { gen: 0, base: G, dev: G + base, spec: G + base + dev, taper: G + rest }, phLen = { gen: G, base, dev, spec, taper };
 
     const start = Math.max(90, +answers.weeklyMinutes || 120);
-    const peak = Math.max(start, Math.min(R.peakMin, start * 1.8));
+    const peakT = obj ? obj.peak : tn ? tn.peak : R.peakMin;
+    const peak = Math.max(start, Math.min(peakT, start * 1.8));
+    let slMax = obj ? obj.sl : tn ? tn.sl : R.slMax;
+    if (tn) { const du = dureeTrail(race, answers.level); if (du) slMax = Math.max(60, Math.min(slMax, Math.round(du * TRAIL_NIV[race.type].frac))); }
+    const slStart = clamp(Math.round(start * 0.33), 40, slMax);
+    const progLen = Math.max(1, rest - 1);
     let cur = start;
     const weeks = [];
     let weeks_notes = null;
-    let testDone = !!fcmax || healthFlag;
+    // Tests en semaine 2 : demi-Cooper sur route sans chrono récent, FC max en trail si elle n'est pas connue ; avant le test, séances au RPE
+    const testType = route ? 'test_vma' : 'test_fc';
+    let testDone = healthFlag || (route ? !!vmaDe(answers.paceRef) : !!fcmax);
+    const besoinTest = !testDone;
+    // week-ends choc : les dernières semaines de spécifique (hors semaines allégées)
+    const isRecov = i => { const ph = phaseOf(i); return ph === 'gen' ? (i + 1) % 4 === 0 : ph !== 'taper' && i > G && (i - G) < rest - 1 && (i - G + 1) % L.cycle === 0; };
+    const choc = new Set();
+    if (tn && tn.choc) for (let i = G + rest - 1; i >= G + base + dev && choc.size < tn.choc; i--) if (!isRecov(i)) choc.add(i);
+    const QUAL = ['cotes', 'fartlek', 'seuil', 'vma', 'specifique', 'rando', 'rappel'];
 
     for (let i = 0; i < total; i++) {
       const phase = phaseOf(i);
       const mon = addDays(startMon, i * 7);
-      const recovery = phase === 'gen' ? (i + 1) % 4 === 0 : phase !== 'taper' && i > G && (i - G) < rest - 1 && (i - G + 1) % L.cycle === 0;
+      const recovery = isRecov(i);
       let volume;
       if (phase === 'taper') volume = cur * (i === total - 1 ? 0.5 : 0.75);
       else if (recovery) volume = cur * 0.7;
-      else if (phase === 'gen') { if (i > 0) cur = Math.min(cur * 1.03, start * 1.15); volume = cur; }   // entretien, progression douce
-      else { if (i > 0) cur = Math.min(cur * L.prog, peak); volume = cur; }
+      else if (phase === 'gen') volume = start * 0.9;   // entretien : volume stable
+      else { if (i > G) cur = Math.min(cur * L.prog, peak); volume = cur; }
+      const pPh = phLen[phase] > 1 ? (i - phStart[phase]) / (phLen[phase] - 1) : 1;
+      const prog = phase === 'gen' ? 0 : phase === 'taper' ? 1 : Math.min(1, (i - G) / progLen / 0.85);
 
-      let prio = recovery ? RECOVERY_PRIO : PHASES[phase].prio;
-      if (race.type === 'backyard' && phase === 'spec') prio = ['specifique', 'ef', 'fartlek', 'ef', 'ef'];
-      let types = prio.slice(0, n);
-      if (healthFlag) types = types.map(t => INTENSE.includes(t) ? 'ef' : t);
+      let prio;
+      if (recovery) prio = RECOVERY_PRIO;
+      else if (phase === 'gen') prio = ['sl', 'ef', 'ef', 'ef', 'ef'];
+      else if (phase === 'dev') prio = R.trail ? ['sl', 'cotes', 'ef', 'seuil', 'ef'] : ['sl', 'vma', 'ef', 'seuil', 'ef'];
+      else if (phase === 'spec') prio = race.type === 'backyard' ? ['specifique', 'ef', 'fartlek', 'ef', 'ef'] : R.trail ? ['sl', 'specifique', 'ef', 'rando', 'ef'] : race.type === '10k' ? ['sl', 'specifique', 'ef', 'specifique', 'ef'] : ['sl', 'specifique', 'ef', 'seuil', 'ef'];
+      else if (phase === 'base') prio = PHASES.base.prio;
+      else prio = i === total - 1 ? ['ef_court', 'rappel', 'ef', 'ef', 'ef'] : ['sl', 'rappel', 'ef', 'ef_court', 'ef'];   // affûtage : rappel en début de semaine de course
+      let types = prio.slice(0, phase === 'gen' ? Math.min(n, 3) : n);
+      // objectif « finir » / niveau découverte : une seule séance qualité par semaine
+      let vu = 0; types = types.map(t => QUAL.includes(t) ? (++vu > nQual ? 'ef' : t) : t);
+      if (healthFlag) types = types.map(t => INTENSE.includes(t) || t === 'specifique' || t === 'rando' ? 'ef' : t);
       const order = runDays;
-      // Test FC max (si inconnue) : en semaine 3 (ou plus tôt si le plan est court), sur une séance intense sinon un footing, jamais la semaine de course
-      if (!testDone && i >= Math.min(2, total - 2) && i < total - 1) {
+      if (!testDone && i >= G + Math.min(1, T - 2) && i < total - 1) {
         const future = k => addDays(mon, order[k]) >= startDate;
-        let k = types.findIndex((t, j) => INTENSE.includes(t) && future(j));
+        let k = types.findIndex((t, j) => QUAL.includes(t) && future(j));
         if (k < 0) k = types.findIndex((t, j) => ['ef', 'ef_court'].includes(t) && future(j));
-        if (k > -1) { types[k] = 'test_fc'; testDone = true; }
+        if (k > -1) { types[k] = testType; testDone = true; }
       }
 
-      // répartition du volume
-      const wOf = x => (x === 'specifique' && race.type === 'backyard') ? 0.45 : (WEIGHT[x] || 0);
-      const wSum = types.reduce((t, x) => t + wOf(x), 0);
-      const nEasy = types.filter(x => !WEIGHT[x]).length;
-      const easyEach = nEasy ? clamp(volume * (1 - wSum) / nEasy, 25, 90) : 0; // footing plafonné à 1 h 30
-      const minutesFor = t => WEIGHT[t] ? volume * WEIGHT[t] : easyEach;
+      // sortie longue : progresse de l'habitude au maximum de l'objectif, atteint vers la fin du spécifique
+      let slMin = phase === 'gen' ? Math.min(slStart, 75) : slStart + (slMax - slStart) * prog;
+      if (recovery) slMin *= 0.75;
+      if (phase === 'taper') slMin = slMax * 0.55;
+      if (choc.has(i)) slMin = Math.max(slMin, tn.chocMin[0] || slMax);
+      slMin = Math.round(Math.min(slMin, slMax) / 5) * 5;
 
-      const sessions = [];
-      types.forEach((t, k) => {
-        const date = addDays(mon, order[k]);
-        if (date < startDate) return;
-        if (i === total - 1 && date >= race.date) return;
-        let m = minutesFor(t);
-        if (t === 'specifique' && race.type === 'backyard') m = volume * 0.45;
-        if (t === 'sl') m = Math.min(Math.max(m, easyEach * 1.2), R.slMax);
-        if (i === total - 1) m = Math.min(m, addDays(date, 1) === race.date ? 20 : 40);
-        sessions.push(makeSession(`w${i + 1}s${k + 1}`, date, t, m, race));
+      const sessions = [], cnt = {};
+      let lignes = !R.trail && (phase === 'base' || phase === 'dev');
+      const ctxOf = t => { const k = cnt[t] || 0; cnt[t] = k + 1; const c = { p: pPh, phase, k, pace: coursePace, vma: vmaCtx }; if (t === 'ef' && lignes) { c.lignes = true; lignes = false; } return c; };
+      const plan_ = types.map((t, k) => ({ t, k, date: addDays(mon, order[k]) })).filter(x => x.date >= startDate && !(i === total - 1 && x.date >= race.date));
+      // séances clés d'abord (leur durée vient de leur contenu), puis les footings se partagent le reste du volume
+      let usedMin = 0;
+      const built = {};
+      plan_.forEach(x => {
+        if (x.t === 'ef' || x.t === 'ef_court') return;
+        let m = x.t === 'sl' ? slMin : x.t === 'rando' ? clamp(volume * 0.22, 50, 120) : (x.t === 'specifique' && race.type === 'backyard') ? volume * 0.45 : volume * 0.2;
+        if (i === total - 1) m = Math.min(m, addDays(x.date, 1) === race.date ? 20 : 40);
+        const sx = makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, m, race, ctxOf(x.t));
+        built[x.k] = sx; usedMin += sx.durationMin;
       });
-      if (race.type === 'backyard' && race.goalLoops > 12 && phase === 'spec' && !recovery) {
-        weeks_notes = 'Objectif long : fais une partie de la simulation de nuit, à la frontale, pour t’habituer à courir fatigué et dans le noir.';
-      } else weeks_notes = null;
+      const nEasy = plan_.filter(x => x.t === 'ef' || x.t === 'ef_court').length;
+      const easyEach = nEasy ? clamp((volume - usedMin) / nEasy, 25, 90) : 0;
+      plan_.forEach(x => {
+        if (built[x.k]) { sessions.push(built[x.k]); return; }
+        let m = easyEach;
+        if (i === total - 1) m = Math.min(m, addDays(x.date, 1) === race.date ? 20 : 40);
+        sessions.push(makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, m, race, ctxOf(x.t)));
+      });
+      // week-end choc : 2e sortie la veille de la sortie longue (sinon le lendemain)
+      if (choc.has(i)) {
+        const sl = sessions.find(x => x.type === 'sl');
+        if (sl) {
+          const cands = [addDays(sl.date, -1), addDays(sl.date, 1)].filter(d => d >= startDate && d >= mon && d < addDays(mon, 7) && weekday(d) !== restDay && d < race.date);
+          const d = cands[0];
+          if (d) {
+            const ex = sessions.findIndex(x => x.date === d && !x.extra);
+            const cx = makeSession(`w${i + 1}x1`, d, 'choc', tn.chocMin[1] || 60, race);
+            if (ex > -1) sessions[ex] = Object.assign(cx, { id: sessions[ex].id }); else sessions.push(cx);
+          }
+        }
+      }
+      const notes = [];
+      if (race.type === 'backyard' && race.goalLoops > 12 && phase === 'spec' && !recovery) notes.push('Objectif long : fais une partie de la simulation de nuit, à la frontale, pour t’habituer à courir fatigué et dans le noir.');
+      if (tn && +race.dplus > 0 && phase !== 'gen') {
+        const f = phase === 'taper' ? 0.5 : (0.4 + 0.6 * prog) * (recovery ? 0.7 : 1);
+        const dp = Math.round(+race.dplus * tn.dp * f / 50) * 50;
+        if (dp >= 100) notes.push(`Dénivelé de la semaine : vise environ ${dp} m D+ au total, sur tes sorties vallonnées.`);
+      }
+      if (choc.has(i)) notes.push('Week-end choc : sortie longue puis une 2e sortie sur jambes fatiguées. Récupère bien les jours suivants.');
+      if (race.type === 'marathon' && i === total - 6) notes.push('Test grandeur nature cette semaine : un semi en course, ou 25 km dont 15 km à allure marathon à la place de ta sortie longue.');
+      if (phase === 'gen' && i === 0) notes.push(`Entretien jusqu’au ${frDateCourt(waitUntil)} : footings faciles et renfo. Ta prépa de ${T} semaines démarre ensuite. Pour une prépa plus longue et personnalisée, contacte Benoît.`);
+      weeks_notes = notes.length ? notes : null;
       // renfo et récup : en plus des séances de course, sur les jours libres (sinon après un footing)
       const lastWeek = i === total - 1;
       let nR = phase === 'taper' ? (lastWeek ? 0 : Math.min(nRenfo, 1)) : recovery ? Math.min(nRenfo, 1) : nRenfo;
@@ -828,12 +963,13 @@ const PC = (() => {
       sessions.forEach(x => delete x.paired);
       if (i === total - 1) sessions.push(makeSession('race', race.date, 'course', 0, race));
       sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
-      weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: PHASES[phase].label, recovery, volume: Math.round(volume), sessions, notes: weeks_notes ? [weeks_notes] : [] });
+      weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: PHASES[phase].label, recovery, volume: Math.round(volume), sessions, notes: weeks_notes || [] });
     }
 
     return {
       version: 1, race, answers, fcmax, fcrepos, restDay, restAuto: fixedRest === null, createdAt: startDate,
-      short: total < R.minWeeks, minWeeks: R.minWeeks, waitUntil, healthFlag, weeks, alerts: [],
+      short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: MAXW, waitUntil, healthFlag, weeks, alerts: [],
+      objectif: obj ? { id: obj.id, label: obj.label } : null, niveauTrail: tn ? tn.label : null, testType: besoinTest ? testType : null,
     };
   }
 
@@ -1040,19 +1176,29 @@ const PC = (() => {
     return null;
   }
 
-  // ---------- allures (courses sur route) à partir d'un chrono de référence ----------
-  // Formule de Riegel pour l'équivalence (T2 = T1 × (D2/D1)^1,06), puis allures par zone autour de l'allure 10 km.
+  // ---------- allures (courses sur route) : calibrées sur la VMA ----------
+  // VMA = chrono récent (5 km ≈ 95 % VMA, 10 km ≈ 90 %, semi ≈ 85 %, marathon ≈ 80 %) ou test demi-Cooper (distance en 6 min ÷ 100 = km/h).
+  // Zones en % VMA : Z1 60-65 %, Z2 68-75 % (EF), Z3 78-84 %, Z4 85-90 % (seuil → 10 km), Z5 95-100 %.
   const DIST = { '5k': 5, '10k': 10, semi: 21.0975, marathon: 42.195 };
-  function paces(ref, raceType) {
-    if (!ref || !DIST[ref.dist] || !(ref.sec > 0)) return null;
-    const eq = d => ref.sec * Math.pow(d / DIST[ref.dist], 1.06);
-    const p10 = eq(10) / 10; // s/km
-    const out = {
-      1: [p10 * 1.45, p10 * 1.65], 2: [p10 * 1.22, p10 * 1.42], 3: [p10 * 1.08, p10 * 1.16],
-      4: [p10 * 1.00, p10 * 1.05], 5: [p10 * 0.90, p10 * 0.96],
-    };
-    const course = DIST[raceType] ? eq(DIST[raceType]) / DIST[raceType] : null;
-    return { zones: out, course, prevision: DIST[raceType] ? eq(DIST[raceType]) : null };
+  const FRAC = { '5k': 0.95, '10k': 0.90, semi: 0.85, marathon: 0.80 };
+  function vmaDe(ref) {
+    if (!ref) return null;
+    if (ref.dist === 'cooper') return +ref.m >= 600 && +ref.m <= 2600 ? +ref.m / 100 : null;
+    if (!DIST[ref.dist] || !(ref.sec > 0)) return null;
+    return DIST[ref.dist] / ref.sec * 3600 / FRAC[ref.dist];
+  }
+  function paces(ref, raceType, goalSec) {
+    const vma = vmaDe(ref);
+    if (!vma) return null;
+    const pa = pct => 3600 / (vma * pct);
+    const zones = { 1: [pa(0.65), pa(0.60)], 2: [pa(0.75), pa(0.68)], 3: [pa(0.84), pa(0.78)], 4: [pa(0.90), pa(0.85)], 5: [pa(1.0), pa(0.95)] };
+    const prevision = DIST[raceType] ? DIST[raceType] / (vma * FRAC[raceType]) * 3600 : null;
+    let course = prevision ? prevision / DIST[raceType] : null, realiste = true;
+    if (prevision && goalSec > 0) {
+      realiste = goalSec >= prevision * 0.95;   // objectif plus de 5 % plus rapide que la prévision : pas réaliste
+      course = (realiste ? goalSec : prevision) / DIST[raceType];
+    }
+    return { vma: Math.round(vma * 10) / 10, zones, course, prevision, realiste, seuil: pa(0.86) };
   }
   const mmkm = sec => `${Math.floor(sec / 60)}'${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
@@ -1402,7 +1548,7 @@ const PC = (() => {
     return null;
   }
 
-  return { picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -1664,7 +1810,7 @@ async function afficherAthlete(id) {
   $('aNom').textContent = r.athlete.nom;
   msg('mA', '');
   if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan'].forEach(i => { $(i).innerHTML = ''; }); return; }
-  $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
+  $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.objectif ? 'objectif ' + P.objectif.label : '', P.niveauTrail ? 'niveau ' + P.niveauTrail.toLowerCase() : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
   const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
   $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
