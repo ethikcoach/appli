@@ -326,6 +326,8 @@
     <h1>Faisons connaissance</h1>
     <p class="muted" id="qCourse"></p>
     <div class="carte">
+      <label for="qPrenom">Ton prénom</label>
+      <input id="qPrenom" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40" placeholder="Pour que Benoît sache qui tu es">
       <div id="qBy" hidden>
         <label for="qBoucles">Ton objectif : combien de boucles ?</label>
         <input id="qBoucles" type="number" inputmode="numeric" min="1" max="24" value="6">
@@ -1219,7 +1221,7 @@ $('btnActiver').onclick = async () => {
   try {
     $('btnActiver').disabled = true;
     const r = await api('/api/activate', { code });
-    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace };
+    S = { mode: 'api', token: r.token, race: r.race, plan: r.plan || null, feedbacks: r.feedbacks || {}, messages: r.messages, postrace: r.postrace, firstName: r.firstName || '' };
     save();
     S.plan ? renderPlan() : openQuestionnaire();
   } catch (e) { $('errCode').textContent = e.message; }
@@ -1253,6 +1255,7 @@ const UI = {
 
 // ===== 2. Questionnaire =====
 function openQuestionnaire() {
+  $('qPrenom').value = S.firstName || '';
   $('qCourse').textContent = `${S.race.name} · ${fmt(S.race.date, { day: 'numeric', month: 'long', year: 'numeric' })} · ${PC.RACES[S.race.type].label}`;
   $('qNiveau').innerHTML = UI.niveau('niv', 'intermediaire');
   $('qSeances').innerHTML = UI.seances('nb', 3);
@@ -1280,10 +1283,12 @@ $('btnGenerer').onclick = async () => {
   const restDay = UI.restVal('repos7');
   if (restDay !== null && days.includes(restDay)) return ($('errQ').textContent = `Ton jour de repos (${JOURS[restDay]}) ne peut pas être un jour de course : décoche-le ou choisis un autre repos.`);
   if (restDay !== null && days.filter(d => d !== restDay).length < n) return ($('errQ').textContent = `Il faut ${n} jours de course en plus de ton jour de repos.`);
+  if (!$('qPrenom').value.trim()) return ($('errQ').textContent = 'Indique ton prénom.');
   if (!$('qRgpd').checked) return ($('errQ').textContent = 'Ton accord est nécessaire pour générer le plan.');
   const goal = +$('qBoucles').value;
   if (S.race.type === 'backyard' && !(goal >= 1 && goal <= 24)) return ($('errQ').textContent = 'Objectif de boucles attendu entre 1 et 24.');
   const answers = {
+    firstName: $('qPrenom').value.trim().slice(0, 40),
     goalLoops: S.race.type === 'backyard' ? goal : null,
     paceRef: ROUTE.includes(S.race.type) && $('qChDist').value && parseTemps($('qChTemps').value) ? { dist: $('qChDist').value, sec: parseTemps($('qChTemps').value) } : null,
     level: document.querySelector('input[name=niv]:checked').value,

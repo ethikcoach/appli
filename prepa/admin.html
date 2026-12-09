@@ -4,224 +4,558 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#26331f">
 <title>Prépa Course · Espace coach</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --vert: #3f9b56; --vert-fonce: #2d7440; --gris: #5b6168; --bord: #dfe2e5; --fond: #f3f4f5; }
+  :root {
+    --vert: #6a9a1f; --vert-fonce: #4b7314; --lime: #b5ca2c; --foret: #26331f;
+    --texte: #1d2419; --gris: #5d6166; --bord: #e1e5d6; --fond: #f4f5ef; --blanc: #fff;
+    --rouge: #c0392b; --rouge-fond: #fdecea; --orange: #b9770e; --orange-fond: #fdf3e2; --bleu: #2a7fd4;
+    --titre: "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--fond); color: #1f2326; }
-  header { background: var(--vert); color: #fff; padding: 14px 18px; font-weight: 700; }
-  main { max-width: 900px; margin: 0 auto; padding: 16px; }
-  .carte { background: #fff; border-radius: 14px; padding: 16px; margin: 14px 0; }
-  h2 { font-size: 17px; margin: 0 0 10px; }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; font-size: 15px; padding: 10px; border: 1px solid var(--bord); border-radius: 8px; }
-  textarea { min-height: 110px; font-family: ui-monospace, monospace; font-size: 13px; }
-  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
-  button { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 11px 16px; font-size: 15px; font-weight: 600; margin-top: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--bord); }
-  th { color: var(--gris); font-weight: 600; font-size: 12px; text-transform: uppercase; }
-  .msg { font-size: 14px; margin-top: 8px; color: var(--vert-fonce); min-height: 18px; }
-  .msg.err { color: #c0392b; }
-  .muted { color: var(--gris); font-size: 13px; }
-  h3 { font-size: 15px; margin: 18px 0 6px; }
-  .sem-a { border-top: 1px solid var(--bord); padding: 8px 0; font-size: 13.5px; }
-  .sem-a b { display: inline-block; min-width: 60px; }
-  .ses-a { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; padding: 3px 0 3px 10px; }
-  .tag { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; color: #fff; }
-  .alerte { background: #fdf1e4; color: #8a4a0c; border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 14px; }
-  button.petit { padding: 6px 10px; font-size: 13px; margin-top: 0; }
+  body { margin: 0; font: 15px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--fond); color: var(--texte); }
+  button, input, select, textarea { font: inherit; }
+  [hidden] { display: none !important; }
+
+  /* En-tête et navigation */
+  header { background: linear-gradient(135deg, var(--foret), #34472a 60%, var(--vert-fonce)); color: #fff; position: sticky; top: 0; z-index: 5; }
+  .barre { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .barre img { width: 38px; height: 38px; border-radius: 50%; background: #fff; }
+  .barre .nom { font-family: var(--titre); font-size: 22px; line-height: 1.05; }
+  .barre .nom small { display: block; font: 600 12px Inter, sans-serif; color: var(--lime); }
+  .barre .reg { margin-left: auto; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  nav { max-width: 1000px; margin: 0 auto; display: flex; gap: 4px; padding: 0 12px; }
+  nav a { color: rgba(255,255,255,.75); text-decoration: none; padding: 10px 14px; font-weight: 600; border-bottom: 3px solid transparent; }
+  nav a.on { color: #fff; border-bottom-color: var(--lime); }
+  nav a .pastille { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 12px; text-align: center; }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 16px 16px 60px; }
+  h1 { font-family: var(--titre); font-size: 30px; line-height: 1.1; margin: 8px 0 4px; }
+  h2 { font-family: var(--titre); font-size: 22px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  .sous { color: var(--gris); margin: 0 0 16px; }
+  .carte { background: var(--blanc); border-radius: 16px; padding: 18px; margin: 14px 0; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .muted { color: var(--gris); font-size: 13.5px; }
+  .retour { display: inline-flex; align-items: center; gap: 6px; color: var(--vert-fonce); text-decoration: none; font-weight: 600; margin-bottom: 4px; }
+
+  /* Formulaires et boutons */
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--texte); }
+  textarea { min-height: 90px; resize: vertical; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--vert); color: #fff; border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn:hover { background: var(--vert-fonce); }
+  .btn.second { background: #fff; color: var(--vert-fonce); border: 1.5px solid var(--vert); }
+  .btn.gris { background: #eef0ea; color: var(--texte); }
+  .btn.orange { background: #b5651d; }
+  .btn.petit { padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .msg { font-size: 14px; margin-top: 10px; color: var(--vert-fonce); min-height: 1px; }
+  .msg.err { color: var(--rouge); }
+
+  /* Tuiles */
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 6px 0 4px; }
+  .tuile { background: #fff; border-radius: 16px; padding: 14px 16px; }
+  .tuile b { display: block; font-family: var(--titre); font-size: 34px; line-height: 1; }
+  .tuile span { color: var(--gris); font-size: 13.5px; }
+  .tuile.rouge b { color: var(--rouge); }
+  .tuile.orange b { color: var(--orange); }
+
+  /* Listes cliquables */
+  .liste { display: flex; flex-direction: column; }
+  .ligne { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--bord); text-decoration: none; color: inherit; }
+  .ligne:first-child { border-top: 0; }
+  a.ligne:hover, button.ligne:hover { background: #f8f9f4; }
+  button.ligne { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; }
+  .ligne .corps { flex: 1; min-width: 0; }
+  .ligne .titre { font-weight: 600; }
+  .ligne .fl { color: var(--gris); font-size: 20px; }
+  .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; font-weight: 700; }
+  .ico.rouge { background: var(--rouge-fond); color: var(--rouge); }
+  .ico.orange { background: var(--orange-fond); color: var(--orange); }
+  .ico.vert { background: #eef5e0; color: var(--vert-fonce); }
+  .tag { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: #fff; margin-right: 4px; vertical-align: 1px; }
+  .vide { color: var(--gris); padding: 8px 4px; }
+
+  /* Cartes de course */
+  .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .course { display: block; background: #fff; border-radius: 16px; padding: 16px; text-decoration: none; color: inherit; border: 2px solid transparent; }
+  .course:hover { border-color: var(--lime); }
+  .course .j { font-family: var(--titre); font-size: 26px; color: var(--vert-fonce); line-height: 1; }
+  .course .n { font-family: var(--titre); font-size: 22px; margin: 6px 0 2px; }
+  .jauge { height: 8px; border-radius: 999px; background: #eef0ea; overflow: hidden; margin: 10px 0 4px; }
+  .jauge i { display: block; height: 100%; background: var(--vert); }
+  .nouvelle { display: grid; place-items: center; min-height: 150px; border: 2px dashed var(--bord); background: transparent; color: var(--vert-fonce); font-weight: 700; font-size: 16px; }
+
+  /* Onglets internes */
+  .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .onglets button { border: 0; background: #e8ebdf; color: var(--texte); border-radius: 999px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  .onglets button.on { background: var(--foret); color: #fff; }
+
+  .choix2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .option { border: 1.5px solid var(--bord); border-radius: 14px; padding: 14px; }
+  .option h3 { margin-top: 0; }
+  .codes { font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+  .codes td, .codes th { padding: 7px 6px; border-bottom: 1px solid var(--bord); text-align: left; }
+  .codes th { color: var(--gris); font: 600 12px Inter, sans-serif; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; }
+
+  /* Fiche athlète */
+  .bandeau { border-radius: 12px; padding: 10px 14px; margin: 8px 0; font-size: 14.5px; }
+  .bandeau.rouge { background: var(--rouge-fond); color: #8e2a1f; }
+  .bandeau.orange { background: var(--orange-fond); color: #7a4c06; }
+  .bandeau.vert { background: #eef5e0; color: #3d5c12; }
+  .semaine { border-top: 1px solid var(--bord); }
+  .semaine summary { list-style: none; cursor: pointer; padding: 12px 4px; display: flex; gap: 10px; align-items: center; font-weight: 600; }
+  .semaine summary::-webkit-details-marker { display: none; }
+  .semaine summary .fl { margin-left: auto; color: var(--gris); transition: transform .15s; }
+  .semaine[open] summary .fl { transform: rotate(90deg); }
+  .phase { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .seance { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; padding: 8px 4px 8px 24px; border-top: 1px dashed #edf0e6; font-size: 14px; align-items: start; }
+  .seance .etat { text-align: right; white-space: nowrap; }
+  .ok { color: var(--vert-fonce); font-weight: 600; }
+  .ko { color: var(--gris); }
+  .com { display: block; color: var(--gris); font-style: italic; margin-top: 2px; }
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(520px, calc(100% - 24px)); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20,28,15,.45); }
+  dialog .in { padding: 20px; }
+  dialog h2 { margin-bottom: 4px; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
+  @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; } nav a { padding: 10px 10px; } }
 </style>
 </head>
 <body>
-<header>Ethik'Coach · Prépa Course — espace coach</header>
+<header>
+  <div class="barre">
+    <img src="icon-192.png" alt="">
+    <div class="nom">Espace coach<small>Ethik'Coach · Prépa Course</small></div>
+    <button class="reg" id="btnReg" type="button" hidden>Connexion</button>
+  </div>
+  <nav id="nav" hidden>
+    <a href="#accueil" data-r="accueil">À faire<span class="pastille" id="navPast" hidden></span></a>
+    <a href="#courses" data-r="courses">Mes courses</a>
+  </nav>
+</header>
+
 <main>
-  <div class="carte">
-    <h2>Connexion</h2>
-    <div class="grille">
-      <div><label>Adresse du serveur</label><input id="api" placeholder="https://prepa-api.ethikcoach.workers.dev"></div>
-      <div><label>Clé coach (ADMIN_KEY)</label><input id="key" type="password"></div>
+  <!-- Connexion -->
+  <section id="v-connexion" hidden>
+    <h1>Connexion</h1>
+    <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
+    <div class="carte">
+      <label for="api">Adresse du serveur</label>
+      <input id="api" placeholder="https://prepa-api.ethikcoach.workers.dev" autocapitalize="off" autocorrect="off">
+      <label for="key">Clé coach</label>
+      <input id="key" type="password" autocomplete="current-password">
+      <div class="actions"><button class="btn" id="btnCo" type="button">Se connecter</button><button class="btn gris" id="btnDeco" type="button" hidden>Se déconnecter de cet appareil</button></div>
+      <div class="msg" id="mCo"></div>
     </div>
-    <p class="muted">Gardés uniquement sur cet appareil.</p>
-    <button id="btnCo">Se connecter</button>
-    <div class="msg" id="mCo"></div>
-  </div>
+  </section>
 
-  <div class="carte">
-    <h2>Courses partenaires</h2>
-    <table><thead><tr><th>Course</th><th>Date</th><th>Type</th><th>Codes</th><th>Activés</th><th>Id</th></tr></thead><tbody id="races"></tbody></table>
-  </div>
-
-  <div class="carte">
-    <h2>Mes athlètes</h2>
-    <label>Course</label><select id="aRace"></select>
-    <table style="margin-top:10px"><thead><tr><th>Athlète</th><th>Séances faites</th><th>Dernier retour</th><th>Alertes</th><th></th></tr></thead><tbody id="aListe"></tbody></table>
-  </div>
-
-  <div class="carte" id="fiche" hidden>
-    <h2 id="fNom"></h2>
-    <p class="muted" id="fInfo"></p>
-    <div id="fAlertes"></div>
-    <div class="grille">
-      <div><label>Un mot pour cet athlète</label><textarea id="fMot" style="min-height:70px" placeholder="Il s’affichera en haut de son plan"></textarea><button id="fMotOk">Envoyer le mot</button></div>
-      <div><label>Déplacer une séance</label><select id="fSes"></select><input id="fDate" type="date" style="margin-top:8px"><button id="fMove">Déplacer</button>
-        <p class="muted">Toi, tu peux tout déplacer, même sur le jour de repos.</p></div>
+  <!-- À faire -->
+  <section id="v-accueil" hidden>
+    <h1>À faire</h1>
+    <p class="sous">Ce qui mérite ton attention sur les 14 derniers jours.</p>
+    <div class="tuiles" id="tuiles"></div>
+    <div class="carte">
+      <h2>Douleurs signalées</h2>
+      <div class="liste" id="lDouleurs"></div>
     </div>
-    <button id="fUnlock" hidden style="background:#b5651d">Débloquer le plan complet (questionnaire santé vérifié)</button>
-    <button id="fPush" style="background:#5d6166">Envoyer une notification de test</button>
-    <div class="msg" id="mFiche"></div>
-    <div id="fApres"></div>
-    <h3>Son plan</h3>
-    <div id="fPlan"></div>
-  </div>
-
-  <div class="carte">
-    <h2>Mot du coach pour toute une course</h2>
-    <label>Course</label><select id="mRace"></select>
-    <label>Message (affiché en haut du plan de tous les inscrits)</label><textarea id="mTexte" style="min-height:80px" placeholder="Bienvenue à tous ! …"></textarea>
-    <button id="mOk">Publier</button>
-    <div class="msg" id="mMot"></div>
-  </div>
-
-  <div class="carte">
-    <h2>Nouvelle course</h2>
-    <div class="grille">
-      <div><label>Nom</label><input id="rNom"></div>
-      <div><label>Date</label><input id="rDate" type="date"></div>
-      <div><label>Type</label><select id="rType">
-        <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
-        <option value="trail_court">Trail court</option><option value="trail_long">Trail long</option><option value="backyard">Backyard</option></select></div>
-      <div><label>Distance (km)</label><input id="rKm" type="number"></div>
-      <div><label>D+ (m)</label><input id="rDp" type="number"></div>
-      <div><label>Format (texte libre)</label><input id="rFormat" placeholder="Boucle de 6,6 km toutes les heures, 150 m D+"></div>
-      <div><label>Organisation</label><input id="rOrga"></div>
-      <div><label>Prix de l'option plan (€ TTC)</label><input id="rPrix" type="number"></div>
-      <div><label>Ta part par plan (€)</label><input id="rPart" type="number"></div>
-      <div><label>Association bénéficiaire</label><input id="rAsso"></div>
-      <div><label>Montant reversé par plan (€)</label><input id="rDon" type="number"></div>
+    <div class="carte">
+      <h2>Retours à lire</h2>
+      <p class="muted" style="margin-top:-6px">Commentaires et séances ressenties plus dures que prévu.</p>
+      <div class="liste" id="lRetours"></div>
     </div>
-    <button id="btnRace">Créer la course</button>
+  </section>
+
+  <!-- Mes courses -->
+  <section id="v-courses" hidden>
+    <h1>Mes courses</h1>
+    <p class="sous">Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
+    <div class="courses" id="lCourses"></div>
+  </section>
+
+  <!-- Nouvelle course -->
+  <section id="v-nouvelle" hidden>
+    <a class="retour" href="#courses">‹ Mes courses</a>
+    <h1>Nouvelle course</h1>
+    <div class="carte">
+      <h2>La course</h2>
+      <div class="grille">
+        <div><label for="rNom">Nom *</label><input id="rNom" placeholder="Backyard de la Drourie"></div>
+        <div><label for="rDate">Date *</label><input id="rDate" type="date"></div>
+        <div><label for="rType">Type *</label><select id="rType">
+          <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
+          <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long</option><option value="backyard">Backyard</option></select></div>
+        <div><label for="rKm">Distance (km)</label><input id="rKm" type="number" inputmode="decimal"></div>
+        <div><label for="rDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
+        <div><label for="rOrga">Organisation</label><input id="rOrga"></div>
+      </div>
+      <label for="rFormat">Précisions sur le format</label><input id="rFormat" placeholder="Boucle de 6,6 km toutes les heures, 150 m D+">
+    </div>
+    <div class="carte">
+      <h2>L’accord avec l’organisation <span class="muted">(facultatif)</span></h2>
+      <div class="grille">
+        <div><label for="rPrix">Prix de l’option plan (€ TTC)</label><input id="rPrix" type="number" inputmode="decimal"></div>
+        <div><label for="rPart">Ta part par plan (€)</label><input id="rPart" type="number" inputmode="decimal"></div>
+        <div><label for="rAsso">Association bénéficiaire</label><input id="rAsso"></div>
+        <div><label for="rDon">Montant reversé par plan (€)</label><input id="rDon" type="number" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" id="btnRace" type="button">Créer la course</button></div>
     <div class="msg" id="mRace"></div>
-  </div>
+  </section>
 
-  <div class="carte">
-    <h2>Codes d'activation</h2>
-    <div class="grille">
-      <div><label>Id de la course</label><input id="cRace"></div>
-      <div><label>Nombre de codes</label><input id="cNb" type="number" value="50"></div>
-      <div><label>Préfixe</label><input id="cPre" value="PREPA" maxlength="6"></div>
+  <!-- Une course -->
+  <section id="v-course" hidden>
+    <a class="retour" href="#courses">‹ Mes courses</a>
+    <h1 id="cNom"></h1>
+    <p class="sous" id="cInfo"></p>
+    <div class="tuiles" id="cTuiles"></div>
+    <div class="onglets" id="cOnglets">
+      <button type="button" data-o="inscrits" class="on">Inscrits</button>
+      <button type="button" data-o="acces">Donner des accès</button>
+      <button type="button" data-o="mot">Mot à tous</button>
     </div>
-    <button id="btnCodes">Générer</button>
-    <div class="msg" id="mCodes"></div>
-    <label>Codes générés (à transmettre à l'organisation)</label>
-    <textarea id="codes" readonly></textarea>
-  </div>
 
-  <div class="carte">
-    <h2>Importer les inscrits ayant pris l'option</h2>
-    <p class="muted">Une ligne par inscrit : e-mail;prénom. Chacun reçoit son code par e-mail.</p>
-    <label>Id de la course</label><input id="iRace">
-    <label>Liste</label><textarea id="iCsv" placeholder="marie@exemple.fr;Marie"></textarea>
-    <button id="btnImport">Importer et envoyer les accès</button>
-    <div class="msg" id="mImport"></div>
-  </div>
+    <div class="carte" data-p="inscrits">
+      <h2>Inscrits</h2>
+      <div class="liste" id="cInscrits"></div>
+    </div>
 
-  <div class="carte">
-    <h2>Alertes douleur (14 derniers jours)</h2>
-    <table><thead><tr><th>Date</th><th>Athlète</th><th>Course</th><th>Séance</th><th>Douleur</th><th>Commentaire</th></tr></thead><tbody id="alerts"></tbody></table>
-  </div>
+    <div data-p="acces" hidden>
+      <div class="choix2">
+        <div class="carte option">
+          <h3>Option 1 · L’organisation donne les codes</h3>
+          <p class="muted">Tu crées des codes, tu les envoies à l’organisation, elle en donne un à chaque inscrit qui a pris l’option, avec l’adresse <b>appli.ethikcoach.fr/prepa</b>.</p>
+          <div class="grille">
+            <div><label for="gNb">Nombre de codes</label><input id="gNb" type="number" value="20" inputmode="numeric"></div>
+            <div><label for="gPre">Début des codes</label><input id="gPre" value="PREPA" maxlength="6" autocapitalize="characters"></div>
+          </div>
+          <div class="actions"><button class="btn" id="btnCodes" type="button">Créer les codes</button></div>
+          <div class="msg" id="mCodes"></div>
+        </div>
+        <div class="carte option">
+          <h3>Option 2 · Tu envoies les accès par e-mail</h3>
+          <p class="muted">L’organisation t’envoie la liste des inscrits qui ont pris l’option. Colle une ligne par personne : <b>e-mail;prénom</b>. Chacun reçoit son code et le lien.</p>
+          <label for="iCsv">Liste des inscrits</label>
+          <textarea id="iCsv" placeholder="marie@exemple.fr;Marie&#10;paul@exemple.fr;Paul"></textarea>
+          <div class="actions"><button class="btn" id="btnImport" type="button">Envoyer les accès</button></div>
+          <div class="msg" id="mImport"></div>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Tous les codes de la course</h2>
+        <div class="actions" style="margin-top:0;margin-bottom:8px"><button class="btn second petit" id="btnCopier" type="button">Copier les codes libres</button></div>
+        <div id="cCodes"></div>
+      </div>
+    </div>
 
-  <div class="carte">
-    <h2>Derniers retours à regarder (14 derniers jours) : commentaires, douleurs, séances plus dures que prévu</h2>
-    <table><thead><tr><th>Date</th><th>Athlète</th><th>Séance</th><th>RPE</th><th>Forme</th><th>Lecture</th><th>Commentaire</th></tr></thead><tbody id="retours"></tbody></table>
-  </div>
+    <div class="carte" data-p="mot" hidden>
+      <h2>Mot à tous les inscrits</h2>
+      <p class="muted">Il s’affiche en haut du plan de chaque inscrit. Un nouveau mot remplace le précédent (et réapparaît chez ceux qui avaient fermé l’ancien).</p>
+      <div id="cMotActuel"></div>
+      <label for="cMot">Nouveau mot</label>
+      <textarea id="cMot" placeholder="Bienvenue à tous ! …"></textarea>
+      <div class="actions"><button class="btn" id="btnMot" type="button">Publier</button></div>
+      <div class="msg" id="mMot"></div>
+    </div>
+  </section>
+
+  <!-- Fiche athlète -->
+  <section id="v-athlete" hidden>
+    <a class="retour" id="aRetour" href="#courses">‹ Retour</a>
+    <h1 id="aNom"></h1>
+    <p class="sous" id="aInfo"></p>
+    <div id="aBandeaux"></div>
+    <div class="tuiles" id="aTuiles"></div>
+    <div class="actions" style="margin:14px 0">
+      <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
+      <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
+      <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
+      <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
+    </div>
+    <div class="msg" id="mA"></div>
+    <div id="aApres"></div>
+    <div class="carte">
+      <h2>Son plan</h2>
+      <div id="aPlan"></div>
+    </div>
+  </section>
 </main>
+
+<!-- Fenêtres -->
+<dialog id="dMot"><div class="in">
+  <h2>Un mot pour <span id="dMotNom"></span></h2>
+  <p class="muted">Il s’affiche en haut de son plan. Un nouveau mot remplace le précédent.</p>
+  <div id="dMotActuel"></div>
+  <textarea id="dMotTxt" placeholder="Super régularité, continue comme ça !"></textarea>
+  <div class="actions"><button class="btn" id="dMotOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div class="msg" id="mDMot"></div>
+</div></dialog>
+<dialog id="dMove"><div class="in">
+  <h2>Déplacer une séance</h2>
+  <p class="muted">Toi, tu peux tout déplacer, même sur son jour de repos. Si une séance est déjà prévue ce jour-là, les deux s’échangent.</p>
+  <label for="dSes">Séance</label><select id="dSes"></select>
+  <label for="dDate">Nouveau jour</label><input id="dDate" type="date">
+  <div class="actions"><button class="btn" id="dMoveOk" type="button">Déplacer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div class="msg" id="mDMove"></div>
+</div></dialog>
+<div id="toast" hidden></div>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-$('api').value = ls.get('pc_api'); $('key').value = ls.get('pc_key');
+const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+const TYPES = { '10k': '10 km', semi: 'Semi-marathon', marathon: 'Marathon', trail_court: 'Trail court', trail_long: 'Trail long', backyard: 'Backyard' };
+const Z = ['#5d6166', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];
+const PHASE = { base: '#b5ca2c', dev: '#2a9d8f', spec: '#b5651d', taper: '#7d8590' };
+const FORME = ['', 'très fort', 'fort', 'normal', 'faible', 'très faible'];
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const d0 = s => new Date(String(s).slice(0, 10) + 'T12:00:00');
+const fmt = s => { if (!s) return ''; const d = d0(s); return `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`; };
+const fmtA = s => { if (!s) return ''; const d = d0(s); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
+const auj = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const jours = s => Math.round((d0(s) - d0(auj())) / 864e5);
+const ilya = s => { if (!s) return ''; const n = -jours(s); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : `il y a ${n} j`; };
 
+let toastT;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 3200); }
+function msg(id, t, err) { $(id).textContent = t || ''; $(id).className = 'msg' + (err ? ' err' : ''); }
+
+$('api').value = ls.get('pc_api') || 'https://prepa-api.ethikcoach.workers.dev'; $('key').value = ls.get('pc_key');
 async function call(path, body) {
-  const res = await fetch($('api').value.replace(/\/$/, '') + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + $('key').value },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch($('api').value.trim().replace(/\/$/, '') + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + $('key').value.trim() },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) { throw new Error('Le serveur ne répond pas. Vérifie le réseau et l’adresse du serveur.'); }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { const e = new Error('Clé coach incorrecte.'); e.auth = true; throw e; }
   if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
   return data;
 }
-function msg(id, t, err) { $(id).textContent = t; $(id).className = 'msg' + (err ? ' err' : ''); }
 
-const Z = ['#5d6166', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];
-const FORME = ['', 'très fort', 'fort', 'normal', 'faible', 'très faible'];
-let races = [], ficheId = null;
-async function listeAthletes() {
-  const race = $('aRace').value; if (!race) return;
-  const r = await call('/api/admin/athletes?race=' + encodeURIComponent(race));
-  $('aListe').innerHTML = r.athletes.map(a => `<tr><td><b>${esc(a.nom)}</b><br><span class="muted">${esc(a.email || a.code)}</span></td><td>${a.plan ? `${a.faites} / ${a.passees}` : '<span class="muted">pas encore de plan</span>'}</td><td>${esc(a.dernier || '—')}</td>
-    <td>${a.douleurs ? `<span class="tag" style="background:#e0322b">${a.douleurs} douleur${a.douleurs > 1 ? 's' : ''}</span> ` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé</span> ' : ''}${a.notif ? '<span class="tag" style="background:#6a9a1f">notif</span>' : ''}</td>
-    <td>${a.plan ? `<button class="petit" data-id="${esc(a.id)}">Voir</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Aucun athlète activé</td></tr>';
-  $('aListe').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => fiche(b.dataset.id));
-}
-async function fiche(id) {
-  ficheId = id;
-  const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
-  const P = r.plan, F = r.feedbacks || {};
-  $('fiche').hidden = false; $('mFiche').textContent = '';
-  $('fNom').textContent = r.athlete.nom;
-  $('fInfo').textContent = `${r.athlete.email || ''} · code ${r.athlete.code} · ${P.race.name} le ${P.race.date}${P.race.goalLoops ? ' · objectif ' + P.race.goalLoops + ' boucles' : ''} · ${P.answers.sessionsPerWeek} séances/sem.`;
-  $('fUnlock').hidden = !P.healthFlag;
-  $('fAlertes').innerHTML = (P.alerts || []).map(a => `<div class="alerte">${a.type.startsWith('douleur') ? `Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''} — plan allégé jusqu’au ${esc(a.until)}` : a.type === 'fatigue_recente' ? 'Fatigue anormale récente : une séance intense remplacée par un footing' : esc(a.type)}</div>`).join('') + (P.healthFlag ? '<div class="alerte">Questionnaire santé : plan limité à l’endurance.</div>' : '');
-  const pr = r.postrace;
-  $('fApres').innerHTML = pr ? `<h3>Après-course</h3><p>Résultat : <b>${esc(pr.resultat || '—')}</b> · course ${pr.note}/5 · préparation ${pr.preparation}/5 · suite : ${esc(pr.suite || '—')}<br>${esc(pr.commentaire || '')}</p>` : '';
-  const ses = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course');
-  $('fSes').innerHTML = ses.map(x => `<option value="${esc(x.id)}">${esc(x.date)} · ${esc(x.title)}</option>`).join('');
-  $('fPlan').innerHTML = P.weeks.map(w => `<div class="sem-a"><b>S${w.index}</b> ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} · ${esc(w.monday)}${(w.notes || []).map(n => `<div class="muted">${esc(n)}</div>`).join('')}
-    ${w.sessions.map(x => { const f = F[x.id]; return `<div class="ses-a"><span>${esc(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span> ` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${f && f.comment ? `<br><span class="muted">« ${esc(f.comment)} »</span>` : ''}</span>
-      <span>${f ? (f.done ? `✓${f.rpe ? ' RPE ' + f.rpe : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` · <b style="color:#c0392b">douleur ${esc(f.painZone || '')}</b>` : ''}` : '✕ pas faite') : ''}</span></div>`; }).join('')}</div>`).join('');
-  $('fiche').scrollIntoView({ behavior: 'smooth' });
-}
-$('aRace').onchange = () => listeAthletes().catch(e => msg('mCo', e.message, true));
-$('fMotOk').onclick = async () => { try { await call('/api/admin/message', { athlete_id: ficheId, text: $('fMot').value }); $('fMot').value = ''; msg('mFiche', 'Mot envoyé : il s’affiche en haut de son plan.'); } catch (e) { msg('mFiche', e.message, true); } };
-$('fMove').onclick = async () => { try { await call('/api/admin/athlete/move', { athlete_id: ficheId, sessionId: $('fSes').value, date: $('fDate').value }); await fiche(ficheId); msg('mFiche', 'Séance déplacée.'); } catch (e) { msg('mFiche', e.message, true); } };
-$('fUnlock').onclick = async () => { try { await call('/api/admin/athlete/unlock', { athlete_id: ficheId }); await fiche(ficheId); msg('mFiche', 'Plan complet débloqué à partir d’aujourd’hui.'); } catch (e) { msg('mFiche', e.message, true); } };
-$('fPush').onclick = async () => { try { const r = await call('/api/admin/push-test', { athlete_id: ficheId }); msg('mFiche', r.abonnements ? `${r.envoyees} notification(s) envoyée(s) sur ${r.abonnements} téléphone(s).` : 'Cet athlète n’a pas activé les notifications.', !r.abonnements); } catch (e) { msg('mFiche', e.message, true); } };
-$('mOk').onclick = async () => { try { await call('/api/admin/message', { race_id: $('mRace').value, text: $('mTexte').value }); $('mTexte').value = ''; msg('mMot', 'Mot publié pour tous les inscrits de la course.'); } catch (e) { msg('mMot', e.message, true); } };
-
-async function load() {
-  const r = await call('/api/admin/races');
-  races = r.races;
-  const opts = races.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.date)})</option>`).join('');
-  const keep = $('aRace').value; $('aRace').innerHTML = opts; $('mRace').innerHTML = opts; if (keep) $('aRace').value = keep;
-  listeAthletes().catch(() => {});
-  $('races').innerHTML = r.races.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.date)}</td><td>${esc(x.type)}</td><td>${x.codes}</td><td>${x.activated}</td><td><code>${esc(x.id)}</code></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune course</td></tr>';
-  const a = await call('/api/admin/alerts');
-  $('alerts').innerHTML = a.alerts.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.athlete)}</td><td>${esc(x.race)}</td><td>${esc(x.seance)}</td><td><b>${esc(x.painZone || '?')}</b>${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</td><td>${esc(x.comment)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune alerte</td></tr>';
-  const rt = await call('/api/admin/retours');
-  $('retours').innerHTML = rt.retours.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.athlete)}</td><td>${esc(x.seance)}</td><td>${x.rpe ? esc(x.rpe) : ''}</td><td>${esc(x.feeling || '')}</td><td>${x.lecture === 'plus dur que prévu' ? '<b style="color:#b9770e">plus dur que prévu</b>' : esc(x.lecture || '')}</td><td>${x.pain ? '<b style="color:#c0392b">Douleur</b> · ' : ''}${esc(x.comment)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Aucun retour</td></tr>';
+// ---------- Données ----------
+const D = { races: [], alerts: [], retours: [], course: null, athlete: null };
+async function chargerBase() {
+  const [r, a, rt] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours')]);
+  D.races = r.races; D.alerts = a.alerts; D.retours = rt.retours.filter(x => !x.pain);
+  const n = D.alerts.length; $('navPast').hidden = !n; $('navPast').textContent = n;
 }
 
-$('btnCo').onclick = async () => {
-  ls.set('pc_api', $('api').value); ls.set('pc_key', $('key').value);
-  try { await load(); msg('mCo', 'Connecté.'); } catch (e) { msg('mCo', e.message, true); }
-};
-$('btnRace').onclick = async () => {
+// ---------- Navigation ----------
+const VUES = ['connexion', 'accueil', 'courses', 'nouvelle', 'course', 'athlete'];
+function voir(v) {
+  VUES.forEach(x => { $('v-' + x).hidden = x !== v; });
+  const onglet = { accueil: 'accueil', courses: 'courses', nouvelle: 'courses', course: 'courses', athlete: D.depuis || 'courses' }[v];
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === onglet));
+  window.scrollTo(0, 0);
+}
+async function route() {
+  if (!ls.get('pc_key')) { $('nav').hidden = true; $('btnReg').hidden = true; $('btnDeco').hidden = true; return voir('connexion'); }
+  $('nav').hidden = false; $('btnReg').hidden = false;
+  const h = location.hash.slice(1) || 'accueil';
+  const [r, id] = h.split('=');
   try {
-    const r = await call('/api/admin/races', { name: $('rNom').value, date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null });
-    msg('mRace', 'Course créée : ' + r.id); $('cRace').value = $('iRace').value = r.id; load();
+    if (r === 'connexion') { $('btnDeco').hidden = false; return voir('connexion'); }
+    if (r === 'courses') { await chargerBase(); afficherCourses(); return voir('courses'); }
+    if (r === 'nouvelle') { return voir('nouvelle'); }
+    if (r === 'course' && id) { await chargerBase(); await afficherCourse(decodeURIComponent(id)); return voir('course'); }
+    if (r === 'athlete' && id) { await afficherAthlete(decodeURIComponent(id)); return voir('athlete'); }
+    await chargerBase(); afficherAccueil(); voir('accueil');
+  } catch (e) {
+    if (e.auth) { ls.del('pc_key'); $('key').value = ''; msg('mCo', 'Ta clé coach n’est plus valide : saisis-la à nouveau.', true); $('nav').hidden = true; return voir('connexion'); }
+    toast(e.message);
+  }
+}
+window.addEventListener('hashchange', route);
+$('btnReg').onclick = () => { location.hash = 'connexion'; };
+
+// ---------- Connexion ----------
+$('btnCo').onclick = async () => {
+  ls.set('pc_api', $('api').value.trim()); ls.set('pc_key', $('key').value.trim());
+  try { await call('/api/admin/races'); msg('mCo', ''); location.hash = 'accueil'; route(); }
+  catch (e) { ls.del('pc_key'); msg('mCo', e.message, true); }
+};
+$('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.hash = ''; route(); };
+
+// ---------- À faire ----------
+function afficherAccueil() {
+  const aVenir = D.races.filter(r => r.date >= auj());
+  const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
+  $('tuiles').innerHTML = `
+    <div class="tuile ${D.alerts.length ? 'rouge' : ''}"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${D.retours.length ? 'orange' : ''}"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
+    <div class="tuile"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
+    <div class="tuile"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
+  const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
+  $('lDouleurs').innerHTML = D.alerts.map(x => `<a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
+      <span class="titre">${esc(x.athlete)} · ${esc(x.painZone || 'douleur')}${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</span><br>
+      <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>`).join('')
+    || '<div class="vide">Aucune douleur signalée. 👍</div>';
+  $('lRetours').innerHTML = D.retours.map(x => `<a class="ligne" ${lien(x)}><span class="ico ${x.lecture === 'plus dur que prévu' ? 'orange' : 'vert'}">${x.lecture === 'plus dur que prévu' ? '↑' : '✎'}</span><span class="corps">
+      <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.seance)} · ${ilya(x.at)}</span><br>
+      <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>`).join('')
+    || '<div class="vide">Rien à lire pour l’instant.</div>';
+  marquerDepuis();
+}
+function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a => a.addEventListener('click', () => { D.depuis = a.dataset.depuis; D.depuisCourse = a.dataset.course || null; })); }
+
+// ---------- Mes courses ----------
+function afficherCourses() {
+  const t = auj();
+  const tri = [...D.races].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
+  $('lCourses').innerHTML = tri.map(r => { const j = jours(r.date), pct = r.codes ? Math.round(r.activated / r.codes * 100) : 0;
+    return `<a class="course" href="#course=${encodeURIComponent(r.id)}"><div class="j">${j > 0 ? 'J-' + j : j === 0 ? 'Aujourd’hui' : 'Passée'}</div>
+      <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}</div>
+      <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''} sur ${r.codes} code${r.codes > 1 ? 's' : ''}</div></a>`; }).join('')
+    + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
+}
+
+// ---------- Nouvelle course ----------
+$('btnRace').onclick = async () => {
+  if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
+  try {
+    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null });
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon'].forEach(i => { $(i).value = ''; }); msg('mRace', '');
+    toast('Course créée. Prochaine étape : donner des accès.');
+    D.ongletCourse = 'acces'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
 };
+
+// ---------- Une course ----------
+document.querySelectorAll('#cOnglets button').forEach(b => b.onclick = () => ongletCourse(b.dataset.o));
+function ongletCourse(o) {
+  D.ongletCourse = o;
+  document.querySelectorAll('#cOnglets button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
+  document.querySelectorAll('#v-course [data-p]').forEach(p => { p.hidden = p.dataset.p !== o; });
+}
+async function afficherCourse(id) {
+  const r = D.races.find(x => x.id === id); if (!r) throw new Error('Course introuvable');
+  D.course = r;
+  $('cNom').textContent = r.name;
+  const j = jours(r.date);
+  $('cInfo').textContent = [fmtA(r.date) + (j > 0 ? ` (J-${j})` : j === 0 ? ' (aujourd’hui)' : ' (passée)'), TYPES[r.type] || r.type, r.distance_km ? r.distance_km + ' km' : '', r.dplus ? r.dplus + ' m D+' : '', r.organizer || '', r.charity ? 'au profit de ' + r.charity : ''].filter(Boolean).join(' · ');
+  const [ath, cod] = await Promise.all([call('/api/admin/athletes?race=' + encodeURIComponent(id)), call('/api/admin/codes?race=' + encodeURIComponent(id)).catch(() => null)]);
+  const A = ath.athletes;
+  const douleurs = A.filter(a => a.douleurs).length, notif = A.filter(a => a.notif).length;
+  $('cTuiles').innerHTML = `<div class="tuile"><b>${r.activated}</b><span>plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}</span></div>
+    <div class="tuile"><b>${r.codes - r.activated}</b><span>code${r.codes - r.activated > 1 ? 's' : ''} pas encore utilisé${r.codes - r.activated > 1 ? 's' : ''}</span></div>
+    <div class="tuile ${douleurs ? 'rouge' : ''}"><b>${douleurs}</b><span>avec une douleur récente</span></div>
+    <div class="tuile"><b>${notif}</b><span>avec les rappels activés</span></div>`;
+  $('cInscrits').innerHTML = A.map(a => { const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null;
+    return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="courses" data-course="${esc(id)}"><span class="ico ${a.douleurs ? 'rouge' : 'vert'}">${esc((a.nom || '?').trim().charAt(0).toUpperCase())}</span><span class="corps">
+      <span class="titre">${esc(a.nom)}</span> ${a.douleurs ? `<span class="tag" style="background:var(--rouge)">douleur</span>` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé à vérifier</span>' : ''}${a.notif ? '<span class="tag" style="background:var(--vert)">rappels</span>' : ''}<br>
+      <span class="muted">${a.plan ? `${a.faites} séance${a.faites > 1 ? 's' : ''} faite${a.faites > 1 ? 's' : ''}${pct != null ? ` sur ${a.passees} prévues (${pct} %)` : ''} · dernier retour ${a.dernier ? ilya(a.dernier) : 'aucun'}` : 'Code activé, questionnaire pas encore rempli'}</span></span><span class="fl">›</span></a>`; }).join('')
+    || '<div class="vide">Personne n’a encore activé son plan. Va dans « Donner des accès ».</div>';
+  if (cod) {
+    D.codesLibres = cod.codes.filter(c => !c.activated_at).map(c => c.code);
+    $('btnCopier').hidden = !D.codesLibres.length;
+    $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
+  } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
+  $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}</div>` : '';
+  ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
+  marquerDepuis();
+}
 $('btnCodes').onclick = async () => {
-  try { const r = await call('/api/admin/codes', { race_id: $('cRace').value, count: +$('cNb').value, prefix: $('cPre').value }); $('codes').value = r.codes.join('\n'); msg('mCodes', r.codes.length + ' codes créés.'); load(); }
-  catch (e) { msg('mCodes', e.message, true); }
+  try {
+    const r = await call('/api/admin/codes', { race_id: D.course.id, count: +$('gNb').value, prefix: $('gPre').value });
+    try { await navigator.clipboard.writeText(r.codes.join('\n')); toast(`${r.codes.length} codes créés et copiés : colle-les dans ton message à l’organisation.`); }
+    catch (e) { toast(`${r.codes.length} codes créés.`); }
+    await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces');
+  } catch (e) { msg('mCodes', e.message, true); }
+};
+$('btnCopier').onclick = async () => {
+  try { await navigator.clipboard.writeText(D.codesLibres.join('\n')); toast(`${D.codesLibres.length} codes libres copiés.`); }
+  catch (e) { toast('Copie impossible : sélectionne les codes dans le tableau.'); }
 };
 $('btnImport').onclick = async () => {
-  try { const r = await call('/api/admin/import', { race_id: $('iRace').value, csv: $('iCsv').value }); msg('mImport', `${r.created} accès créés, ${r.emailed} e-mails envoyés.`); load(); }
+  if (!/@/.test($('iCsv').value)) return msg('mImport', 'Colle au moins une ligne « e-mail;prénom ».', true);
+  try { const r = await call('/api/admin/import', { race_id: D.course.id, csv: $('iCsv').value }); $('iCsv').value = ''; msg('mImport', ''); toast(`${r.created} accès créés, ${r.emailed} e-mails envoyés.`); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
   catch (e) { msg('mImport', e.message, true); }
 };
-if ($('api').value && $('key').value) load().catch(() => {});
+$('btnMot').onclick = async () => {
+  const t = $('cMot').value.trim(); if (!t) return msg('mMot', 'Écris ton mot avant de publier.', true);
+  try { await call('/api/admin/message', { race_id: D.course.id, text: t }); $('cMot').value = ''; msg('mMot', ''); toast('Mot publié pour tous les inscrits.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('mot'); }
+  catch (e) { msg('mMot', e.message, true); }
+};
+
+// ---------- Fiche athlète ----------
+async function afficherAthlete(id) {
+  const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
+  D.athlete = r; const P = r.plan, F = r.feedbacks || {}, t = auj();
+  $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#courses';
+  $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : '‹ La course';
+  $('aNom').textContent = r.athlete.nom;
+  msg('mA', '');
+  if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan'].forEach(i => { $(i).innerHTML = ''; }); return; }
+  $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
+  const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
+  $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
+      ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until)}.</div>`
+      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.</div>` : '').join('')
+    + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
+  const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
+  const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
+  const j = jours(P.race.date);
+  $('aTuiles').innerHTML = `<div class="tuile"><b>${passees.length ? Math.round(faites.length / passees.length * 100) : 0} %</b><span>séances faites (${faites.length}/${passees.length})</span></div>
+    <div class="tuile"><b>${j > 0 ? 'J-' + j : '—'}</b><span>avant la course</span></div>
+    <div class="tuile"><b>${P.fcmax || '—'}</b><span>FC max${P.fcmax ? '' : ' (pas encore)'}</span></div>`;
+  $('btnAUnlock').hidden = !P.healthFlag;
+  const pr = r.postrace;
+  $('aApres').innerHTML = pr ? `<div class="carte"><h2>Après la course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b> · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
+    <p>Souhaite : <b>${esc({ coaching: 'un suivi avec toi', plan: 'un plan pour une autre course', pause: 'une pause' }[pr.suite] || '—')}</b></p>${pr.commentaire ? `<p class="com">« ${esc(pr.commentaire)} »</p>` : ''}</div>` : '';
+  const semCourante = (P.weeks.find(w => w.monday <= t && t < addJ(w.monday, 7)) || P.weeks[0]).index;
+  $('aPlan').innerHTML = P.weeks.map(w => {
+    const ses = w.sessions.filter(x => x.type !== 'repos');
+    const fw = ses.filter(x => x.date < t && x.type !== 'course'), ok = fw.filter(x => F[x.id] && F[x.id].done).length;
+    return `<details class="semaine"${w.index === semCourante ? ' open' : ''}><summary><span class="phase" style="background:${w.recovery ? '#9b7fd1' : PHASE[w.phase] || '#999'}"></span>
+      Semaine ${w.index} · ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} <span class="muted" style="font-weight:400">· ${fmt(w.monday)}${fw.length ? ` · ${ok}/${fw.length} faites` : ''}</span><span class="fl">›</span></summary>
+      ${(w.notes || []).map(n => `<div class="muted" style="padding:0 4px 6px 24px">${esc(n)}</div>`).join('')}
+      ${ses.map(x => { const f = F[x.id]; return `<div class="seance"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}</span>
+        <span class="etat">${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
+  $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
+}
+const addJ = (s, n) => { const d = d0(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('btnAMot').onclick = () => {
+  $('dMotNom').textContent = D.athlete.athlete.nom; $('dMotTxt').value = ''; msg('mDMot', '');
+  const m = D.athlete.messages && D.athlete.messages.perso;
+  $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(m.text)}</div>` : '';
+  $('dMot').showModal();
+};
+$('dMotOk').onclick = async () => {
+  const t = $('dMotTxt').value.trim(); if (!t) return msg('mDMot', 'Écris ton mot.', true);
+  try { await call('/api/admin/message', { athlete_id: D.athlete.athlete.id, text: t }); $('dMot').close(); toast('Mot envoyé : il s’affiche en haut de son plan.'); await afficherAthlete(D.athlete.athlete.id); }
+  catch (e) { msg('mDMot', e.message, true); }
+};
+$('btnAMove').onclick = () => { if (!D.athlete.plan) return; $('dDate').value = ''; msg('mDMove', ''); $('dMove').showModal(); };
+$('dMoveOk').onclick = async () => {
+  if (!$('dDate').value) return msg('mDMove', 'Choisis le nouveau jour.', true);
+  try { await call('/api/admin/athlete/move', { athlete_id: D.athlete.athlete.id, sessionId: $('dSes').value, date: $('dDate').value }); $('dMove').close(); toast('Séance déplacée.'); await afficherAthlete(D.athlete.athlete.id); }
+  catch (e) { msg('mDMove', e.message, true); }
+};
+$('btnAPush').onclick = async () => {
+  try { const r = await call('/api/admin/push-test', { athlete_id: D.athlete.athlete.id }); r.abonnements ? toast(`Notification envoyée sur ${r.envoyees} téléphone${r.envoyees > 1 ? 's' : ''}.`) : msg('mA', 'Il n’a pas activé les rappels dans son appli (Profil > Rappels).', true); }
+  catch (e) { msg('mA', e.message, true); }
+};
+$('btnAUnlock').onclick = async () => {
+  if (!confirm('Débloquer le plan complet ? Les séances d’intensité reviendront à partir d’aujourd’hui.')) return;
+  try { await call('/api/admin/athlete/unlock', { athlete_id: D.athlete.athlete.id }); toast('Plan complet débloqué.'); await afficherAthlete(D.athlete.athlete.id); }
+  catch (e) { msg('mA', e.message, true); }
+};
+
+route();
 </script>
 </body>
 </html>
