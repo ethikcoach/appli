@@ -259,6 +259,43 @@
   .liste-p li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--bord, #e1e5d6); font-size: 14.5px; }
   .liste-p li span { flex: 1; }
   .grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .tb-wrap { overflow-x: auto; background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(38,51,31,.06); margin: 12px 0; }
+  .tb { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tb th { background: var(--foret, #26331f); color: #fff; text-align: left; padding: 8px 6px; font-weight: 600; position: sticky; top: 0; }
+  .tb td { border-top: 1px solid #e1e5d6; padding: 4px 6px; vertical-align: top; }
+  .tb tr.nuit td { background: #e8f0fb; }
+  .tb tr.renfort td { background: #fbefdc; }
+  .tb { min-width: 720px; }
+  .tb td.conseil { font-size: 12.5px; color: #3d4a33; width: 30%; }
+  .tb td.conseil span { color: var(--gris, #5d6166); }
+  .tb .ed:empty::before { content: attr(data-ph); color: #a3a99a; font-style: italic; }
+  .tb .ed { background: rgba(255,255,255,.7); border: 1px dashed #cfd6bf; }
+  .tb td.g { white-space: nowrap; }
+  .tb .ecart { display: inline-block; min-width: 26px; font-size: 12px; font-weight: 700; margin-left: 2px; }
+  .tb .ecart.ok { color: #3d7a12; } .tb .ecart.ko { color: #c0642b; }
+  .tb .ed { min-height: 22px; padding: 4px; border-radius: 6px; border: 1px solid transparent; }
+  .tb .ed:focus { border-color: var(--vert, #6a9a1f); background: #fff; outline: none; }
+  .tb td input { width: 100%; border: 1px solid transparent; background: transparent; font: inherit; padding: 4px; border-radius: 6px; color: inherit; }
+  .tb td input:focus { border-color: var(--vert, #6a9a1f); background: #fff; outline: none; }
+  .tb td.n { font-weight: 700; text-align: center; width: 28px; }
+  .tb td.h { white-space: nowrap; width: 54px; }
+  .tb td.g input { width: 46px; text-align: right; }
+  .tb .note { display: block; font-size: 11.5px; color: #8a4a0c; font-weight: 600; }
+  .imp-titre { display: none; }
+  @media print {
+    body { background: #fff !important; }
+    header, .non-imp, #btnRetour3, .seance-tete, #demoBarre, #toast, nav { display: none !important; }
+    main section:not(#s-tableau) { display: none !important; }
+    #s-tableau { display: block !important; }
+    .imp-titre { display: block; } .imp-titre h2 { margin: 0; color: #26331f; } .imp-titre p { margin: 2px 0 8px; font-size: 11px; }
+    .tb-wrap { box-shadow: none; border-radius: 0; overflow: visible; }
+    .tb { font-size: 10px; min-width: 0; } .tb td input, .tb .ed { padding: 1px; min-height: 0; border: 0; background: transparent; } .tb .ed:empty::before { color: #bbb; } .tb .ecart { display: none; }
+    .tb tr.nuit td { background: #e8f0fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tb tr.renfort td { background: #fbefdc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tb th { position: static; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #tbRecap { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+    #tbRecap::before { display: none; }
+  }
   .smileys { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
   .smiley { width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; opacity: .55; transition: transform .15s, opacity .15s, box-shadow .15s; }
   .smiley svg { width: 46px; height: 46px; }
@@ -507,6 +544,22 @@
       <button class="btn second" id="btnFil" type="button">Envoyer à Benoît</button>
       <div class="erreur" id="errFil"></div>
     </div>
+  </section>
+
+  <!-- Tableau nutrition backyard -->
+  <section id="s-tableau">
+    <button class="lien" id="btnRetour3" type="button">← Retour au plan</button>
+    <div class="seance-tete"><h1>Mon tableau boucle par boucle</h1><p class="muted" id="tbSous"></p></div>
+    <div class="carte non-imp">
+      <p style="margin-top:0">Pour chaque boucle, Benoît te donne <b>ce qu’il faut prendre</b> (type de prise, glucides visés, boisson en plus). À toi de remplir <b>tes produits</b> et leurs glucides (indiqués sur l’emballage) : la dernière colonne te dit si tu es dans la cible. Teste-le sur tes simulations.</p>
+      <div class="grille2"><div><label for="tbDepart">Heure de départ</label><input id="tbDepart" type="time" value="12:00"></div><div><label for="tbNb">Nombre de boucles</label><input id="tbNb" type="number" min="1" max="24" inputmode="numeric"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="btn second" id="btnTbEx" type="button" style="margin:0">Remplir avec des exemples</button><button class="btn second" id="btnTbReset" type="button" style="margin:0">Tout effacer</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button class="btn" id="btnTbImp" type="button" style="margin:0">Imprimer / PDF</button><button class="btn second" id="btnTbAvis" type="button" style="margin:0">Demander l’avis de Benoît</button></div>
+      <p class="muted" id="tbSync" style="margin:8px 0 0"></p>
+    </div>
+    <div class="imp-titre"><h2 id="tbTitreImp"></h2><p>Chaque boucle : boisson iso 250 ml + le produit. Bleu = nuit · orange = renfort · g = glucides.</p></div>
+    <div class="tb-wrap"><table class="tb" id="tbTable"></table></div>
+    <div class="carte" id="tbRecap"></div>
   </section>
 
   <!-- 5. Profil -->
@@ -1302,7 +1355,7 @@ const PC = (() => {
     Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [],
       douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [], matin: plan.matin || {}, matinLeve: plan.matinLeve || null,
       chargeLevee: plan.chargeLevee || null, formeLevee: plan.formeLevee || null, notifies: plan.notifies || [],
-      absences: plan.absences || [], coursesPrep: plan.coursesPrep || [] });
+      absences: plan.absences || [], coursesPrep: plan.coursesPrep || [], byTab: plan.byTab || null });
     return fresh;
   }
 
@@ -1392,21 +1445,52 @@ const PC = (() => {
     'Change-toi toutes les 6 à 7 boucles, et sors la frontale avant la tombée de la nuit.',
     'Prépare une boîte à 24 cases, une par boucle : tu n’as plus qu’à te servir.',
   ];
+  // Tableau boucle par boucle de backyard : préconisations de Benoît (base : sa backyard de la Drourie).
+  // Pour chaque boucle : idée de prise, glucides visés, boisson en plus, et un exemple. L'athlète y met SES produits.
+  const BY_TABLE = [
+    ['Rien ou presque : repas 1 h avant le départ (riz + jambon)', 15, 'eau', 'boisson iso seule'],
+    ['Sucré facile à avaler', 45, 'eau', 'compote'], ['Sucré solide', 37, 'eau', 'moelleux, barre'], ['Sucré facile', 41, 'eau gazeuse salée 150 ml', 'compote'],
+    ['Sucré solide', 37, 'eau', 'moelleux'], ['Sucré facile', 45, 'eau', 'compote, pâte de fruit'], ['Sucré solide', 37, 'eau', 'moelleux'],
+    ['Repas chaud', 50, 'eau gazeuse salée 150 ml', 'pâtes ou purée + jambon (thermos)', 'repas'], ['Sucré facile', 41, 'eau', 'compote'],
+    ['Sucré solide', 37, 'eau', 'moelleux'], ['Salé chaud', 50, 'la soupe', 'soupe + pain', 'repas'], ['Sucré solide', 37, 'eau gazeuse salée 150 ml', 'moelleux'],
+    ['Sucré facile', 45, 'eau', 'compote'], ['Caféine + sucré facile', 70, 'eau', 'gomme ou gel caféiné + compote', 'renfort'],
+    ['Sucré facile', 52, 'boisson sucrée 100 ml (type cola)', 'compote'], ['Caféine + sucré solide', 62, 'eau gazeuse salée 150 ml', 'gomme caféinée + moelleux', 'renfort'],
+    ['Double ration : solide + facile', 67, 'eau', 'moelleux + compote', 'renfort'], ['Caféine + sucré solide', 73, 'boisson sucrée 100 ml (type cola)', 'gomme caféinée + moelleux', 'renfort'],
+    ['Petit-déjeuner + sucré facile', 58, 'eau', 'porridge, pain + confiture ou boisson de petit-déjeuner + compote', 'renfort'],
+    ['Caféine', 40, 'eau gazeuse salée 150 ml', 'gomme ou gel caféiné'], ['Sucré facile + caféine', 52, 'boisson sucrée 100 ml (type cola)', 'compote + boisson ou gel caféiné'],
+    ['Sucré facile', 56, 'boisson sucrée 150 ml (type cola)', 'pâte de fruit, gomme'], ['Sucré facile (+ caféine si coup de barre)', 57, 'boisson sucrée 150 ml (type cola)', 'compote'],
+    ['Sucré facile', 56, 'boisson sucrée 150 ml (type cola)', 'pâte de fruit, gomme'],
+  ];
+  function tableauBackyard(nbBoucles, depart) {
+    const n = clampN(Math.round(+nbBoucles || 6), 1, 24);
+    const [h0, m0] = String(depart || '12:00').split(':').map(Number);
+    let nuitVue = false;
+    return BY_TABLE.slice(0, n).map((r, i) => {
+      const h = ((isNaN(h0) ? 12 : h0) + i) % 24, heure = `${String(h).padStart(2, '0')}h${String(m0 || 0).padStart(2, '0')}`;
+      const nuit = h >= 17 || h < 8;
+      const frontale = nuit && !nuitVue; if (nuit) nuitVue = true;
+      const change = i > 0 && (i + 1) % 7 === 6;
+      const notes = [frontale ? 'frontale' : '', change ? 'te changer' : '', r[4] === 'repas' ? 'repas' : ''].filter(Boolean);
+      return { n: i + 1, heure, iso: 250, idee: r[0], gluc: r[1], extra: r[2], exemple: r[3], nuit, renfort: r[4] === 'renfort', notes };
+    });
+  }
+
   function nutrition(s, race) {
     if (!s) return null;
     const by = race.type === 'backyard';
     if (s.type === 'course') return by ? { titre: 'Ton plan nutrition de backyard', lignes: BY_NUTRI }
-      : { titre: 'Nutrition le jour J', lignes: ['La veille : repas riche en glucides, sans nouveauté.', 'Le matin : petit-déjeuner habituel 3 h avant le départ.'], trailPlanner: true };
+      : { titre: 'Nutrition le jour J', lignes: ['La veille : repas riche en glucides, sans nouveauté.', 'Le matin : petit-déjeuner habituel 3 h avant le départ.',
+          ...(['semi', 'marathon'].includes(race.type) ? ['Pendant : 30 à 60 g de glucides par heure (gel, barre, boisson) dès 40 min, et de l’eau à chaque ravitaillement.'] : race.type === '10k' ? ['Pendant : de l’eau suffit sur un 10 km.'] : [])], trailPlanner: /^trail_/.test(race.type) };
     if (s.type === 'specifique' && by) return { titre: 'Teste ta routine de backyard', lignes: [
       'Fais exactement comme le jour J : à chaque fin de boucle, 250 ml de boisson iso + une compote ou un moelleux.',
       'Toutes les 3 boucles, 150 ml d’eau gazeuse salée.',
       'Note ce qui passe bien et ce qui écœure : c’est la base de ta boîte à 24 cases.'] };
-    if (s.type === 'course_prep') return { titre: 'Teste ton ravito', lignes: ['C’est le moment de tester ton ravito de course : mêmes produits, même boisson, même horaire de prise.', 'Le matin : le petit-déjeuner que tu prévois pour le jour J.'], trailPlanner: !by };
+    if (s.type === 'course_prep') return { titre: 'Teste ton ravito', lignes: ['C’est le moment de tester ton ravito de course : mêmes produits, même boisson, même horaire de prise.', 'Le matin : le petit-déjeuner que tu prévois pour le jour J.'], trailPlanner: /^trail_/.test(race.type) };
     if (s.type === 'sl' && s.durationMin >= 75) return by
       ? { titre: 'Nutrition', lignes: ['Prends 250 ml de boisson iso et une compote ou un moelleux toutes les heures, comme en backyard.', 'Emporte de l’eau gazeuse salée s’il fait chaud.'] }
       : { titre: 'Nutrition', lignes: s.durationMin >= 120
         ? ['Emporte de l’eau : 400 à 700 ml par heure.', 'Mange 30 à 60 g de glucides par heure à partir de 40 min (gel, barre, pâte de fruit, compote).', 'C’est l’entraînement idéal pour tester ton ravito du jour J.']
-        : ['Emporte de l’eau, surtout s’il fait chaud.', 'Au-delà d’1 h 15, prends un gel ou une barre vers 45 min pour tester ton ravito.'], trailPlanner: s.durationMin >= 120 };
+        : ['Emporte de l’eau, surtout s’il fait chaud.', 'Au-delà d’1 h 15, prends un gel ou une barre vers 45 min pour tester ton ravito.'], trailPlanner: s.durationMin >= 120 && /^trail_/.test(race.type) };
     return null;
   }
 
@@ -1461,7 +1545,7 @@ const PC = (() => {
     return null;
   }
 
-  return { declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -1691,7 +1775,7 @@ function renderPlan() {
   verifierBadges(P);
   document.querySelectorAll('.onglets button').forEach(bt => { bt.classList.toggle('on', bt.dataset.v === vue); bt.setAttribute('aria-selected', bt.dataset.v === vue); bt.onclick = () => { S.view = bt.dataset.v; save(); renderPlan(); }; });
   $('fakeDate').value = t;
-  show('plan');
+  if (!$('s-tableau').classList.contains('on')) show('plan');   // ne pas quitter le tableau en cours de saisie
 }
 
 // ===== Vue d'ensemble du plan =====
@@ -1781,7 +1865,7 @@ function renderSession(id) {
   const fc = S.plan.fcmax;
   $('sTitre').textContent = s.title;
   const nu = PC.nutrition(s, S.race);
-  $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner || (S.race.type === 'backyard' && s.type === 'course') ? tpHTML(S.race.type === 'backyard' ? 'Ton plan boucle par boucle (produits, quantités, horaires) se prépare dans le Trail Planner Ethik’Coach.' : 'Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}</div>` : '';
+  $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner ? tpHTML('Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}${S.race.type === 'backyard' && ['course', 'specifique', 'sl'].includes(s.type) ? btnTableau() : ''}</div>` : '';
   $('sConsigne').innerHTML = s.coachNote ? `<div class="consigne"><b>Consigne de Benoît :</b> ${esc(s.coachNote)}</div>` : s.coachEdit ? '<div class="consigne">Séance ajustée par Benoît pour toi.</div>' : '';
   renderFil(s);
   $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}`;
@@ -2122,6 +2206,100 @@ $('btnTel').onclick = async () => {
     save(); toast(tel ? 'Numéro enregistré.' : 'Numéro retiré.');
   } catch (e) { $('errTel').textContent = e.message; }
 };
+// ===== Tableau nutrition backyard (personnalisable) =====
+const btnTableau = () => `<button class="btn second" type="button" data-tableau style="margin:10px 0 0">Mon tableau nutrition boucle par boucle</button>`;
+document.addEventListener('click', e => { if (e.target.closest('[data-tableau]')) ouvrirTableau(); });
+function ouvrirTableau() {
+  S.byTab = S.byTab || {};
+  $('tbDepart').value = S.byTab.depart || '12:00';
+  $('tbNb').value = S.byTab.nb || (S.plan && S.plan.race.goalLoops) || 6;
+  show('tableau'); renderTableau();
+}
+function renderTableau() {
+  const T = S.byTab || {}, nb = Math.max(1, Math.min(24, +$('tbNb').value || 6));
+  const rows = PC.tableauBackyard(nb, $('tbDepart').value || '12:00');
+  const perso = T.rows || {};
+  tbCle = nb + '|' + ($('tbDepart').value || '12:00');
+  $('tbSous').textContent = `${S.race.name} · ${nb} boucle${nb > 1 ? 's' : ''} · départ ${$('tbDepart').value.replace(':', 'h')}`;
+  $('tbTitreImp').textContent = `${S.race.name} — Mon plan nutrition (${nb} boucles)`;
+  $('tbTable').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Conseil de Benoît</th><th>Mon produit</th><th>Ma boisson en plus</th><th>Mes g</th></tr></thead><tbody>${rows.map(r => {
+    const p = perso[r.n] || {};
+    return `<tr class="${r.renfort ? 'renfort' : r.nuit ? 'nuit' : ''}"><td class="n">${r.n}</td><td class="h">${r.heure}${r.notes.length ? `<span class="note">${r.notes.join(', ')}</span>` : ''}</td>
+      <td class="conseil"><b>${esc(r.idee)}</b><br><span>≈ ${r.gluc} g · iso 250 ml + ${esc(r.extra)}</span></td>
+      <td><div class="ed" contenteditable="true" data-n="${r.n}" data-k="produit" data-ph="ex. ${esc(r.exemple)}" aria-label="Mon produit boucle ${r.n}">${esc(p.produit || '')}</div></td>
+      <td><div class="ed" contenteditable="true" data-n="${r.n}" data-k="boisson" data-ph="${esc(r.extra)}" aria-label="Ma boisson boucle ${r.n}">${esc(p.boisson || '')}</div></td>
+      <td class="g"><input data-n="${r.n}" data-k="gluc" data-cible="${r.gluc}" type="number" inputmode="numeric" placeholder="${r.gluc}" value="${p.gluc ?? ''}" aria-label="Mes glucides boucle ${r.n}"><span class="ecart"></span></td></tr>`; }).join('')}</tbody>`;
+  const garder = el => {
+    S.byTab = S.byTab || {}; S.byTab.rows = S.byTab.rows || {};
+    const r = S.byTab.rows[el.dataset.n] = S.byTab.rows[el.dataset.n] || {};
+    const v = el.dataset.k === 'gluc' ? (el.value === '' ? null : +el.value) : el.textContent.trim();
+    if (v === null || v === '') delete r[el.dataset.k]; else r[el.dataset.k] = v;
+    save(); recapTableau(); synchroTableau();
+  };
+  $('tbTable').querySelectorAll('input').forEach(el => { el.oninput = () => ecart(el); el.onchange = () => garder(el); ecart(el); });
+  $('tbTable').querySelectorAll('.ed').forEach(el => { el.onblur = () => garder(el); el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }; });
+  recapTableau();
+}
+function ecart(el) {
+  const sp = el.nextElementSibling, c = +el.dataset.cible;
+  if (el.value === '') { sp.textContent = ''; sp.className = 'ecart'; return; }
+  const v = +el.value, ok = v >= c * 0.85 && v <= c * 1.3;
+  sp.textContent = ok ? '✓' : v < c ? `−${c - v}` : `+${v - c}`; sp.className = 'ecart ' + (ok ? 'ok' : 'ko');
+}
+function recapTableau() {
+  const rows = [...$('tbTable').querySelectorAll('tbody tr')];
+  const nb = rows.length, compte = {};
+  let gl = 0, cible = 0, remplis = 0;
+  rows.forEach(tr => {
+    const prod = tr.querySelector('[data-k=produit]').textContent.trim(), g = tr.querySelector('[data-k=gluc]');
+    cible += +g.dataset.cible; if (g.value !== '') { gl += +g.value; remplis++; }
+    if (prod) prod.split(/\s\+\s/).forEach(x => { x = x.replace(/\(.*?\)/g, '').trim(); if (x) compte[x] = (compte[x] || 0) + 1; });
+  });
+  const boissons = rows.map(tr => tr.querySelector('[data-k=boisson]').textContent.trim() || tr.querySelector('[data-k=boisson]').dataset.ph);
+  const ml = re => boissons.reduce((t, b) => { const m = re.exec(b); return t + (m ? +m[1] : 0); }, 0);
+  const iso = nb * 250, salee = ml(/sal[ée]e?\s*(\d+)/i) + ml(/st-?yorre\s*(\d+)/i), sucree = ml(/(?:sucr[ée]e|cola|coca)\s*(\d+)/i);
+  $('tbRecap').innerHTML = `<h2 style="margin-top:0">À préparer</h2>
+    <p><b>Boisson iso :</b> ${(iso / 1000).toFixed(2).replace('.', ',')} L (${Math.ceil(iso / 1500)} bidon${iso > 1500 ? 's' : ''} de 1,5 L)${salee ? ` · <b>Eau gazeuse salée :</b> ${(salee / 1000).toFixed(2).replace('.', ',')} L` : ''}${sucree ? ` · <b>Boisson sucrée :</b> ${(sucree / 1000).toFixed(2).replace('.', ',')} L` : ''}</p>
+    ${Object.keys(compte).length ? `<ul style="columns:2;padding-left:18px;margin:6px 0">${Object.entries(compte).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li>${esc(k)} × ${v}</li>`).join('')}</ul>` : '<p class="muted">Remplis la colonne « Mon produit » : ta liste de courses s’affichera ici.</p>'}
+    <p class="muted" style="margin-bottom:0">Glucides visés : ≈ ${cible} g au total (${Math.round(cible / nb)} g par boucle en moyenne)${remplis ? ` · les tiens : ${gl} g sur ${remplis} boucle${remplis > 1 ? 's' : ''} remplie${remplis > 1 ? 's' : ''}` : ''}. Prépare une boîte à ${nb} cases, une par boucle.</p>`;
+}
+// Sauvegarde sur le serveur (Benoît peut voir ton tableau)
+let tbTimer = null;
+function synchroTableau() {
+  if (S.mode !== 'api') return;
+  clearTimeout(tbTimer); $('tbSync').textContent = 'Enregistrement…';
+  tbTimer = setTimeout(async () => {
+    try { await api('/api/tableau', { tableau: S.byTab }); $('tbSync').textContent = 'Enregistré : Benoît peut le voir.'; }
+    catch (e) { $('tbSync').textContent = e.offline ? 'Pas de réseau : enregistré sur ton téléphone, ça partira plus tard.' : 'Enregistré sur ton téléphone.'; }
+  }, 1200);
+}
+$('btnTbEx').onclick = () => {
+  const rows = PC.tableauBackyard(+$('tbNb').value || 6, $('tbDepart').value);
+  S.byTab = S.byTab || {}; S.byTab.rows = S.byTab.rows || {};
+  rows.forEach(r => { const p = S.byTab.rows[r.n] = S.byTab.rows[r.n] || {}; if (!p.produit) p.produit = r.exemple; });
+  save(); renderTableau(); synchroTableau(); toast('Exemples ajoutés : remplace-les par tes produits et leurs glucides.');
+};
+$('btnTbAvis').onclick = async () => {
+  if (S.mode !== 'api') return toast('Dans l’appli, ton tableau partira à Benoît avec ta demande.');
+  try {
+    await api('/api/tableau', { tableau: S.byTab || {} });
+    S.fil = (await api('/api/fil', { sessionId: 'race', text: 'J’ai préparé mon tableau nutrition pour la backyard. Tu peux y jeter un œil et me dire ce que tu en penses ?' })).fil;
+    save(); toast('Demande envoyée : Benoît voit ton tableau et te répond sous la séance du jour J.');
+  } catch (e) { toast(e.offline ? 'Pas de réseau : réessaie plus tard.' : e.message); }
+};
+// Réglages du tableau : on ne redessine que si la valeur a vraiment changé (sinon la case touchée disparaîtrait)
+let tbCle = '';
+function reglerTableau() {
+  const nb = Math.max(1, Math.min(24, +$('tbNb').value || 6)), dep = $('tbDepart').value || '12:00', cle = nb + '|' + dep;
+  if (cle === tbCle || !$('tbNb').value) return;
+  S.byTab = Object.assign(S.byTab || {}, { depart: dep, nb }); save(); renderTableau(); synchroTableau();
+}
+$('tbDepart').oninput = reglerTableau; $('tbDepart').onchange = reglerTableau;
+$('tbNb').oninput = reglerTableau; $('tbNb').onchange = reglerTableau;
+$('btnTbReset').onclick = () => { if (!confirm('Effacer tous tes produits du tableau ?')) return; S.byTab = { depart: $('tbDepart').value, nb: +$('tbNb').value }; save(); renderTableau(); synchroTableau(); };
+$('btnTbImp').onclick = () => window.print();
+$('btnRetour3').onclick = () => { show('plan'); renderPlan(); };
+
 // ===== Absences et courses préparatoires =====
 const LIB_ABS = { malade: 'Malade', vacances: 'Vacances', blessure: 'Blessé' };
 function listesProfil() {
@@ -2324,7 +2502,7 @@ function renderCourse(P) {
       : 'C’est le jour J ! Pars prudemment, mange et bois tôt, et profite.';
     h = `<div class="carte"><h2 style="margin-top:0">Semaine de course · J-${j}</h2><p>${conseil}</p>
       ${liste.map((x, i) => `<label class="check"><input type="checkbox" data-i="${i}"${S.check[i] ? ' checked' : ''}> ${esc(x)}</label>`).join('')}
-      ${tpHTML('Prépare ton plan de course (allure, passages, ravitos) dans le Trail Planner Ethik’Coach.')}</div>`;
+      ${/^trail_/.test(S.race.type) ? tpHTML('Prépare ton plan de course (allure, passages, ravitos) dans le Trail Planner Ethik’Coach.') : S.race.type === 'backyard' ? btnTableau() : ''}</div>`;
   } else if (t > S.race.date) {
     if (!S.postrace) {
       h = `<div class="carte" id="apres"><h2 style="margin-top:0">Alors, cette course ?</h2>
@@ -2478,7 +2656,7 @@ let dernierRafraichi = 0;
 async function rafraichir() {
   if (S.mode !== 'api' || !S.token) return false;
   await viderFile();
-  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; if (r.tpCode !== undefined) S.tpCode = r.tpCode; save(); dernierRafraichi = Date.now(); return true; }
+  try { const r = await api('/api/plan'); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; if (r.tpCode !== undefined) S.tpCode = r.tpCode; if (r.plan && r.plan.byTab && !S.byTab) S.byTab = r.plan.byTab; save(); dernierRafraichi = Date.now(); return true; }
   catch (e) { return false; /* hors ligne : on garde la copie locale */ }
 }
 // L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient

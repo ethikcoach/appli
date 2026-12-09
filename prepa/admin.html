@@ -292,7 +292,7 @@
           <div class="msg" id="mImport"></div>
         </div>
       </div>
-      <div class="carte">
+      <div class="carte" id="cTpCarte">
         <h2>Trail Planner pour les inscrits</h2>
         <p class="muted">Crée dans ta gestion du Trail Planner un code pour cette course (avec une date de fin après la course), puis colle-le ici : tous les inscrits le verront dans leur appli, à côté du bouton « Ouvrir le Trail Planner ». Laisse vide pour qu’ils te le demandent.</p>
         <div class="grille"><div><label for="cTp">Code Trail Planner</label><input id="cTp" autocapitalize="characters" autocorrect="off"></div></div>
@@ -327,6 +327,7 @@
       <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
+      <button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
       <button class="btn second" type="button" id="btnAAbs">Absence</button>
       <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
       <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
@@ -370,6 +371,12 @@
   <div class="actions"><button class="btn" id="dEditOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <p class="muted">Il reçoit une notification s’il a activé les rappels. « Ça va mieux : remettre le plan normal » ou un changement de ses réglages reconstruisent les séances à venir : tes modifications seraient alors perdues.</p>
   <div class="msg" id="mDEdit"></div>
+</div></dialog>
+<dialog id="dTab" style="width:min(900px, calc(100% - 24px))"><div class="in">
+  <h2>Tableau nutrition</h2>
+  <p class="muted" id="dTabInfo"></p>
+  <div style="overflow:auto;max-height:60vh"><table class="codes" id="dTabT" style="font-family:Inter,sans-serif"></table></div>
+  <div class="actions"><button class="btn" type="button" id="dTabRep">Lui répondre</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
 </div></dialog>
 <dialog id="dAbs"><div class="in">
   <h2>Absence</h2>
@@ -604,7 +611,7 @@ async function afficherCourse(id) {
     $('btnCopier').hidden = !D.codesLibres.length;
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
-  $('cTp').value = r.tp_code || ''; msg('mTp', '');
+  $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}</div>` : '';
   ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
   marquerDepuis();
@@ -667,6 +674,7 @@ async function afficherAthlete(id) {
   const coul = v => ['', '#3fa34d', '#8bbd3c', '#d9b43a', '#e0843a', '#e0322b'][v];
   $('aMatin').innerHTML = (r.matin || []).length ? `<div class="carte"><h2>Forme du matin</h2><table class="matin-t"><thead><tr><th style="text-align:left">Jour</th><th>Sommeil</th><th>Fatigue</th><th>Courbatures</th><th>Stress</th></tr></thead><tbody>${r.matin.slice(0, 7).map(m => `<tr><td style="text-align:left">${fmt(m.date)}</td>${['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `<td><span class="pt" style="background:${coul(m[k])}">${m[k]}</span></td>`).join('')}</tr>`).join('')}</tbody></table><p class="muted">1 = très bien, 5 = très mal.</p></div>` : '';
   $('btnAUnlock').hidden = !P.healthFlag;
+  $('btnATab').hidden = !(r.tableau && P.byTab);
   // WhatsApp : message prêt à envoyer, plus précis s'il y a une douleur
   const tel = waNum(P.answers.phone), prenom = (r.athlete.nom || '').split(/[\s@]/)[0];
   const dl = al.find(a => a.type.startsWith('douleur'));
@@ -719,6 +727,17 @@ $('dFilOk').onclick = async () => {
   try { const r = await call('/api/admin/fil', { athlete_id: D.athlete.athlete.id, session_id: D.filSes, text: t }); D.athlete.fil = r.fil; ouvrirFil(D.filSes); toast('Réponse envoyée.'); afficherAthlete(D.athlete.athlete.id); }
   catch (e) { msg('mDFil', e.message, true); }
 };
+// ---------- Tableau nutrition backyard de l'athlète (lecture) ----------
+$('btnATab').onclick = () => {
+  const P = D.athlete.plan, T = P.byTab || {}, rows = D.athlete.tableau || [], perso = T.rows || {};
+  $('dTabInfo').textContent = `${rows.length} boucles · départ ${(T.depart || '12:00').replace(':', 'h')}${T.maj ? ' · mis à jour ' + ilya(T.maj) : ''}. En gris : ton conseil. En gras : ce qu’il a prévu.`;
+  $('dTabT').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Ton conseil</th><th>Son produit</th><th>Sa boisson</th><th>g</th></tr></thead><tbody>${rows.map(x => { const p = perso[x.n] || {};
+    const ecart = p.gluc == null ? '' : (+p.gluc >= x.gluc * 0.85 && +p.gluc <= x.gluc * 1.3 ? ' <span class="ok">✓</span>' : ` <span style="color:#c0642b;font-weight:700">${+p.gluc - x.gluc > 0 ? '+' : ''}${+p.gluc - x.gluc}</span>`);
+    return `<tr style="background:${x.renfort ? '#fbefdc' : x.nuit ? '#e8f0fb' : 'transparent'}"><td>${x.n}</td><td>${x.heure}</td><td class="muted">${esc(x.idee)} · ${x.gluc} g · ${esc(x.extra)}</td><td><b>${esc(p.produit || '—')}</b></td><td>${esc(p.boisson || '')}</td><td>${p.gluc ?? '—'}${ecart}</td></tr>`; }).join('')}</tbody>`;
+  $('dTab').showModal();
+};
+$('dTabRep').onclick = () => { $('dTab').close(); ouvrirFil('race'); };
+
 // ---------- Absences et courses préparatoires ----------
 async function planCoach(body, msgId) {
   try { await call('/api/admin/athlete/plan', Object.assign({ athlete_id: D.athlete.athlete.id }, body)); await afficherAthlete(D.athlete.athlete.id); return true; }
