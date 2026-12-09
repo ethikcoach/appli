@@ -612,7 +612,10 @@ const PC = (() => {
 
   // Backyard : une boucle de 6,6 km (100 à 200 m D+) toutes les heures. Objectif = nombre de boucles (1 à 24, soit 24 h max)
   const BACKYARD = { loopKm: 6.6, dplusMin: 100, dplusMax: 200, maxLoops: 24 };
-  const KM = String(BACKYARD.loopKm).replace('.', ',');
+  // Boucle de la backyard : celle saisie pour la course (distance et D+ de la boucle), sinon 6,6 km et 100 à 200 m D+
+  const loopKm = race => (race && race.type === 'backyard' && +race.distance_km > 0 && +race.distance_km < 20) ? +race.distance_km : BACKYARD.loopKm;
+  const kmTxt = n => String(Math.round(n * 100) / 100).replace('.', ',');
+  const loopDp = race => (race && +race.dplus > 0 && +race.dplus < 1500) ? `${Math.round(+race.dplus)} m D+` : `${BACKYARD.dplusMin} à ${BACKYARD.dplusMax} m D+`;
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   function profile(race) {
     const R = RACES[race.type];
@@ -808,7 +811,7 @@ const PC = (() => {
       case 'specifique': {
         if (race.type === 'backyard') {
           const n = clamp(Math.round(d / 60), 2, R.maxSimLoops || 4);
-          return { title: 'Simulation backyard', key: true, blocks: [B(`${n} boucles d’une heure`, n * 60, 2, `Départ toutes les heures : boucle d’environ ${KM} km avec du dénivelé (${BACKYARD.dplusMin} à ${BACKYARD.dplusMax} m D+) bouclée en 45 à 50 min, le reste de l’heure pour marcher, manger, boire et repartir à l’heure pile. Exactement comme le jour J.`, { n, work: W(null, 2, 'Boucle 6,6 km (Lap)'), rec: W(null, 1, 'Pause jusqu’au départ') })] };
+          return { title: 'Simulation backyard', key: true, blocks: [B(`${n} boucles d’une heure`, n * 60, 2, `Départ toutes les heures : boucle d’environ ${kmTxt(loopKm(race))} km avec du dénivelé (${loopDp(race)}) bouclée en 45 à 50 min, le reste de l’heure pour marcher, manger, boire et repartir à l’heure pile. Exactement comme le jour J.`, { n, work: W(null, 2, `Boucle ${kmTxt(loopKm(race))} km (Lap)`), rec: W(null, 1, 'Pause jusqu’au départ') })] };
         }
         const body = Math.max(15, d - 25), z = R.specZone;
         let label, rp;
@@ -820,7 +823,7 @@ const PC = (() => {
         return { title: 'Allure spécifique', key: true, blocks: [B('Échauffement', 15, 2), B(label, body, R.specZone, det, rp), B('Retour au calme', 10, 1)] };
       }
       case 'rappel':
-        if (race.type === 'backyard') return { title: 'Boucle de rappel', key: true, blocks: [B(`1 boucle de ${KM} km à ton allure backyard`, 50, 2, 'Vise 45 à 50 min, détendu : c’est le rythme du jour J.')] };
+        if (race.type === 'backyard') return { title: 'Boucle de rappel', key: true, blocks: [B(`1 boucle de ${kmTxt(loopKm(race))} km à ton allure backyard`, 50, 2, 'Vise 45 à 50 min, détendu : c’est le rythme du jour J.')] };
         return { title: 'Rappel d’allure', key: true, blocks: [B('Échauffement', 15, 2), B(`4 × 3' allure course, récup 2'`, 20, Math.max(3, R.specZone), 'Pour garder le rythme sans fatigue.', { n: 4, work: W(180, Math.max(3, R.specZone), 'Allure course'), rec: W(120, 1, 'Récup') }), B('Retour au calme', 10, 1)] };
       case 'test_fc':
         return { title: 'Test FC max', key: true, blocks: [B('Échauffement progressif', 20, 2), B(`3 × 3' en côte, de plus en plus vite`, 15, 5, 'Le dernier à fond. Note la FC la plus haute affichée et saisis-la dans ton profil : tes zones seront recalculées.', { n: 3, work: W(180, 0, 'Côte progressive'), rec: W(null, 1, 'Descente (Lap)') }), B('Retour au calme', 10, 1)] };
@@ -1190,7 +1193,7 @@ const PC = (() => {
   }
 
   const APP_BASE = 'https://appli.ethikcoach.fr/';
-  return { moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -1294,7 +1297,8 @@ function openQuestionnaire() {
 }
 function updBoucles() {
   const L = Math.max(1, Math.min(24, +$('qBoucles').value || 1));
-  $('qBouclesTxt').textContent = `Une boucle de ${String(PC.BACKYARD.loopKm).replace('.', ',')} km toutes les heures : ${L} boucle${L > 1 ? 's' : ''} = ${(L * PC.BACKYARD.loopKm).toFixed(1).replace('.', ',')} km et ${L} h de course (24 boucles maximum).`;
+  const lk = PC.loopKm(S.race);
+  $('qBouclesTxt').textContent = `Une boucle de ${String(lk).replace('.', ',')} km${+S.race.dplus > 0 ? ' (' + Math.round(S.race.dplus) + ' m D+)' : ''} toutes les heures : ${L} boucle${L > 1 ? 's' : ''} = ${(L * lk).toFixed(1).replace('.', ',')} km et ${L} h de course (24 boucles maximum).`;
 }
 $('qBoucles').oninput = updBoucles;
 
@@ -1349,7 +1353,7 @@ function renderPlan() {
   if (S.mode === 'demo') { PC.applyFeedback(P, S.feedbacks, t); save(); }
   $('pNom').textContent = S.race.name;
   const L = P.race.goalLoops;
-  $('pDate').textContent = `${fmt(S.race.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${PC.RACES[S.race.type].label}${L ? ` · objectif ${L} boucle${L > 1 ? 's' : ''} (${(L * PC.BACKYARD.loopKm).toFixed(1).replace('.', ',')} km)` : ''}`;
+  $('pDate').textContent = `${fmt(S.race.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${PC.RACES[S.race.type].label}${L ? ` · objectif ${L} boucle${L > 1 ? 's' : ''} (${(L * PC.loopKm(S.race)).toFixed(1).replace('.', ',')} km)` : ''}`;
   $('pJ').textContent = Math.max(0, PC.daysBetween(t, S.race.date));
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);

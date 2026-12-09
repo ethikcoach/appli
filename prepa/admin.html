@@ -203,11 +203,12 @@
         <div><label for="rType">Type *</label><select id="rType">
           <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
           <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long</option><option value="backyard">Backyard</option></select></div>
-        <div><label for="rKm">Distance (km)</label><input id="rKm" type="number" inputmode="decimal"></div>
-        <div><label for="rDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
+        <div><label for="rKm" id="lKm">Distance (km)</label><input id="rKm" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label for="rDp" id="lDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
         <div><label for="rOrga">Organisation</label><input id="rOrga"></div>
       </div>
-      <label for="rFormat">Précisions sur le format</label><input id="rFormat" placeholder="Boucle de 6,6 km toutes les heures, 150 m D+">
+      <p class="muted" id="rAide"></p>
+      <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
     </div>
     <div class="carte">
       <h2>L’accord avec l’organisation <span class="muted">(facultatif)</span></h2>
@@ -451,11 +452,29 @@ function afficherCourses() {
 }
 
 // ---------- Nouvelle course ----------
+// Les cases s'adaptent au type de course
+const FORM = {
+  '10k':       { km: 'Distance (km)', dp: 'Dénivelé total (m)', def: 10, aide: 'Distance officielle pré-remplie, à corriger si besoin. Dénivelé : seulement si le parcours est vallonné.', ph: 'Parcours roulant, 2 boucles' },
+  semi:        { km: 'Distance (km)', dp: 'Dénivelé total (m)', def: 21.1, aide: 'Distance officielle pré-remplie, à corriger si besoin. Dénivelé : seulement si le parcours est vallonné.', ph: 'Parcours roulant, départ en centre-ville' },
+  marathon:    { km: 'Distance (km)', dp: 'Dénivelé total (m)', def: 42.2, aide: 'Distance officielle pré-remplie, à corriger si besoin. Dénivelé : seulement si le parcours est vallonné.', ph: '' },
+  trail_court: { km: 'Distance (km)', dp: 'Dénivelé positif (m D+)', def: '', aide: 'Distance et D+ de la course.', ph: 'Single tracks, une grosse montée au km 12' },
+  trail_long:  { km: 'Distance (km)', dp: 'Dénivelé positif (m D+)', def: '', aide: 'Distance et D+ de la course.', ph: 'Barrière horaire au km 40, bâtons autorisés' },
+  backyard:    { km: 'Distance de la boucle (km)', dp: 'D+ de la boucle (m)', def: 6.6, aide: 'Une boucle toutes les heures : indique seulement la boucle. Chaque inscrit choisit son objectif de boucles dans son questionnaire.', ph: 'Départ toutes les heures pile, ravito au camp de base' },
+};
+let defAuto = true;
+function adapterForm() {
+  const f = FORM[$('rType').value];
+  $('lKm').textContent = f.km; $('lDp').textContent = f.dp; $('rAide').textContent = f.aide; $('rFormat').placeholder = f.ph;
+  if (defAuto || !$('rKm').value) { $('rKm').value = f.def; defAuto = true; }
+}
+$('rType').onchange = adapterForm;
+$('rKm').oninput = () => { defAuto = false; };
+adapterForm();
 $('btnRace').onclick = async () => {
   if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
   try {
     const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null });
-    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon'].forEach(i => { $(i).value = ''; }); msg('mRace', '');
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
     toast('Course créée. Prochaine étape : donner des accès.');
     D.ongletCourse = 'acces'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
@@ -473,7 +492,8 @@ async function afficherCourse(id) {
   D.course = r;
   $('cNom').textContent = r.name;
   const j = jours(r.date);
-  $('cInfo').textContent = [fmtA(r.date) + (j > 0 ? ` (J-${j})` : j === 0 ? ' (aujourd’hui)' : ' (passée)'), TYPES[r.type] || r.type, r.distance_km ? r.distance_km + ' km' : '', r.dplus ? r.dplus + ' m D+' : '', r.organizer || '', r.charity ? 'au profit de ' + r.charity : ''].filter(Boolean).join(' · ');
+  const by = r.type === 'backyard';
+  $('cInfo').textContent = [fmtA(r.date) + (j > 0 ? ` (J-${j})` : j === 0 ? ' (aujourd’hui)' : ' (passée)'), TYPES[r.type] || r.type, r.distance_km ? (by ? 'boucle de ' : '') + String(r.distance_km).replace('.', ',') + ' km' : '', r.dplus ? r.dplus + ' m D+' + (by ? ' par boucle' : '') : '', r.organizer || '', r.charity ? 'au profit de ' + r.charity : ''].filter(Boolean).join(' · ');
   const [ath, cod] = await Promise.all([call('/api/admin/athletes?race=' + encodeURIComponent(id)), call('/api/admin/codes?race=' + encodeURIComponent(id)).catch(() => null)]);
   const A = ath.athletes;
   const douleurs = A.filter(a => a.douleurs).length, notif = A.filter(a => a.notif).length;
