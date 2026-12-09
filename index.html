@@ -2324,6 +2324,8 @@
   html.ec-guest .install-btn, html.ec-guest .install-inline, html.ec-guest #ecAccessLine, html.ec-guest .ob-backdrop{display:none !important;}
   html.ec-guest body{padding-bottom:0;}
   html.ec-guest .recup-switch{display:none !important;}
+  html.ec-guest #bottomNav{display:none !important;}   /* séance seule : seule la barre du bas « invité » reste */
+  html.ec-guest .res-x{display:none !important;}   /* séance seule : pas de croix pour fermer la séance */
   html.ec-guest #renfoView{display:block !important; max-width:760px;}
   html.ec-guest.ec-guest-breath #renfoView{display:none !important;}
   html.ec-guest.ec-guest-breath #breathView{display:block !important; max-width:760px;}
@@ -7010,6 +7012,11 @@
   var PHOTO_WAIT = 'data:image/svg+xml,%3Csvg%20data-ec=%22';
   function photoWait(id){ return PHOTO_WAIT + id + '%22%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%203%202%22/%3E'; }
   function photosArrived(){
+    // Vignettes « Au programme » (images de fond) créées avant l'arrivée des photos
+    document.querySelectorAll('[style*="data-ec="]').forEach(function(el){
+      var m = /data-ec=%22([^%"]+)%22/.exec(el.getAttribute('style') || ''); if(!m) return;
+      var src = EXERCISE_PHOTOS[m[1]]; if(src) el.style.backgroundImage = 'url("' + src + '")';
+    });
     document.querySelectorAll('img[src^="' + PHOTO_WAIT + '"]').forEach(function(img){
       var id = img.getAttribute('src').slice(PHOTO_WAIT.length).split('%22')[0];
       var src = EXERCISE_PHOTOS[id];
@@ -13346,6 +13353,8 @@
 
     var _ds = displaySession;
     displaySession = function(S, title, keep){
+      // Séance seule de récupération : elle s'affiche dans la vue Récupération (et non Renfo)
+      if(S && document.documentElement.classList.contains('ec-guest')) document.documentElement.classList.toggle('ec-guest-breath', !!S.mob);
       if(S && S.mob){
         mobS = S;
         if(!inMob()){ setMode('mob'); if(window.ecShowView) window.ecShowView('breath'); }
