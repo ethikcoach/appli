@@ -1132,6 +1132,40 @@ const PC = (() => {
       alerts.push({ type: 'forme_matin', date: today, moyenne: Math.round(moy(mAuj) * 10) / 10, changed: kk ? kk.date : null });
     }
 
+    // 1 quater. charge et forme sur plusieurs jours (pas pendant une douleur, déjà gérée plus haut)
+    //    - forme : moyenne des matins des 5 derniers jours (au moins 3 réponses) ≥ 3,3/5 → allègement « forme »
+    //    - charge : 7 derniers jours > 1,5 × l'habitude, ou > 1,3 × avec une forme moyenne ≥ 3/5 sur 3 jours → allègement « charge »
+    //    - charge entre 1,3 et 1,5 avec une forme correcte : mise en garde seulement
+    //    Allègement : la prochaine séance intense des 7 jours devient un footing, les autres séances de la semaine en cours sont raccourcies
+    if (!alerts.some(a => a.type.startsWith('douleur'))) {
+      const lun = monday(today);
+      const recM = [0, 1, 2, 3, 4].map(i => M[addDays(today, -i)]).filter(Boolean);
+      const recM3 = [0, 1, 2].map(i => M[addDays(today, -i)]).filter(Boolean);
+      const formeMoy = recM.length >= 3 ? recM.reduce((t, m) => t + moy(m), 0) / recM.length : 0;
+      const forme3 = recM3.length >= 2 ? recM3.reduce((t, m) => t + moy(m), 0) / recM3.length : 0;
+      const c = charge(plan, feedbacks, today);
+      const alleger = (cle, facteur, titre) => {
+        const deja = allSessions(plan).filter(x => x.chargeAdjusted === cle);
+        if (deja.length) { const k0 = deja.find(x => /adapté/.test(x.title)); return k0 ? k0.date : null; }   // déjà allégé cette semaine pour cette raison
+        const ech = allSessions(plan).filter(x => x.date >= today && x.date <= addDays(today, 7) && !feedbacks[x.id] && x.type !== 'course');
+        const k = ech.find(x => (INTENSE.includes(x.type) || x.type === 'specifique') && !x.chargeAdjusted);
+        if (k) { Object.assign(k, makeSession(k.id, k.date, 'ef', Math.max(25, k.durationMin * 0.7), race), { chargeAdjusted: cle }); k.title = `Footing (adapté : ${titre})`; }
+        for (const x of ech) if (x.date < addDays(lun, 7) && !x.chargeAdjusted && ['ef', 'ef_court', 'sl'].includes(x.type)) {
+          scaleEasy(x, facteur, race); x.chargeAdjusted = cle; x.title = x.title.replace(/ \(raccourci.*\)$/, '') + ` (raccourci : ${titre})`;
+        }
+        return k ? k.date : null;
+      };
+      if (c.ratio != null && (c.ratio > 1.5 || (c.ratio > 1.3 && forme3 >= 3)) && plan.chargeLevee !== lun) {
+        const changed = alleger('charge-' + lun, 0.8, 'charge');
+        alerts.push({ type: 'charge_haute', cle: 'charge-' + lun, ratio: c.ratio, forme: forme3 ? Math.round(forme3 * 10) / 10 : null, changed });
+      } else if (formeMoy >= 3.3 && plan.formeLevee !== lun) {
+        const changed = alleger('forme-' + lun, 0.85, 'forme');
+        alerts.push({ type: 'forme_tendance', cle: 'forme-' + lun, moyenne: Math.round(formeMoy * 10) / 10, jours: recM.length, changed });
+      } else if (c.ratio != null && c.ratio > 1.3) {
+        alerts.push({ type: 'charge_vigilance', ratio: c.ratio });
+      }
+    }
+
     // 2. bilan de la semaine passée, appliqué une fois sur la semaine en cours
     const wi = plan.weeks.findIndex(w => today >= w.monday && today < addDays(w.monday, 7));
     if (wi >= 1) {
@@ -1225,7 +1259,8 @@ const PC = (() => {
       else if (old && addDays(old.monday, 7) <= today) { w.adapted = old.adapted; w.notes = old.notes; w.volume = old.volume; }
     });
     Object.assign(fresh, { rev, fcmax: plan.fcmax, fcrepos: plan.fcrepos, createdAt: plan.createdAt, alerts: plan.alerts || [],
-      douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [], matin: plan.matin || {}, matinLeve: plan.matinLeve || null });
+      douleursLevees: plan.douleursLevees || [], fatigueLevees: plan.fatigueLevees || [], matin: plan.matin || {}, matinLeve: plan.matinLeve || null,
+      chargeLevee: plan.chargeLevee || null, formeLevee: plan.formeLevee || null, notifies: plan.notifies || [] });
     return fresh;
   }
 
@@ -1455,6 +1490,9 @@ function renderPlan() {
   (P.alerts || []).forEach(a => {
     const ou = a.zone ? ` (${a.zone.toLowerCase()})` : '';
     if (a.type === 'fatigue_recente') b.push(['alerte', `Tes dernières séances ont été plus dures que prévu, même en tenant compte de leur intensité et des jours précédents.${a.changed ? ` La séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing tranquille.` : ''} Priorité au sommeil et à la récupération.`]);
+    if (a.type === 'charge_haute') b.push(['alerte', `Ta charge d’entraînement des 7 derniers jours est ${String(a.ratio).replace('.', ',')} fois ton habitude${a.forme ? ' et ta forme du matin est moyenne' : ''} : c’est là que les blessures arrivent. Ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''} et les footings sont raccourcis.`]);
+    if (a.type === 'forme_tendance') b.push(['alerte', `Ta forme du matin est basse depuis plusieurs jours (${String(a.moyenne).replace('.', ',')}/5 en moyenne) : ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''}. Dors bien et n’hésite pas à écrire à Benoît.`]);
+    if (a.type === 'charge_vigilance') b.push(['info', `Ta charge d’entraînement monte vite (${String(a.ratio).replace('.', ',')} fois ton habitude) : reste attentif à tes sensations et note bien ta forme le matin.`]);
     if (a.type === 'douleur') b.push(['alerte', `Douleur signalée${ou} : jusqu’au ${fmt(a.until, { day: 'numeric', month: 'long' })}, les séances intenses sont remplacées par des footings tranquilles et la sortie longue est raccourcie. Si la douleur persiste, consulte un professionnel de santé. Benoît, ton coach, est prévenu.`]);
     if (a.type === 'douleur_forte') b.push(['alerte', `Douleur ${a.count >= 2 ? 'répétée' : 'forte'}${ou} : stop à l’intensité jusqu’au ${fmt(a.until, { day: 'numeric', month: 'long' })}, seulement des footings très tranquilles et une sortie longue réduite. Fais-toi examiner par un médecin ou un kiné avant de reprendre les séances dures. Benoît, ton coach, est prévenu et va revenir vers toi.`]);
   });

@@ -608,7 +608,11 @@ async function afficherAthlete(id) {
   const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
   $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
       ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until).replace(/\.$/, '')}.${btnLever}</div>`
-      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.${btnLever}</div>` : '').join('')
+      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.${btnLever}</div>`
+      : a.type === 'charge_haute' ? `<div class="bandeau rouge"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b>${a.forme ? ` et forme du matin ${String(a.forme).replace('.', ',')}/5` : ''} · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -20 %.${btnLever}</div>`
+      : a.type === 'forme_tendance' ? `<div class="bandeau orange"><b>Forme du matin basse sur ${a.jours} jours</b> (${String(a.moyenne).replace('.', ',')}/5) · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -15 %.${btnLever}</div>`
+      : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
+      : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin ${String(a.moyenne).replace('.', ',')}/5</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
