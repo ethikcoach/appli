@@ -1224,12 +1224,13 @@ const PC = (() => {
     // 1 ter. forme du matin (sommeil, fatigue, courbatures, stress de 1 = très bien à 5 = très mal) :
     //    moyenne ≥ 4 ce matin, ou ≥ 3,5 deux matins de suite → la séance intense du jour devient un footing court
     const M = plan.matin || {}, moy = m => m ? (m.sommeil + m.fatigue + m.courbatures + m.stress) / 4 : 0;
+    const alM = matinAlerte(M[today], M[addDays(today, -1)]);
     const mAuj = M[today], mHier = M[addDays(today, -1)];
-    if (mAuj && plan.matinLeve !== today && (moy(mAuj) >= 4 || (moy(mAuj) >= 3.5 && moy(mHier) >= 3.5)) && !alerts.some(a => a.type.startsWith('douleur'))) {
+    if (mAuj && plan.matinLeve !== today && alM.ok && !alerts.some(a => a.type.startsWith('douleur'))) {
       const k = allSessions(plan).find(x => x.date === today && !feedbacks[x.id] && (INTENSE.includes(x.type) || x.type === 'specifique') && !x.matinAdjusted);
       if (k) { Object.assign(k, makeSession(k.id, k.date, 'ef', Math.max(25, k.durationMin * 0.6), race), { matinAdjusted: true }); k.title = 'Footing (adapté : forme du matin)'; }
       const kk = allSessions(plan).find(x => x.date === today && x.matinAdjusted);
-      alerts.push({ type: 'forme_matin', date: today, moyenne: Math.round(moy(mAuj) * 10) / 10, changed: kk ? kk.date : null });
+      alerts.push({ type: 'forme_matin', date: today, moyenne: Math.round(moy(mAuj) * 10) / 10, lignes: alM.lignes, changed: kk ? kk.date : null });
     }
 
     // 1 quater. charge et forme sur plusieurs jours (pas pendant une douleur, déjà gérée plus haut)
@@ -1242,6 +1243,8 @@ const PC = (() => {
       const recM = [0, 1, 2, 3, 4].map(i => M[addDays(today, -i)]).filter(Boolean);
       const recM3 = [0, 1, 2].map(i => M[addDays(today, -i)]).filter(Boolean);
       const formeMoy = recM.length >= 3 ? recM.reduce((t, m) => t + moy(m), 0) / recM.length : 0;
+      // chaque ligne compte aussi : une seule ligne mauvaise plusieurs jours (ex. sommeil) suffit
+      const lignesTend = recM.length >= 3 ? MATIN_L.filter(([k]) => recM.reduce((t, m) => t + (+m[k] || 0), 0) / recM.length >= 3.5).map(([k, l]) => l.toLowerCase()) : [];
       const forme3 = recM3.length >= 2 ? recM3.reduce((t, m) => t + moy(m), 0) / recM3.length : 0;
       const c = charge(plan, feedbacks, today);
       const alleger = (cle, facteur, titre) => {
@@ -1258,9 +1261,9 @@ const PC = (() => {
       if (c.ratio != null && (c.ratio > 1.5 || (c.ratio > 1.3 && forme3 >= 3)) && plan.chargeLevee !== lun) {
         const changed = alleger('charge-' + lun, 0.8, 'charge');
         alerts.push({ type: 'charge_haute', cle: 'charge-' + lun, ratio: c.ratio, forme: forme3 ? Math.round(forme3 * 10) / 10 : null, changed });
-      } else if (formeMoy >= 3.3 && plan.formeLevee !== lun) {
+      } else if ((formeMoy >= 3.3 || lignesTend.length) && plan.formeLevee !== lun) {
         const changed = alleger('forme-' + lun, 0.85, 'forme');
-        alerts.push({ type: 'forme_tendance', cle: 'forme-' + lun, moyenne: Math.round(formeMoy * 10) / 10, jours: recM.length, changed });
+        alerts.push({ type: 'forme_tendance', cle: 'forme-' + lun, moyenne: Math.round(formeMoy * 10) / 10, jours: recM.length, lignes: lignesTend, changed });
       } else if (c.ratio != null && c.ratio > 1.3) {
         alerts.push({ type: 'charge_vigilance', ratio: c.ratio });
       }
@@ -1513,6 +1516,39 @@ const PC = (() => {
     });
   }
 
+  // Forme du matin : chaque ligne compte (1 = très bien, 5 = très mal).
+  // Alerte si : une ligne à 5, ou deux lignes à 4 ou plus, ou moyenne ≥ 4,
+  // ou la même ligne à 4 ou plus deux matins de suite, ou moyenne ≥ 3,5 deux matins de suite.
+  const MATIN_L = [['sommeil', 'Sommeil'], ['fatigue', 'Fatigue'], ['courbatures', 'Courbatures'], ['stress', 'Stress']];
+  function matinAlerte(m, veille) {
+    if (!m) return { ok: false, lignes: [] };
+    const v = k => +m[k] || 0, moyM = x => MATIN_L.reduce((t, [k]) => t + (+x[k] || 0), 0) / 4;
+    const hautes = MATIN_L.filter(([k]) => v(k) >= 4);
+    const suite = veille ? MATIN_L.filter(([k]) => v(k) >= 4 && (+veille[k] || 0) >= 4) : [];
+    const ok = MATIN_L.some(([k]) => v(k) >= 5) || hautes.length >= 2 || moyM(m) >= 4 || suite.length > 0 || (veille && moyM(m) >= 3.5 && moyM(veille) >= 3.5);
+    return { ok: !!ok, lignes: hautes.map(([k, l]) => `${l.toLowerCase()} ${v(k)}/5`), moyenne: Math.round(moyM(m) * 10) / 10 };
+  }
+  // Statistiques de la forme du matin : une bande de 14 jours par ligne, moyenne sur 7 jours et tendance
+  const COUL_M = ['', '#3fa34d', '#8bbd3c', '#d9b43a', '#e0843a', '#e0322b'];
+  function matinStatsHTML(M, today, jours) {
+    jours = jours || 14; M = M || {};
+    const dates = Array.from({ length: jours }, (_, i) => addDays(today, i - jours + 1));
+    if (!dates.some(d => M[d])) return '';
+    const moyK = (k, ds) => { const v = ds.map(d => M[d] && +M[d][k]).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const r7 = dates.slice(-7), p7 = dates.slice(-14, -7);
+    const fr = x => String(Math.round(x * 10) / 10).replace('.', ',');
+    const lignes = MATIN_L.map(([k, l]) => {
+      const m7 = moyK(k, r7), mp = moyK(k, p7);
+      const tend = m7 == null || mp == null ? '' : m7 < mp - 0.3 ? '<span style="color:#3fa34d" title="mieux que la semaine d’avant">▲ mieux</span>' : m7 > mp + 0.3 ? '<span style="color:#e0843a" title="moins bien que la semaine d’avant">▼ moins bien</span>' : '<span style="color:#8a8f96">= stable</span>';
+      const bande = dates.map(d => { const v = M[d] && +M[d][k]; return `<i title="${d.slice(8)}/${d.slice(5, 7)} : ${v ? v + '/5' : 'pas de réponse'}" style="flex:1;height:18px;border-radius:4px;${v ? 'background:' + COUL_M[v] : 'border:1px dashed #cfd6bf'}"></i>`; }).join('');
+      return { k, l, m7, html: `<div style="display:grid;grid-template-columns:96px 1fr 92px;gap:10px;align-items:center;margin:8px 0"><b style="font-size:14px">${l}</b><div style="display:flex;gap:2px">${bande}</div><div style="font-size:13px;text-align:right">${m7 == null ? '—' : `<b>${fr(m7)}</b>/5`}<br>${tend}</div></div>` };
+    });
+    const surv = lignes.filter(x => x.m7 != null && x.m7 >= 3.3).sort((a, b) => b.m7 - a.m7);
+    const rep = dates.filter(d => M[d]).length;
+    return `${lignes.map(x => x.html).join('')}
+      <p style="margin:10px 0 0;font-size:14px">${surv.length ? `<b>À surveiller :</b> ${surv.map(x => `${x.l.toLowerCase()} (${fr(x.m7)}/5)`).join(', ')} sur les 7 derniers jours.` : '<b>Tout va bien</b> sur les 7 derniers jours.'}</p>
+      <p style="margin:4px 0 0;font-size:12.5px;color:#5d6166">${rep} réponse${rep > 1 ? 's' : ''} sur ${jours} jours · 1 = très bien (vert), 5 = très mal (rouge) · moyenne sur 7 jours.</p>`;
+  }
   // Apport d'une boucle d'après les réglages de l'athlète : produit choisi dans sa liste × quantité (ou ancienne saisie libre)
   function apportBoucle(T, n) {
     const p = ((T || {}).rows || {})[n] || {}, liste = (T || {}).produits || [];
@@ -1726,7 +1762,7 @@ const PC = (() => {
     return null;
   }
 
-  return { boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -1877,7 +1913,7 @@ function afficherAccueil() {
   brancherReponses(document.getElementById('v-accueil'));
   const pts = m => ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `${k} ${m[k]}/5`).join(' · ');
   $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">☀</span><span class="corps">
-      <span class="titre">${esc(m.athlete)} · forme du matin ${String(m.moyenne).replace('.', ',')}/5</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
+      <span class="titre">${esc(m.athlete)} · forme du matin ${m.lignes && m.lignes.length ? esc(m.lignes.join(', ')) : String(m.moyenne).replace('.', ',') + '/5 en moyenne'}</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
       <button class="vu" type="button" data-a="${esc(m.athlete_id)}" data-s="${esc(m.cle)}">✓ Traité</button></div>`).join('')
     + su.charge.map(c => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(c.athlete_id)}" data-depuis="accueil"><span class="ico rouge">↗</span><span class="corps">
       <span class="titre">${esc(c.athlete)} · charge ${String(c.ratio).replace('.', ',')} × l’habitude</span><br><span class="muted">${esc(c.race)} · 7 derniers jours ${Math.round(c.aigue)} contre ${c.chronique} d’habitude</span></span><span class="fl">›</span></a>
@@ -2137,10 +2173,10 @@ async function afficherAthlete(id) {
       ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until).replace(/\.$/, '')}.${btnLever}</div>`
       : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.${btnLever}</div>`
       : a.type === 'charge_haute' ? `<div class="bandeau rouge"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b>${a.forme ? ` et forme du matin ${String(a.forme).replace('.', ',')}/5` : ''} · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -20 %.${btnLever}</div>`
-      : a.type === 'forme_tendance' ? `<div class="bandeau orange"><b>Forme du matin basse sur ${a.jours} jours</b> (${String(a.moyenne).replace('.', ',')}/5) · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -15 %.${btnLever}</div>`
+      : a.type === 'forme_tendance' ? `<div class="bandeau orange"><b>Forme du matin basse sur ${a.jours} jours</b> (${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) + ' mauvais' : String(a.moyenne).replace('.', ',') + '/5'}) · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -15 %.${btnLever}</div>`
       : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
       : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
-      : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin ${String(a.moyenne).replace('.', ',')}/5</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
+      : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
@@ -2150,7 +2186,7 @@ async function afficherAthlete(id) {
     <div class="tuile ${r.charge && r.charge.zone === 'risque' ? 'rouge' : r.charge && r.charge.zone === 'haute' ? 'orange' : ''}"><b>${r.charge && r.charge.ratio != null ? String(r.charge.ratio).replace('.', ',') : '—'}</b><span>charge 7 j / habitude${r.charge && r.charge.ratio == null ? ' (pas assez de recul)' : ''}</span></div>
     <div class="tuile"><b>${P.fcmax || '—'}</b><span>FC max${P.fcmax ? '' : ' (pas encore)'}</span></div>`;
   const coul = v => ['', '#3fa34d', '#8bbd3c', '#d9b43a', '#e0843a', '#e0322b'][v];
-  $('aMatin').innerHTML = (r.matin || []).length ? `<div class="carte"><h2>Forme du matin</h2><table class="matin-t"><thead><tr><th style="text-align:left">Jour</th><th>Sommeil</th><th>Fatigue</th><th>Courbatures</th><th>Stress</th></tr></thead><tbody>${r.matin.slice(0, 7).map(m => `<tr><td style="text-align:left">${fmt(m.date)}</td>${['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `<td><span class="pt" style="background:${coul(m[k])}">${m[k]}</span></td>`).join('')}</tr>`).join('')}</tbody></table><p class="muted">1 = très bien, 5 = très mal.</p></div>` : '';
+  { const M = {}; (r.matin || []).forEach(m => { M[m.date] = m; }); const h = PC.matinStatsHTML(M, t, 14); $('aMatin').innerHTML = h ? `<div class="carte"><h2>Forme du matin (14 jours)</h2>${h}</div>` : ''; }
   { const pf = PC.picForme(P, F, t);
     if (!document.getElementById('pfCss')) { const st = document.createElement('style'); st.id = 'pfCss'; st.textContent = PC.PF_CSS; document.head.appendChild(st); }
     $('aForme').innerHTML = `<div class="carte"><h2>Forme jusqu’au jour J</h2>${PC.picFormeHTML(pf, { coach: true })}</div>`; PC.picFormeBind($('aForme'), pf); }
