@@ -682,7 +682,6 @@
       <div class="choix" id="sFilType">
         <label><input type="radio" name="filType" value="probleme" checked><span class="pastille">🩹 Un problème</span></label>
         <label><input type="radio" name="filType" value="question"><span class="pastille">❓ Un doute, une question</span></label>
-        <label><input type="radio" name="filType" value="analyse"><span class="pastille">🔍 Analyser ma séance</span></label>
       </div>
       <textarea id="sFilTxt" placeholder="Douleur, souci : explique ce qui ne va pas…"></textarea>
       <button class="btn second" id="btnFil" type="button">Envoyer à Benoît</button>
@@ -3218,7 +3217,6 @@ function renderMatin(P) {
 const FIL_TYPES = {
   probleme: { prefixe: '🩹 Problème :', ph: 'Douleur, souci : explique ce qui ne va pas…' },
   question: { prefixe: '❓ Question :', ph: 'Ton doute ou ta question sur cette séance…' },
-  analyse: { prefixe: '🔍 Analyse demandée :', ph: 'Ce qui s’est passé et ce que tu veux comprendre (pense à noter ta séance juste au-dessus : effort, durée)…' },
 };
 document.querySelectorAll('input[name=filType]').forEach(r => r.onchange = () => { $('sFilTxt').placeholder = FIL_TYPES[r.value].ph; });
 const filDe = id => (S.fil || []).filter(m => m.session_id === id);
