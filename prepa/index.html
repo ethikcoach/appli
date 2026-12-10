@@ -138,6 +138,7 @@
   .fil-groupe .fil-t { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0 0 6px; font: 700 14.5px inherit; font-family: inherit; color: var(--foret); }
   .fil-groupe .fil-t span { font-weight: 500; color: var(--gris); font-size: 13px; }
   #sRetour { scroll-margin-top: 96px; }
+  .appel { display: block; text-align: center; margin-top: 12px; font-weight: 600; color: var(--vert-fonce); text-decoration: none; padding: 8px; }
   .montre-cible { background: var(--vert-clair); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; } .montre-cible b { font-size: 17px; color: var(--vert-fonce); } .montre-cible span { font-size: 16px; font-weight: 600; color: var(--texte); }
   .legende[hidden], #matinDetail[hidden] { display: none !important; } #errMatin:empty { min-height: 0; margin: 0; }
   .sem { min-width: 54px; padding: 6px 8px 6px; font-size: 11.5px; } .sem b { font-size: 16px; }
@@ -608,9 +609,10 @@
     </div>
     </div>
     <div id="vMessages" hidden>
-      <div class="carte"><h2 style="margin-top:0">Écrire à Benoît</h2><p class="muted" style="margin-top:-6px">Une question, un doute, une info sur ta prépa : il te répond ici. Pour parler d’une séance précise, écris plutôt sous la séance.</p>
+      <div class="carte"><h2 style="margin-top:0">Écrire à Benoît</h2><p class="muted" style="margin-top:-6px">Une question ou un souci sur ta prépa : écris-lui ici, il est prévenu et te répond. Pour une séance précise, utilise « Un problème ? » sous la séance. Si tout va bien, pas besoin de le prévenir : note-le dans ton carnet de séance.</p>
         <textarea id="mTxt" rows="3" placeholder="Ton message"></textarea>
-        <button class="btn" id="btnMsg" type="button" style="margin-top:10px">Envoyer</button><div class="erreur" id="errMsg"></div></div>
+        <button class="btn" id="btnMsg" type="button" style="margin-top:10px">Envoyer à Benoît</button><div class="erreur" id="errMsg"></div>
+        <a class="appel" href="tel:+33611323245">📞 Urgent ? Appeler Benoît</a></div>
       <div id="mListe"></div>
     </div>
   </section>
@@ -655,7 +657,7 @@
         <label for="sMin">Durée réelle (min)</label>
         <input id="sMin" type="number" inputmode="numeric">
       </div>
-      <label class="coche"><input type="checkbox" id="sDouleur"> J'ai ressenti une douleur</label>
+      <label class="coche"><input type="checkbox" id="sDouleur"> <span>J'ai ressenti une douleur <span class="muted" style="font-weight:400">(Benoît est prévenu)</span></span></label>
       <div id="sDouleurDet" hidden style="background:#fdf1e4;border-radius:12px;padding:4px 12px 12px;margin-bottom:6px">
         <label for="sZone">Où ?</label>
         <select id="sZone">
@@ -668,16 +670,23 @@
         <div class="rpe"><input id="sNiv" type="range" min="0" max="10" value="3"><output id="sNivVal">3</output></div>
         <p class="muted">0 = aucune gêne, 10 = douleur insupportable.</p>
       </div>
-      <label for="sCom" class="note-com">Commentaire</label>
-      <textarea id="sCom" placeholder="Ajouter mon commentaire… (sensations, météo, terrain)"></textarea>
+      <label for="sCom" class="note-com">Mon carnet</label>
+      <textarea id="sCom" placeholder="Pour toi : sensations, météo, terrain… (Benoît n’est pas prévenu)"></textarea>
       <div class="erreur" id="errS"></div>
       <button class="btn" id="btnEnvoyer" type="button">Enregistrer</button>
     </div>
     <div class="carte" id="sFil">
-      <h2 style="margin-top:0">Échange avec Benoît</h2>
+      <h2 style="margin-top:0">Besoin de Benoît ?</h2>
+      <p class="muted" style="margin-top:-6px">Il est prévenu et te répond ici. Si tout va bien, ton carnet suffit.</p>
       <div id="sFilListe"></div>
-      <textarea id="sFilTxt" placeholder="Une question, un doute sur cette séance ? Écris à Benoît."></textarea>
+      <div class="choix" id="sFilType">
+        <label><input type="radio" name="filType" value="probleme" checked><span class="pastille">🩹 Un problème</span></label>
+        <label><input type="radio" name="filType" value="question"><span class="pastille">❓ Un doute, une question</span></label>
+        <label><input type="radio" name="filType" value="analyse"><span class="pastille">🔍 Analyser ma séance</span></label>
+      </div>
+      <textarea id="sFilTxt" placeholder="Douleur, souci : explique ce qui ne va pas…"></textarea>
       <button class="btn second" id="btnFil" type="button">Envoyer à Benoît</button>
+      <a class="appel" href="tel:+33611323245">📞 Urgent ? Appeler Benoît</a>
       <div class="erreur" id="errFil"></div>
     </div>
   </section>
@@ -3205,6 +3214,13 @@ function renderMatin(P) {
 }
 
 // ===== Échange avec Benoît (par séance) =====
+// Trois raisons de prévenir Benoît ; le préfixe apparaît dans sa notification
+const FIL_TYPES = {
+  probleme: { prefixe: '🩹 Problème :', ph: 'Douleur, souci : explique ce qui ne va pas…' },
+  question: { prefixe: '❓ Question :', ph: 'Ton doute ou ta question sur cette séance…' },
+  analyse: { prefixe: '🔍 Analyse demandée :', ph: 'Ce qui s’est passé et ce que tu veux comprendre (pense à noter ta séance juste au-dessus : effort, durée)…' },
+};
+document.querySelectorAll('input[name=filType]').forEach(r => r.onchange = () => { $('sFilTxt').placeholder = FIL_TYPES[r.value].ph; });
 const filDe = id => (S.fil || []).filter(m => m.session_id === id);
 function renderFilAlerte() {
   const nl = (S.fil || []).filter(m => m.auteur === 'coach' && !m.lu);
@@ -3214,14 +3230,17 @@ function renderFilAlerte() {
 }
 function renderFil(s) {
   const f = S.feedbacks[s.id] || {}, msgs = filDe(s.id);
-  const h = (f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(msgs);
+  const h = msgs;   // le carnet (commentaire) reste à part : il n'est pas un message à Benoît
   $('sFil').style.display = S.mode === 'api' || S.mode === 'demo' ? '' : 'none';
-  $('sFilListe').innerHTML = h.length ? h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Benoît' : m.com ? 'Ton commentaire de séance' : 'Toi'}${m.at ? ' · ' + fmt(String(m.at).slice(0, 10)) : ''}</small></div>`).join('') : '<p class="muted">Pas encore d’échange sur cette séance.</p>';
+  $('sFilListe').innerHTML = h.length ? h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Benoît' : m.com ? 'Ton commentaire de séance' : 'Toi'}${m.at ? ' · ' + fmt(String(m.at).slice(0, 10)) : ''}</small></div>`).join('') : '';
   $('sFilTxt').value = ''; $('errFil').textContent = '';
+  const rp = document.querySelector('input[name=filType][value=probleme]'); if (rp) { rp.checked = true; $('sFilTxt').placeholder = FIL_TYPES.probleme.ph; }
   if (S.mode === 'api' && msgs.some(m => m.auteur === 'coach' && !m.lu)) api('/api/fil/lu', { sessionId: s.id }).then(r => { S.fil = r.fil; save(); }).catch(() => {});
 }
 $('btnFil').onclick = async () => {
-  const t = $('sFilTxt').value.trim(); if (!t) return ($('errFil').textContent = 'Écris ton message.');
+  const brut = $('sFilTxt').value.trim(); if (!brut) return ($('errFil').textContent = 'Écris ton message.');
+  const typ = (document.querySelector('input[name=filType]:checked') || {}).value || 'probleme';
+  const t = `${FIL_TYPES[typ].prefixe} ${brut}`;
   try {
     if (S.mode === 'demo') S.fil = (S.fil || []).concat([{ session_id: curSession.id, auteur: 'athlete', text: t, at: new Date().toISOString() }]);
     else S.fil = (await api('/api/fil', { sessionId: curSession.id, text: t })).fil;
