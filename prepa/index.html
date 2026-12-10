@@ -138,6 +138,7 @@
   .fil-groupe .fil-t { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 0 0 6px; font: 700 14.5px inherit; font-family: inherit; color: var(--foret); }
   .fil-groupe .fil-t span { font-weight: 500; color: var(--gris); font-size: 13px; }
   #sRetour { scroll-margin-top: 96px; }
+  .montre-cible { background: var(--vert-clair); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; } .montre-cible b { font-size: 17px; color: var(--vert-fonce); } .montre-cible span { font-size: 16px; font-weight: 600; color: var(--texte); }
   .legende[hidden], #matinDetail[hidden] { display: none !important; } #errMatin:empty { min-height: 0; margin: 0; }
   .sem { min-width: 54px; padding: 6px 8px 6px; font-size: 11.5px; } .sem b { font-size: 16px; }
   .legende { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--gris); margin: 2px 2px 4px; }
@@ -632,13 +633,12 @@
       <div class="jours" id="moveJours" hidden></div>
       <div class="erreur" id="errMove"></div>
     </div>
-    <details id="sMontre" style="margin:6px 4px 10px;font-size:14px">
-      <summary class="muted" style="cursor:pointer;padding:6px 0">Faire la séance guidée par ma montre</summary>
-      <p class="muted">Crée une séance structurée dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar Flow…) avec ces étapes, puis synchronise ta montre :</p>
+    <div class="carte" id="sMontre">
+      <h2 style="margin-top:0">⌚ Sur ta montre</h2>
+      <div id="sMontreTxt"></div>
       <ol id="sEtapes" style="padding-left:20px;line-height:1.5;margin:8px 0"></ol>
-      <p class="muted">Montre Garmin et ordinateur : tu peux aussi <button class="lien" id="btnFit" type="button" style="padding:0;font-size:14px">télécharger le fichier .FIT</button> et le copier dans le dossier GARMIN/NewFiles.</p>
-      <div class="erreur" id="fitNote"></div>
-    </details>
+      <button id="btnFit" type="button" hidden></button><div id="fitNote" hidden></div>
+    </div>
     <div id="sAnalyse"></div>
     <div class="carte note" id="sRetour">
       <h2 class="note-tit">Noter ma séance</h2>
@@ -2570,7 +2570,17 @@ function renderSession(id) {
   $('btnGo').style.display = PC.watchSteps(s) ? '' : 'none';
   $('sDeplacer').style.display = s.type === 'course' || s.date < today() ? 'none' : '';
   $('moveJours').hidden = true; $('errMove').textContent = '';
-  $('sEtapes').innerHTML = watchText(s, S.plan).map(l => `<li>${esc(l)}</li>`).join('');
+  // Montre : sans fractionné, juste une zone à garder en tête ; avec fractionné, on crée la séance dans l'appli de la montre
+  const structuree = s.blocks.some(b => b.rep || b.zone >= 3);
+  if (structuree) {
+    $('sMontreTxt').innerHTML = `<p style="margin:0">Séance avec fractionné : crée-la dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar Flow…) avec ces étapes, puis envoie-la sur ta montre. Elle te guidera bip par bip.</p>`;
+    $('sEtapes').hidden = false;
+    $('sEtapes').innerHTML = watchText(s, S.plan).map(l => `<li>${esc(l)}</li>`).join('');
+  } else {
+    const z = s.mainZone || 2;
+    $('sMontreTxt').innerHTML = `<p style="margin:0 0 8px">Rien à programmer : lance une course à pied et garde en tête ta zone pendant toute la séance.</p><div class="montre-cible"><b>${PC.ZONES[z].nom}</b><span>${esc(cibleTxt(z).split(' · ').slice(1).join(' · '))}</span></div><p class="muted" style="margin:8px 0 0;font-style:italic">${PC.ZONES[z].ressenti}</p>`;
+    $('sEtapes').hidden = true; $('sEtapes').innerHTML = '';
+  }
   const f = S.feedbacks[id] || {};
   document.querySelector(`input[name=fait][value="${f.done === false ? 0 : 1}"]`).checked = true;
   $('sRpe').value = f.rpe || Math.round(s.expectedRpe || 5); updRpe();
