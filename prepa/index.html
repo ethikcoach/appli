@@ -2014,7 +2014,7 @@ const TRAIL_PLANNER_URL = 'https://www.ethikcoach.fr/trail-planner.html'; // adr
 function tpHTML(intro) {
   const c = S.tpCode;
   return `<div class="tp"><p style="margin:0 0 8px">${intro}</p>${c ? `<div class="tp-code"><span>Ton code d’accès</span><b>${esc(c)}</b><button type="button" class="lien" data-copie="${esc(c)}">Copier</button></div>` : '<p class="muted" style="margin:0 0 8px">Demande ton code d’accès à Benoît (WhatsApp ou e-mail).</p>'}
-    <a class="btn second" style="text-align:center;text-decoration:none;margin:0" href="${TRAIL_PLANNER_URL}" target="_blank" rel="noopener">Ouvrir le Trail Planner Ethik’Coach</a></div>`;
+    <a class="btn second" style="text-align:center;text-decoration:none;margin:0" href="${TRAIL_PLANNER_URL}${c ? '#c=' + encodeURIComponent(c.replace(/-/g, '')) : ''}" target="_blank" rel="noopener">Ouvrir le Trail Planner Ethik’Coach</a></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copie) : Promise.reject()).then(() => toast('Code copié : colle-le dans le Trail Planner.')).catch(() => toast('Code : ' + b.dataset.copie)); });
 const CONTACT_WA = 'https://wa.me/33611323245';
