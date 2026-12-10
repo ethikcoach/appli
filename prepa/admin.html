@@ -1438,11 +1438,14 @@ const PC = (() => {
     ['Sucré facile', 56, 'boisson sucrée 150 ml (type cola)', 'pâte de fruit, gomme'],
   ];
   // gh = glucides visés par heure, choisis par l'athlète (40 g/h par défaut) : toutes les recommandations du tableau s'ajustent
-  function tableauBackyard(nbBoucles, depart, gh) {
+  // boisson conseillée pour 250 ml : 60 g/L jusqu'à 40 g/h, puis +1 g/L par g/h, jusqu'à 100 g/L à 80 g/h
+  const boissonConseil = gh => Math.round(clampN(60 + ((clampN(+gh || 40, 20, 100)) - 40), 60, 100) / 4 * 2) / 2;
+  // boissonG = glucides réels de la boisson de l'athlète pour 250 ml (étiquette) ; sinon la boisson conseillée
+  function tableauBackyard(nbBoucles, depart, gh, boissonG) {
     const n = clampN(Math.round(+nbBoucles || 6), 1, 24);
     const g = clampN(+gh || 40, 20, 100), f = g / 40;
-    // boisson modulée pour équilibrer : 60 g de glucides par litre jusqu'à 40 g/h, puis +1 g/L par g/h, jusqu'à 100 g/L à 80 g/h
-    const isoL = clampN(60 + (g - 40), 60, 100), isoG = Math.round(isoL / 4 * 2) / 2;
+    const perso = boissonG !== undefined && boissonG !== null && boissonG !== '' && !isNaN(+boissonG);
+    const isoG = perso ? clampN(Math.round(+boissonG * 2) / 2, 0, 150) : boissonConseil(g), isoL = isoG * 4;
     const [h0, m0] = String(depart || '12:00').split(':').map(Number);
     let nuitVue = false;
     return BY_TABLE.slice(0, n).map((r, i) => {
@@ -1454,10 +1457,24 @@ const PC = (() => {
       // 250 ml de boisson iso ≈ 15 g de glucides ; 20 cl d'eau en plus à chaque boucle ; le produit apporte le reste
       const extra = r[2] === 'eau' ? 'eau 20 cl' : /gazeuse salée/.test(r[2]) ? 'eau gazeuse salée 20 cl' : r[2];
       const colaG = /cola/.test(r[2]) ? 10 : 0;
-      const gluc = Math.min(130, Math.max(isoG, Math.round(r[1] * f)));
+      const gluc = Math.min(130, Math.max(perso ? 0 : isoG, Math.round(r[1] * f)));
       return { n: i + 1, heure, iso: 250, isoG, isoL, idee: r[0], gluc, prodG: Math.max(0, Math.round(gluc - isoG - colaG)), colaG, extra, exemple: r[3], nuit, renfort: r[4] === 'renfort', notes };
     });
   }
+
+  // Apport d'une boucle d'après les réglages de l'athlète : produit choisi dans sa liste × quantité (ou ancienne saisie libre)
+  function apportBoucle(T, n) {
+    const p = ((T || {}).rows || {})[n] || {}, liste = (T || {}).produits || [];
+    const pr = p.prod != null ? liste[+p.prod] : null;
+    if (pr && +p.qte > 0) {
+      const q = +p.qte, qt = String(q).replace('.', ',');
+      return { label: `${qt} × ${pr.nom}`, g: Math.round(q * (+pr.g || 0)), nom: pr.nom, qte: q, libre: false };
+    }
+    if (p.produit || p.gluc != null) return { label: p.produit || '', g: p.gluc != null ? +p.gluc : null, libre: true };
+    return { label: '', g: null, libre: false };
+  }
+  // Total d'une boucle comparé à la cible : vert si à ±12 % (au moins ±5 g)
+  const ecartBoucle = (total, cible) => { const d = total - cible; return { d, ok: Math.abs(d) <= Math.max(5, cible * 0.12) }; };
 
   function nutrition(s, race) {
     if (!s) return null;
@@ -1658,7 +1675,7 @@ const PC = (() => {
     return null;
   }
 
-  return { BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -2035,11 +2052,18 @@ $('dFilOk').onclick = async () => {
 // ---------- Tableau nutrition backyard de l'athlète (lecture) ----------
 $('btnATab').onclick = () => {
   const P = D.athlete.plan, T = P.byTab || {}, rows = D.athlete.tableau || [], perso = T.rows || {};
-  $('dTabInfo').textContent = `${rows.length} boucles · départ ${(T.depart || '12:00').replace(':', 'h')} · objectif ${T.gh || 40} g/h${T.maj ? ' · mis à jour ' + ilya(T.maj) : ''}. En gris : ton conseil. En gras : ce qu’il a prévu.`;
-  $('dTabT').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Ton conseil</th><th>Son produit</th><th>Sa boisson</th><th>g produit</th></tr></thead><tbody>${rows.map(x => { const p = perso[x.n] || {};
-    const c = x.prodG != null ? x.prodG : x.gluc;
-    const ecart = p.gluc == null ? '' : (+p.gluc >= c * 0.85 && +p.gluc <= c * 1.3 ? ' <span class="ok">✓</span>' : ` <span style="color:#c0642b;font-weight:700">${+p.gluc - c > 0 ? '+' : ''}${+p.gluc - c}</span>`);
-    return `<tr style="background:${x.renfort ? '#fbefdc' : x.nuit ? '#e8f0fb' : 'transparent'}"><td>${x.n}</td><td>${x.heure}</td><td class="muted">${esc(x.idee)} · ${x.gluc} g/boucle (boisson ${x.isoG || 15} g${x.prodG ? ' + produit ' + x.prodG + ' g' : ''}) · ${esc(x.extra)}</td><td><b>${esc(p.produit || '—')}</b></td><td>${esc(p.boisson || '')}</td><td>${p.gluc ?? '—'}${ecart}</td></tr>`; }).join('')}</tbody>`;
+  const bo = rows.length ? rows[0].isoG : PC.boissonConseil(T.gh || 40), prods = (T.produits || []).filter(p => p.nom);
+  let fait = 0, vise = 0, n = 0;
+  const lignes = rows.map(x => { const p = perso[x.n] || {}, a = PC.apportBoucle(T, x.n);
+    let tot = '—', ec = '';
+    if (a.g != null) { const t = Math.round((x.isoG || 0) + (x.colaG || 0) + a.g), e = PC.ecartBoucle(t, x.gluc); fait += t; vise += x.gluc; n++;
+      tot = t + ' g'; ec = e.ok ? ' <span class="ok">✓</span>' : ` <span style="color:#c0642b;font-weight:700">${e.d > 0 ? '+' : '−'}${Math.abs(Math.round(e.d))}</span>`; }
+    return `<tr style="background:${x.renfort ? '#fbefdc' : x.nuit ? '#e8f0fb' : 'transparent'}"><td>${x.n}</td><td>${x.heure}</td><td class="muted">${esc(x.idee)} · objectif ${x.gluc} g (boisson ${String(x.isoG).replace('.', ',')} g + produit ≈ ${x.prodG} g) · ${esc(x.extra)}</td><td><b>${esc(a.label || '—')}</b>${a.g != null ? ` <span class="muted">(${a.g} g)</span>` : ''}</td><td>${esc(p.boisson || '')}</td><td>${tot}${ec}</td></tr>`; }).join('');
+  const parH = n ? Math.round(fait / n) : null;
+  $('dTabInfo').innerHTML = esc(`${rows.length} boucles · départ ${(T.depart || '12:00').replace(':', 'h')} · objectif ${T.gh || 40} g/h · boisson ${T.boissonMl || 250} ml = ${String(bo).replace('.', ',')} g${T.boissonG == null ? ' (dosage conseillé)' : ''}${T.maj ? ' · mis à jour ' + ilya(T.maj) : ''}.`)
+    
+    + (parH != null ? `<br><b>${parH} g/h en moyenne</b> pour ≈ ${Math.round(vise / n)} g visés${n < rows.length ? ` (${n} boucles remplies sur ${rows.length})` : ''}.` : '');
+  $('dTabT').innerHTML = `<thead><tr><th>B.</th><th>Départ</th><th>Ton conseil</th><th>Son produit</th><th>Sa boisson</th><th>Total</th></tr></thead><tbody>${lignes}</tbody>`;
   $('dTab').showModal();
 };
 $('dTabRep').onclick = () => { $('dTab').close(); ouvrirFil('race'); };
