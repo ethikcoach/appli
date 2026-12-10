@@ -1002,7 +1002,13 @@ const PC = (() => {
         built[x.k] = sx; usedMin += sx.durationMin;
       });
       const nEasy = plan_.filter(x => x.t === 'ef' || x.t === 'ef_court').length;
-      const easyEach = nEasy ? clamp((volume - usedMin) / nEasy, 25, 90) : 0;
+      // semaine déjà entamée au démarrage : on ne reporte pas les minutes des séances passées sur celles qui restent
+      const passees = mon < startDate ? types.length - types.filter((t, k) => addDays(mon, order[k]) >= startDate).length : 0;
+      const volSemaine = passees ? volume * (types.length - passees) / types.length : volume;
+      // un footing reste nettement plus court que la sortie longue de la semaine (80 % au plus)
+      const longue = Object.values(built).find(x => x.type === 'sl' || (BY && x.type === 'specifique'));
+      const plafondEf = Math.max(30, Math.round((longue ? longue.durationMin : slMin) * 0.8 / 5) * 5);
+      const easyEach = nEasy ? Math.min(clamp((volSemaine - usedMin) / nEasy, 25, 90), plafondEf) : 0;
       plan_.forEach(x => {
         if (built[x.k]) { sessions.push(built[x.k]); return; }
         let m = x.t === 'ef_court' ? Math.min(easyEach, 30) : easyEach;
@@ -2038,7 +2044,7 @@ const filHTML = id => filDe(id).map(m => `<span class="com" style="font-style:no
 function ouvrirFil(id) {
   const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;
   const f = (D.athlete.feedbacks || {})[id];
-  $('dFilSes').textContent = `${fmt(x.date)} · ${x.title}`;
+  $('dFilSes').textContent = id === 'race' ? `Messages généraux (sans séance précise) · ${x.title}` : `${fmt(x.date)} · ${x.title}`;
   const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
   $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
   $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
