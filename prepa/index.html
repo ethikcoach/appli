@@ -83,6 +83,9 @@
   /* Plan */
   .entete-course { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 18px 54px; color: #fff; display: flex; align-items: center; gap: 16px; background: var(--topo-b) -120px -80px / 520px 520px, linear-gradient(150deg, var(--foret), var(--foret-2) 70%, #4f6b24); }
   .entete-course h1 { color: #fff; }
+  .prog { margin-top: 8px; font-size: 12.5px; color: rgba(255,255,255,.85); font-weight: 600; } .prog i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 4px; overflow: hidden; } .prog i b { display: block; height: 100%; background: var(--lime); border-radius: 3px; }
+  .bilan-s { background: linear-gradient(135deg, #f3f8e6, #fff); border: 1.5px solid var(--lime); }
+  .auj .auj-lien { display: block; text-align: center; margin: 10px 0 -4px; border: 0; background: none; color: var(--vert-fonce); font: 600 14px inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; width: 100%; }
   .entete-course .muted { color: rgba(255,255,255,.78); }
   .entete-course svg.profil { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50px; }
   .compte { text-align: center; min-width: 78px; flex: none; position: relative; z-index: 1; }
@@ -576,7 +579,7 @@
   <section id="s-plan">
     <div class="entete-course">
       <div class="compte"><b id="pJ">–</b><span>jours</span></div>
-      <div style="position:relative;z-index:1"><h1 id="pNom" style="font-size:25px;margin:0"></h1><div class="muted" id="pDate"></div></div>
+      <div style="position:relative;z-index:1;flex:1"><h1 id="pNom" style="font-size:25px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
       <svg class="profil" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 50 L0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30 L400 50Z" fill="#b5ca2c" fill-opacity=".18"/>
         <path d="M0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30" fill="none" stroke="#b5ca2c" stroke-width="2" stroke-linejoin="round"/>
@@ -2397,6 +2400,10 @@ function renderPlan() {
   const L = P.race.goalLoops;
   $('pDate').textContent = `${fmt(S.race.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${PC.RACES[S.race.type].label}${P.objectif && S.race.type !== 'backyard' ? ` · objectif ${P.objectif.label.replace(' (finir)', '')}` : ''}${P.niveauTrail ? ` · niveau ${P.niveauTrail.toLowerCase()}` : ''}${L ? ` · objectif ${L} boucle${L > 1 ? 's' : ''} (${(L * PC.loopKm(S.race)).toFixed(1).replace('.', ',')} km)` : ''}`;
   $('pJ').textContent = Math.max(0, PC.daysBetween(t, S.race.date));
+  // Progression de la prépa (les semaines d'entretien ne comptent pas)
+  { const prepa = P.weeks.filter(w => w.phase !== 'gen'), cwi = currentWeek(P), cur = P.weeks[cwi], k = prepa.indexOf(cur) + 1;
+    $('pProg').innerHTML = t > S.race.date ? '' : cur && cur.phase === 'gen' ? `Entretien avant la prépa · elle démarre le ${fmt(prepa[0].monday, { day: 'numeric', month: 'long' })}`
+      : k ? `Semaine ${k} sur ${prepa.length}<i><b style="width:${Math.round(k / prepa.length * 100)}%"></b></i>` : ''; }
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);
   if (P.short) b.push(['alerte', `La course est dans moins de ${P.minWeeks} semaines : ce plan t’aide à arriver en forme, sans viser une grosse progression.`]);
@@ -3120,7 +3127,7 @@ async function viderFile() {
   if ($('s-plan').classList.contains('on')) renderPlan();
 }
 window.addEventListener('online', viderFile);
-window.addEventListener('hashchange', () => { const m = /#seance=([^&]+)/.exec(location.hash); if (m && S.plan && findSession(decodeURIComponent(m[1]))) { renderSession(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } });
+window.addEventListener('hashchange', () => { if (/#messages/.test(location.hash) && S.plan) { history.replaceState(null, '', location.pathname); return allerOnglet('messages'); } const m = /#seance=([^&]+)/.exec(location.hash); if (m && S.plan && findSession(decodeURIComponent(m[1]))) { renderSession(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } });
 
 // ===== Allures (route) =====
 function allures() {
@@ -3246,6 +3253,15 @@ $('btnFil').onclick = async () => {
   } catch (e) { $('errFil').textContent = e.offline ? 'Pas de réseau : réessaie dès que tu as du réseau.' : e.message; }
 };
 
+// Glisser le doigt dans Mon plan pour changer de semaine
+(() => { let x0 = null, y0 = 0;
+  const z = $('vSemaine');
+  z.addEventListener('touchstart', e => { const t = e.touches[0]; if (e.target.closest('.semaines')) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  z.addEventListener('touchend', e => { if (x0 === null || !S.plan) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
+    const cur = S.selWeek ?? currentWeek(S.plan), n = Math.max(0, Math.min(S.plan.weeks.length - 1, cur + (dx < 0 ? 1 : -1)));
+    if (n !== cur) { S.selWeek = n; save(); renderPlan(); } }, { passive: true });
+})();
 // ===== Accueil : séance du jour, à venir, messages, barre du bas =====
 // Ligne de détail d'une séance de qualité (ex. « 9 × 45" en côte ») ; rien pour un footing
 function detailSeance(s) {
@@ -3254,6 +3270,25 @@ function detailSeance(s) {
   return b ? b.label : '';
 }
 const ligneSeance = s => `<button type="button" class="seance" data-id="${s.id}"><div class="jour">${JOURS[PC.weekday(s.date)]}<b>${+s.date.slice(8)}</b></div>${icone(s)}<div class="quoi"><b>${esc(s.title)}</b><span class="muted">${s.durationMin ? hm(s.durationMin) : ''}</span>${detailSeance(s) ? `<span class="det">${esc(detailSeance(s))}</span>` : ''}</div></button>`;
+// Bilan de la semaine dans l'appli : le dimanche (semaine en cours) et le lundi (semaine écoulée)
+function renderBilan(P) {
+  const t = today(), j = PC.weekday(t);
+  if (![6, 0].includes(j) || t > S.race.date) return '';
+  const lundi = j === 6 ? PC.monday(t) : PC.addDays(PC.monday(t), -7);
+  if (S.bilanVu === lundi) return '';
+  const w = P.weeks.find(x => x.monday === lundi); if (!w || w.phase === 'gen') return '';
+  const run = w.sessions.filter(x => !x.extra && x.type !== 'course' && !x.absent && x.date <= t);
+  if (!run.length) return '';
+  const faites = run.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done);
+  const ress = faites.map(x => +S.feedbacks[x.id].feeling).filter(Boolean);
+  const moy = ress.length ? ress.reduce((a, b) => a + b, 0) / ress.length : null;
+  const next = P.weeks.find(x => x.monday === PC.addDays(lundi, 7));
+  const cles = next ? next.sessions.filter(x => x.key && x.type !== 'course') : [];
+  const mot = faites.length === run.length ? 'Semaine complète, bravo ! 👏' : faites.length >= run.length - 1 ? 'Belle régularité, continue comme ça.' : 'Une semaine plus compliquée, ça arrive : on repart sur de bonnes bases.';
+  const suite = !next ? 'Dernière ligne droite avant ta course !' : next.sessions.some(x => x.type === 'course') ? 'La semaine prochaine : c’est la course !' : cles.length ? `La semaine prochaine : ${cles.map(x => x.title.toLowerCase()).join(', ')}${next.recovery ? ' (semaine allégée)' : ''}.` : next.recovery ? 'La semaine prochaine est allégée : récupère bien.' : '';
+  return `<div class="carte bilan-s"><div class="matin-c"><b>Ta semaine ${w.index} : ${faites.length} séance${faites.length > 1 ? 's' : ''} faite${faites.length > 1 ? 's' : ''} sur ${run.length}</b><button class="fermer-m" type="button" id="btnBilanVu" aria-label="Fermer">×</button></div>
+    <p style="margin:6px 0 0">${mot}${moy && FORME[Math.round(moy)] ? ` En moyenne, tu t’es senti : ${FORME[Math.round(moy)].txt.toLowerCase()}.` : ''}</p>${suite ? `<p class="muted" style="margin:6px 0 0">${esc(suite)}</p>` : ''}</div>`;
+}
 function renderAujourdhui(P) {
   const t = today();
   if (t > S.race.date) return ($('pAuj').innerHTML = '');
@@ -3270,16 +3305,18 @@ function renderAujourdhui(P) {
     h = `<div class="auj"><div class="auj-tete">Aujourd’hui · ${date}</div>
       <div class="auj-corps">${icone(principale)}<div style="flex:1"><h2>${esc(principale.title)}</h2><span class="muted">${absent ? 'Absent aujourd’hui : séance mise de côté' : sous}</span>${detailSeance(principale) ? `<span class="det">${esc(detailSeance(principale))}</span>` : ''}</div></div>
       ${extras.map(x => `<button type="button" class="extra" data-id="${x.id}">+ ${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</button>`).join('')}
-      ${absent ? '' : `<div class="auj-btns">${f ? `<div class="fait-ok">${f.done ? '✓ Séance notée, bravo' : 'Séance non faite, c’est noté'}</div>` : `<button class="btn second" type="button" data-voir="${principale.id}">Voir la séance</button><button class="btn" type="button" data-noter="${principale.id}">J’ai fait ma séance</button>`}</div>`}</div>`;
+      ${absent ? '' : `<div class="auj-btns">${f ? `<div class="fait-ok">${f.done ? '✓ Séance notée, bravo' : 'Séance non faite, c’est noté'}</div>` : `<button class="btn second" type="button" data-voir="${principale.id}">Voir la séance</button><button class="btn" type="button" data-noter="${principale.id}">J’ai fait ma séance</button>`}</div>${!f ? `<button class="auj-lien" type="button" data-deplacer="${principale.id}">Un imprévu ? Déplacer cette séance</button>` : ''}`}</div>`;
   } else {
     const prochaine = toutes.filter(x => x.date > t && !x.extra && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1)[0];
     h = `<div class="auj repos"><div class="auj-tete">Aujourd’hui · ${date}</div><div class="auj-corps"><div class="ico repos">${ICO.repos}</div><div><h2>Repos</h2><span class="muted">Ton corps assimile le travail : c’est là que tu progresses.</span></div></div>
       ${prochaine ? `<button type="button" class="extra" data-id="${prochaine.id}">Prochaine séance : ${fmt(prochaine.date, { weekday: 'long', day: 'numeric' })} · ${esc(prochaine.title)}${prochaine.durationMin ? ' · ' + hm(prochaine.durationMin) : ''}</button>` : ''}
       ${extras.length ? extras.map(x => `<button type="button" class="extra" data-id="${x.id}">+ ${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</button>`).join('') : ''}</div>`;
   }
-  $('pAuj').innerHTML = h;
+  $('pAuj').innerHTML = renderBilan(P) + h;
+  const bv = $('btnBilanVu'); if (bv) bv.onclick = () => { const j = PC.weekday(today()); S.bilanVu = j === 6 ? PC.monday(today()) : PC.addDays(PC.monday(today()), -7); save(); renderAujourdhui(P); };
   $('pAuj').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
   $('pAuj').querySelectorAll('[data-voir]').forEach(b => b.onclick = () => renderSession(b.dataset.voir));
+  $('pAuj').querySelectorAll('[data-deplacer]').forEach(b => b.onclick = () => { renderSession(b.dataset.deplacer); setTimeout(() => { $('btnMove').click(); $('sDeplacer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
   $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 }
 // Les 3 prochaines séances, puis un lien vers le plan complet
@@ -3540,6 +3577,7 @@ document.addEventListener('visibilitychange', async () => {
   await rafraichir();
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
+  else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
   else if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   else if (/#code=([A-Z0-9-]+)/i.test(location.hash) && !S.plan) { const c = /#code=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); show('activation'); $('code').value = c; return activerCode(c).catch(e => { $('errCode').textContent = e.message; }); }
   else if (/#acheter/.test(location.hash) && !S.plan) { history.replaceState(null, '', location.pathname); ouvrirAchat(); }

@@ -160,6 +160,27 @@
   .pt { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; }
   .vu { flex: none; border: 1.5px solid var(--vert); background: #fff; color: var(--vert-fonce); border-radius: 999px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
   .vu:hover { background: #eef5e0; }
+  .lien-rep { float: right; border: 0; background: none; color: var(--vert-fonce); font-weight: 600; font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+  .msg-bloc { border-top: 1px solid var(--bord); padding: 10px 2px 12px; }
+  .msg-bloc:first-child { border-top: 0; }
+  .msg-bloc .ligne { border-top: 0; padding: 4px 4px 8px; }
+  .msg-bloc textarea { min-height: 64px; }
+  .msg-bloc .msg-act { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  .reps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .reps button { border: 1px solid var(--bord); background: #f6f8f1; border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texte); }
+  .filtres { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px; }
+  .filtres button { border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; color: var(--gris); }
+  .filtres button.on { background: var(--vert); border-color: var(--vert); color: #fff; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #c9cfbf; }
+  .dot.rouge { background: var(--rouge); } .dot.orange { background: #e0a020; } .dot.vert { background: #6a9a1f; } .dot.silence { background: #8a8f96; } .dot.attente { background: #fff; border: 2px solid #c9cfbf; } .dot.fini { background: #dfe3d6; }
+  aside#panneau { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; background: #fff; border-right: 1px solid var(--bord); overflow-y: auto; z-index: 4; padding: 0 0 20px; }
+  aside#panneau .pan-tete { position: sticky; top: 0; background: var(--foret); color: #fff; font-weight: 700; padding: 14px 16px; }
+  aside#panneau input { margin: 10px 12px; width: calc(100% - 24px); }
+  aside#panneau a { display: flex; gap: 10px; align-items: center; padding: 9px 14px; text-decoration: none; color: inherit; border-top: 1px solid #f0f2ea; }
+  aside#panneau a.on { background: var(--vert-clair, #eef4dc); }
+  aside#panneau a small { display: block; color: var(--gris); font-size: 12px; }
+  body.large header, body.large main { margin-left: 300px; }
+  body.large main { max-width: 900px; }
   .ligne-w { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--bord); }
   .ligne-w:first-child { border-top: 0; }
   .ligne-w .ligne { flex: 1; border-top: 0; }
@@ -185,6 +206,7 @@
   </div>
   <nav id="nav" hidden>
     <a href="#accueil" data-r="accueil">À faire<span class="pastille" id="navPast" hidden></span></a>
+    <a href="#athletes" data-r="athletes">Mes athlètes</a>
     <a href="#courses" data-r="courses">Mes courses</a>
   </nav>
 </header>
@@ -216,7 +238,7 @@
       <div class="liste" id="lDouleurs"></div>
     </div>
     <div class="carte">
-      <h2>Messages des athlètes</h2>
+      <h2>Messages des athlètes <button class="lien-rep" type="button" data-gerer-rep>Mes réponses toutes prêtes</button></h2>
       <div class="liste" id="lMessages"></div>
     </div>
     <div class="carte">
@@ -225,10 +247,24 @@
       <div class="liste" id="lForme"></div>
     </div>
     <div class="carte">
+      <h2>Athlètes silencieux</h2>
+      <p class="muted" style="margin-top:-6px">Des séances passées et rien de noté depuis 7 jours : c’est souvent là que les abandons commencent.</p>
+      <div class="liste" id="lSilence"></div>
+    </div>
+    <div class="carte">
       <h2>Retours à lire</h2>
       <p class="muted" style="margin-top:-6px">Commentaires et séances ressenties plus dures que prévu.</p>
       <div class="liste" id="lRetours"></div>
     </div>
+  </section>
+
+  <!-- Mes athlètes -->
+  <section id="v-athletes" hidden>
+    <h1>Mes athlètes</h1>
+    <p class="sous">Tous tes athlètes, courses d’organisation et achats directs.</p>
+    <input id="athRech" type="search" placeholder="Rechercher un prénom, une course…" autocomplete="off">
+    <div class="filtres" id="athFiltres"></div>
+    <div class="carte" style="padding:6px 14px"><div class="liste" id="lAthletes"></div></div>
   </section>
 
   <!-- Mes courses -->
@@ -366,6 +402,7 @@
     </div>
   </section>
 </main>
+<aside id="panneau" hidden><div class="pan-tete">Mes athlètes</div><input id="panRech" type="search" placeholder="Rechercher…" autocomplete="off"><div id="panListe"></div></aside>
 
 <!-- Fenêtres -->
 <dialog id="dMot"><div class="in">
@@ -376,11 +413,19 @@
   <div class="actions"><button class="btn" id="dMotOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDMot"></div>
 </div></dialog>
+<dialog id="dRep"><div class="in">
+  <h2>Mes réponses toutes prêtes</h2>
+  <p class="muted">Une réponse par ligne. Elles s’affichent sous chaque message : un toucher l’ajoute à ta réponse, tu ajustes et tu envoies.</p>
+  <textarea id="dRepTxt" style="min-height:220px"></textarea>
+  <div class="actions"><button class="btn" id="dRepOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div class="msg" id="mDRep"></div>
+</div></dialog>
 <dialog id="dFil"><div class="in">
   <h2>Échange sur la séance</h2>
   <p class="muted" id="dFilSes"></p>
   <div id="dFilListe" style="max-height:45vh;overflow:auto"></div>
   <textarea id="dFilTxt" placeholder="Ta réponse…"></textarea>
+  <div class="reps" data-pour="dFilTxt"></div>
   <div class="actions"><button class="btn" id="dFilOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <p class="muted">Il reçoit une notification s’il a activé les rappels, et voit ta réponse sous la séance.</p>
   <div class="msg" id="mDFil"></div>
@@ -1730,14 +1775,16 @@ async function chargerBase() {
   const [r, a, rt, st, su] = await Promise.all([call('/api/admin/races'), call('/api/admin/alerts'), call('/api/admin/retours'), call('/api/admin/statut').catch(() => null), call('/api/admin/suivi').catch(() => ({ messages: [], forme: [], charge: [] }))]);
   D.statut = st; D.suivi = su;
   D.races = r.races; D.alerts = a.alerts; D.retours = rt.retours.filter(x => !x.pain);
+  su.silence = su.silence || [];
   const n = D.alerts.length + su.messages.length + su.forme.length + su.charge.length; $('navPast').hidden = !n; $('navPast').textContent = n;
 }
 
 // ---------- Navigation ----------
-const VUES = ['connexion', 'accueil', 'courses', 'nouvelle', 'course', 'athlete'];
+const VUES = ['connexion', 'accueil', 'athletes', 'courses', 'nouvelle', 'course', 'athlete'];
 function voir(v) {
   VUES.forEach(x => { $('v-' + x).hidden = x !== v; });
-  const onglet = { accueil: 'accueil', courses: 'courses', nouvelle: 'courses', course: 'courses', athlete: D.depuis || 'courses' }[v];
+  const onglet = { accueil: 'accueil', athletes: 'athletes', courses: 'courses', nouvelle: 'courses', course: 'courses', athlete: D.depuis || 'courses' }[v];
+  majPanneau(v);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === onglet));
   window.scrollTo(0, 0);
 }
@@ -1749,6 +1796,7 @@ async function route() {
   try {
     if (r === 'connexion') { $('btnDeco').hidden = false; return voir('connexion'); }
     if (r === 'courses') { await chargerBase(); afficherCourses(); return voir('courses'); }
+    if (r === 'athletes') { await chargerAthletes(true); afficherAthletes(); return voir('athletes'); }
     if (r === 'nouvelle') { return voir('nouvelle'); }
     if (r === 'course' && id) { await chargerBase(); await afficherCourse(decodeURIComponent(id)); return voir('course'); }
     if (r === 'athlete' && id) { await afficherAthlete(decodeURIComponent(id)); return voir('athlete'); }
@@ -1781,7 +1829,8 @@ function afficherAccueil() {
     <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lMessages"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
     <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lForme"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
     <div class="tuile ${D.retours.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lRetours"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
-    <div class="tuile" role="button" tabindex="0" data-go="#courses"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
+    <div class="tuile ${D.suivi.silence.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lSilence"><b>${D.suivi.silence.length}</b><span>athlète${D.suivi.silence.length > 1 ? 's' : ''} silencieux</span></div>
+    <div class="tuile" role="button" tabindex="0" data-go="#athletes"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
     <div class="tuile" role="button" tabindex="0" data-go="#courses"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
   const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
@@ -1794,9 +1843,38 @@ function afficherAccueil() {
       <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
     || '<div class="vide">Rien à lire pour l’instant.</div>';
   const su = D.suivi;
-  $('lMessages').innerHTML = su.messages.map(m => `<a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">💬</span><span class="corps">
-      <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span><span class="com">« ${esc(m.text)} »</span></span><span class="fl">›</span></a>`).join('')
+  // Messages : un bloc par échange (athlète + séance), avec réponse directe et réponses toutes prêtes
+  const fils = [];
+  su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(m.text); });
+  $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">💬</span><span class="corps">
+      <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
+      <textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea><div class="reps" data-pour="rep${i}"></div>
+      <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="vu" type="button" data-lu="${i}">✓ Traité sans répondre</button></div></div>`; }).join('')
     || '<div class="vide">Aucun message en attente.</div>';
+  $('lMessages').querySelectorAll('[data-envoi]').forEach(b => b.onclick = async () => {
+    const f = fils[+b.dataset.envoi], t = $('rep' + b.dataset.envoi).value.trim();
+    if (!t) return toast('Écris ta réponse.');
+    b.disabled = true;
+    try { await call('/api/admin/fil', { athlete_id: f.m.athlete_id, session_id: f.m.session_id, text: t }); toast('Réponse envoyée à ' + f.m.athlete + '.'); await chargerBase(); afficherAccueil(); }
+    catch (e) { b.disabled = false; toast(e.message); }
+  });
+  $('lMessages').querySelectorAll('[data-lu]').forEach(b => b.onclick = async () => {
+    const f = fils[+b.dataset.lu];
+    try { await call('/api/admin/fil/lu', { athlete_id: f.m.athlete_id, session_id: f.m.session_id }); toast('Marqué comme traité.'); await chargerBase(); afficherAccueil(); } catch (e) { toast(e.message); }
+  });
+  // Silencieux : relance en un toucher (message dans l'onglet Messages de l'athlète)
+  $('lSilence').innerHTML = su.silence.map((x, i) => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"><span class="ico">…</span><span class="corps">
+      <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.race)}</span><br><span class="muted">${esc(x.raison)}</span></span><span class="fl">›</span></a>
+      <button class="btn petit" type="button" data-relance="${i}">Relancer</button><button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}">✓ Traité</button></div>`).join('')
+    || '<div class="vide">Tout le monde note ses séances. 👍</div>';
+  $('lSilence').querySelectorAll('[data-relance]').forEach(b => b.onclick = async () => {
+    const x = su.silence[+b.dataset.relance], prenom = String(x.athlete).split(/[ @]/)[0];
+    const t = `Coucou ${prenom}, tout va bien ? Je ne vois pas tes séances notées depuis quelques jours. Note-les dans l’appli, même rapidement : ça me permet d’adapter ton plan. Et si quelque chose coince, dis-le-moi.`;
+    if (!confirm(`Envoyer ce message à ${x.athlete} ?\n\n« ${t} »`)) return;
+    try { await call('/api/admin/fil', { athlete_id: x.athlete_id, session_id: 'race', text: t }); await call('/api/admin/vu', { athlete_id: x.athlete_id, session_id: x.cle }); toast('Relance envoyée.'); await chargerBase(); afficherAccueil(); }
+    catch (e) { toast(e.message); }
+  });
+  brancherReponses(document.getElementById('v-accueil'));
   const pts = m => ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `${k} ${m[k]}/5`).join(' · ');
   $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">☀</span><span class="corps">
       <span class="titre">${esc(m.athlete)} · forme du matin ${String(m.moyenne).replace('.', ',')}/5</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
@@ -1806,7 +1884,7 @@ function afficherAccueil() {
       <button class="vu" type="button" data-a="${esc(c.athlete_id)}" data-s="${esc(c.cle)}">✓ Traité</button></div>`).join('')
     || '<div class="vide">Tout le monde est en forme.</div>';
   document.querySelectorAll('#lMessages [data-fil]').forEach(a => a.addEventListener('click', () => { D.ouvrirFil = a.dataset.fil; }));
-  document.querySelectorAll('#v-accueil .vu').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
+  document.querySelectorAll('#v-accueil .vu[data-a]').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
   marquerDepuis();
 }
 async function marquerVu(a, s, annuler) {
@@ -1817,6 +1895,81 @@ async function marquerVu(a, s, annuler) {
   } catch (e) { toast(e.message); }
 }
 function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a => a.addEventListener('click', () => { D.depuis = a.dataset.depuis; D.depuisCourse = a.dataset.course || null; })); }
+
+// ---------- Réponses toutes prêtes ----------
+const REP_DEFAUT = [
+  'Merci de m’avoir prévenu. Lève le pied 2 jours (footing très tranquille ou repos), puis reprends normalement si la douleur a disparu.',
+  'Glace 15 min plusieurs fois par jour et repos. Si ça persiste au-delà de 3 ou 4 jours, va voir un kiné ou ton médecin.',
+  'Pas d’inquiétude, c’est normal à ce moment de la prépa. Continue comme prévu en restant à l’écoute de tes sensations.',
+  'Tu peux décaler cette séance au jour qui t’arrange, en gardant un jour facile entre deux séances dures.',
+  'Bravo pour ta régularité, continue comme ça !',
+  'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.',
+];
+async function chargerReponses() {
+  if (D.reponses) return D.reponses;
+  try { const r = await call('/api/admin/reponses'); D.reponses = r.reponses || REP_DEFAUT.slice(); } catch (e) { D.reponses = REP_DEFAUT.slice(); }
+  return D.reponses;
+}
+// Remplit chaque zone .reps (data-pour = id de la case réponse) avec les réponses toutes prêtes
+async function brancherReponses(racine) {
+  const L = await chargerReponses();
+  racine.querySelectorAll('.reps').forEach(z => {
+    z.innerHTML = L.map((t, i) => `<button type="button" data-i="${i}" title="${esc(t)}">${esc(t.length > 38 ? t.slice(0, 36) + '…' : t)}</button>`).join('');
+    z.querySelectorAll('button').forEach(b => b.onclick = () => { const ta = $(z.dataset.pour); ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + L[+b.dataset.i]; ta.focus(); });
+  });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-gerer-rep]')) { chargerReponses().then(L => { $('dRepTxt').value = L.join('\n'); msg('mDRep', ''); $('dRep').showModal(); }); } });
+$('dRepOk').onclick = async () => {
+  const liste = $('dRepTxt').value.split('\n').map(x => x.trim()).filter(Boolean);
+  try { const r = await call('/api/admin/reponses', { reponses: liste }); D.reponses = r.reponses; $('dRep').close(); toast('Réponses enregistrées.'); brancherReponses(document); }
+  catch (e) { msg('mDRep', e.message, true); }
+};
+
+// ---------- Mes athlètes (et panneau latéral sur grand écran) ----------
+const ETAT_A = { rouge: 'Douleur', orange: 'Forme ou charge', silence: 'Silencieux', vert: 'Tout va bien', attente: 'Questionnaire à remplir', fini: 'Course passée' };
+async function chargerAthletes(force) {
+  if (!force && D.athletes && Date.now() - D.athletesAt < 60000) return D.athletes;
+  const r = await call('/api/admin/athletes'); D.athletes = r.athletes; D.athletesAt = Date.now(); return D.athletes;
+}
+const ordreA = { rouge: 0, orange: 1, silence: 2, vert: 3, attente: 4, fini: 5 };
+const trierA = L => L.slice().sort((a, b) => ordreA[a.statut] - ordreA[b.statut] || String(a.nom).localeCompare(String(b.nom)));
+const chercheA = (L, q) => { q = (q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return !q ? L : L.filter(a => (a.nom + ' ' + (a.race || '') + ' ' + (a.email || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)); };
+const jx = d => { if (!d) return ''; const n = Math.round((new Date(d + 'T12:00:00') - new Date(auj() + 'T12:00:00')) / 864e5); return n > 0 ? `J-${n}` : n === 0 ? 'jour J' : 'terminée'; };
+let filtreA = 'regarder';
+function afficherAthletes() {
+  const F = [['regarder', 'À regarder'], ['prepa', 'En prépa'], ['tous', 'Tous'], ['fini', 'Terminés']];
+  $('athFiltres').innerHTML = F.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filtreA ? 'on' : ''}">${l}</button>`).join('');
+  $('athFiltres').querySelectorAll('button').forEach(b => b.onclick = () => { filtreA = b.dataset.f; afficherAthletes(); });
+  let L = trierA(D.athletes || []);
+  if (filtreA === 'regarder') L = L.filter(a => ['rouge', 'orange', 'silence'].includes(a.statut));
+  if (filtreA === 'prepa') L = L.filter(a => !['fini'].includes(a.statut));
+  if (filtreA === 'fini') L = L.filter(a => a.statut === 'fini');
+  L = chercheA(L, $('athRech').value);
+  $('lAthletes').innerHTML = L.map(a => { const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null;
+    return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes"><span class="dot ${a.statut}" title="${ETAT_A[a.statut]}"></span><span class="corps">
+      <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race || '')}${a.raceDate ? ' · ' + jx(a.raceDate) : ''}</span><br>
+      <span class="muted">${esc(ETAT_A[a.statut])}${a.statut !== 'vert' && a.raison && a.raison !== 'tout va bien' && a.statut !== 'attente' && a.statut !== 'fini' ? ' : ' + esc(a.raison) : ''}${a.plan && pct != null ? ` · ${a.faites}/${a.passees} séances (${pct} %)` : ''}${a.dernier ? ' · dernier retour ' + ilya(a.dernier) : ''}</span></span><span class="fl">›</span></a>`; }).join('')
+    || `<div class="vide">${filtreA === 'regarder' ? 'Personne à regarder en priorité. 👍' : 'Aucun athlète.'}</div>`;
+  marquerDepuis();
+}
+$('athRech').oninput = () => afficherAthletes();
+// Grand écran (iPad à l'horizontale, ordinateur) : la liste des athlètes reste à gauche
+const grandEcran = () => window.innerWidth >= 1100;
+async function majPanneau(v) {
+  const on = grandEcran() && v !== 'connexion' && !!ls.get('pc_key');
+  document.body.classList.toggle('large', on); $('panneau').hidden = !on;
+  if (!on) return;
+  try { await chargerAthletes(); } catch (e) { return; }
+  dessinerPanneau();
+}
+function dessinerPanneau() {
+  const cur = /#athlete=([^&]+)/.exec(location.hash), id = cur ? decodeURIComponent(cur[1]) : '';
+  const L = chercheA(trierA(D.athletes || []).filter(a => a.statut !== 'fini'), $('panRech').value);
+  $('panListe').innerHTML = L.map(a => `<a href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes" class="${a.id === id ? 'on' : ''}"><span class="dot ${a.statut}"></span><span>${esc(a.nom)}<small>${esc(a.race || '')}${a.raceDate ? ' · ' + jx(a.raceDate) : ''}</small></span></a>`).join('') || '<p class="muted" style="padding:0 14px">Aucun athlète.</p>';
+  marquerDepuis();
+}
+$('panRech').oninput = dessinerPanneau;
+window.addEventListener('resize', () => { const v = VUES.find(x => !$('v-' + x).hidden); if (v) majPanneau(v); });
 
 // ---------- Mes courses ----------
 function afficherCourses() {
@@ -1972,8 +2125,8 @@ $('btnMot').onclick = async () => {
 async function afficherAthlete(id) {
   const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
   D.athlete = r; const P = r.plan, F = r.feedbacks || {}, t = auj();
-  $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#courses';
-  $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : '‹ La course';
+  $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuis === 'athletes' ? '#athletes' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#courses';
+  $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : D.depuis === 'athletes' ? '‹ Mes athlètes' : '‹ La course';
   $('aNom').textContent = r.athlete.nom;
   msg('mA', '');
   if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan'].forEach(i => { $(i).innerHTML = ''; }); return; }
@@ -2047,7 +2200,7 @@ function ouvrirFil(id) {
   $('dFilSes').textContent = id === 'race' ? `Messages généraux (sans séance précise) · ${x.title}` : `${fmt(x.date)} · ${x.title}`;
   const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
   $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
-  $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
+  $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id; brancherReponses($('dFil'));
   $('dFil').showModal();
 }
 $('dFilOk').onclick = async () => {
