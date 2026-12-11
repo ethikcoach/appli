@@ -2986,7 +2986,7 @@ $('btnPayer').onclick = async () => {
       $('btnPayer').disabled = true;
       const r = await api('/api/achat/gratuit', { bon: REM.code, type: t, nom: $('aNom').value.trim(), date: $('aDate').value, km: +$('aKm').value || null, dplus: +$('aDp').value || null, depart: $('aDep').value, objectif, email: $('aMail').value.trim() });
       S.achatObj = r.objectif || ''; REM = null; history.replaceState(null, '', location.pathname);
-      toast('Plan offert activé 🎁'); return activerCode(r.code, r.objectif);
+      toast('Plan offert activé 🎁'); return await activerCode(r.code, r.objectif);
     } catch (e) { err(e.message); $('btnPayer').disabled = false; }
     return;
   }
@@ -3004,11 +3004,22 @@ async function retourAchat(sid) {
     try {
       const r = await api('/api/achat/valider', { session_id: sid });
       if (r.cadeau) return montrerCadeau(r);
-      if (r.code) { S.achatObj = r.objectif || ''; $('payeTxt').innerHTML = `Ton code : <b>${esc(r.code)}</b> (aussi envoyé par e-mail).<br>Ouverture de ton plan…`; return activerCode(r.code, r.objectif); }
+      if (r.code) { S.achatObj = r.objectif || ''; $('payeTxt').innerHTML = `Ton code : <b>${esc(r.code)}</b> (aussi envoyé par e-mail).<br>Ouverture de ton plan…`; return ouvrirApresAchat(r.code, r.objectif); }
     } catch (e) { if (k === 7) $('errPaye').textContent = e.message; }
     await new Promise(res => setTimeout(res, 1500));
   }
   $('errPaye').textContent = $('errPaye').textContent || 'Ton plan met plus de temps que prévu à se préparer. Utilise le code reçu par e-mail, ou écris à Benoît.';
+}
+// Après le paiement : on ouvre le plan ; en cas d'échec, l'erreur s'affiche avec un bouton pour réessayer (jamais d'écran figé)
+async function ouvrirApresAchat(code, objectif) {
+  $('errPaye').textContent = '';
+  try {
+    await Promise.race([activerCode(code, objectif), new Promise((_, ko) => setTimeout(() => ko(new Error('le serveur ne répond pas')), 20000))]);
+  } catch (e) {
+    $('errPaye').innerHTML = `Ton plan n’a pas pu s’ouvrir (${esc(e.message || 'erreur')}).<br><button class="btn" type="button" id="btnPayeRe" style="margin-top:10px">Réessayer</button>
+      <span class="muted" style="display:block;margin-top:8px">Tu peux aussi saisir ton code ${esc(code)} sur l’écran d’accueil de l’appli.</span>`;
+    $('btnPayeRe').onclick = () => { $('errPaye').textContent = 'Nouvel essai…'; ouvrirApresAchat(code, objectif); };
+  }
 }
 async function activerCode(code, objectif) {
   const r = await api('/api/activate', { code });
