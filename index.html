@@ -10465,9 +10465,12 @@
       });
       $('#libCount').textContent = list.length + ' exercice' + (list.length > 1 ? 's' : '');
       if(!list.length){ $('#libGrid').innerHTML = '<p class="lib-empty">Aucun exercice ne correspond. Essaie un autre filtre.</p>'; return; }
-      // Photos posées seulement à l'approche de l'écran : la grille de ~500 exercices s'affiche tout de suite
-      var phs = [];
-      $('#libGrid').innerHTML = list.map(function(x){
+      // Grille affichée par paquets de 40 (iPhone : une page de ~500 cartes faisait planter Safari, faute de mémoire),
+      // le paquet suivant arrive tout seul en approchant du bas. Photos posées seulement à l'approche de l'écran.
+      var phs = [], grid = $('#libGrid'), shown = 0, PAQUET = 40;
+      if(libIO) libIO.disconnect(); if(libMore) libMore.disconnect();
+      grid.innerHTML = '';
+      function cardHtml(x){
         var ph = getExercisePhoto(x); if(ph) phs.push(ph);
         var tags = equipsOf(x).map(function(q){ return EQUIP_LABEL[q] || q; }).join(' ou ');
         var place = x.block === 'principal' ? (ZONE_LABEL[x.zone] || '') : LIB_BLOCKS[x.block];
@@ -10475,15 +10478,25 @@
           + (ph ? '<img data-ph="' + (phs.length - 1) + '" alt="" decoding="async">' : '<span class="lib-none">🏋️</span>')
           + '<span class="lib-no">n°' + x._no + '</span></div><div class="lib-txt"><div class="lib-name">' + esc(x.name) + '</div>'
           + '<div class="lib-tags">' + esc(place + (tags ? ' · ' + tags : '')) + '</div></div></button>';
-      }).join('');
-      var imgs = $('#libGrid').querySelectorAll('img[data-ph]');
+      }
       function put(im){ var i = +im.getAttribute('data-ph'); im.removeAttribute('data-ph'); im.src = phs[i]; }
-      if(!('IntersectionObserver' in window)){ imgs.forEach(put); return; }
-      if(libIO) libIO.disconnect();
-      libIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ libIO.unobserve(e.target); put(e.target); } }); }, {rootMargin:'600px 0px'});
-      imgs.forEach(function(im){ libIO.observe(im); });
+      var hasIO = 'IntersectionObserver' in window;
+      if(hasIO) libIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ libIO.unobserve(e.target); put(e.target); } }); }, {rootMargin:'400px 0px'});
+      function more(){
+        var old = grid.querySelector('.lib-more'); if(old) old.remove();
+        var part = list.slice(shown, shown + PAQUET); shown += part.length;
+        grid.insertAdjacentHTML('beforeend', part.map(cardHtml).join(''));
+        grid.querySelectorAll('img[data-ph]').forEach(function(im){ if(hasIO) libIO.observe(im); else put(im); });
+        if(shown < list.length){
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'lib-more';
+          b.textContent = 'Voir plus d’exercices (' + (list.length - shown) + ')';
+          b.addEventListener('click', more); grid.appendChild(b);
+          if(hasIO){ if(libMore) libMore.disconnect(); libMore = new IntersectionObserver(function(es){ if(es[0] && es[0].isIntersecting){ libMore.disconnect(); setTimeout(more, 60); } }, {rootMargin:'500px 0px'}); libMore.observe(b); }
+        }
+      }
+      more();
     }
-    var libIO = null;
+    var libIO = null, libMore = null;
 
     // ===== Mon suivi =====
     var calRef = new Date(); calRef.setDate(1);
@@ -28131,6 +28144,11 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   @keyframes cpgPulse{50%{transform:scale(1.5); box-shadow:0 0 0 4px color-mix(in srgb, var(--acc) 25%, transparent);}}
   @media (orientation:landscape) and (max-height:600px){ .stx.clt:not(.clv) .clt-pg{margin:6px 0 2px; gap:6px;} .stx.clt .cpg-l{display:none;} .stx.clt .cpg-b.ok .cpg-s{height:10px; width:24px;} .stx.clt .cpg-s em{height:5px;} .stx.clt .cpg-b.on .cpg-s em{height:6px;} .stx.clt .cpg-gap{margin-top:3px;} }
   @media (prefers-reduced-motion:reduce){ .cpg-gap.on{animation:none;} .cpg-b{transition:none;} }
+</style>
+<style id="ec-lib-light">
+  /* Onglet Exercices : pas d'animation d'entrée sur la page (sur iPhone, animer une page très haute faisait planter Safari) */
+  #libView.view-in{animation:none !important;}
+  .lib-more{grid-column:1 / -1; min-height:50px; margin:4px 0 8px; border:1px solid var(--stone-light, #DDE2DA); border-radius:16px; background:var(--card, #fff); color:inherit; font:700 .95rem/1 Inter, sans-serif; cursor:pointer;}
 </style>
 </body>
 </html>
