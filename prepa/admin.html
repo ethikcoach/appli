@@ -70,6 +70,22 @@
   .tuile span { color: var(--gris); font-size: 13.5px; }
   .tuile.rouge b { color: var(--rouge); }
   .tuile.orange b { color: var(--orange); }
+  .plus-act { position: relative; display: inline-block; }
+  .plus-act summary { list-style: none; cursor: pointer; } .plus-act summary::-webkit-details-marker { display: none; }
+  .plus-menu { position: absolute; z-index: 6; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--bord); border-radius: 14px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.12); min-width: 230px; }
+  .plus-menu .btn { margin: 0; text-align: left; }
+  @media (max-width: 600px) { .plus-act { display: block; width: 100%; } .plus-act summary { display: inline-block; } .plus-menu { position: static; box-shadow: none; margin-top: 8px; min-width: 0; } }
+  .plus-menu [hidden] { display: none !important; }
+  .an-l { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--bord); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .an-l:first-child { border-top: 0; } .an-l .corps { flex: 1; min-width: 0; } .an-l .fl { color: var(--gris); font-size: 20px; }
+  .tuile.bleu b { color: #2f80c9; }
+  .ico.bleu { background: #e6f0fa; color: #2f80c9; font-size: 16px; }
+  .pil { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .pil.vert { background: #e3f0d3; color: #3d6b10; } .pil.orange { background: #fbecd6; color: #96560f; }
+  .tout-vu { display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 22px 18px; }
+  .tout-vu b { font-size: 18px; }
+  .carte[hidden] { display: none !important; }
+  .an-j { color: #2f80c9; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .tuile[data-go] { cursor: pointer; position: relative; transition: transform .12s, border-color .12s; }
   .tuile[data-go]::after { content: '›'; position: absolute; right: 14px; top: 12px; font-size: 20px; color: var(--gris); }
   .tuile[data-go]:hover { border-color: var(--lime); transform: translateY(-1px); }
@@ -246,6 +262,7 @@
     <div id="statut"></div>
     <div id="notifCoach"></div>
     <div class="tuiles" id="tuiles"></div>
+    <div class="carte tout-vu" id="toutVu" hidden><b>Tout est à jour 👍</b><span class="muted">Aucune douleur, aucun message, aucune alerte : tes athlètes roulent. Jette un œil à « Aujourd’hui » si tu veux voir leurs séances du jour.</span></div>
     <div class="carte">
       <h2>Douleurs signalées</h2>
       <div class="liste" id="lDouleurs"></div>
@@ -258,6 +275,11 @@
       <h2>Forme et charge</h2>
       <p class="muted" style="margin-top:-6px">Forme du matin mauvaise, ou charge d’entraînement qui monte trop vite (plus de 1,5 fois l’habitude).</p>
       <div class="liste" id="lForme"></div>
+    </div>
+    <div class="carte">
+      <h2>📊 Séances analysées</h2>
+      <p class="muted" style="margin-top:-6px">Fichiers de montre envoyés par tes athlètes. Un commentaire les prévient ; « Vu » range la séance sans rien envoyer.</p>
+      <div class="liste" id="lAnalyses"></div>
     </div>
     <div class="carte">
       <h2>Athlètes silencieux</h2>
@@ -408,16 +430,19 @@
       <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
-      <button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
-      <button class="btn second" type="button" id="btnAAbs">Absence</button>
-      <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
-      <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
+      <details class="plus-act"><summary class="btn second">⋯ Plus</summary><div class="plus-menu">
+        <button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
+        <button class="btn second" type="button" id="btnAAbs">Absence</button>
+        <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
+        <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
+      </div></details>
     </div>
     <div class="msg" id="mA"></div>
     <div class="carte note-p"><h2>🔒 Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span></h2>
       <textarea id="aNote" placeholder="Antécédents, contexte, ce que vous vous êtes dit au téléphone…"></textarea>
       <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></div>
+    <div id="aAnalyses"></div>
     <div id="aMatin"></div>
     <div id="aForme"></div>
     <div id="aApres"></div>
@@ -2255,6 +2280,14 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+// Raccourci clavier (iPad avec clavier, ordinateur) : ⌘ + Entrée ou Ctrl + Entrée envoie la réponse en cours
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.target.tagName !== 'TEXTAREA') return;
+  const zone = e.target.closest('.msg-bloc, dialog'); if (!zone) return;
+  const b = zone.querySelector('[data-envoi], #dFilOk, #dAnOk, #dMotOk, #dRepOk'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
+});
+// Menu « ⋯ Plus » de la fiche athlète : se referme après un choix ou un toucher ailleurs
+document.addEventListener('click', e => { document.querySelectorAll('details.plus-act[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.plus-menu .btn')) d.open = false; }); });
 $('btnReg').onclick = () => { location.hash = 'connexion'; };
 
 // ---------- Connexion ----------
@@ -2276,6 +2309,7 @@ function afficherAccueil() {
     <div class="tuile ${D.alerts.length ? 'rouge' : ''}" role="button" tabindex="0" data-go="lDouleurs"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
     <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lMessages"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
     <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lForme"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
+    <div class="tuile ${(D.suivi.analyses || []).length ? 'bleu' : ''}" role="button" tabindex="0" data-go="lAnalyses"><b>${(D.suivi.analyses || []).length}</b><span>séance${(D.suivi.analyses || []).length > 1 ? 's' : ''} analysée${(D.suivi.analyses || []).length > 1 ? 's' : ''} à voir</span></div>
     <div class="tuile ${D.retours.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lRetours"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
     <div class="tuile ${D.suivi.silence.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lSilence"><b>${D.suivi.silence.length}</b><span>athlète${D.suivi.silence.length > 1 ? 's' : ''} silencieux</span></div>
     <div class="tuile" role="button" tabindex="0" data-go="#athletes"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
@@ -2331,6 +2365,22 @@ function afficherAccueil() {
       <span class="titre">${esc(c.athlete)} · charge ${String(c.ratio).replace('.', ',')} × l’habitude</span><br><span class="muted">${esc(c.race)} · 7 derniers jours ${Math.round(c.aigue)} contre ${c.chronique} d’habitude</span></span><span class="fl">›</span></a>
       <button class="vu" type="button" data-a="${esc(c.athlete_id)}" data-s="${esc(c.cle)}">✓ Traité</button></div>`).join('')
     || '<div class="vide">Tout le monde est en forme.</div>';
+  // Séances analysées : chiffres clés, verdict, ouverture directe de l'analyse
+  const VK = { ok: ['vert', 'Comme prévu'], moins: ['orange', 'Hors zone / plus court'] };
+  const duree = s => { const m = Math.round((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+  const allure = x => x.velo ? (x.vitesse ? String(x.vitesse).replace('.', ',') + ' km/h' : '') : x.allure ? Math.floor(x.allure / 60) + '’' + String(Math.round(x.allure % 60)).padStart(2, '0') + '/km' : '';
+  $('lAnalyses').innerHTML = (su.analyses || []).map((x, i) => `<div class="ligne-w"><button class="ligne" type="button" data-an-ouvrir="${i}"><span class="ico bleu">📊</span><span class="corps">
+      <span class="titre">${esc(x.athlete)} · ${esc(x.titre)}</span> <span class="muted">· ${x.date ? fmt(x.date) : ilya(x.at)}</span><br>
+      <span class="muted">${[duree(x.duree), x.dist ? String(Math.round(x.dist / 100) / 10).replace('.', ',') + ' km' : '', x.dplus > 30 ? x.dplus + ' m D+' : '', x.hrMoy ? 'FC ' + x.hrMoy : '', allure(x), x.derive != null && x.derive >= 5 ? 'dérive ' + String(x.derive).replace('.', ',') + ' %' : ''].filter(Boolean).join(' · ')}</span>
+      ${x.verdict && VK[x.verdict.k] ? `<span class="pil ${VK[x.verdict.k][0]}">${VK[x.verdict.k][1]}</span>` : ''}</span><span class="fl">›</span></button>
+      <button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}">✓ Vu</button></div>`).join('')
+    || '<div class="vide">Aucune analyse en attente.</div>';
+  $('lAnalyses').querySelectorAll('[data-an-ouvrir]').forEach(b => b.onclick = () => { const x = su.analyses[+b.dataset.anOuvrir];
+    ouvrirAnalyse(x.session_id, { aid: x.athlete_id, nom: x.athlete, titre: x.titre, date: x.date, apres: async () => { await chargerBase(); afficherAccueil(); } }); });
+  // Cartes vides repliées : on ne voit que ce qui demande une action
+  let pleines = 0;
+  ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide; if (!vide) pleines++; });
+  $('toutVu').hidden = pleines > 0;
   document.querySelectorAll('#lMessages [data-fil]').forEach(a => a.addEventListener('click', () => { D.ouvrirFil = a.dataset.fil; }));
   document.querySelectorAll('#v-accueil .vu[data-a]').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
   marquerDepuis();
@@ -2345,17 +2395,19 @@ async function marquerVu(a, s, annuler) {
 function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a => a.addEventListener('click', () => { D.depuis = a.dataset.depuis; D.depuisCourse = a.dataset.course || null; })); }
 
 // ---------- Analyse d'une séance (fichier envoyé par l'athlète) ----------
-async function ouvrirAnalyse(sid) {
+async function ouvrirAnalyse(sid, o) {
+  o = o || {};
   if (!document.getElementById('anCss')) { const st = document.createElement('style'); st.id = 'anCss'; st.textContent = PC.ACT_CSS; document.head.appendChild(st); }
-  const A = D.athlete, x = A.plan.weeks.flatMap(w => w.sessions).find(z => z.id === sid);
-  $('dAnT').textContent = `${x ? x.title : 'Séance'}${x ? ' · ' + fmt(x.date) : ''}`; $('dAnC').innerHTML = '<p class="muted">Chargement…</p>'; msg('mDAn', ''); $('dAnNote').value = '';
+  const A = o.aid ? { athlete: { id: o.aid }, activites: null } : D.athlete, x = !o.aid && A.plan ? A.plan.weeks.flatMap(w => w.sessions).find(z => z.id === sid) : null;
+  $('dAnT').textContent = o.aid ? `${o.nom ? o.nom + ' · ' : ''}${o.titre || 'Séance'}${o.date ? ' · ' + fmt(o.date) : ''}` : `${x ? x.title : 'Séance'}${x ? ' · ' + fmt(x.date) : ''}`; $('dAnC').innerHTML = '<p class="muted">Chargement…</p>'; msg('mDAn', ''); $('dAnNote').value = '';
   $('dAn').showModal(); brancherReponses($('dAn'));
   try {
     const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
     $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie); $('dAnNote').value = r.coach || '';
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   $('dAnOk').onclick = async () => {
-    try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value }); msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null; }
+    try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value }); msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null;
+      if (o.apres) { setTimeout(() => { if ($('dAn').open) $('dAn').close(); o.apres(); }, 700); } }
     catch (e) { msg('mDAn', e.message, true); }
   };
 }
@@ -2386,9 +2438,12 @@ function afficherJour() {
   const FM = ['', 'très bien', 'bien', 'moyen', 'pas terrible', 'mauvais'];
   $('lJour').innerHTML = L.map(({ a, s, et, extras }) => `<a class="jl" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="jour"><span class="dot ${et[0] === 'manquee' ? 'rouge' : et[0] === 'moins' ? 'orange' : et[0] === 'ok' ? 'vert' : 'attente'}"></span><span class="corps">
       <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race)}</span>
-      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.an ? ' · 📊 analyse' : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
+      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.an ? ` · <span class="an-j" role="button" tabindex="0" data-an-j="${esc(a.id)}|${esc(s.id)}">📊 analyse</span>` : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
       <span class="mt">${a.matin ? `Forme du matin : ${a.matin.alerte ? `<b style="color:#c0642b">${esc(a.matin.lignes.join(', ') || 'à surveiller')}</b>` : 'ok'}` : d <= t ? 'Forme du matin pas remplie' : ''}</span></span>
       <span class="et ${et[0]}">${esc(et[1])}</span></a>`).join('') || '<div class="vide">Aucun athlète en prépa.</div>';
+  $('lJour').querySelectorAll('[data-an-j]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const [aid, sid] = b.dataset.anJ.split('|');
+    const L2 = J.athletes.find(z => z.id === aid), x = L2 && L2.seances.find(z => z.id === sid);
+    ouvrirAnalyse(sid, { aid, nom: L2 && L2.nom, titre: x && x.title, date: x && x.date }); });
   marquerDepuis();
 }
 
@@ -2627,7 +2682,7 @@ async function afficherAthlete(id) {
   $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : D.depuis === 'jour' ? '‹ Aujourd’hui' : D.depuis === 'athletes' ? '‹ Mes athlètes' : '‹ La course';
   $('aNom').textContent = r.athlete.nom;
   msg('mA', '');
-  if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan'].forEach(i => { $(i).innerHTML = ''; }); return; }
+  if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan', 'aAnalyses'].forEach(i => { $(i).innerHTML = ''; }); return; }
   $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.objectif && P.race.type !== 'backyard' ? 'objectif ' + P.objectif.label : '', P.nuit && P.nuit.boucles.length ? P.nuit.boucles.length + ' boucle(s) de nuit' : '', P.niveauTrail ? 'niveau ' + P.niveauTrail.toLowerCase() : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
   const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
@@ -2685,6 +2740,13 @@ async function afficherAthlete(id) {
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
   document.querySelectorAll('#aPlan [data-fil]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.fil));
   document.querySelectorAll('#aPlan [data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an));
+  // Ses analyses : les plus récentes d'abord, celles sans ton commentaire signalées
+  const ACT = r.activites || {}, ids = Object.keys(ACT).sort((x, y) => String(ACT[y].date || '').localeCompare(String(ACT[x].date || '')));
+  $('aAnalyses').innerHTML = ids.length ? `<div class="carte"><h2>📊 Ses séances analysées <span class="muted" style="font-weight:400;font-size:13px">(${ids.length})</span></h2>${ids.slice(0, 8).map(id => { const R = ACT[id], m = Math.round((R.duree || 0) / 60);
+      return `<button class="an-l" type="button" data-an="${esc(id)}"><span class="ico bleu">📊</span><span class="corps"><b>${esc(R.titre || 'Séance')}</b> <span class="muted">· ${R.date ? fmt(R.date) : ''}</span><br>
+        <span class="muted">${[m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min', R.dist ? String(Math.round(R.dist / 100) / 10).replace('.', ',') + ' km' : '', R.hrMoy ? 'FC ' + R.hrMoy : ''].filter(Boolean).join(' · ')}</span>
+        ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil orange">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : ' <span class="pil orange">À commenter</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
+  $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { apres: () => afficherAthlete(id) }));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
