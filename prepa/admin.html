@@ -85,6 +85,9 @@
   .tout-vu { display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 22px 18px; }
   .tout-vu b { font-size: 18px; }
   .carte[hidden] { display: none !important; }
+  button.lien { border: 0; background: none; padding: 2px 0; color: var(--vert-fonce); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .raccourcis-c { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; } .raccourcis-c .btn { margin: 0; width: auto; }
+  .chip-p { border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; } .chip-p.on { background: var(--vert, #6f9a2a); border-color: var(--vert, #6f9a2a); color: #fff; font-weight: 600; }
   .couper { display: block; font-size: 12px; margin-top: 4px; color: var(--gris); }
   .an-j { color: #2f80c9; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .tuile[data-go] { cursor: pointer; position: relative; transition: transform .12s, border-color .12s; }
@@ -316,7 +319,9 @@
   <section id="v-courses" hidden>
     <h1>Mes courses</h1>
     <p class="sous">Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
+    <div class="raccourcis-c"><button class="btn second petit" type="button" data-aller="lPromos">🏷️ Mes codes promo</button><button class="btn second petit" type="button" data-aller="lVentes">💶 Mes ventes et livre des recettes</button></div>
     <div class="courses" id="lCourses"></div>
+    <div id="lPromos"></div>
     <div id="lVentes"></div>
   </section>
 
@@ -2354,6 +2359,7 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+document.addEventListener('click', e => { const b = e.target.closest('[data-aller]'); if (b && $(b.dataset.aller)) $(b.dataset.aller).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 // Effacement des données d'un athlète, à sa demande (RGPD) : la vente reste dans « Mes ventes »
 $('btnASuppr').onclick = async () => {
   const A = D.athlete; if (!A) return;
@@ -2646,7 +2652,43 @@ function objTxt(v) {
   const o = PC.OBJECTIFS[v.type] && PC.OBJECTIFS[v.type].liste.find(x => x.id === v.objectif);
   return o ? o.label : /^trail_/.test(v.type) ? 'Finir' : '';
 }
+// ===== Codes promo : pourcentage au choix, 100 % = plan offert =====
+async function afficherPromos() {
+  let P = [], panne = '';
+  try { P = (await call('/api/admin/promos')).promos; } catch (e) { panne = /inconnue|404/i.test(e.message || '') ? 'Le serveur n’est pas encore à jour : poste la dernière version de worker-a-copier.txt dans le Worker prepa-api, puis recharge cette page.' : e.message; }
+  const LIEN = c => 'https://appli.ethikcoach.fr/prepa/#promo=' + encodeURIComponent(c);
+  const etat = x => !x.actif ? ['Désactivé', 'gris'] : x.exp && x.exp < auj() ? ['Expiré', 'gris'] : x.max && x.nb >= x.max ? ['Épuisé', 'gris'] : ['Actif', 'vert'];
+  $('lPromos').innerHTML = `<h2 style="margin:26px 0 8px">🏷️ Mes codes promo</h2>
+    <div class="carte"><p class="muted" style="margin-top:0">Une réduction au pourcentage de ton choix sur les plans vendus en direct. À 100 %, le plan est offert : la personne choisit sa course et l’active sans payer.</p>
+      <div class="grille">
+        <div><label for="pmPct">Réduction</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="pmChips">${[10, 15, 20, 30, 50, 100].map(v => `<button type="button" class="chip-p${v === 20 ? ' on' : ''}" data-v="${v}">${v === 100 ? 'Offert' : '-' + v + ' %'}</button>`).join('')}</div>
+          <input id="pmPct" type="number" min="1" max="100" value="20" style="margin-top:6px" aria-label="Pourcentage"></div>
+        <div><label for="pmCode">Code <span class="muted" style="font-weight:400">(vide = créé pour toi)</span></label><input id="pmCode" type="text" autocapitalize="characters" placeholder="ex. NOEL2026" maxlength="24"></div>
+        <div><label for="pmType">Plan</label><select id="pmType"><option value="">Tous les plans</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div><label for="pmExp">Valable jusqu’au <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="pmExp" type="date"></div>
+        <div><label for="pmMax">Utilisations <span class="muted" style="font-weight:400">(vide = illimité, 1 = code unique)</span></label><input id="pmMax" type="number" min="1" placeholder="illimité"></div>
+        <div><label for="pmNote">Pour qui / pourquoi <span class="muted" style="font-weight:400">(pour toi)</span></label><input id="pmNote" type="text" maxlength="80" placeholder="ex. Club de Pont-Audemer, Noël"></div>
+      </div>
+      <div class="actions"><button class="btn" id="btnPm" type="button">Créer le code</button></div><div class="msg${panne ? ' err' : ''}" id="mPm">${esc(panne)}</div></div>
+    ${P.length ? `<div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Plan</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
+      ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? '🎁 Offert' : '-' + x.pct + ' %'}</td><td>${esc(x.type ? TYPES[x.type] : 'Tous')}</td>
+        <td>${x.nb || 0}${x.max ? ' / ' + x.max : ''}</td><td>${x.exp ? fmtA(x.exp) : '—'}</td><td><span class="etat-v ${c}">${et}</span></td>
+        <td style="white-space:nowrap"><button class="lien" type="button" data-pm-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-pm-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`; }).join('')}
+    </tbody></table></div>` : ''}`;
+  $('pmChips').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { $('pmPct').value = b.dataset.v; $('pmChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('pmPct').oninput = () => $('pmChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === $('pmPct').value));
+  $('btnPm').onclick = async () => {
+    try {
+      const r = await call('/api/admin/promos', { pct: +$('pmPct').value, code: $('pmCode').value.trim(), type: $('pmType').value, exp: $('pmExp').value, max: +$('pmMax').value || null, note: $('pmNote').value.trim() });
+      await afficherPromos(); navigator.clipboard && navigator.clipboard.writeText(LIEN(r.code)).catch(() => {});
+      msg('mPm', `Code ${r.code} créé. Son lien est copié : ${LIEN(r.code)}`);
+    } catch (e) { msg('mPm', e.message, true); }
+  };
+  $('lPromos').querySelectorAll('[data-pm-lien]').forEach(b => b.onclick = () => navigator.clipboard.writeText(LIEN(b.dataset.pmLien)).then(() => toast('Lien copié : la personne arrive sur l’achat avec le code déjà appliqué.')).catch(() => toast(LIEN(b.dataset.pmLien))));
+  $('lPromos').querySelectorAll('[data-pm-etat]').forEach(b => b.onclick = async () => { try { await call('/api/admin/promos/etat', { code: b.dataset.pmEtat, actif: b.dataset.actif === '1' }); afficherPromos(); } catch (e) { toast(e.message); } });
+}
 async function afficherVentes() {
+  afficherPromos();
   let V;
   try { V = (await call('/api/admin/ventes')).ventes; } catch (e) { $('lVentes').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const LIEN = 'https://appli.ethikcoach.fr/prepa/#acheter';
