@@ -32,10 +32,6 @@
   .barre .nom { font-family: var(--titre); font-size: 22px; line-height: 1.05; }
   .barre .nom small { display: block; font: 600 12px Inter, sans-serif; color: var(--lime); }
   .barre .reg { margin-left: auto; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
-  nav { max-width: 1000px; margin: 0 auto; display: flex; gap: 4px; padding: 0 12px; }
-  nav a { color: rgba(255,255,255,.75); text-decoration: none; padding: 10px 14px; font-weight: 600; border-bottom: 3px solid transparent; }
-  nav a.on { color: #fff; border-bottom-color: var(--lime); }
-  nav a .pastille { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 12px; text-align: center; }
 
   main { max-width: 1000px; margin: 0 auto; padding: 16px 16px 60px; }
   h1 { font-family: var(--titre); font-size: 30px; line-height: 1.1; margin: 8px 0 4px; }
@@ -201,14 +197,6 @@
   .filtres button.on { background: var(--vert); border-color: var(--vert); color: #fff; }
   .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #c9cfbf; }
   .dot.rouge { background: var(--rouge); } .dot.orange { background: #e0a020; } .dot.vert { background: #6a9a1f; } .dot.silence { background: #8a8f96; } .dot.attente { background: #fff; border: 2px solid #c9cfbf; } .dot.fini { background: #dfe3d6; }
-  aside#panneau { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; background: #fff; border-right: 1px solid var(--bord); overflow-y: auto; z-index: 4; padding: 0 0 20px; }
-  aside#panneau .pan-tete { position: sticky; top: 0; background: var(--foret); color: #fff; font-weight: 700; padding: 14px 16px; }
-  aside#panneau input { margin: 10px 12px; width: calc(100% - 24px); }
-  aside#panneau a { display: flex; gap: 10px; align-items: center; padding: 9px 14px; text-decoration: none; color: inherit; border-top: 1px solid #f0f2ea; }
-  aside#panneau a.on { background: var(--vert-clair, #eef4dc); }
-  aside#panneau a small { display: block; color: var(--gris); font-size: 12px; }
-  body.large header, body.large main { margin-left: 300px; }
-  body.large main { max-width: 900px; }
   .ligne-w { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--bord); }
   .ligne-w:first-child { border-top: 0; }
   .ligne-w .ligne { flex: 1; border-top: 0; }
@@ -219,10 +207,69 @@
   .btn.wa.off { background: #eef0ea; color: var(--gris); }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
   @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; }
-    nav { overflow-x: auto; scrollbar-width: none; gap: 0; padding: 0 6px; } nav::-webkit-scrollbar { display: none; }
-    nav a { padding: 10px 7px; white-space: nowrap; font-size: 14px; flex: none; }
     .barre { gap: 8px; padding: 8px 12px; } .barre .nom { font-size: 19px; white-space: nowrap; } .barre .nom small { font-size: 11px; }
     .barre .reg { padding: 6px 10px; font-size: 13px; white-space: nowrap; } }
+
+  /* ===== Navigation : barre en bas sur téléphone, rail à gauche sur iPad et ordinateur ===== */
+  #rail { position: fixed; z-index: 15; }
+  .rail-marque { display: none; }
+  #nav { display: flex; }
+  #nav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; text-decoration: none; color: var(--gris); font-size: 11.5px; font-weight: 600; border-radius: 12px; }
+  #nav a .ni { font-size: 21px; line-height: 1; filter: grayscale(1) opacity(.75); }
+  #nav a.on { color: var(--vert-fonce); } #nav a.on .ni { filter: none; }
+  #nav a .pastille { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+  @media (max-width: 899px) {
+    #rail { left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--bord); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+    #panneau { display: none !important; }
+    main { padding-bottom: 100px; }
+  }
+  @media (min-width: 900px) {
+    #rail { left: 0; top: 0; bottom: 0; width: 232px; background: var(--foret) var(--topo-b) 0 0 / 520px 520px; color: #fff; display: flex; flex-direction: column; overflow-y: auto; }
+    .rail-marque { display: flex; align-items: center; gap: 10px; padding: 16px 16px 12px; font-family: var(--titre); font-size: 20px; line-height: 1.05; }
+    .rail-marque img { width: 36px; height: 36px; border-radius: 50%; background: #fff; }
+    .rail-marque small { display: block; font: 600 11.5px Inter, sans-serif; color: var(--lime); }
+    #nav { flex-direction: column; gap: 2px; padding: 6px 10px 12px; }
+    #nav a { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; font-size: 15px; color: rgba(255,255,255,.82); }
+    #nav a .ni { font-size: 18px; filter: none; opacity: .9; }
+    #nav a:hover { background: rgba(255,255,255,.08); }
+    #nav a.on { background: rgba(181,202,44,.18); color: #fff; box-shadow: inset 3px 0 0 var(--lime); }
+    #nav a .pastille { position: static; margin-left: auto; }
+    body.rail-on header .barre img, body.rail-on header .barre .nom { display: none; }
+    body.rail-on header { margin-left: 232px; } body.rail-on main { margin-left: 232px; max-width: 1000px; padding-left: 28px; padding-right: 28px; }
+    #panneau { border-top: 1px solid rgba(255,255,255,.12); background: #fff; color: var(--texte); flex: 1; }
+    #panneau .pan-tete { background: #f4f5ef; color: var(--texte); font-weight: 700; padding: 12px 14px 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+    #panneau input { margin: 8px 12px; width: calc(100% - 24px); padding: 8px 10px; }
+    #panneau a { display: flex; gap: 10px; align-items: center; padding: 8px 14px; text-decoration: none; color: inherit; border-top: 1px solid #f0f2ea; font-size: 14px; }
+    #panneau a.on { background: #eef4dc; }
+    #panneau a small { display: block; color: var(--gris); font-size: 12px; }
+  }
+
+  /* ===== À faire : une seule liste, par ordre d'urgence ===== */
+  .resume-af { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .resume-af b { font-family: var(--titre); font-size: 22px; }
+  .puces { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .puces button { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--texte); }
+  .puces button b { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #eef0ea; font-size: 12px; text-align: center; }
+  .puces button.rouge b { background: var(--rouge); color: #fff; } .puces button.orange b { background: #e0a020; color: #fff; } .puces button.bleu b { background: #2f80c9; color: #fff; }
+  .af { padding-top: 12px; } .af h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+  .af h2 .n { font: 700 12px Inter, sans-serif; background: #eef0ea; border-radius: 999px; padding: 2px 8px; color: var(--gris); }
+  .af.urgent { border-left: 4px solid var(--rouge); } .af.attention { border-left: 4px solid #e0a020; } .af.info { border-left: 4px solid #2f80c9; } .af.calme { border-left: 4px solid #c9cfbf; }
+  .af h2 .aide { margin-left: auto; font: 400 13px Inter, sans-serif; color: var(--gris); }
+  details.af-plie > summary { list-style: none; cursor: pointer; } details.af-plie > summary::-webkit-details-marker { display: none; }
+  details.af-plie > summary h2::after { content: '›'; margin-left: 8px; color: var(--gris); transition: transform .15s; } details.af-plie[open] > summary h2::after { transform: rotate(90deg); }
+
+  /* ===== Fiche athlète : sommaire ===== */
+  .sommaire { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 0; margin: 4px 0; background: linear-gradient(var(--gris-clair) 80%, transparent); }
+  .sommaire::-webkit-scrollbar { display: none; }
+  .sommaire button { flex: none; border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--vert-fonce); cursor: pointer; }
+  details.note-p > summary { list-style: none; cursor: pointer; } details.note-p > summary::-webkit-details-marker { display: none; }
+  details.note-p > summary h2 { margin: 0; } details.note-p[open] > summary h2 { margin-bottom: 10px; }
+  .note-apercu { display: block; font: 400 13.5px Inter, sans-serif; color: var(--gris); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 600px) {
+    .ligne-w { flex-wrap: wrap; } .ligne-w > .ligne { flex-basis: 100%; } .ligne-w > button { margin: -4px 0 10px auto; }
+    .af h2 .aide { display: none; }
+    .reps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .reps::-webkit-scrollbar { display: none; } .reps button { flex: none; max-width: 220px; }
+  }
   .notif-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1.5px solid var(--lime); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
@@ -234,20 +281,17 @@
     <img src="icon-192.png" alt="">
     <div class="nom">Espace coach<small>Ethik'Coach · Prépa Course</small></div>
     <a class="reg" href="/" style="text-decoration:none;margin-left:auto">‹ Appli</a>
-    <button class="reg" id="btnReg" type="button" hidden style="margin-left:0">Connexion</button>
+    <button class="reg" id="btnReg" type="button" hidden style="margin-left:0" title="Réglages et connexion" aria-label="Réglages">⚙︎</button>
   </div>
-  <nav id="nav" hidden>
-    <a href="#accueil" data-r="accueil">À faire<span class="pastille" id="navPast" hidden></span></a>
-    <a href="#jour" data-r="jour">Aujourd’hui</a>
-    <a href="#athletes" data-r="athletes">Mes athlètes</a>
-    <a href="#courses" data-r="courses">Mes courses</a>
-  </nav>
 </header>
 
 <main>
   <!-- Connexion -->
   <section id="v-connexion" hidden>
-    <h1>Connexion</h1>
+    <h1 id="regTitre">Réglages</h1>
+    <div id="notifCoach"></div>
+    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Les phrases proposées sous chaque message à répondre, à modifier selon tes habitudes.</p><button class="btn second" type="button" data-gerer-rep>Modifier mes réponses</button></div>
+    <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
     <div class="carte">
       <label for="api">Adresse du serveur</label>
@@ -261,40 +305,35 @@
 
   <!-- À faire -->
   <section id="v-accueil" hidden>
-    <h1>À faire</h1>
-    <p class="sous">Ce qui mérite ton attention sur les 14 derniers jours.</p>
+    <div class="resume-af"><div><h1 id="afTitre">À faire</h1><p class="sous" id="afSous" style="margin:0">Ce qui mérite ton attention sur les 14 derniers jours.</p></div>
+      <button class="lien-rep" type="button" data-gerer-rep style="float:none">Mes réponses toutes prêtes</button></div>
+    <div class="puces" id="tuiles"></div>
     <div id="statut"></div>
-    <div id="notifCoach"></div>
-    <div class="tuiles" id="tuiles"></div>
     <div class="carte tout-vu" id="toutVu" hidden><b>Tout est à jour 👍</b><span class="muted">Aucune douleur, aucun message, aucune alerte : tes athlètes roulent. Jette un œil à « Aujourd’hui » si tu veux voir leurs séances du jour.</span></div>
-    <div class="carte">
-      <h2>Douleurs signalées</h2>
+    <div class="carte af urgent">
+      <h2>🩹 Douleurs <span class="n" id="nDouleurs"></span><span class="aide">à traiter en premier</span></h2>
       <div class="liste" id="lDouleurs"></div>
     </div>
-    <div class="carte">
-      <h2>Messages des athlètes <button class="lien-rep" type="button" data-gerer-rep>Mes réponses toutes prêtes</button></h2>
+    <div class="carte af attention">
+      <h2>💬 À répondre <span class="n" id="nMessages"></span></h2>
       <div class="liste" id="lMessages"></div>
     </div>
-    <div class="carte">
-      <h2>Forme et charge</h2>
-      <p class="muted" style="margin-top:-6px">Forme du matin mauvaise, ou charge d’entraînement qui monte trop vite (plus de 1,5 fois l’habitude).</p>
+    <div class="carte af attention">
+      <h2>⚠️ Forme et charge <span class="n" id="nForme"></span><span class="aide">forme du matin mauvaise ou charge × 1,5</span></h2>
       <div class="liste" id="lForme"></div>
     </div>
-    <div class="carte">
-      <h2>📊 Séances analysées</h2>
-      <p class="muted" style="margin-top:-6px">Fichiers de montre envoyés par tes athlètes. Un commentaire les prévient ; « Vu » range la séance sans rien envoyer.</p>
+    <div class="carte af info">
+      <h2>📊 Séances analysées <span class="n" id="nAnalyses"></span><span class="aide">un commentaire le prévient</span></h2>
       <div class="liste" id="lAnalyses"></div>
     </div>
-    <div class="carte">
-      <h2>Athlètes silencieux</h2>
-      <p class="muted" style="margin-top:-6px">Des séances passées et rien de noté depuis 7 jours : c’est souvent là que les abandons commencent.</p>
+    <div class="carte af calme">
+      <h2>💤 À relancer <span class="n" id="nSilence"></span><span class="aide">rien de noté depuis 7 jours</span></h2>
       <div class="liste" id="lSilence"></div>
     </div>
-    <div class="carte">
-      <h2>Retours à lire</h2>
-      <p class="muted" style="margin-top:-6px">Commentaires et séances ressenties plus dures que prévu.</p>
+    <details class="carte af calme af-plie">
+      <summary><h2>📝 Ressentis et carnets <span class="n" id="nRetours"></span><span class="aide">pour info, rien d’urgent</span></h2></summary>
       <div class="liste" id="lRetours"></div>
-    </div>
+    </details>
   </section>
 
   <!-- Aujourd'hui : la séance de chaque athlète -->
@@ -318,11 +357,17 @@
   <!-- Mes courses -->
   <section id="v-courses" hidden>
     <h1>Mes courses</h1>
-    <p class="sous">Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
-    <div class="raccourcis-c"><button class="btn second petit" type="button" data-aller="lPromos">🏷️ Mes codes promo</button><button class="btn second petit" type="button" data-aller="lVentes">💶 Mes ventes et livre des recettes</button></div>
+    <p class="sous">Les courses que tu accompagnes avec une organisation. Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
     <div class="courses" id="lCourses"></div>
-    <div id="lPromos"></div>
+  </section>
+
+  <!-- Ventes : plans achetés, codes promo, livre des recettes -->
+  <section id="v-ventes" hidden>
+    <h1>Ventes</h1>
+    <p class="sous">Les plans achetés en direct sur l’appli, tes codes promo et ton livre des recettes.</p>
+    <div class="sommaire" style="position:static;background:none"><button type="button" data-aller="lVentes">💶 Ventes du mois</button><button type="button" data-aller="lPromos">🏷️ Codes promo</button><button type="button" data-aller="livreR">📒 Livre des recettes</button></div>
     <div id="lVentes"></div>
+    <div id="lPromos"></div>
   </section>
 
   <!-- Nouvelle course -->
@@ -446,20 +491,31 @@
       </div></details>
     </div>
     <div class="msg" id="mA"></div>
-    <div class="carte note-p"><h2>🔒 Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span></h2>
+    <div class="sommaire" id="aSommaire"></div>
+    <details class="carte note-p" id="aNoteC"><summary><h2>🔒 Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span><span class="note-apercu" id="aNoteApercu"></span></h2></summary>
       <textarea id="aNote" placeholder="Antécédents, contexte, ce que vous vous êtes dit au téléphone…"></textarea>
-      <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></div>
-    <div id="aAnalyses"></div>
-    <div id="aMatin"></div>
-    <div id="aForme"></div>
+      <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></details>
     <div id="aApres"></div>
-    <div class="carte">
+    <div class="carte" id="aPlanC">
       <h2>Son plan</h2>
       <div id="aPlan"></div>
     </div>
+    <div id="aAnalyses"></div>
+    <div id="aMatin"></div>
+    <div id="aForme"></div>
   </section>
 </main>
-<aside id="panneau" hidden><div class="pan-tete">Mes athlètes</div><input id="panRech" type="search" placeholder="Rechercher…" autocomplete="off"><div id="panListe"></div></aside>
+<aside id="rail" hidden>
+  <div class="rail-marque"><img src="icon-192.png" alt=""><div>Espace coach<small>Prépa Course</small></div></div>
+  <nav id="nav">
+    <a href="#accueil" data-r="accueil"><span class="ni" aria-hidden="true">📥</span><span class="nl">À faire</span><span class="pastille" id="navPast" hidden></span></a>
+    <a href="#jour" data-r="jour"><span class="ni" aria-hidden="true">📅</span><span class="nl">Aujourd’hui</span></a>
+    <a href="#athletes" data-r="athletes"><span class="ni" aria-hidden="true">👥</span><span class="nl">Athlètes</span></a>
+    <a href="#courses" data-r="courses"><span class="ni" aria-hidden="true">🏁</span><span class="nl">Courses</span></a>
+    <a href="#ventes" data-r="ventes"><span class="ni" aria-hidden="true">💶</span><span class="nl">Ventes</span></a>
+  </nav>
+  <div id="panneau" hidden><div class="pan-tete">Mes athlètes</div><input id="panRech" type="search" placeholder="Rechercher…" autocomplete="off"><div id="panListe"></div></div>
+</aside>
 
 <!-- Fenêtres -->
 <dialog id="dMot"><div class="in">
@@ -2327,26 +2383,27 @@ async function chargerBase() {
   D.statut = st; D.suivi = su;
   D.races = r.races; D.alerts = a.alerts; D.retours = rt.retours.filter(x => !x.pain);
   su.silence = su.silence || [];
-  const n = D.alerts.length + su.messages.length + su.forme.length + su.charge.length; $('navPast').hidden = !n; $('navPast').textContent = n;
+  const n = D.alerts.length + new Set(su.messages.map(m => m.athlete_id + '|' + m.session_id)).size + su.forme.length + su.charge.length + (su.analyses || []).length + su.silence.length; $('navPast').hidden = !n; $('navPast').textContent = n;
 }
 
 // ---------- Navigation ----------
-const VUES = ['connexion', 'accueil', 'jour', 'athletes', 'courses', 'nouvelle', 'course', 'athlete'];
+const VUES = ['connexion', 'accueil', 'jour', 'athletes', 'courses', 'ventes', 'nouvelle', 'course', 'athlete'];
 function voir(v) {
   VUES.forEach(x => { $('v-' + x).hidden = x !== v; });
-  const onglet = { accueil: 'accueil', jour: 'jour', athletes: 'athletes', courses: 'courses', nouvelle: 'courses', course: 'courses', athlete: D.depuis || 'courses' }[v];
+  const onglet = { accueil: 'accueil', jour: 'jour', athletes: 'athletes', courses: 'courses', ventes: 'ventes', nouvelle: 'courses', course: 'courses', athlete: D.depuis === 'course' || D.depuisCourse ? 'courses' : D.depuis || 'athletes' }[v];
   majPanneau(v);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === onglet));
   window.scrollTo(0, 0);
 }
 async function route() {
-  if (!ls.get('pc_key')) { $('nav').hidden = true; $('btnReg').hidden = true; $('btnDeco').hidden = true; return voir('connexion'); }
-  $('nav').hidden = false; $('btnReg').hidden = false;
+  if (!ls.get('pc_key')) { $('rail').hidden = true; document.body.classList.remove('rail-on'); $('btnReg').hidden = true; $('btnDeco').hidden = true; $('regTitre').textContent = 'Connexion'; $('notifCoach').innerHTML = ''; $('regReps').hidden = true; return voir('connexion'); }
+  $('rail').hidden = false; document.body.classList.add('rail-on'); $('btnReg').hidden = false;
   const h = location.hash.slice(1) || 'accueil';
   const [r, id] = h.split('=');
   try {
-    if (r === 'connexion') { $('btnDeco').hidden = false; return voir('connexion'); }
+    if (r === 'connexion') { $('regTitre').textContent = 'Réglages'; $('btnDeco').hidden = false; $('regReps').hidden = false; majNotifCoach(); return voir('connexion'); }
     if (r === 'courses') { await chargerBase(); afficherCourses(); return voir('courses'); }
+    if (r === 'ventes') { voir('ventes'); return afficherVentes(); }
     if (r === 'athletes') { await chargerAthletes(true); afficherAthletes(); return voir('athletes'); }
     if (r === 'jour') { const d = /^\d{4}-\d{2}-\d{2}$/.test(id || '') ? id : ''; D.jour = await call('/api/admin/aujourdhui' + (d ? '?d=' + d : '')); afficherJour(); return voir('jour'); }
     if (r === 'nouvelle') { return voir('nouvelle'); }
@@ -2354,7 +2411,7 @@ async function route() {
     if (r === 'athlete' && id) { await afficherAthlete(decodeURIComponent(id)); return voir('athlete'); }
     await chargerBase(); afficherAccueil(); voir('accueil');
   } catch (e) {
-    if (e.auth) { ls.del('pc_key'); $('key').value = ''; msg('mCo', 'Ta clé coach n’est plus valide : saisis-la à nouveau.', true); $('nav').hidden = true; return voir('connexion'); }
+    if (e.auth) { ls.del('pc_key'); $('key').value = ''; msg('mCo', 'Ta clé coach n’est plus valide : saisis-la à nouveau.', true); $('rail').hidden = true; document.body.classList.remove('rail-on'); return voir('connexion'); }
     toast(e.message);
   }
 }
@@ -2410,20 +2467,17 @@ $('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.h
 
 // ---------- À faire ----------
 function afficherAccueil() {
-  majNotifCoach();
   const st = D.statut;
   $('statut').innerHTML = st && !st.lien ? `<div class="bandeau orange"><b>Séances renfo et récup</b> · elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</div>` : '';
   const aVenir = D.races.filter(r => r.date >= auj());
   const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
-  $('tuiles').innerHTML = `
-    <div class="tuile ${D.alerts.length ? 'rouge' : ''}" role="button" tabindex="0" data-go="lDouleurs"><b>${D.alerts.length}</b><span>douleur${D.alerts.length > 1 ? 's' : ''} signalée${D.alerts.length > 1 ? 's' : ''}</span></div>
-    <div class="tuile ${D.suivi.messages.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lMessages"><b>${D.suivi.messages.length}</b><span>message${D.suivi.messages.length > 1 ? 's' : ''} non lu${D.suivi.messages.length > 1 ? 's' : ''}</span></div>
-    <div class="tuile ${D.suivi.forme.length + D.suivi.charge.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lForme"><b>${D.suivi.forme.length + D.suivi.charge.length}</b><span>alerte${D.suivi.forme.length + D.suivi.charge.length > 1 ? 's' : ''} forme / charge</span></div>
-    <div class="tuile ${(D.suivi.analyses || []).length ? 'bleu' : ''}" role="button" tabindex="0" data-go="lAnalyses"><b>${(D.suivi.analyses || []).length}</b><span>séance${(D.suivi.analyses || []).length > 1 ? 's' : ''} analysée${(D.suivi.analyses || []).length > 1 ? 's' : ''} à voir</span></div>
-    <div class="tuile ${D.retours.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lRetours"><b>${D.retours.length}</b><span>retour${D.retours.length > 1 ? 's' : ''} à lire</span></div>
-    <div class="tuile ${D.suivi.silence.length ? 'orange' : ''}" role="button" tabindex="0" data-go="lSilence"><b>${D.suivi.silence.length}</b><span>athlète${D.suivi.silence.length > 1 ? 's' : ''} silencieux</span></div>
-    <div class="tuile" role="button" tabindex="0" data-go="#athletes"><b>${actifs}</b><span>athlète${actifs > 1 ? 's' : ''} en prépa</span></div>
-    <div class="tuile" role="button" tabindex="0" data-go="#courses"><b>${aVenir.length}</b><span>course${aVenir.length > 1 ? 's' : ''} à venir</span></div>`;
+  const su0 = D.suivi, nb = { lDouleurs: D.alerts.length, lMessages: new Set(su0.messages.map(m => m.athlete_id + '|' + m.session_id)).size, lForme: su0.forme.length + su0.charge.length, lAnalyses: (su0.analyses || []).length, lSilence: su0.silence.length, lRetours: D.retours.length };
+  const totalAf = nb.lDouleurs + nb.lMessages + nb.lForme + nb.lAnalyses + nb.lSilence;
+  $('afTitre').textContent = totalAf ? `${totalAf} chose${totalAf > 1 ? 's' : ''} à traiter` : 'Tout est à jour';
+  $('afSous').textContent = `${actifs} athlète${actifs > 1 ? 's' : ''} en prépa · ${aVenir.length} course${aVenir.length > 1 ? 's' : ''} à venir`;
+  const PU = [['lDouleurs', '🩹 Douleurs', 'rouge'], ['lMessages', '💬 Messages', 'orange'], ['lForme', '⚠️ Forme', 'orange'], ['lAnalyses', '📊 Analyses', 'bleu'], ['lSilence', '💤 Relances', ''], ['lRetours', '📝 Ressentis', '']];
+  $('tuiles').innerHTML = PU.filter(([k]) => nb[k]).map(([k, l, c]) => `<button type="button" class="${c}" data-go="${k}">${l} <b>${nb[k]}</b></button>`).join('');
+  Object.entries(nb).forEach(([k, v]) => { const e = $('n' + k.slice(1)); if (e) e.textContent = v || ''; });
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
   const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
   $('lDouleurs').innerHTML = D.alerts.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
@@ -2489,7 +2543,7 @@ function afficherAccueil() {
     ouvrirAnalyse(x.session_id, { aid: x.athlete_id, nom: x.athlete, titre: x.titre, date: x.date, apres: async () => { await chargerBase(); afficherAccueil(); } }); });
   // Cartes vides repliées : on ne voit que ce qui demande une action
   let pleines = 0;
-  ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide; if (!vide) pleines++; });
+  ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide; if (!vide && id !== 'lRetours') pleines++; });
   $('toutVu').hidden = pleines > 0;
   document.querySelectorAll('#lMessages [data-fil]').forEach(a => a.addEventListener('click', () => { D.ouvrirFil = a.dataset.fil; }));
   document.querySelectorAll('#v-accueil .vu[data-a]').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
@@ -2618,7 +2672,7 @@ $('athRech').oninput = () => afficherAthletes();
 const grandEcran = () => window.innerWidth >= 1100;
 async function majPanneau(v) {
   const on = grandEcran() && v !== 'connexion' && !!ls.get('pc_key');
-  document.body.classList.toggle('large', on); $('panneau').hidden = !on;
+  $('panneau').hidden = !on;
   if (!on) return;
   try { await chargerAthletes(); } catch (e) { return; }
   dessinerPanneau();
@@ -2642,7 +2696,6 @@ function afficherCourses() {
       <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''} sur ${r.codes} code${r.codes > 1 ? 's' : ''}</div></a>`; };
   const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
   $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
-  afficherVentes();
 }
 // ---------- Ventes directes ----------
 const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'], rembourse: ['💶 Remboursé · accès coupé', 'gris'] };
@@ -2694,10 +2747,10 @@ async function afficherVentes() {
   const LIEN = 'https://appli.ethikcoach.fr/prepa/#acheter';
   const mois = auj().slice(0, 7), duMois = V.filter(v => (v.at || '').slice(0, 7) === mois);
   const tot = l => l.reduce((a, v) => a + (v.montant || 0), 0);
-  $('lVentes').innerHTML = `<h2 style="margin:26px 0 8px">Plans achetés en direct</h2>
+  $('lVentes').innerHTML = `<h2 style="margin:10px 0 8px">Plans achetés en direct</h2>
     <div class="tuiles"><div class="tuile"><b>${duMois.length}</b><span>vente${duMois.length > 1 ? 's' : ''} ce mois-ci</span></div><div class="tuile"><b>${euro(tot(duMois))}</b><span>ce mois-ci</span></div>
       <div class="tuile"><b>${V.length}</b><span>vente${V.length > 1 ? 's' : ''} au total</span></div><div class="tuile"><b>${euro(tot(V))}</b><span>au total</span></div></div>
-    <div class="carte export-v"><b>📒 Livre des recettes</b><p class="muted" style="margin:4px 0 10px">Télécharge tes ventes en tableur (Excel, Numbers, Google Sheets) : date, client, nature, montant encaissé et mode de règlement, avec le total.</p>
+    <div class="carte export-v" id="livreR"><b>📒 Livre des recettes</b><p class="muted" style="margin:4px 0 10px">Télécharge tes ventes en tableur (Excel, Numbers, Google Sheets) : date, client, nature, montant encaissé et mode de règlement, avec le total.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="expPer" style="flex:1;min-width:200px">${(() => { const P = [...new Set(V.map(v => (v.at || '').slice(0, 7)).filter(Boolean))].sort().reverse(), A = [...new Set(P.map(x => x.slice(0, 4)))];
         return A.map(y => `<option value="${y}">Année ${y}</option>`).join('') + P.map(m => `<option value="${m}">${MOIS_FR[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('') || `<option value="${auj().slice(0, 4)}">Année ${auj().slice(0, 4)}</option>`; })()}</select>
         <button class="btn" id="btnExpV" type="button" style="margin:0">Télécharger</button></div></div>
@@ -2705,7 +2758,7 @@ async function afficherVentes() {
     <div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Course</th><th>Objectif</th><th>Montant</th><th>État</th></tr></thead><tbody>
     ${V.length ? '' : '<tr><td colspan="6" class="muted" style="text-align:center;padding:22px 10px">Aucune vente pour l’instant : tes ventes s’afficheront ici, la plus récente en haut.</td></tr>'}
     ${V.map(v => { const [et, c] = ETAT_V[v.etat] || ['', '']; const href = v.athlete_id ? `#athlete=${encodeURIComponent(v.athlete_id)}` : v.race_id ? `#course=${encodeURIComponent(v.race_id)}` : '#courses';
-      return `<tr data-href="${href}" data-depuis="courses"><td>${v.at ? fmtA(v.at.slice(0, 10)) : ''}</td><td><b>${esc(v.prenom || '—')}</b><br><span class="muted">${esc(v.email)}</span></td>
+      return `<tr data-href="${href}" data-depuis="ventes"><td>${v.at ? fmtA(v.at.slice(0, 10)) : ''}</td><td><b>${esc(v.prenom || '—')}</b><br><span class="muted">${esc(v.email)}</span></td>
         <td>${esc(v.course)}<br><span class="muted">${v.date ? fmtA(v.date) : ''} · ${esc(TYPES[v.type] || v.type)}</span></td><td>${/^Carte cadeau/.test(v.course) ? '—' : esc(objTxt(v))}</td><td>${euro(v.montant || 0)}${v.remise ? `<br><span class="muted" style="font-size:12px">${v.parrain ? 'parrainé par ' + esc(v.parrain) : v.montant ? 'bon ' + esc(v.remise) : 'offert (' + esc(v.remise) + ')'}</span>` : ''}</td><td><span class="etat-v ${c}">${et}</span>${v.montant && !v.rembourse ? `<button class="lien couper" type="button" data-couper="${esc(v.ref || '')}" title="Après un remboursement dans Stripe">Remboursé ? Couper l’accès</button>` : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="carte lien-vente"><b>Ton lien de vente</b><p class="muted" style="margin:4px 0 10px">À partager sur ton site et tes réseaux : l’acheteur choisit sa course et son objectif, paie, et arrive directement sur son plan. 10 km 29 € · semi 34 € · marathon et trail court 39 € · trail long et backyard 49 €.</p>
@@ -2757,11 +2810,12 @@ function allerTuile(t) {
   let cible;
   if (g.startsWith('onglet:')) { ongletCourse(g.slice(7)); cible = $('cOnglets'); }
   else cible = $(g) && $(g).closest('.carte');
+  if (cible && cible.tagName === 'DETAILS') cible.open = true;
   if (!cible) return;
   cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (cible.classList.contains('carte')) { cible.classList.remove('flash'); void cible.offsetWidth; cible.classList.add('flash'); }
 }
-document.addEventListener('click', e => { const t = e.target.closest('.tuile[data-go]'); if (t) allerTuile(t); });
+document.addEventListener('click', e => { const t = e.target.closest('.tuile[data-go], .puces [data-go]'); if (t) allerTuile(t); });
 document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.tuile[data-go]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); allerTuile(t); } });
 function ongletCourse(o) {
   D.ongletCourse = o;
@@ -2833,10 +2887,10 @@ $('btnMot').onclick = async () => {
 async function afficherAthlete(id) {
   const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
   D.athlete = r; const P = r.plan, F = r.feedbacks || {}, t = auj();
-  $('aNote').value = r.note || ''; $('aNoteEtat').textContent = r.note ? 'Enregistrée.' : '';
+  $('aNote').value = r.note || ''; $('aNoteEtat').textContent = r.note ? 'Enregistrée.' : ''; $('aNoteApercu').textContent = r.note ? r.note.split('\n')[0] : 'Vide : touche pour écrire'; $('aNoteC').open = false;
   { let tm = null; $('aNote').oninput = () => { $('aNoteEtat').textContent = 'Enregistrement…'; clearTimeout(tm); tm = setTimeout(async () => { try { await call('/api/admin/note', { athlete_id: id, text: $('aNote').value }); $('aNoteEtat').textContent = 'Enregistrée.'; } catch (e) { $('aNoteEtat').textContent = 'Pas enregistrée : ' + e.message; } }, 900); }; }
-  $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuis === 'jour' ? '#jour' : D.depuis === 'athletes' ? '#athletes' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#courses';
-  $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : D.depuis === 'jour' ? '‹ Aujourd’hui' : D.depuis === 'athletes' ? '‹ Mes athlètes' : '‹ La course';
+  $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuis === 'jour' ? '#jour' : D.depuis === 'athletes' ? '#athletes' : D.depuis === 'ventes' ? '#ventes' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#athletes';
+  $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : D.depuis === 'jour' ? '‹ Aujourd’hui' : D.depuis === 'athletes' ? '‹ Athlètes' : D.depuis === 'ventes' ? '‹ Ventes' : D.depuisCourse ? '‹ La course' : '‹ Athlètes';
   $('aNom').textContent = r.athlete.nom;
   msg('mA', '');
   if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan', 'aAnalyses'].forEach(i => { $(i).innerHTML = ''; }); return; }
@@ -2909,6 +2963,11 @@ async function afficherAthlete(id) {
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
+  // Sommaire de la fiche : on saute directement à ce qu'on cherche
+  const SOM = [['aPlanC', '🗓️ Plan'], ['aAnalyses', '📊 Analyses'], ['aMatin', '☀️ Forme du matin'], ['aForme', '📈 Charge'], ['aApres', '🏁 Bilan de course'], ['aNoteC', '🔒 Note privée']]
+    .filter(([k]) => k === 'aPlanC' || k === 'aNoteC' || ($(k) && $(k).innerHTML.trim()));
+  $('aSommaire').innerHTML = SOM.map(([k, l]) => `<button type="button" data-som="${k}">${l}</button>`).join('');
+  $('aSommaire').querySelectorAll('[data-som]').forEach(b => b.onclick = () => { const c = $(b.dataset.som); if (c.tagName === 'DETAILS') c.open = true; const y = c.getBoundingClientRect().top + scrollY - 56; scrollTo({ top: y, behavior: 'smooth' }); });
 }
 // ---------- Échange par séance ----------
 const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
