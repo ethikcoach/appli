@@ -85,6 +85,7 @@
   .tout-vu { display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 22px 18px; }
   .tout-vu b { font-size: 18px; }
   .carte[hidden] { display: none !important; }
+  .couper { display: block; font-size: 12px; margin-top: 4px; color: var(--gris); }
   .an-j { color: #2f80c9; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .tuile[data-go] { cursor: pointer; position: relative; transition: transform .12s, border-color .12s; }
   .tuile[data-go]::after { content: '›'; position: absolute; right: 14px; top: 12px; font-size: 20px; color: var(--gris); }
@@ -2374,7 +2375,9 @@ function exporterVentes(V, periode) {
     lignes.push([v.at.slice(0, 10).split('-').reverse().join('/'), (v.ref || '').slice(-14), v.prenom || '', v.email || '', cad ? 'Carte cadeau plan de préparation' : 'Plan de préparation course',
       cad ? v.course : `${TYPES[v.type] || v.type || ''}${v.course ? ' · ' + v.course : ''}`, eur(v.montant), v.montant ? 'Carte bancaire (Stripe)' : 'Offert (code 100 %)', v.remise || '']);
   }
-  const tot = L.reduce((a, v) => a + (v.montant || 0), 0);
+  for (const v of V.filter(v => v.rembourse && v.rembourse.startsWith(periode) && v.montant))
+    lignes.push([v.rembourse.split('-').reverse().join('/'), (v.ref || '').slice(-14), v.prenom || '', v.email || '', 'Remboursement', `Remboursement de la vente du ${(v.at || '').slice(0, 10).split('-').reverse().join('/')}`, '-' + eur(v.montant), 'Carte bancaire (Stripe)', '']);
+  const tot = L.reduce((a, v) => a + (v.montant || 0), 0) - V.filter(v => v.rembourse && v.rembourse.startsWith(periode)).reduce((a, v) => a + (v.montant || 0), 0);
   lignes.push([], ['Total', '', '', '', '', `${L.length} vente${L.length > 1 ? 's' : ''}`, eur(tot), '', '']);
   const csv = '\ufeff' + lignes.map(l => l.map(q).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -2636,7 +2639,7 @@ function afficherCourses() {
   afficherVentes();
 }
 // ---------- Ventes directes ----------
-const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'] };
+const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'], rembourse: ['💶 Remboursé · accès coupé', 'gris'] };
 const euro = c => (c / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
 function objTxt(v) {
   if (v.type === 'backyard') return +v.objectif ? v.objectif + ' boucles' : '';
@@ -2656,15 +2659,20 @@ async function afficherVentes() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="expPer" style="flex:1;min-width:200px">${(() => { const P = [...new Set(V.map(v => (v.at || '').slice(0, 7)).filter(Boolean))].sort().reverse(), A = [...new Set(P.map(x => x.slice(0, 4)))];
         return A.map(y => `<option value="${y}">Année ${y}</option>`).join('') + P.map(m => `<option value="${m}">${MOIS_FR[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('') || `<option value="${auj().slice(0, 4)}">Année ${auj().slice(0, 4)}</option>`; })()}</select>
         <button class="btn" id="btnExpV" type="button" style="margin:0">Télécharger</button></div></div>
+    <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="btn second petit" id="btnVerifRemb" type="button" style="margin:0;width:auto">🔄 Vérifier les remboursements Stripe</button></div>
     <div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Course</th><th>Objectif</th><th>Montant</th><th>État</th></tr></thead><tbody>
     ${V.length ? '' : '<tr><td colspan="6" class="muted" style="text-align:center;padding:22px 10px">Aucune vente pour l’instant : tes ventes s’afficheront ici, la plus récente en haut.</td></tr>'}
     ${V.map(v => { const [et, c] = ETAT_V[v.etat] || ['', '']; const href = v.athlete_id ? `#athlete=${encodeURIComponent(v.athlete_id)}` : v.race_id ? `#course=${encodeURIComponent(v.race_id)}` : '#courses';
       return `<tr data-href="${href}" data-depuis="courses"><td>${v.at ? fmtA(v.at.slice(0, 10)) : ''}</td><td><b>${esc(v.prenom || '—')}</b><br><span class="muted">${esc(v.email)}</span></td>
-        <td>${esc(v.course)}<br><span class="muted">${v.date ? fmtA(v.date) : ''} · ${esc(TYPES[v.type] || v.type)}</span></td><td>${/^Carte cadeau/.test(v.course) ? '—' : esc(objTxt(v))}</td><td>${euro(v.montant || 0)}${v.remise ? `<br><span class="muted" style="font-size:12px">${v.parrain ? 'parrainé par ' + esc(v.parrain) : v.montant ? 'bon ' + esc(v.remise) : 'offert (' + esc(v.remise) + ')'}</span>` : ''}</td><td><span class="etat-v ${c}">${et}</span></td></tr>`; }).join('')}
+        <td>${esc(v.course)}<br><span class="muted">${v.date ? fmtA(v.date) : ''} · ${esc(TYPES[v.type] || v.type)}</span></td><td>${/^Carte cadeau/.test(v.course) ? '—' : esc(objTxt(v))}</td><td>${euro(v.montant || 0)}${v.remise ? `<br><span class="muted" style="font-size:12px">${v.parrain ? 'parrainé par ' + esc(v.parrain) : v.montant ? 'bon ' + esc(v.remise) : 'offert (' + esc(v.remise) + ')'}</span>` : ''}</td><td><span class="etat-v ${c}">${et}</span>${v.montant && !v.rembourse ? `<button class="lien couper" type="button" data-couper="${esc(v.ref || '')}" title="Après un remboursement dans Stripe">Remboursé ? Couper l’accès</button>` : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="carte lien-vente"><b>Ton lien de vente</b><p class="muted" style="margin:4px 0 10px">À partager sur ton site et tes réseaux : l’acheteur choisit sa course et son objectif, paie, et arrive directement sur son plan. 10 km 29 € · semi 34 € · marathon et trail court 39 € · trail long et backyard 49 €.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lienAchat" readonly value="${LIEN}" style="flex:1;min-width:220px"><button class="btn" id="btnCopieAchat" type="button" style="margin:0">Copier le lien</button></div></div>`;
   $('btnExpV').onclick = () => exporterVentes(V, $('expPer').value);
+  $('btnVerifRemb').onclick = async () => { $('btnVerifRemb').disabled = true; try { const r = await call('/api/admin/remboursements', {}); toast(r.coupes.length ? `Accès coupé : ${r.coupes.join(', ')}` : 'Aucun nouveau remboursement dans Stripe.'); if (r.coupes.length) afficherVentes(); } catch (e) { toast(e.message); } $('btnVerifRemb').disabled = false; };
+  $('lVentes').querySelectorAll('[data-couper]').forEach(b => b.onclick = async e => { e.stopPropagation();
+    if (!confirm('Couper l’accès de cette vente ?\n\nÀ faire après l’avoir remboursée dans Stripe : le code ne marche plus et le plan de l’athlète est effacé. La vente reste dans ton livre des recettes, avec son remboursement.')) return;
+    try { await call('/api/admin/vente/couper', { ref: b.dataset.couper }); toast('Accès coupé.'); afficherVentes(); } catch (er) { toast(er.message); } });
   $('btnCopieAchat').onclick = () => { navigator.clipboard.writeText(LIEN).then(() => toast('Lien copié.')).catch(() => { $('lienAchat').select(); }); };
   $('lVentes').querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => { D.depuis = 'courses'; D.depuisCourse = null; location.hash = tr.dataset.href.slice(1); });
 }
