@@ -434,6 +434,15 @@
   <div class="actions"><button class="btn" id="dMotOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDMot"></div>
 </div></dialog>
+<dialog id="dAn"><div class="in" style="max-width:720px">
+  <h2 id="dAnT">Analyse de la séance</h2>
+  <div id="dAnC"></div>
+  <label for="dAnNote" style="font-weight:600;display:block;margin-top:6px">Ton commentaire sur cette séance <span class="muted" style="font-weight:400">(il le voit sous l’analyse)</span></label>
+  <textarea id="dAnNote" placeholder="ex. Belles répétitions, la dérive en fin de sortie longue montre qu’il faut boire plus tôt."></textarea>
+  <div class="reps" data-pour="dAnNote"></div>
+  <div class="actions"><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+  <div class="msg" id="mDAn"></div>
+</div></dialog>
 <dialog id="dRep"><div class="in">
   <h2>Mes réponses toutes prêtes</h2>
   <p class="muted">Une réponse par ligne. Elles s’affichent sous chaque message : un toucher l’ajoute à ta réponse, tu ajustes et tu envoies.</p>
@@ -1547,6 +1556,317 @@ const PC = (() => {
     });
   }
 
+  // ---------- Lecture d'un fichier de séance (.FIT, .GPX, .TCX, ou .ZIP qui en contient un) ----------
+  // Renvoie { points: [{ t (s depuis le départ), hr, d (m), alt (m), lat, lon }], laps: [{ t0, t1, d, hr, hrMax }], debut (ISO), sport, dplus, dmoins }
+  async function lireActivite(buf, nom) {
+    let u8 = new Uint8Array(buf);
+    const ext = String(nom || '').toLowerCase().split('.').pop();
+    if (u8[0] === 0x50 && u8[1] === 0x4b) { const f = await dezip(u8); u8 = f.data; nom = f.nom; return lireActivite(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), nom); }
+    if (u8.length > 12 && String.fromCharCode(u8[8], u8[9], u8[10], u8[11]) === '.FIT') return lireFIT(u8);
+    const txt = new TextDecoder('utf-8').decode(u8);
+    if (/<TrainingCenterDatabase/i.test(txt) || ext === 'tcx') return lireTCX(txt);
+    if (/<gpx/i.test(txt) || ext === 'gpx') return lireGPX(txt);
+    throw new Error('Format non reconnu : envoie un fichier .FIT, .GPX ou .TCX.');
+  }
+  // ZIP (export « fichier d'origine » de Garmin) : premier fichier .fit/.gpx/.tcx trouvé
+  async function dezip(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let p = 0;
+    while (p + 30 < u8.length && dv.getUint32(p, true) === 0x04034b50) {
+      const meth = dv.getUint16(p + 8, true), csize = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true), xl = dv.getUint16(p + 28, true);
+      const nom = new TextDecoder().decode(u8.subarray(p + 30, p + 30 + nl)), deb = p + 30 + nl + xl;
+      const brut = u8.subarray(deb, deb + csize);
+      if (/\.(fit|gpx|tcx)$/i.test(nom)) {
+        if (meth === 0) return { nom, data: brut };
+        if (meth === 8) { const ds = new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return { nom, data: new Uint8Array(await new Response(ds).arrayBuffer()) }; }
+      }
+      p = deb + csize;
+    }
+    throw new Error('Aucun fichier de séance dans ce .zip.');
+  }
+  function lireFIT(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const hs = u8[0], fin = Math.min(u8.length, hs + dv.getUint32(4, true));
+    const defs = {}, recs = [], laps = [], sess = [];
+    let p = hs, lastTs = 0;
+    const TAILLE = { 0: 1, 1: 1, 2: 1, 0x83: 2, 0x84: 2, 0x85: 4, 0x86: 4, 7: 1, 0x88: 4, 0x89: 8, 0x0a: 1, 0x8b: 2, 0x8c: 4, 0x0d: 1, 0x8e: 8, 0x8f: 8, 0x90: 8 };
+    const lire = (o, bt, sz, le) => {
+      if (sz !== TAILLE[bt] || bt === 7 || bt === 0x0d) return null;
+      let v, inv;
+      switch (bt) {
+        case 0: case 2: v = dv.getUint8(o); inv = 0xff; break;
+        case 0x0a: v = dv.getUint8(o); inv = 0; break;
+        case 1: v = dv.getInt8(o); inv = 0x7f; break;
+        case 0x84: v = dv.getUint16(o, le); inv = 0xffff; break;
+        case 0x8b: v = dv.getUint16(o, le); inv = 0; break;
+        case 0x83: v = dv.getInt16(o, le); inv = 0x7fff; break;
+        case 0x86: v = dv.getUint32(o, le); inv = 0xffffffff; break;
+        case 0x8c: v = dv.getUint32(o, le); inv = 0; break;
+        case 0x85: v = dv.getInt32(o, le); inv = 0x7fffffff; break;
+        case 0x88: v = dv.getFloat32(o, le); return isFinite(v) ? v : null;
+        case 0x89: v = dv.getFloat64(o, le); return isFinite(v) ? v : null;
+        default: return null;
+      }
+      return v === inv ? null : v;
+    };
+    while (p < fin) {
+      const h = u8[p++];
+      if (h & 0x80) {   // en-tête à horodatage compressé
+        const lt = (h >> 5) & 3, off = h & 0x1f, d = defs[lt]; if (!d) break;
+        let ts = (lastTs & ~0x1f) + off; if (off < (lastTs & 0x1f)) ts += 0x20; lastTs = ts;
+        const m = { 253: ts }; let o = p;
+        for (const f of d.f) { m[f.n] = lire(o, f.t, f.s, d.le); o += f.s; } p = o + d.dev;
+        if (d.g === 20) recs.push(m);
+        continue;
+      }
+      const lt = h & 0x0f;
+      if (h & 0x40) {   // définition
+        const le = u8[p + 1] === 0, g = dv.getUint16(p + 2, le), n = u8[p + 4]; p += 5;
+        const f = []; for (let i = 0; i < n; i++) { f.push({ n: u8[p], s: u8[p + 1], t: u8[p + 2] }); p += 3; }
+        let dev = 0; if (h & 0x20) { const nd = u8[p++]; for (let i = 0; i < nd; i++) { dev += u8[p + 1]; p += 3; } }
+        defs[lt] = { g, f, le, dev };
+      } else {
+        const d = defs[lt]; if (!d) break;
+        const m = {}; let o = p;
+        for (const f of d.f) { m[f.n] = lire(o, f.t, f.s, d.le); o += f.s; } p = o + d.dev;
+        if (m[253] != null) lastTs = m[253];
+        if (d.g === 20) recs.push(m); else if (d.g === 19) laps.push(m); else if (d.g === 18) sess.push(m);
+      }
+    }
+    if (!recs.length) throw new Error('Ce fichier ne contient pas de données de course.');
+    const t0 = recs.find(r => r[253] != null)[253];
+    const sc = 180 / 2147483648;
+    const points = recs.filter(r => r[253] != null).map(r => {
+      const alt = r[78] != null ? r[78] / 5 - 500 : r[2] != null ? r[2] / 5 - 500 : null;
+      return { t: r[253] - t0, hr: r[3] || null, d: r[5] != null ? r[5] / 100 : null, alt, lat: r[0] != null ? r[0] * sc : null, lon: r[1] != null ? r[1] * sc : null };
+    });
+    const s0 = sess[0] || {};
+    return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
+      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
+  }
+  const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
+  function lireGPX(txt) {
+    const pts = [...txt.matchAll(/<trkpt\b([^>]*)>([\s\S]*?)<\/trkpt>/gi)];
+    if (!pts.length) throw new Error('Ce fichier GPX ne contient pas de trace.');
+    let t0 = null;
+    const points = pts.map(m => {
+      const at = m[1], c = m[2], lat = +(/lat="([^"]+)"/.exec(at) || [])[1], lon = +(/lon="([^"]+)"/.exec(at) || [])[1];
+      const tm = tag(c, 'time'), ts = tm ? Date.parse(tm) / 1000 : null; if (t0 == null && ts != null) t0 = ts;
+      const hr = tag(c, 'hr') || tag(c, 'heartrate');
+      return { t: ts != null ? ts - t0 : null, hr: hr ? +hr : null, d: null, alt: tag(c, 'ele') != null ? +tag(c, 'ele') : null, lat, lon };
+    }).filter(p => p.t != null);
+    return finirTrace({ points, laps: [], debut: new Date(t0 * 1000).toISOString(), sport: 'course' });
+  }
+  function lireTCX(txt) {
+    const tps = [...txt.matchAll(/<Trackpoint\b[^>]*>([\s\S]*?)<\/Trackpoint>/gi)];
+    if (!tps.length) throw new Error('Ce fichier TCX ne contient pas de trace.');
+    let t0 = null;
+    const points = tps.map(m => {
+      const c = m[1], tm = tag(c, 'Time'), ts = tm ? Date.parse(tm) / 1000 : null; if (t0 == null && ts != null) t0 = ts;
+      const hrb = tag(c, 'HeartRateBpm'), pos = tag(c, 'Position');
+      return { t: ts != null ? ts - t0 : null, hr: hrb ? +tag(hrb, 'Value') : null, d: tag(c, 'DistanceMeters') != null ? +tag(c, 'DistanceMeters') : null, alt: tag(c, 'AltitudeMeters') != null ? +tag(c, 'AltitudeMeters') : null,
+        lat: pos ? +tag(pos, 'LatitudeDegrees') : null, lon: pos ? +tag(pos, 'LongitudeDegrees') : null };
+    }).filter(p => p.t != null);
+    const laps = [...txt.matchAll(/<Lap\b[^>]*StartTime="([^"]+)"[^>]*>([\s\S]*?)<\/Lap>/gi)].map(m => {
+      const st = Date.parse(m[1]) / 1000 - t0, du = +(tag(m[2], 'TotalTimeSeconds') || 0), ah = tag(m[2], 'AverageHeartRateBpm'), mh = tag(m[2], 'MaximumHeartRateBpm');
+      return { t0: st, t1: st + du, d: tag(m[2], 'DistanceMeters') != null ? +tag(m[2], 'DistanceMeters') : null, hr: ah ? +tag(ah, 'Value') : null, hrMax: mh ? +tag(mh, 'Value') : null };
+    }).filter(l => l.t1 > l.t0);
+    return finirTrace({ points, laps, debut: new Date(t0 * 1000).toISOString(), sport: /Sport="Running"/i.test(txt) ? 'course' : 'course' });
+  }
+  // Distance par GPS si le fichier n'en donne pas, tri, nettoyage
+  function finirTrace(tr) {
+    const P = tr.points.filter(p => p.t >= 0).sort((a, b) => a.t - b.t);
+    const R = 6371000, rad = x => x * Math.PI / 180;
+    let d = 0;
+    for (let i = 0; i < P.length; i++) {
+      if (P[i].d == null) {
+        if (i && P[i].lat != null && P[i - 1].lat != null) { const a = P[i - 1], b = P[i], dl = rad(b.lat - a.lat), dn = rad(b.lon - a.lon); const h = Math.sin(dl / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dn / 2) ** 2; d += 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+        P[i].d = d;
+      } else d = P[i].d;
+      if (P[i].hr != null && (P[i].hr < 30 || P[i].hr > 240)) P[i].hr = null;
+    }
+    tr.points = P; return tr;
+  }
+
+  // ---------- Analyse d'une séance réalisée (à partir de la trace) ----------
+  // ctx : { s (séance prévue), plan, prec (résumé de la dernière séance du même type) }
+  const fmtAllure = sKm => { if (!sKm || !isFinite(sKm) || sKm > 1800) return '—'; const m = Math.floor(sKm / 60), x = Math.round(sKm % 60); return x === 60 ? `${m + 1}'00` : `${m}'${String(x).padStart(2, '0')}`; };
+  const fmtDuree = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}'${String(x).padStart(2, '0')}`; };
+  const coutPente = g => { g = Math.max(-0.45, Math.min(0.45, g)); return 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6; };   // coût énergétique de la course selon la pente (Minetti)
+  function analyserActivite(tr, ctx) {
+    const s = ctx.s || {}, plan = ctx.plan || {}, fcmax = plan.fcmax || null;
+    const P = tr.points; if (P.length < 10) throw new Error('Trace trop courte pour être analysée.');
+    const trail = /^trail_/.test((plan.race || {}).type || '') || s.type === 'rando';
+    // altitude lissée (moyenne glissante) puis D+ / D- avec un seuil de 3 m
+    const alt = P.map(p => p.alt);
+    const altL = alt.map((a, i) => { if (a == null) return null; let t = 0, n = 0; for (let k = Math.max(0, i - 4); k <= Math.min(alt.length - 1, i + 4); k++) if (alt[k] != null) { t += alt[k]; n++; } return t / n; });
+    let dplus = 0, dmoins = 0, ref = altL.find(a => a != null);
+    for (const a of altL) { if (a == null || ref == null) continue; if (a - ref >= 3) { dplus += a - ref; ref = a; } else if (ref - a >= 3) { dmoins += ref - a; ref = a; } }
+    if (tr.dplus != null && tr.dplus > 0) { dplus = tr.dplus; dmoins = tr.dmoins ?? dmoins; }
+    // temps en mouvement : on ignore les trous de plus de 15 s (pauses)
+    let mouv = 0, hrT = 0, hrN = 0, hrMin = 999, hrMax = 0;
+    const zoneT = [0, 0, 0, 0, 0, 0];
+    const zoneDe = hr => { if (!fcmax || !hr) return 0; const r = hr / fcmax; return r < 0.68 ? 1 : r < 0.78 ? 2 : r < 0.84 ? 3 : r < 0.90 ? 4 : 5; };
+    const segs = [];
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], dt = b.t - a.t; if (dt <= 0) continue;
+      const dd = Math.max(0, (b.d ?? 0) - (a.d ?? 0));
+      if (dt > 15 && dd / dt < 0.8) continue;   // arrêt
+      const dtc = Math.min(dt, 15);
+      mouv += dtc;
+      const hr = b.hr ?? a.hr;
+      if (hr) { hrT += hr * dtc; hrN += dtc; hrMin = Math.min(hrMin, hr); hrMax = Math.max(hrMax, hr); zoneT[zoneDe(hr)] += dtc; }
+      segs.push({ t: b.t, dt: dtc, dd, hr, alt: altL[i], alt0: altL[i - 1], d: b.d });
+    }
+    const dist = Math.max(0, (P[P.length - 1].d ?? 0) - (P[0].d ?? 0));
+    const hrMoy = hrN ? Math.round(hrT / hrN) : null;
+    const allure = dist > 50 ? mouv / (dist / 1000) : null;
+    // allure ajustée à la pente (sur ~50 m)
+    let gapT = 0, gapD = 0;
+    { let acc = { d: 0, t: 0, h: 0 }; for (const g of segs) { acc.d += g.dd; acc.t += g.dt; acc.h += (g.alt != null && g.alt0 != null ? g.alt - g.alt0 : 0); if (acc.d >= 50) { const pente = acc.h / acc.d; gapD += acc.d * coutPente(pente) / 3.6; gapT += acc.t; acc = { d: 0, t: 0, h: 0 }; } } if (acc.d > 0) { gapD += acc.d; gapT += acc.t; } }
+    const allureGap = gapD > 50 ? gapT / (gapD / 1000) : null;
+    // découpage par kilomètre
+    const kms = []; { let k = 1, t0 = 0, cumT = 0, hT = 0, hN = 0, dp = 0, startD = P[0].d ?? 0;
+      for (const g of segs) { cumT += g.dt; if (g.hr) { hT += g.hr * g.dt; hN += g.dt; } if (g.alt != null && g.alt0 != null && g.alt > g.alt0) dp += g.alt - g.alt0;
+        if ((g.d ?? 0) - startD >= k * 1000) { kms.push({ km: k, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp) }); t0 = cumT; hT = 0; hN = 0; dp = 0; k++; if (k > 120) break; } }
+      const reste = dist - (k - 1) * 1000; if (reste > 150 && cumT - t0 > 0) kms.push({ km: Math.round(((k - 1) * 1000 + reste) / 100) / 10, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp), partiel: Math.round(reste) }); }
+    // tours (touche Lap) et répétitions
+    const hrSur = (t0, t1) => { let h = 0, n = 0, mx = 0; for (const g of segs) if (g.t > t0 && g.t <= t1 && g.hr) { h += g.hr * g.dt; n += g.dt; mx = Math.max(mx, g.hr); } return { moy: n ? Math.round(h / n) : null, max: mx || null }; };
+    const distSur = (t0, t1) => { const a = P.find(p => p.t >= t0), b = [...P].reverse().find(p => p.t <= t1); return a && b ? Math.max(0, (b.d ?? 0) - (a.d ?? 0)) : null; };
+    const tours = (tr.laps || []).slice(0, 80).map((l, i) => { const du = l.t1 - l.t0, d = l.d ?? distSur(l.t0, l.t1), h = hrSur(l.t0, l.t1); return { n: i + 1, sec: Math.round(du), d: d != null ? Math.round(d) : null, allure: d > 20 ? du / (d / 1000) : null, hr: l.hr || h.moy, hrMax: l.hrMax || h.max }; });
+    const rep = (s.blocks || []).map(b => b.rep).find(Boolean);
+    let reps = null;
+    if (tours.length >= 3) {
+      const vit = tours.filter(t => t.allure).map(t => 1000 / t.allure), med = vit.slice().sort((a, b) => a - b)[Math.floor(vit.length / 2)] || 0;
+      let eff = tours.filter(t => t.allure && 1000 / t.allure > med * 1.04 && t.sec < 1800);
+      if (rep && rep.work && rep.work.sec) { const e2 = eff.filter(t => Math.abs(t.sec - rep.work.sec) <= Math.max(8, rep.work.sec * 0.35)); if (e2.length >= 2 && Math.abs(e2.length - (rep.n || 0)) <= Math.abs(eff.length - (rep.n || 0))) eff = e2; }
+      if (eff.length >= 2) {
+        const al = eff.map(t => t.allure), m = al.reduce((a, b) => a + b, 0) / al.length, ec = Math.sqrt(al.reduce((a, b) => a + (b - m) ** 2, 0) / al.length);
+        const lente = eff.reduce((a, b) => (b.allure > a.allure ? b : a));
+        reps = { nb: eff.length, prevu: rep ? rep.n : null, allure: m, regul: Math.round(ec / m * 1000) / 10, lente: lente.n, hr: Math.round(eff.filter(t => t.hr).reduce((a, t) => a + t.hr, 0) / Math.max(1, eff.filter(t => t.hr).length)) || null, ids: eff.map(t => t.n) };
+      }
+    }
+    // dérive cardiaque (séances régulières de 40 min et plus, hors 10 premières minutes)
+    let derive = null;
+    const qualite = (s.blocks || []).some(b => b.zone >= 3 || b.rep);
+    if (!qualite && mouv >= 2400 && hrN > mouv * 0.8) {
+      const utiles = segs.filter(g => g.t > 600 && g.hr && g.dd > 0), mil = utiles.length ? utiles[Math.floor(utiles.length / 2)].t : 0;
+      const ef = arr => { let d2 = 0, t = 0, h = 0; for (const g of arr) { const pente = g.alt != null && g.alt0 != null && g.dd > 0 ? (g.alt - g.alt0) / g.dd : 0; d2 += trail ? g.dd * coutPente(Math.max(-0.3, Math.min(0.3, pente))) / 3.6 : g.dd; t += g.dt; h += g.hr * g.dt; } return t ? (d2 / t) / (h / t) : null; };
+      const e1 = ef(utiles.filter(g => g.t <= mil)), e2 = ef(utiles.filter(g => g.t > mil));
+      if (e1 && e2) derive = Math.round((e1 - e2) / e1 * 1000) / 10;
+    }
+    // charge (minutes par zone × effort de la zone, même échelle que le ressenti × minutes) et effort estimé
+    const charge = fcmax && hrN ? Math.round(zoneT.reduce((t, sec, z) => t + (z ? sec / 60 * ZONES[z].rpe : 0), 0)) : null;
+    const rpeEst = charge && mouv ? Math.max(1, Math.min(10, Math.round(charge / (mouv / 60)))) : null;
+    // prévu / réalisé
+    const minPrevues = s.durationMin || null, minFaites = Math.round(mouv / 60);
+    const zc = s.mainZone || 2;
+    const parZ = z => hrN ? zoneT[z] / hrN : 0;
+    let verdict = null;
+    if (fcmax && hrN) {
+      if (!qualite) {
+        const dans = parZ(zc) + (zc > 1 ? parZ(zc - 1) * (zc === 2 ? 0.5 : 0) : 0), dessus = [3, 4, 5].filter(z => z > zc).reduce((t, z) => t + parZ(z), 0), dessous = [1, 2].filter(z => z < zc).reduce((t, z) => t + parZ(z), 0);
+        verdict = dessus > 0.25 ? { k: 'moins', txt: `Séance prévue en ${ZONES[zc].nom} : ${Math.round(dessus * 100)} % du temps au-dessus. Tu es allé trop vite : l’endurance se construit à allure facile.` }
+          : dessous > 0.55 && zc >= 2 ? { k: 'info', txt: `Séance prévue en ${ZONES[zc].nom} : ${Math.round(dessous * 100)} % du temps en dessous. Un peu trop tranquille, mais sans risque : tu peux accélérer légèrement la prochaine fois.` }
+          : { k: 'ok', txt: `Séance prévue en ${ZONES[zc].nom} : bien respectée (${Math.round((parZ(zc) + (zc === 2 ? parZ(1) : 0)) * 100)} % du temps dans la bonne zone ou en dessous).` };
+      } else {
+        const prevuDur = (s.blocks || []).filter(b => b.zone >= 3).reduce((t, b) => t + b.min, 0), faitDur = (zoneT[3] + zoneT[4] + zoneT[5]) / 60;
+        const r = prevuDur ? faitDur / prevuDur : null;
+        verdict = r == null ? null : r < 0.5 ? { k: 'moins', txt: `Partie intense : ${Math.round(faitDur)} min en Z3 et plus, pour environ ${Math.round(prevuDur)} min prévues. Les efforts étaient trop retenus, ou la FC a mis du temps à monter (normal sur les efforts très courts).` }
+          : zoneT[5] / 60 > prevuDur * 0.8 && zc < 5 ? { k: 'moins', txt: `Beaucoup de temps en Z5 (${Math.round(zoneT[5] / 60)} min) pour une séance visée en ${ZONES[zc].nom} : tu es parti trop fort.` }
+          : { k: 'ok', txt: `Partie intense bien réalisée : ${Math.round(faitDur)} min en Z3 et plus, pour environ ${Math.round(prevuDur)} min prévues.` };
+      }
+    }
+    const ecartDuree = minPrevues ? Math.round((minFaites / minPrevues - 1) * 100) : null;
+    // comparaison avec la dernière séance du même type (efficacité = vitesse / FC)
+    let comp = null; const pr = ctx.prec;
+    if (pr && pr.allure && allure && pr.hrMoy && hrMoy) {
+      const a1 = trail && allureGap ? allureGap : allure, a0 = trail && pr.allureGap ? pr.allureGap : pr.allure;
+      const effi = (60000 / a1) / hrMoy, effi0 = (60000 / a0) / pr.hrMoy, d = Math.round((effi / effi0 - 1) * 1000) / 10;
+      comp = { date: pr.date, titre: pr.titre, d, txt: Math.abs(a1 / a0 - 1) < 0.04 ? `Même allure que le ${pr.date.slice(8)}/${pr.date.slice(5, 7)} (${fmtAllure(a0)}/km), avec ${Math.abs(hrMoy - pr.hrMoy)} bpm de ${hrMoy <= pr.hrMoy ? 'moins' : 'plus'} en moyenne.`
+        : `Par rapport au ${pr.date.slice(8)}/${pr.date.slice(5, 7)} : ${fmtAllure(a1)}/km à ${hrMoy} bpm, contre ${fmtAllure(a0)}/km à ${pr.hrMoy} bpm.` };
+    }
+    // commentaire automatique
+    const c = [];
+    if (verdict) c.push(verdict.txt);
+    else if (!fcmax && hrN) c.push('Renseigne ta FC max dans ton profil pour voir tes zones et la comparaison avec la séance prévue.');
+    else if (!hrN) c.push('Pas de fréquence cardiaque dans ce fichier : l’analyse se fait sur l’allure et la durée.');
+    if (ecartDuree != null && Math.abs(ecartDuree) >= 20) c.push(ecartDuree < 0 ? `Séance plus courte que prévu (${minFaites} min sur ${minPrevues}).` : `Séance plus longue que prévu (${minFaites} min pour ${minPrevues}) : attention à ne pas en rajouter.`);
+    if (reps) c.push(`${reps.nb} répétition${reps.nb > 1 ? 's' : ''} repérée${reps.nb > 1 ? 's' : ''}${reps.prevu ? ` sur ${reps.prevu} prévues` : ''}, à ${fmtAllure(reps.allure)}/km en moyenne${reps.regul <= 3 ? ', très régulières 👏' : reps.regul <= 6 ? ', assez régulières' : `, irrégulières (la n° ${reps.lente} est la plus lente) : pars un peu moins vite sur les premières`}.`);
+    if (derive != null) c.push(derive <= 0 ? 'Aucune dérive cardiaque : ta FC est restée stable jusqu’au bout, belle endurance.' : derive < 5 ? `Dérive cardiaque faible (${String(derive).replace('.', ',')} %) : belle endurance.` : derive < 10 ? `Dérive cardiaque modérée (${String(derive).replace('.', ',')} %) : ta FC monte en fin de séance à allure égale. Pense à boire et à partir plus tranquille.` : `Dérive cardiaque importante (${String(derive).replace('.', ',')} %) : chaleur, hydratation ou fatigue. Lève le pied sur les prochaines sorties longues.`);
+    if (comp && Math.abs(comp.d) >= 2) c.push(comp.d > 0 ? `${comp.txt} Tu progresses !` : `${comp.txt} Un peu moins efficace : fatigue du moment, chaleur ou terrain.`);
+    // série allégée pour les graphiques (400 points au plus)
+    const pas = Math.max(1, Math.ceil(P.length / 400)), serie = [];
+    for (let i = 0; i < P.length; i += pas) {
+      const a = P[Math.max(0, i - 15)], b = P[Math.min(P.length - 1, i + 15)], dd = (b.d ?? 0) - (a.d ?? 0), dt = b.t - a.t;
+      serie.push([Math.round(P[i].t), P[i].hr || null, dd > 5 && dt > 0 ? Math.round(dt / (dd / 1000)) : null, altL[i] != null ? Math.round(altL[i]) : null]);
+    }
+    const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
+      allure, allureGap: trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+    return { resume, serie };
+  }
+  // ---------- Affichage de l'analyse (appli athlète et espace coach) ----------
+  const ZC = ['', '#4f7de6', '#4cbb5c', '#e2b437', '#f28c18', '#e0322b'];
+  function activiteHTML(R, serie, opt) {
+    opt = opt || {};
+    const e = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const km = d => d >= 1000 ? `${String(Math.round(d / 100) / 10).replace('.', ',')} km` : `${d} m`;
+    const tuiles = [[fmtDuree(R.duree), 'durée'], [R.dist ? km(R.dist) : '—', 'distance'], [R.allure ? fmtAllure(R.allure) + '/km' : '—', R.allureGap ? `allure (${fmtAllure(R.allureGap)} ajustée pente)` : 'allure moyenne'],
+      [R.dplus ? `${R.dplus} m` : '—', 'D+'], [R.hrMoy ? `${R.hrMoy}` : '—', 'FC moyenne'], [R.charge != null ? R.charge : '—', 'charge']];
+    let h = `<div class="an-tuiles">${tuiles.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+    if (R.commentaire) h += `<div class="an-com ${R.verdict ? 'v-' + R.verdict.k : ''}">${e(R.commentaire)}</div>`;
+    if (opt.coachNote) h += `<div class="an-coach"><b>💬 Le mot de Benoît</b><p>${e(opt.coachNote)}</p></div>`;
+    // zones cardiaques
+    if (R.zones) {
+      const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
+      h += `<div class="an-bloc"><div class="an-t">Zones cardiaques <span>FC max ${R.fcmax} bpm</span></div>
+        <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
+        ${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
+    } else if (R.hrMoy) h += `<div class="an-bloc"><div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
+    // graphique : altitude (fond), FC (rouge), allure (bleu)
+    if (serie && serie.length > 5) {
+      const W = 640, H = 200, T = serie[serie.length - 1][0] || 1, X = t => 34 + t / T * (W - 68);
+      const vals = k => serie.map(r => r[k]).filter(v => v != null);
+      const hr = vals(1), pa = vals(2).filter(v => v < 900), al = vals(3);
+      const path = (k, lo, hi, inv) => { let d = '', on = false; for (const r of serie) { const v = r[k]; if (v == null || (k === 2 && v >= 900)) { on = false; continue; } const y = 14 + (inv ? (v - lo) / (hi - lo || 1) : 1 - (v - lo) / (hi - lo || 1)) * (H - 40); d += `${on ? 'L' : 'M'}${X(r[0]).toFixed(1)} ${y.toFixed(1)}`; on = true; } return d; };
+      let svg = '';
+      if (al.length > 5) { const lo = Math.min(...al), hi = Math.max(...al), base = H - 26; let d = `M${X(serie[0][0])} ${base}`; for (const r of serie) if (r[3] != null) d += `L${X(r[0]).toFixed(1)} ${(base - (r[3] - lo) / (hi - lo || 1) * (H - 60)).toFixed(1)}`; d += `L${X(T)} ${base}Z`; svg += `<path d="${d}" fill="rgba(125,133,144,.18)"/>`; }
+      if (pa.length > 5) { const s2 = pa.slice().sort((a, b) => a - b), lo = s2[Math.floor(s2.length * 0.03)], hi = s2[Math.floor(s2.length * 0.97)]; svg += `<path d="${path(2, lo, hi, true)}" fill="none" stroke="#2f80c9" stroke-width="1.6" opacity=".85"/>`; svg += `<text x="${W - 30}" y="20" class="an-ax" fill="#2f80c9" text-anchor="start">${fmtAllure(lo)}</text><text x="${W - 30}" y="${H - 30}" class="an-ax" fill="#2f80c9">${fmtAllure(hi)}</text>`; }
+      if (hr.length > 5) { const lo = Math.min(...hr), hi = Math.max(...hr); svg += `<path d="${path(1, lo, hi)}" fill="none" stroke="#e0322b" stroke-width="1.8"/>`; svg += `<text x="2" y="20" class="an-ax" fill="#e0322b">${hi}</text><text x="2" y="${H - 30}" class="an-ax" fill="#e0322b">${lo}</text>`; }
+      const tk = T > 3600 ? 1800 : T > 1800 ? 600 : 300;
+      for (let t = tk; t < T; t += tk) svg += `<line x1="${X(t)}" x2="${X(t)}" y1="10" y2="${H - 26}" stroke="rgba(125,133,144,.25)"/><text x="${X(t)}" y="${H - 8}" class="an-ax" text-anchor="middle">${t >= 3600 ? Math.floor(t / 3600) + 'h' + String(Math.round(t % 3600 / 60)).padStart(2, '0') : Math.round(t / 60) + "'"}</text>`;
+      h += `<div class="an-bloc"><div class="an-t">Au fil de la séance <span><i style="background:#e0322b"></i>FC <i style="background:#2f80c9"></i>allure <i style="background:rgba(125,133,144,.4)"></i>altitude</span></div><svg viewBox="0 0 ${W} ${H}" class="an-svg" role="img" aria-label="FC, allure et altitude au fil de la séance">${svg}</svg></div>`;
+    }
+    // répétitions / tours
+    if (R.tours && R.tours.length >= 2) {
+      const ids = new Set((R.reps && R.reps.ids) || []);
+      h += `<details class="an-bloc"${R.reps ? ' open' : ''}><summary class="an-t">${R.reps ? `Répétitions : ${R.reps.nb}${R.reps.prevu ? '/' + R.reps.prevu : ''} · ${fmtAllure(R.reps.allure)}/km · régularité ${String(R.reps.regul).replace('.', ',')} %` : `Tours (${R.tours.length})`}<span>›</span></summary>
+        <table class="an-tab"><thead><tr><th>Tour</th><th>Durée</th><th>Dist.</th><th>Allure</th><th>FC moy</th><th>FC max</th></tr></thead><tbody>${R.tours.map(t => `<tr class="${ids.has(t.n) ? 'eff' : ''}"><td>${t.n}</td><td>${fmtDuree(t.sec)}</td><td>${t.d != null ? km(t.d) : '—'}</td><td>${t.allure ? fmtAllure(t.allure) : '—'}</td><td>${t.hr || '—'}</td><td>${t.hrMax || '—'}</td></tr>`).join('')}</tbody></table>${R.reps ? '<p class="an-note">En vert : les répétitions repérées.</p>' : ''}</details>`;
+    }
+    // kilomètres
+    if (R.kms && R.kms.length >= 2) {
+      const mx = Math.max(...R.kms.map(k => k.sec / (k.partiel ? k.partiel / 1000 : 1)));
+      h += `<details class="an-bloc"><summary class="an-t">Kilomètre par kilomètre<span>›</span></summary><table class="an-tab"><thead><tr><th>Km</th><th>Allure</th><th></th><th>FC</th><th>D+</th></tr></thead><tbody>${R.kms.map(k => { const a = k.sec / (k.partiel ? k.partiel / 1000 : 1); return `<tr><td>${String(k.km).replace('.', ',')}</td><td>${fmtAllure(a)}</td><td style="width:40%"><i class="an-bar" style="width:${Math.round(a / mx * 100)}%"></i></td><td>${k.hr || '—'}</td><td>${k.dp ? k.dp + ' m' : ''}</td></tr>`; }).join('')}</tbody></table></details>`;
+    }
+    const lignes = [];
+    if (R.derive != null) lignes.push(`<b>Dérive cardiaque :</b> ${String(R.derive).replace('.', ',')} % ${R.derive <= 0 ? '(aucune dérive, très bien)' : R.derive < 5 ? '(faible, très bien)' : R.derive < 10 ? '(modérée)' : '(importante)'}`);
+    if (R.minPrevues) lignes.push(`<b>Durée :</b> ${R.minFaites} min pour ${R.minPrevues} prévues`);
+    if (R.rpeEst) lignes.push(`<b>Effort estimé d’après la FC :</b> ${R.rpeEst}/10`);
+    if (R.comp) lignes.push(`<b>Comparaison :</b> ${e(R.comp.txt)}`);
+    if (lignes.length) h += `<div class="an-bloc an-l">${lignes.map(l => `<p>${l}</p>`).join('')}</div>`;
+    return h;
+  }
+  const ACT_CSS = `.an-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}.an-tuiles div{background:rgba(125,133,144,.09);border-radius:12px;padding:9px 10px}.an-tuiles b{display:block;font-size:18px;line-height:1.2}.an-tuiles span{font-size:11.5px;opacity:.7}
+.an-com{border-radius:12px;padding:11px 13px;margin:0 0 12px;font-size:14.5px;line-height:1.45;background:rgba(106,154,31,.12)}.an-com.v-moins{background:rgba(224,145,42,.15)}.an-com.v-info{background:rgba(47,128,201,.1)}
+.an-coach{border-left:4px solid #b5ca2c;padding:6px 12px;margin:0 0 12px}.an-coach p{margin:4px 0 0}
+.an-bloc{border:1px solid rgba(125,133,144,.25);border-radius:14px;padding:12px 14px;margin:0 0 12px}.an-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;cursor:default;list-style:none}.an-t::-webkit-details-marker{display:none}details.an-bloc .an-t{cursor:pointer;margin:0}details.an-bloc[open] .an-t{margin-bottom:10px}.an-t span{font-weight:500;letter-spacing:0;text-transform:none;opacity:.7;font-size:12px}.an-t span i{display:inline-block;width:10px;height:3px;border-radius:2px;margin:0 3px 2px 8px}
+.an-fc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.an-fc div{background:rgba(125,133,144,.09);border-radius:12px;padding:9px 10px}.an-fc span{display:block;font-size:12px;opacity:.7}.an-fc b{font-size:17px}
+.an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
+.an-svg{width:100%;height:auto;display:block}.an-ax{font-size:11px;fill:currentColor;opacity:.6;font-family:inherit}
+.an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
+.an-l p{margin:4px 0;font-size:14px}`;
+
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
     if (!s || s.type === 'course') return null;
@@ -1556,6 +1876,7 @@ const PC = (() => {
     if (f.minutes && s.durationMin && f.minutes < s.durationMin * 0.8) return { k: 'moins', txt: 'Plus courte' };
     const a = s.extra ? null : analyse(plan, feedbacks, s.id);
     if (a && a.verdict === 'plus_dur') return { k: 'moins', txt: 'Plus dure que prévu' };
+    if (f.anV === 'moins') return { k: 'moins', txt: 'Hors de la zone prévue' };
     return { k: 'ok', txt: 'Faite' };
   }
   // Forme du matin : chaque ligne compte (1 = très bien, 5 = très mal).
@@ -1641,9 +1962,9 @@ const PC = (() => {
     const parJour = {};
     for (const x of allSessions(plan)) {
       const f = feedbacks[x.id];
-      if (!f || !f.done || !f.rpe) continue;
+      if (!f || !f.done || !(f.rpe || f.chargeFc)) continue;
       const d = x.date <= today ? x.date : (f.at || today).slice(0, 10);
-      parJour[d] = (parJour[d] || 0) + (+f.rpe) * (+f.minutes || x.durationMin || 0);
+      parJour[d] = (parJour[d] || 0) + (f.chargeFc || (+f.rpe) * (+f.minutes || x.durationMin || 0));
     }
     const somme = (n, fin) => { let t = 0; for (let i = 0; i < n; i++) t += parJour[addDays(fin, -i)] || 0; return t; };
     const aigue = somme(7, today), chronique = somme(28, today) / 4;
@@ -1661,9 +1982,9 @@ const PC = (() => {
     const reel = {}, prevu = {}, aRetour = {};
     for (const x of allSessions(plan)) {
       const f = feedbacks[x.id];
-      if (f && f.done && f.rpe) {
+      if (f && f.done && (f.rpe || f.chargeFc)) {
         const d = x.date <= today ? x.date : (f.at || today).slice(0, 10);
-        reel[d] = (reel[d] || 0) + (+f.rpe) * (+f.minutes || x.durationMin || 0); aRetour[d] = 1;
+        reel[d] = (reel[d] || 0) + (f.chargeFc || (+f.rpe) * (+f.minutes || x.durationMin || 0)); aRetour[d] = 1;
       } else if (f) aRetour[x.date] = 1;
       if (x.type === 'course' || !x.durationMin || (x.absent && !f)) continue;
       prevu[x.date] = (prevu[x.date] || 0) + x.durationMin * (x.expectedRpe || 3);
@@ -1816,7 +2137,7 @@ const PC = (() => {
     return null;
   }
 
-  return { realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -1987,6 +2308,22 @@ async function marquerVu(a, s, annuler) {
 }
 function marquerDepuis() { document.querySelectorAll('[data-depuis]').forEach(a => a.addEventListener('click', () => { D.depuis = a.dataset.depuis; D.depuisCourse = a.dataset.course || null; })); }
 
+// ---------- Analyse d'une séance (fichier envoyé par l'athlète) ----------
+async function ouvrirAnalyse(sid) {
+  if (!document.getElementById('anCss')) { const st = document.createElement('style'); st.id = 'anCss'; st.textContent = PC.ACT_CSS; document.head.appendChild(st); }
+  const A = D.athlete, x = A.plan.weeks.flatMap(w => w.sessions).find(z => z.id === sid);
+  $('dAnT').textContent = `${x ? x.title : 'Séance'}${x ? ' · ' + fmt(x.date) : ''}`; $('dAnC').innerHTML = '<p class="muted">Chargement…</p>'; msg('mDAn', ''); $('dAnNote').value = '';
+  $('dAn').showModal(); brancherReponses($('dAn'));
+  try {
+    const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
+    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie); $('dAnNote').value = r.coach || '';
+  } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+  $('dAnOk').onclick = async () => {
+    try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value }); msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null; }
+    catch (e) { msg('mDAn', e.message, true); }
+  };
+}
+
 // ---------- Aujourd'hui : séance du jour de chaque athlète ----------
 function afficherJour() {
   const J = D.jour, d = J.date, t = J.aujourdhui;
@@ -2013,7 +2350,7 @@ function afficherJour() {
   const FM = ['', 'très bien', 'bien', 'moyen', 'pas terrible', 'mauvais'];
   $('lJour').innerHTML = L.map(({ a, s, et, extras }) => `<a class="jl" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="jour"><span class="dot ${et[0] === 'manquee' ? 'rouge' : et[0] === 'moins' ? 'orange' : et[0] === 'ok' ? 'vert' : 'attente'}"></span><span class="corps">
       <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race)}</span>
-      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
+      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.an ? ' · 📊 analyse' : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
       <span class="mt">${a.matin ? `Forme du matin : ${a.matin.alerte ? `<b style="color:#c0642b">${esc(a.matin.lignes.join(', ') || 'à surveiller')}</b>` : 'ok'}` : d <= t ? 'Forme du matin pas remplie' : ''}</span></span>
       <span class="et ${et[0]}">${esc(et[1])}</span></a>`).join('') || '<div class="vide">Aucun athlète en prépa.</div>';
   marquerDepuis();
@@ -2307,10 +2644,11 @@ async function afficherAthlete(id) {
       Semaine ${w.index} · ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} <span class="muted" style="font-weight:400">· ${fmt(w.monday)}${fw.length ? ` · ${ok}/${fw.length} faites` : ''}</span><span class="fl">›</span></summary>
       ${(w.notes || []).map(n => `<div class="muted" style="padding:0 4px 6px 24px">${esc(n)}</div>`).join('')}
       ${ses.map(x => { const f = F[x.id], rz = PC.realisation(P, F, x, t); return `<div class="seance${rz ? ' r-' + rz.k : ''}"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${x.coachEdit ? ' <span class="muted">(modifiée par toi)</span>' : ''}${x.coachNote ? `<span class="com">Ta consigne : ${esc(x.coachNote)}</span>` : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}${filHTML(x.id)}
-          <span class="outils"><button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
+          <span class="outils">${(r.activites || {})[x.id] ? `<button type="button" data-an="${esc(x.id)}">📊 Analyse</button>` : ''}<button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
         <span class="etat">${rz && rz.k !== 'ok' && f && f.done ? `<span class="rzt rz-${rz.k}">${rz.txt}</span> ` : ''}${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.absent ? `<span class="ko">absent (${esc(x.absent)})</span>` : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
   document.querySelectorAll('#aPlan [data-fil]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.fil));
+  document.querySelectorAll('#aPlan [data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
