@@ -2943,7 +2943,7 @@ async function appliquerCode(code) {
     if (r.type) { $('aType').value = r.type; }
     if (r.pct >= 100) { const p = document.querySelector('input[name=apour][value=moi]'); p.checked = true; }
     $('aRemTxt').className = 'rem-txt ok';
-    $('aRemTxt').textContent = r.sorte === 'parrain' ? `✓ Code de ${r.nom || 'ton ami'} : -${r.pct} % sur ton plan.` : r.pct >= 100 ? '✓ Plan offert : choisis ta course et ton objectif.' : `✓ Bon de -${r.pct} % appliqué.`;
+    $('aRemTxt').textContent = r.sorte === 'parrain' ? `✓ Code de ${r.nom || 'ton ami'} : -${r.pct} % sur ton plan.` : r.pct >= 100 ? '✓ Plan offert : choisis ta course et ton objectif.' : r.sorte === 'promo' ? `✓ Code promo : -${r.pct} % sur ton plan.` : `✓ Bon de -${r.pct} % appliqué.`;
     $('aRecu').hidden = r.sorte !== 'cadeau';
     if (r.sorte === 'cadeau') $('aRecu').innerHTML = `<b>🎁 CARTE CADEAU</b><p>${r.pour ? esc(r.pour) + ', ' : ''}${esc(r.de || 'un proche')} t’offre ton plan ${esc(PC.RACES[r.type] ? PC.RACES[r.type].label.toLowerCase() : '')}.</p>${r.message ? `<p style="font-style:italic">« ${esc(r.message)} »</p>` : ''}`;
     majAchat(true);
@@ -3989,7 +3989,7 @@ async function viderFile() {
 }
 window.addEventListener('online', viderFile);
 window.addEventListener('hashchange', () => {
-  if (/#(parrain|cadeau)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
+  if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
   if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   if (/#messages/.test(location.hash) && S.plan) { history.replaceState(null, '', location.pathname); return allerOnglet('messages'); } const m = /#seance=([^&]+)/.exec(location.hash); if (m && S.plan && findSession(decodeURIComponent(m[1]))) { renderSession(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } });
@@ -4781,7 +4781,7 @@ $('prCycle').onchange = async () => {
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
   else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
-  else if (/#(parrain|cadeau)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
+  else if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   else if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
   else if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   else if (/#code=([A-Z0-9-]+)/i.test(location.hash) && !S.plan) { const c = /#code=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); show('activation'); $('code').value = c; return activerCode(c).catch(e => { $('errCode').textContent = e.message; }); }
