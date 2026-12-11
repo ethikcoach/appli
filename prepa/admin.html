@@ -390,9 +390,9 @@
         </div>
       </div>
       <div class="carte" id="cDepCarte">
-        <h2>Heure de départ</h2>
-        <p class="muted">Sert à calculer les boucles de nuit de chaque inscrit selon son objectif (coucher du soleil calculé pour la date, en Normandie). Si tu la changes, les plans des inscrits sont recalculés pour la suite.</p>
-        <div class="grille"><div><label for="cDep">Départ de la 1re boucle</label><input id="cDep" type="time"></div></div>
+        <h2>Départ et lieu</h2>
+        <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
+        <div class="grille"><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
         <div class="actions"><button class="btn" id="btnDep" type="button">Enregistrer</button></div>
       </div>
       <div class="carte" id="cTpCarte">
@@ -2198,7 +2198,79 @@ const PC = (() => {
     return null;
   }
 
-  return { enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  // ===== Agenda : le plan au format iCalendar (abonnement Apple / Google / Outlook) =====
+  function icsPlan(plan, race, o) {
+    o = o || {};
+    const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const plie = l => { const out = []; let x = l; while (x.length > 74) { out.push(x.slice(0, 74)); x = ' ' + x.slice(74); } out.push(x); return out.join('\r\n'); };
+    const d8 = d => d.replace(/-/g, '');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ethik Coach//Prepa Course//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + esc('Prépa ' + (race.name || 'course')), 'X-WR-CALDESC:' + esc('Mon plan Ethik’Coach, mis à jour automatiquement'),
+      'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+    const fb = o.feedbacks || {};
+    for (const w of plan.weeks || []) for (const s of w.sessions) {
+      if (s.type === 'repos' || (s.absent && !fb[s.id])) continue;
+      const course = s.type === 'course';
+      const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
+      const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
+      const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
+      const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
+        s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
+      L.push('BEGIN:VEVENT', 'UID:' + s.id + '-' + (race.id || 'r') + '@prepa.ethikcoach.fr', 'DTSTAMP:' + stamp);
+      if (course && race.depart && /^\d\d:\d\d$/.test(race.depart)) {
+        const h = race.depart.replace(':', '') + '00', fin = s.durationMin ? null : null;
+        L.push('DTSTART:' + d8(s.date) + 'T' + h, 'DURATION:PT' + Math.max(1, Math.round((s.durationMin || 120) / 60)) + 'H');
+      } else L.push('DTSTART;VALUE=DATE:' + d8(s.date), 'DTEND;VALUE=DATE:' + d8(addDays(s.date, 1)));
+      L.push('SUMMARY:' + esc(`${fait}${ico} ${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
+      if (race.lieu && course) L.push('LOCATION:' + esc(race.lieu));
+      L.push('END:VEVENT');
+    }
+    L.push('END:VCALENDAR');
+    return L.map(plie).join('\r\n') + '\r\n';
+  }
+
+  // ===== Météo : conseils à partir d'une prévision Open-Meteo (heure par heure) =====
+  const METEO_ICO = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+  function meteoJour(F, date, s) {
+    if (!F || !F.hourly || !F.hourly.time) return null;
+    const H = F.hourly, idx = [];
+    H.time.forEach((t, i) => { if (t.slice(0, 10) === date) { const h = +t.slice(11, 13); if (h >= 7 && h <= 21) idx.push(i); } });
+    if (!idx.length) return null;
+    const v = k => idx.map(i => H[k] ? H[k][i] : null).filter(x => x != null);
+    const tmin = Math.round(Math.min(...v('temperature_2m'))), tmax = Math.round(Math.max(...v('temperature_2m')));
+    const ress = v('apparent_temperature'), rmax = Math.max(...ress), rmin = Math.min(...ress);
+    const pluie = Math.max(0, ...v('precipitation_probability')), vent = Math.round(Math.max(0, ...v('wind_speed_10m'))), raf = Math.round(Math.max(0, ...v('wind_gusts_10m')));
+    const codes = v('weather_code'), code = codes.length ? codes.sort((a, b) => b - a)[Math.floor(codes.length / 3)] : 0;
+    // meilleur créneau de 2 h : peu de pluie, température la plus proche de 12 °C, vent faible
+    let best = null;
+    for (let k = 0; k + 1 < idx.length; k++) {
+      const i = idx[k], j = idx[k + 1], pp = Math.max(H.precipitation_probability ? H.precipitation_probability[i] || 0 : 0, H.precipitation_probability ? H.precipitation_probability[j] || 0 : 0);
+      const tt = (H.apparent_temperature[i] + H.apparent_temperature[j]) / 2, ww = ((H.wind_speed_10m || [])[i] || 0);
+      const sc = pp * 1.2 + Math.abs(tt - 12) * 2 + ww * .4;
+      if (!best || sc < best.sc) best = { sc, h: +H.time[i].slice(11, 13), t: Math.round(H.temperature_2m[i]), pp };
+    }
+    const qual = s && (s.key || (s.blocks || []).some(b => b.zone >= 4));
+    const C = [];
+    if (s && s.jourJ) {   // conseils pour la course elle-même
+      if (rmax >= 24) C.push(['🥵', `Chaleur (ressenti ${Math.round(rmax)}°) : pars plus lentement que prévu, bois à chaque ravito et mouille-toi la nuque et les avant-bras.`]);
+      if (rmin <= 5) C.push(['🧥', `Frais au départ (${tmin}°) : garde un vieux tee-shirt ou un sac poubelle sur toi jusqu’au départ, et des gants fins.`]);
+      if (pluie >= 50) C.push(['🌧️', `Pluie probable (${pluie} %) : casquette, crème anti-frottements aux pieds et sous les bras, affaires sèches pour l’arrivée.`]);
+      if (vent >= 25 || raf >= 45) C.push(['💨', `Vent (${vent} km/h) : dans les portions face au vent, abrite-toi derrière un groupe et lâche un peu l’allure.`]);
+      return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+    }
+    if (rmax >= 27) C.push(['🥵', `Chaleur (ressenti ${Math.round(rmax)}°) : cours tôt le matin ou le soir, ralentis franchement et pars avec de l’eau.${qual ? ' Pour les fractions, fie-toi à l’effort et à ta FC plutôt qu’à l’allure.' : ''}`]);
+    else if (rmax >= 22) C.push(['💧', `Il fera ${tmax}° : bois avant de partir et prends de l’eau au-delà de 45 min.`]);
+    if (rmin <= -2 || tmin <= 0) C.push(['🥶', `Froid (${tmin}°) : plusieurs couches fines, gants et bonnet, échauffement plus long. Attention au verglas sur les chemins à l’ombre.`]);
+    else if (rmin <= 4) C.push(['🧤', `Frais le matin (${tmin}°) : une couche de plus au départ, que tu peux enlever.`]);
+    if (pluie >= 60) C.push(['🌧️', `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
+    if (vent >= 30 || raf >= 50) C.push(['💨', `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
+    if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push(['🕒', `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
+    return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+  }
+  const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
+
+  return { icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -2636,7 +2708,8 @@ async function afficherCourse(id) {
     $('btnCopier').hidden = !D.codesLibres.length;
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
-  $('cDep').value = r.depart || ''; $('cDepCarte').hidden = r.type !== 'backyard';
+  $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDepCarte').hidden = false;
+  $('cDepTxt').textContent = r.type === 'backyard' ? 'L’heure sert à calculer les boucles de nuit de chaque inscrit (si tu la changes, leurs plans sont recalculés) et aux conseils de la semaine de course. Le lieu donne la météo prévue le jour J.' : 'L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.';
   $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}</div>` : '';
   ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
@@ -2660,7 +2733,7 @@ $('btnImport').onclick = async () => {
   catch (e) { msg('mImport', e.message, true); }
 };
 $('btnDep').onclick = async () => {
-  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value }); toast(`Heure de départ enregistrée${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
+  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim() }); toast(`Départ et lieu enregistrés${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
 };
 $('btnTp').onclick = async () => {
   try { await call('/api/admin/race/tp', { race_id: D.course.id, tp_code: $('cTp').value }); toast($('cTp').value.trim() ? 'Code enregistré : les inscrits le voient dans leur appli.' : 'Code retiré.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
@@ -2725,8 +2798,10 @@ async function afficherAthlete(id) {
   if (dl && tel) $('aBandeaux').querySelector('.bandeau.rouge').insertAdjacentHTML('beforeend', `<a class="btn wa petit" target="_blank" rel="noopener" href="${$('btnAWa').href}">Lui écrire sur WhatsApp</a>`);
   document.querySelectorAll('#aBandeaux [data-lever]').forEach(b => b.onclick = leverAllegement);
   const pr = r.postrace;
-  $('aApres').innerHTML = pr ? `<div class="carte"><h2>Après la course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b> · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
-    <p>Souhaite : <b>${esc({ coaching: 'un suivi avec toi', plan: 'un plan pour une autre course', pause: 'une pause' }[pr.suite] || '—')}</b></p>${pr.commentaire ? `<p class="com">« ${esc(pr.commentaire)} »</p>` : ''}</div>` : '';
+  $('aApres').innerHTML = pr ? `<div class="carte"><h2>🏁 Bilan de course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b>${pr.objectif ? ' · ' + esc({ oui: 'objectif atteint 🎉', presque: 'objectif presque atteint', non: 'objectif pas atteint' }[pr.objectif]) : ''} · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
+    ${pr.douleur && pr.douleur !== 'non' ? `<p><span class="pil orange">${pr.douleur === 'oui' ? 'Douleur à surveiller' : 'Petite gêne'}</span></p>` : ''}
+    ${pr.bien ? `<p><b>Ce qui a marché :</b> ${esc(pr.bien)}</p>` : ''}${pr.dur ? `<p><b>Ce qui a coincé :</b> ${esc(pr.dur)}</p>` : ''}
+    <p>Et maintenant : <b>${esc({ coaching: 'un suivi avec toi', plan: 'un nouvel objectif', pause: 'une pause' }[pr.suite] || '—')}</b>${pr.fidelite ? ` · code fidélité <b>${esc(pr.fidelite.code)}</b> (-${esc(pr.fidelite.pct)} %)` : ''}</p>${pr.commentaire ? `<p class="com">« ${esc(pr.commentaire)} »</p>` : ''}</div>` : '';
   const semCourante = (P.weeks.find(w => w.monday <= t && t < addJ(w.monday, 7)) || P.weeks[0]).index;
   $('aPlan').innerHTML = P.weeks.map(w => {
     const ses = w.sessions.filter(x => x.type !== 'repos');
