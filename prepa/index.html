@@ -730,6 +730,7 @@
       <button id="btnFit" type="button" hidden></button><div id="fitNote" hidden></div>
     </div>
     <div id="sAnalyse"></div>
+    <div id="sLecture"></div>
     <div class="carte note" id="sRetour">
       <h2 class="note-tit">Noter ma séance</h2>
       <div class="choix">
@@ -3214,7 +3215,7 @@ function renderSession(id) {
   document.querySelector(`input[name=fait][value="${f.done === false ? 0 : 1}"]`).checked = true;
   $('sRpe').value = f.rpe || Math.round(s.expectedRpe || 5); updRpe();
   setForme(f.feeling || null);
-  $('sAnalyse').innerHTML = lectureHTML(PC.analyse(S.plan, S.feedbacks, id), s);
+  $('sLecture').innerHTML = lectureHTML(PC.analyse(S.plan, S.feedbacks, id), s);
   $('sMin').value = f.minutes || s.durationMin || '';
   $('sDouleur').checked = !!f.pain;
   $('sZone').value = f.painZone || ''; $('sNiv').value = f.painLevel ?? 3; $('sNivVal').textContent = $('sNiv').value;
