@@ -436,6 +436,7 @@
         <button class="btn second" type="button" id="btnAAbs">Absence</button>
         <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
         <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
+        <button class="btn second" type="button" id="btnASuppr" style="color:#b4412f;border-color:#e7b8ae">Supprimer ses données</button>
       </div></details>
     </div>
     <div class="msg" id="mA"></div>
@@ -2352,6 +2353,34 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+// Effacement des données d'un athlète, à sa demande (RGPD) : la vente reste dans « Mes ventes »
+$('btnASuppr').onclick = async () => {
+  const A = D.athlete; if (!A) return;
+  const nom = A.athlete.nom || 'cet athlète';
+  if (!confirm(`Supprimer définitivement toutes les données de ${nom} ?\n\nPlan, séances notées, analyses, forme du matin, messages et code d’accès seront effacés. La vente reste dans « Mes ventes » pour ta comptabilité.\n\nCette action est irréversible.`)) return;
+  try { await call('/api/admin/athlete/supprimer', { athlete_id: A.athlete.id }); toast(`Données de ${nom} supprimées.`); await chargerBase(); location.hash = 'athletes'; }
+  catch (e) { toast(e.message); }
+};
+// Livre des recettes : export des ventes en tableur (Excel, Numbers, Google Sheets)
+const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function exporterVentes(V, periode) {
+  const L = V.filter(v => (v.at || '').startsWith(periode)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  if (!L.length) return toast('Aucune vente sur cette période.');
+  const q = x => { const t = String(x == null ? '' : x); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const eur = c => ((c || 0) / 100).toFixed(2).replace('.', ',');
+  const lignes = [['Date', 'Référence', 'Client', 'E-mail', 'Nature', 'Détail', 'Montant encaissé (€)', 'Mode de règlement', 'Code de réduction']];
+  for (const v of L) {
+    const cad = /^Carte cadeau/.test(v.course || '');
+    lignes.push([v.at.slice(0, 10).split('-').reverse().join('/'), (v.ref || '').slice(-14), v.prenom || '', v.email || '', cad ? 'Carte cadeau plan de préparation' : 'Plan de préparation course',
+      cad ? v.course : `${TYPES[v.type] || v.type || ''}${v.course ? ' · ' + v.course : ''}`, eur(v.montant), v.montant ? 'Carte bancaire (Stripe)' : 'Offert (code 100 %)', v.remise || '']);
+  }
+  const tot = L.reduce((a, v) => a + (v.montant || 0), 0);
+  lignes.push([], ['Total', '', '', '', '', `${L.length} vente${L.length > 1 ? 's' : ''}`, eur(tot), '', '']);
+  const csv = '\ufeff' + lignes.map(l => l.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `ventes-prepa-${periode}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  toast(`${L.length} vente${L.length > 1 ? 's' : ''} exportée${L.length > 1 ? 's' : ''} · ${euro(tot)}`);
+}
 // Raccourci clavier (iPad avec clavier, ordinateur) : ⌘ + Entrée ou Ctrl + Entrée envoie la réponse en cours
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.target.tagName !== 'TEXTAREA') return;
@@ -2607,7 +2636,7 @@ function afficherCourses() {
   afficherVentes();
 }
 // ---------- Ventes directes ----------
-const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'] };
+const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'] };
 const euro = c => (c / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
 function objTxt(v) {
   if (v.type === 'backyard') return +v.objectif ? v.objectif + ' boucles' : '';
@@ -2623,6 +2652,10 @@ async function afficherVentes() {
   $('lVentes').innerHTML = `<h2 style="margin:26px 0 8px">Plans achetés en direct</h2>
     <div class="tuiles"><div class="tuile"><b>${duMois.length}</b><span>vente${duMois.length > 1 ? 's' : ''} ce mois-ci</span></div><div class="tuile"><b>${euro(tot(duMois))}</b><span>ce mois-ci</span></div>
       <div class="tuile"><b>${V.length}</b><span>vente${V.length > 1 ? 's' : ''} au total</span></div><div class="tuile"><b>${euro(tot(V))}</b><span>au total</span></div></div>
+    <div class="carte export-v"><b>📒 Livre des recettes</b><p class="muted" style="margin:4px 0 10px">Télécharge tes ventes en tableur (Excel, Numbers, Google Sheets) : date, client, nature, montant encaissé et mode de règlement, avec le total.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="expPer" style="flex:1;min-width:200px">${(() => { const P = [...new Set(V.map(v => (v.at || '').slice(0, 7)).filter(Boolean))].sort().reverse(), A = [...new Set(P.map(x => x.slice(0, 4)))];
+        return A.map(y => `<option value="${y}">Année ${y}</option>`).join('') + P.map(m => `<option value="${m}">${MOIS_FR[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('') || `<option value="${auj().slice(0, 4)}">Année ${auj().slice(0, 4)}</option>`; })()}</select>
+        <button class="btn" id="btnExpV" type="button" style="margin:0">Télécharger</button></div></div>
     <div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Course</th><th>Objectif</th><th>Montant</th><th>État</th></tr></thead><tbody>
     ${V.length ? '' : '<tr><td colspan="6" class="muted" style="text-align:center;padding:22px 10px">Aucune vente pour l’instant : tes ventes s’afficheront ici, la plus récente en haut.</td></tr>'}
     ${V.map(v => { const [et, c] = ETAT_V[v.etat] || ['', '']; const href = v.athlete_id ? `#athlete=${encodeURIComponent(v.athlete_id)}` : v.race_id ? `#course=${encodeURIComponent(v.race_id)}` : '#courses';
@@ -2631,6 +2664,7 @@ async function afficherVentes() {
     </tbody></table></div>
     <div class="carte lien-vente"><b>Ton lien de vente</b><p class="muted" style="margin:4px 0 10px">À partager sur ton site et tes réseaux : l’acheteur choisit sa course et son objectif, paie, et arrive directement sur son plan. 10 km 29 € · semi 34 € · marathon et trail court 39 € · trail long et backyard 49 €.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lienAchat" readonly value="${LIEN}" style="flex:1;min-width:220px"><button class="btn" id="btnCopieAchat" type="button" style="margin:0">Copier le lien</button></div></div>`;
+  $('btnExpV').onclick = () => exporterVentes(V, $('expPer').value);
   $('btnCopieAchat').onclick = () => { navigator.clipboard.writeText(LIEN).then(() => toast('Lien copié.')).catch(() => { $('lienAchat').select(); }); };
   $('lVentes').querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => { D.depuis = 'courses'; D.depuisCourse = null; location.hash = tr.dataset.href.slice(1); });
 }

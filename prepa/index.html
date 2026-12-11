@@ -379,6 +379,8 @@
   .fid { text-align: center; background: linear-gradient(135deg, var(--foret, #26331f), #3f6a1b); color: #fff; border-radius: var(--rayon); padding: 18px 16px; margin: 10px 0; }
   .fid h2 { color: #fff; margin: 0 0 4px; } .fid p { margin: 4px 0; color: rgba(255,255,255,.85); } .fid .code-f { display: inline-block; font: 800 22px var(--titre, sans-serif); letter-spacing: .06em; color: var(--lime, #b5ca2c); border: 2px dashed rgba(181,202,44,.7); border-radius: 12px; padding: 6px 16px; margin: 8px 0; }
   .fid .btn { background: var(--lime, #b5ca2c); color: var(--foret, #26331f); margin-top: 8px; }
+  #btnEffacer[hidden] { display: none !important; }
+  html[data-theme=dark] #effacerBox { background: #3a2a22 !important; } html[data-theme=dark] #effacerBox .muted { color: #e8d9cf; }
   .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
   .action-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; background: var(--carte); border: 1.5px solid #e1e5d6; border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--foret, #26331f); cursor: pointer; line-height: 1.2; text-align: center; }
   .action-plan:hover { border-color: var(--lime, #b5ca2c); }
@@ -953,7 +955,7 @@
     </div>
     <div class="carte" data-pr="meteo">
       <h2 style="margin-top:0">Conseils météo</h2>
-      <p class="muted" style="margin-top:0">Sur ta séance du jour : chaleur, froid, pluie, vent et le meilleur créneau pour courir. Ta position reste sur ton téléphone, elle n’est envoyée à personne.</p>
+      <p class="muted" style="margin-top:0">Sur ta séance du jour : chaleur, froid, pluie, vent et le meilleur créneau pour courir. Ta position reste sur ton téléphone : seule une position arrondie (à 1 km près) est envoyée au service météo Open-Meteo, sans ton nom.</p>
       <p id="mtEtat" style="font-weight:600"></p>
       <button class="btn" type="button" id="mtPos">📍 Utiliser ma position</button>
       <div style="display:flex;gap:8px;margin-top:8px"><input id="mtVille" type="text" placeholder="ou ta ville, ex. Pont-Audemer" style="flex:1"><button class="btn second" id="mtVilleOk" type="button" style="margin:0;width:auto;padding:10px 16px">OK</button></div>
@@ -991,6 +993,15 @@
       <p class="muted">Changer d'appareil ? Ressaisis simplement ton code d'activation.</p>
       <p class="muted"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--vert-fonce)">Conditions d’utilisation et confidentialité</a></p>
       <button class="btn second" id="btnQuitter" type="button">Se déconnecter</button>
+      <button class="lien" id="btnEffacer" type="button" style="display:block;margin:14px auto 0;color:var(--gris)">Supprimer mon compte et mes données</button>
+      <div id="effacerBox" hidden style="text-align:left;background:#fdf1e4;border-radius:14px;padding:12px 14px;margin-top:10px">
+        <p style="margin:0 0 6px"><b>Tout supprimer définitivement ?</b></p>
+        <p class="muted" style="margin:0 0 8px">Ton plan, tes séances notées, tes analyses, ta forme du matin, tes messages et ton code d’accès seront effacés, sans retour possible. Seule la trace de ton achat est gardée, comme la loi l’impose pour la comptabilité.</p>
+        <label for="effConf">Pour confirmer, écris SUPPRIMER</label><input id="effConf" type="text" autocapitalize="characters" autocomplete="off">
+        <button class="btn" id="btnEffOk" type="button" style="background:#b4412f;margin-top:8px">Supprimer mon compte</button>
+        <button class="lien" id="btnEffNon" type="button" style="display:block;margin:8px auto 0">Annuler</button>
+        <div class="erreur" id="errEff"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -2857,6 +2868,20 @@ $('btnActiver').onclick = async () => {
   finally { $('btnActiver').disabled = false; }
 };
 $('btnDemo').onclick = () => startDemo();
+// Suppression du compte (droit à l'effacement)
+$('btnEffacer').onclick = () => { $('effacerBox').hidden = false; $('btnEffacer').hidden = true; $('effConf').value = ''; $('errEff').textContent = ''; };
+$('btnEffNon').onclick = () => { $('effacerBox').hidden = true; $('btnEffacer').hidden = false; };
+$('btnEffOk').onclick = async () => {
+  if ($('effConf').value.trim().toUpperCase() !== 'SUPPRIMER') return ($('errEff').textContent = 'Écris SUPPRIMER pour confirmer.');
+  $('btnEffOk').disabled = true; $('errEff').textContent = '';
+  try {
+    if (S.mode !== 'demo') await api('/api/compte/supprimer', { confirmation: 'SUPPRIMER' });
+    try { const th = localStorage.getItem('pc_theme'); localStorage.clear(); if (th) localStorage.setItem('pc_theme', th); } catch (e) {}
+    S = {}; save(); $('effacerBox').hidden = true; $('btnEffacer').hidden = false;
+    show('activation'); toast('Ton compte et tes données ont été supprimés.');
+  } catch (e) { $('errEff').textContent = e.message || 'Pas de réseau : réessaie.'; }
+  $('btnEffOk').disabled = false;
+};
 // Mode démo caché pour le public : visible seulement en local ou avec #demo dans l'adresse (pour toi)
 $('btnDemo').hidden = !(!API_BASE || /[#&?]demo\b/.test(location.hash + location.search));
 if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', location.pathname);
