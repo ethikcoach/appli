@@ -147,7 +147,7 @@
   .test-res { border: 1.5px solid var(--lime); }
   .ico.velo { background: #e3eefb; color: #2a6fb5; } html[data-theme=dark] .ico.velo { background: #1b2a3b; color: #8fc0f0; }
   .an-ajout { border: 1.5px dashed var(--lime); }
-  .an-ajout input[type=file] { display: none; }
+  .an-ajout input[type=file], .imp-carte input[type=file] { display: none; }
   .an-guide summary { cursor: pointer; font-weight: 600; color: var(--vert-fonce); margin-top: 10px; }
   .an-guide p { margin: 8px 0; font-size: 14px; }
   .an-act { display: flex; gap: 14px; justify-content: center; margin-top: 4px; }
@@ -684,6 +684,13 @@
     </div>
     <div id="pFil"></div>
     <div id="pAuj"></div>
+    <div class="carte imp-carte" id="pImport">
+      <h2 style="margin:0 0 4px">📊 Analyser ma séance</h2>
+      <p class="muted" style="margin:0 0 10px">Dépose le fichier de ta montre (.FIT, .GPX, .TCX ou .ZIP) : l’appli retrouve la séance du jour toute seule. Benoît voit l’analyse aussi.</p>
+      <label class="btn second" style="display:block;text-align:center;margin:0"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">Choisir le fichier de ma montre</label>
+      <div class="erreur" id="errImp"></div>
+      <div id="impGuide"></div>
+    </div>
     <div id="pMatin"></div>
     <div id="pCourse"></div>
     <div id="pBandeaux"></div>
@@ -3280,6 +3287,7 @@ $('btnEnvoyer').onclick = async () => {
   finally { $('btnEnvoyer').disabled = false; }
 };
 $('btnRetour').onclick = () => renderPlan();
+$('impFichier').onchange = () => { const f = $('impFichier').files[0]; $('impFichier').value = ''; importerSeance(f); };
 $('sAvance').onclick = () => { $('sAvance').hidden = true; $('sRetour').style.display = ''; $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 // ===== Lecture du retour en contexte (intensité de la séance + jours précédents) =====
@@ -3980,14 +3988,14 @@ function renderAnalyse(s) {
   };
   if (!SERIES[s.id] && S.mode === 'api') api('/api/activite?sessionId=' + encodeURIComponent(s.id)).then(r => { if (r.serie && curSession && curSession.id === s.id) { SERIES[s.id] = r.serie; $('anCorps').innerHTML = PC.activiteHTML(R, r.serie, { coachNote: R.coach }); } }).catch(() => {});
 }
-async function deposerFichier(s, f) {
+async function deposerFichier(s, f, trDeja) {
   if (!f) return;
-  const err = m => { $('errAn').textContent = m; };
+  const err = m => { const e = $('errAn'); if (e) e.textContent = m; else if (m && !/…$/.test(m)) toast(m); };
   err('Lecture du fichier…');
   try {
     if (f.size > 25e6) throw new Error('Fichier trop lourd (25 Mo au plus).');
-    const tr = await PC.lireActivite(await f.arrayBuffer(), f.name);
-    const jour = (tr.debut || '').slice(0, 10);
+    const tr = trDeja || await PC.lireActivite(await f.arrayBuffer(), f.name);
+    const jour = jourLocal(tr.debut);
     if (jour && Math.abs(PC.daysBetween(jour, s.date)) > 2 && !confirm(`Ce fichier date du ${fmt(jour)}, la séance était prévue le ${fmt(s.date)}. L’ajouter quand même ?`)) return err('');
     const acts = Object.entries(S.activites || {}).filter(([id, r]) => id !== s.id && r.type === s.type && r.date < (jour || s.date)).sort((a, b) => a[1].date < b[1].date ? 1 : -1);
     const { resume, serie } = PC.analyserActivite(tr, { s, plan: S.plan, prec: acts.length ? acts[0][1] : null });
@@ -4005,6 +4013,29 @@ async function deposerFichier(s, f) {
     setTimeout(() => { const el = $('sAnalyse'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
   } catch (e) { err(e.offline ? 'Pas de réseau : réessaie dès que possible.' : e.message || 'Fichier illisible.'); }
 }
+
+// ===== Import depuis l'accueil : on lit le fichier, on retrouve la séance du même jour =====
+const jourLocal = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(0, 10) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const analysable = x => !x.renfo && !x.recup && x.type !== 'repos' && !x.absent;
+async function importerSeance(f) {
+  const err = $('errImp'); if (!f) return;
+  err.textContent = 'Lecture du fichier…';
+  let tr;
+  try { if (f.size > 25e6) throw new Error('Fichier trop lourd (25 Mo au plus).'); tr = await PC.lireActivite(await f.arrayBuffer(), f.name); }
+  catch (e) { err.textContent = e.message || 'Fichier illisible.'; return; }
+  const jour = jourLocal(tr.debut) || today();
+  const P = tr.points || [], duree = P.length > 1 ? (P[P.length - 1].t - P[0].t) / 60 : 0;
+  const L = S.plan.weeks.flatMap(w => w.sessions).filter(analysable);
+  let cands = L.filter(x => x.date === jour);
+  if (!cands.length) cands = L.filter(x => Math.abs(PC.daysBetween(x.date, jour)) === 1 && !(S.activites || {})[x.id]);
+  if (!cands.length) { err.innerHTML = `Aucune séance de course prévue le ${fmt(jour)}. Ouvre la séance concernée dans « Mon plan » et dépose le fichier dans « 📊 Analyse de ta séance ».`; return; }
+  cands.sort((a, b) => (!!(S.activites || {})[a.id] - !!(S.activites || {})[b.id]) || Math.abs((a.durationMin || 0) - duree) - Math.abs((b.durationMin || 0) - duree));
+  err.textContent = '';
+  const s = cands[0];
+  renderSession(s.id);
+  await deposerFichier(s, f, tr);
+}
+$('impGuide').innerHTML = GUIDE_EXPORT;
 
 // ===== Carte cadeau (image à envoyer ou imprimer) =====
 async function dessinerCarteCadeau(r) {
