@@ -341,6 +341,22 @@
   .fic-guide { background: #fff; color: var(--texte, #1f2a17); border-radius: 14px; padding: 4px 12px 10px; margin-top: 8px; font-size: 14px; }
   .fic-guide summary { display: none; } .fic-guide[hidden] { display: none !important; }
   .note .fic .erreur:empty { display: none; }
+  /* ===== Profil : une liste de rubriques qui s'ouvrent ===== */
+  .pr-tete-c { background: var(--topo-b, none) 0 0 / 520px 520px, linear-gradient(135deg, var(--foret, #26331f), #3f6a1b); color: #fff; border-radius: var(--rayon); padding: 18px; margin: 4px 0 6px; display: flex; gap: 14px; align-items: center; }
+  .pr-av { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--lime, #b5ca2c); color: var(--foret, #26331f); display: grid; place-items: center; font: 700 24px var(--titre, sans-serif); }
+  .pr-tete-c h1 { margin: 0; font-size: 24px; color: #fff; } .pr-tete-c p { margin: 2px 0 0; font-size: 13.5px; color: rgba(255,255,255,.82); line-height: 1.35; }
+  .pr-groupe { margin: 18px 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); padding-left: 4px; }
+  #s-profil .carte[data-pr] { padding: 0; margin: 8px 0; }
+  .pr-ligne { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; padding: 13px 14px; font: inherit; color: var(--texte); text-align: left; cursor: pointer; }
+  .pr-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; background: var(--vert-clair, #eef4e0); }
+  .pr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .pr-txt b { font-size: 15.5px; } .pr-txt small { font-size: 13px; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-fl { flex: none; color: var(--gris); font-size: 20px; transition: transform .2s; }
+  .carte.pr-on .pr-fl { transform: rotate(90deg); }
+  .pr-corps { padding: 0 16px 16px; }
+  .pr-corps[hidden] { display: none !important; }
+  .pr-corps > h2:first-child { display: none; }
+  .carte.pr-compte { padding: 14px 16px !important; text-align: center; }
   .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
   .action-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; background: var(--carte); border: 1.5px solid #e1e5d6; border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--foret, #26331f); cursor: pointer; line-height: 1.2; text-align: center; }
   .action-plan:hover { border-color: var(--lime, #b5ca2c); }
@@ -818,8 +834,8 @@
 
   <!-- 5. Profil -->
   <section id="s-profil">
-    <h1>Mon profil</h1>
-    <div class="carte">
+    <div class="pr-tete-c" id="prTete"></div>
+    <div class="carte" data-pr="affichage">
       <h2 style="margin-top:0">Affichage</h2>
       <div class="choix" id="prTheme">
         <label><input type="radio" name="theme" value="auto"><span class="pastille">Automatique</span></label>
@@ -828,12 +844,12 @@
       </div>
       <p class="muted" style="margin-bottom:0">Automatique suit le réglage de ton téléphone. Le mode sombre repose les yeux le soir et la nuit.</p>
     </div>
-    <div class="carte" id="prCycleCarte">
+    <div class="carte" id="prCycleCarte" data-pr="cycle">
       <h2 style="margin-top:0">Suivi du cycle <span class="muted" style="font-weight:400;font-size:14px">(facultatif)</span></h2>
       <label class="coche"><input type="checkbox" id="prCycle"> <span>Ajouter « Règles aujourd’hui ? » à ma forme du matin</span></label>
       <p class="muted" style="margin-bottom:0">Pour voir si ton cycle joue sur ton sommeil, ta fatigue ou tes courbatures. Visible seulement par toi et Benoît. Tu peux l’arrêter quand tu veux.</p>
     </div>
-    <div class="carte parrain-c" id="prParrain">
+    <div class="carte parrain-c" id="prParrain" data-pr="parrain">
       <h2 style="margin-top:0">🎁 Parraine tes amis</h2>
       <p style="margin-top:-4px">Ton ami a <b>-20 %</b> sur son plan avec ton code. Toi, tu gagnes un bon de <b>-25 %</b> sur ton prochain plan à chaque ami, et ton 3e ami de l’année <b>t’offre un plan</b>.</p>
       <div class="code-p" id="prCode">…</div>
@@ -842,7 +858,7 @@
       <div id="prBons"></div>
       <button class="lien" id="btnOffrir" type="button" style="display:block;margin:12px auto 0">🎁 Offrir un plan à quelqu’un</button>
     </div>
-    <div class="carte">
+    <div class="carte" data-pr="fc">
       <label for="prFc">FC max</label>
       <input id="prFc" type="number" inputmode="numeric">
       <label for="prRepos">FC de repos</label>
@@ -851,7 +867,7 @@
       <button class="btn" id="btnFc" type="button">Enregistrer</button>
       <div class="erreur" id="errPr"></div>
     </div>
-    <div class="carte" id="prAbsCarte">
+    <div class="carte" id="prAbsCarte" data-pr="absence">
       <h2 style="margin-top:0">Je ne peux pas m’entraîner</h2>
       <p class="muted">Malade, en vacances, blessé : indique les jours. Les séances sont mises de côté, puis la reprise se fait en douceur. Benoît est prévenu.</p>
       <div class="grille2"><div><label for="abDu">Du</label><input id="abDu" type="date"></div><div><label for="abAu">Au</label><input id="abAu" type="date"></div></div>
@@ -864,7 +880,7 @@
       <div class="erreur" id="errAbs"></div>
       <ul class="liste-p" id="abListe"></ul>
     </div>
-    <div class="carte" id="prPrepCarte">
+    <div class="carte" id="prPrepCarte" data-pr="prep">
       <h2 style="margin-top:0">Mes courses préparatoires</h2>
       <p class="muted">Une course avant ton objectif ? Ton plan l’intègre : séances allégées les jours d’avant, récupération après.</p>
       <label for="cpNom">Nom de la course</label><input id="cpNom" type="text" maxlength="60" placeholder="Trail des Givrés">
@@ -874,7 +890,7 @@
       <div class="erreur" id="errPrep"></div>
       <ul class="liste-p" id="cpListe"></ul>
     </div>
-    <div class="carte">
+    <div class="carte" data-pr="contact">
       <h2 style="margin-top:0">Me contacter</h2>
       <label for="prTel">Mon numéro de téléphone (WhatsApp)</label>
       <input id="prTel" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="06 12 34 56 78">
@@ -882,7 +898,7 @@
       <button class="btn" id="btnTel" type="button">Enregistrer</button>
       <div class="erreur" id="errTel"></div>
     </div>
-    <div class="carte" id="prAllCarte">
+    <div class="carte" id="prAllCarte" data-pr="allures">
       <h2 style="margin-top:0">Mes allures</h2>
       <p class="muted">Un chrono récent (moins de 6 mois) ou ton test demi-Cooper calcule ta VMA et tes allures en min/km.</p>
       <div style="display:flex;gap:8px"><select id="prChDist" style="flex:1"><option value="">Aucun</option><option value="cooper">Test demi-Cooper (6 min)</option><option value="5k">5 km</option><option value="10k">10 km</option><option value="semi">Semi</option><option value="marathon">Marathon</option></select>
@@ -891,18 +907,18 @@
       <button class="btn" id="btnAll" type="button">Enregistrer</button>
       <div class="erreur" id="errAll"></div>
     </div>
-    <div class="carte">
+    <div class="carte" data-pr="rappels">
       <h2 style="margin-top:0">Rappels</h2>
       <p class="muted">Une notification la veille de chaque séance, vers 19 h, avec le programme du lendemain.</p>
       <button class="btn second" id="btnNotif" type="button">Activer les notifications</button>
       <p class="muted" id="notifEtat"></p>
     </div>
-    <div class="carte" id="prInstall">
+    <div class="carte" id="prInstall" data-pr="install">
       <h2 style="margin-top:0">Installer l’appli</h2>
       <p class="muted" id="installTxt"></p>
       <button class="btn second" id="btnInstall" type="button" hidden>Installer sur mon téléphone</button>
     </div>
-    <div class="carte">
+    <div class="carte" data-pr="programme">
       <h2 style="margin-top:0">Mon programme</h2>
       <p class="muted">Les séances déjà passées et tes retours sont gardés ; le plan est recalculé à partir d’aujourd’hui.</p>
       <div id="pgBy" hidden>
@@ -929,7 +945,7 @@
       <div class="erreur" id="errPg"></div>
       <button class="btn" id="btnPg" type="button">Mettre à jour mon plan</button>
     </div>
-    <div class="carte">
+    <div class="carte pr-compte" data-pr="compte">
       <p class="muted">Changer d'appareil ? Ressaisis simplement ton code d'activation.</p>
       <p class="muted"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--vert-fonce)">Conditions d’utilisation et confidentialité</a></p>
       <button class="btn second" id="btnQuitter" type="button">Se déconnecter</button>
@@ -3514,6 +3530,7 @@ $('btnMenu').onclick = () => {
   $('pgRenfo').innerHTML = UI.extra('pgrenfo', A.renfoPerWeek == null ? 1 : +A.renfoPerWeek);
   $('pgRecup').innerHTML = UI.extra('pgrecup', A.recupPerWeek == null ? 0 : +A.recupPerWeek); veloUI('pgVelo', 'pgVeloPlusC', A.velo || [], !!A.veloPlus);
   show('profil');
+  document.querySelectorAll('#s-profil .carte.pr-on').forEach(prFermer); majResumesProfil(); setTimeout(majResumesProfil, 900);
 };
 $('btnPg').onclick = async () => {
   $('errPg').textContent = '';
@@ -3723,7 +3740,56 @@ $('btnAbs').onclick = async () => {
 $('btnPrep').onclick = async () => {
   if (await modifPlan('/api/prep', { name: $('cpNom').value, date: $('cpDate').value, km: +$('cpKm').value || null, dplus: +$('cpDp').value || null }, 'errPrep', 'Course ajoutée à ton plan.')) { ['cpNom', 'cpDate', 'cpKm', 'cpDp'].forEach(i => { $(i).value = ''; }); }
 };
-const ouvrirProfilSur = id => { $('btnMenu').click(); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+const ouvrirProfilSur = id => { $('btnMenu').click(); prOuvrir($(id)); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+// ===== Profil rangé en rubriques =====
+const PR = {
+  programme: ['🗓️', 'Mon programme', 'prepa'], fc: ['❤️', 'Mes fréquences cardiaques', 'prepa'], allures: ['⏱️', 'Mes allures', 'prepa'],
+  absence: ['🤒', 'Je ne peux pas m’entraîner', 'prepa'], prep: ['🏁', 'Mes courses préparatoires', 'prepa'],
+  rappels: ['🔔', 'Rappels', 'reglages'], contact: ['📞', 'Me contacter', 'reglages'], cycle: ['🌙', 'Suivi du cycle', 'reglages'],
+  affichage: ['🎨', 'Affichage', 'reglages'], install: ['📲', 'Installer l’appli', 'reglages'], parrain: ['🎁', 'Parrainer ou offrir', 'partager'],
+};
+const PR_G = { prepa: 'Ma prépa', reglages: 'Mes réglages', partager: 'Partager' };
+(function rangerProfil() {
+  const sec = $('s-profil'), compte = sec.querySelector('[data-pr="compte"]');
+  for (const g of Object.keys(PR_G)) {
+    const t = document.createElement('div'); t.className = 'pr-groupe'; t.textContent = PR_G[g]; sec.insertBefore(t, compte);
+    for (const k of Object.keys(PR).filter(k => PR[k][2] === g)) {
+      const c = sec.querySelector(`[data-pr="${k}"]`); if (!c) continue;
+      const corps = document.createElement('div'); corps.className = 'pr-corps'; corps.hidden = true;
+      while (c.firstChild) corps.appendChild(c.firstChild);
+      const l = document.createElement('button'); l.type = 'button'; l.className = 'pr-ligne';
+      l.innerHTML = `<span class="pr-ico" aria-hidden="true">${PR[k][0]}</span><span class="pr-txt"><b>${PR[k][1]}</b><small id="prRes-${k}"></small></span><span class="pr-fl" aria-hidden="true">›</span>`;
+      l.onclick = () => corps.hidden ? prOuvrir(c) : prFermer(c);
+      c.appendChild(l); c.appendChild(corps); sec.insertBefore(c, compte);
+    }
+  }
+})();
+function prFermer(c) { const b = c.querySelector('.pr-corps'); if (b) b.hidden = true; c.classList.remove('pr-on'); majResumesProfil(); }
+function prOuvrir(c) {
+  if (!c) return;
+  document.querySelectorAll('#s-profil .carte.pr-on').forEach(x => { if (x !== c) prFermer(x); });
+  const b = c.querySelector('.pr-corps'); if (b) b.hidden = false; c.classList.add('pr-on');
+  setTimeout(() => { const r = c.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * .6) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+}
+function majResumesProfil() {
+  if (!S || !S.plan) return;
+  const A = S.plan.answers || {}, J = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], NIV = { debutant: 'Débutant', decouverte: 'Découverte', intermediaire: 'Intermédiaire', confirme: 'Confirmé' };
+  const set = (k, t) => { const e = $('prRes-' + k); if (e) e.textContent = t; };
+  set('programme', [NIV[A.level] || '', A.sessionsPerWeek ? A.sessionsPerWeek + ' séances/sem.' : '', (A.days || []).map(d => J[d]).join(' ')].filter(Boolean).join(' · '));
+  set('fc', S.plan.fcmax ? `FC max ${S.plan.fcmax}${S.plan.fcrepos ? ' · repos ' + S.plan.fcrepos : ''}` : 'À renseigner pour des zones précises');
+  const pr = A.paceRef; set('allures', pr ? (pr.dist === 'cooper' ? 'Test demi-Cooper' : 'Chrono ' + pr.dist) + ' enregistré' : 'Aucun chrono enregistré');
+  const ab = (S.plan.absences || []).filter(a => a.to >= today()); set('absence', ab.length ? `${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure' }[ab[0].motif] || 'Absence'} jusqu’au ${fmt(ab[0].to)}` : 'Malade, vacances, blessure');
+  const cp = (S.plan.coursesPrep || []).filter(c => c.date >= today()); set('prep', cp.length ? `${cp.length} prévue${cp.length > 1 ? 's' : ''} · ${cp[0].name || cp[0].nom || ''}` : 'Une course avant ton objectif ?');
+  set('rappels', ($('notifEtat').textContent || '').trim().slice(0, 60) || 'La veille de chaque séance, vers 19 h');
+  set('contact', A.phone ? 'WhatsApp : ' + A.phone : 'Aucun numéro donné');
+  set('cycle', A.cycle ? 'Activé' : 'Désactivé');
+  set('affichage', { auto: 'Automatique', clair: 'Clair', dark: 'Sombre' }[(() => { try { return localStorage.getItem('pc_theme') || 'auto'; } catch (e) { return 'auto'; } })()] || 'Automatique');
+  set('install', 'Sur ton écran d’accueil, comme une vraie appli');
+  set('parrain', 'Ton code : -20 % pour un ami, un bon pour toi');
+  const nom = S.firstName || A.firstName || '';
+  const w = S.plan.weeks, cw = typeof currentWeek === 'function' ? currentWeek(S.plan) : -1;
+  $('prTete').innerHTML = `<div class="pr-av">${esc((nom || '🏃').slice(0, 1).toUpperCase())}</div><div><h1>${esc(nom || 'Mon profil')}</h1><p>${esc(S.race.name)} · ${fmt(S.race.date)}${cw >= 0 && w[cw] ? `<br>Semaine ${cw + 1} sur ${w.length}` : ''}</p></div>`;
+}
 $('btnAbsence').onclick = () => ouvrirProfilSur('prAbsCarte');
 $('btnPrepLien').onclick = () => ouvrirProfilSur('prPrepCarte');
 
