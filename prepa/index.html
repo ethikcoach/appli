@@ -331,6 +331,20 @@
   input[type=email], input[type=time] { width: 100%; font-size: 16px; padding: 12px 13px; border: 1.5px solid var(--bord); border-radius: 12px; background: var(--carte); }
   .contact-b { background: #fff6e0; border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
   .contact-b a { color: var(--foret, #26331f); font-weight: 700; }
+  .imp { margin: 12px 0; }
+  .imp-ligne { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid rgba(225,229,214,.9); border-radius: var(--rayon); padding: 12px 14px; cursor: pointer; box-shadow: 0 1px 2px rgba(38,51,31,.06), 0 6px 18px rgba(38,51,31,.05); margin: 0; font-weight: 400; }
+  .imp-ligne:active { transform: scale(.99); }
+  .imp-ligne input { display: none; }
+  .imp-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--lime, #b5ca2c); background: linear-gradient(135deg, var(--foret, #26331f), #4a7a1c); }
+  .imp-ico svg { width: 24px; height: 24px; }
+  .imp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
+  .imp-txt b { font-size: 15.5px; color: var(--texte); }
+  .imp-txt small { font-size: 13px; font-weight: 400; color: var(--gris); }
+  .imp-btn { flex: none; background: var(--vert); color: #fff; font-weight: 700; font-size: 13.5px; padding: 8px 14px; border-radius: 999px; }
+  .imp-aide { display: block; margin: 6px 4px 0 auto; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--gris); text-decoration: underline; cursor: pointer; }
+  .imp .erreur:empty { display: none; }
+  #pImport[hidden], #impGuide[hidden] { display: none !important; }
+  #impGuide .an-guide summary { display: none; } #impGuide .carte { margin-top: 8px; }
   .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
   .action-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; background: var(--carte); border: 1.5px solid #e1e5d6; border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--foret, #26331f); cursor: pointer; line-height: 1.2; text-align: center; }
   .action-plan:hover { border-color: var(--lime, #b5ca2c); }
@@ -473,6 +487,7 @@
   html[data-theme=dark] .note input:not([type=radio]):not([type=checkbox]):not([type=range]), html[data-theme=dark] .note textarea, html[data-theme=dark] .note select { background: #fff; color: #1f2a17; border-color: #fff; }
   html[data-theme=dark] .note .muted { color: rgba(255,255,255,.85); }
   html[data-theme=dark] .note .btn { background: #fff; color: #3d6b10; }
+  html[data-theme=dark] .imp-ligne { border-color: var(--bord); }
   html[data-theme=dark] .pf-jj { background: #262f1f; color: var(--texte); }
   html[data-theme=dark] svg text[fill="#26331f"], html[data-theme=dark] svg text[fill="#3b3f44"] { fill: var(--texte); }
   html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
@@ -684,12 +699,15 @@
     </div>
     <div id="pFil"></div>
     <div id="pAuj"></div>
-    <div class="carte imp-carte" id="pImport">
-      <h2 style="margin:0 0 4px">📊 Analyser ma séance</h2>
-      <p class="muted" style="margin:0 0 10px">Dépose le fichier de ta montre (.FIT, .GPX, .TCX ou .ZIP) : l’appli retrouve la séance du jour toute seule. Benoît voit l’analyse aussi.</p>
-      <label class="btn second" style="display:block;text-align:center;margin:0"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">Choisir le fichier de ma montre</label>
+    <div class="imp" id="pImport" hidden>
+      <label class="imp-ligne"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">
+        <span class="imp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></span>
+        <span class="imp-txt"><b>Analyser ma séance</b><small>Le fichier de ta montre : zones, allure, dénivelé</small></span>
+        <span class="imp-btn">Importer</span>
+      </label>
+      <button class="imp-aide" type="button" id="impAideBtn">Comment récupérer le fichier ?</button>
       <div class="erreur" id="errImp"></div>
-      <div id="impGuide"></div>
+      <div id="impGuide" hidden></div>
     </div>
     <div id="pMatin"></div>
     <div id="pCourse"></div>
@@ -4035,7 +4053,13 @@ async function importerSeance(f) {
   renderSession(s.id);
   await deposerFichier(s, f, tr);
 }
-$('impGuide').innerHTML = GUIDE_EXPORT;
+$('impGuide').innerHTML = `<div class="carte">${GUIDE_EXPORT.replace('<details class="an-guide">', '<details class="an-guide" open>')}</div>`;
+$('impAideBtn').onclick = () => { $('impGuide').hidden = !$('impGuide').hidden; };
+// La ligne n'apparaît que s'il y a une séance de course récente (3 derniers jours) pas encore analysée
+function majImport() {
+  const t = today(), L = S.plan ? S.plan.weeks.flatMap(w => w.sessions) : [];
+  $('pImport').hidden = !L.some(x => analysable(x) && x.date <= t && x.date >= PC.addDays(t, -3) && !(S.activites || {})[x.id]);
+}
 
 // ===== Carte cadeau (image à envoyer ou imprimer) =====
 async function dessinerCarteCadeau(r) {
@@ -4135,6 +4159,7 @@ function renderBilan(P) {
     <p style="margin:6px 0 0">${mot}${moy && FORME[Math.round(moy)] ? ` En moyenne, tu t’es senti : ${FORME[Math.round(moy)].txt.toLowerCase()}.` : ''}</p>${suite ? `<p class="muted" style="margin:6px 0 0">${esc(suite)}</p>` : ''}</div>`;
 }
 function renderAujourdhui(P) {
+  try { majImport(); } catch (e) {}
   const t = today();
   if (t > S.race.date) return ($('pAuj').innerHTML = '');
   const toutes = P.weeks.flatMap(w => w.sessions);
