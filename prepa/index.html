@@ -331,20 +331,16 @@
   input[type=email], input[type=time] { width: 100%; font-size: 16px; padding: 12px 13px; border: 1.5px solid var(--bord); border-radius: 12px; background: var(--carte); }
   .contact-b { background: #fff6e0; border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: 15px; }
   .contact-b a { color: var(--foret, #26331f); font-weight: 700; }
-  .imp { margin: 12px 0; }
-  .imp-ligne { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid rgba(225,229,214,.9); border-radius: var(--rayon); padding: 12px 14px; cursor: pointer; box-shadow: 0 1px 2px rgba(38,51,31,.06), 0 6px 18px rgba(38,51,31,.05); margin: 0; font-weight: 400; }
-  .imp-ligne:active { transform: scale(.99); }
-  .imp-ligne input { display: none; }
-  .imp-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--lime, #b5ca2c); background: linear-gradient(135deg, var(--foret, #26331f), #4a7a1c); }
-  .imp-ico svg { width: 24px; height: 24px; }
-  .imp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
-  .imp-txt b { font-size: 15.5px; color: var(--texte); }
-  .imp-txt small { font-size: 13px; font-weight: 400; color: var(--gris); }
-  .imp-btn { flex: none; background: var(--vert); color: #fff; font-weight: 700; font-size: 13.5px; padding: 8px 14px; border-radius: 999px; }
-  .imp-aide { display: block; margin: 6px 4px 0 auto; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--gris); text-decoration: underline; cursor: pointer; }
-  .imp .erreur:empty { display: none; }
-  #pImport[hidden], #impGuide[hidden] { display: none !important; }
-  #impGuide .an-guide summary { display: none; } #impGuide .carte { margin-top: 8px; }
+  .fic { margin-top: 14px; }
+  .fic-l { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.16); border: 1px dashed rgba(255,255,255,.55); border-radius: 16px; padding: 10px 12px; cursor: pointer; margin: 0; font-weight: 400; }
+  .fic-l input { display: none; }
+  .fic-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
+  .fic-t b { font-size: 15px; color: #fff; } .fic-t small { font-size: 12.5px; color: rgba(255,255,255,.85); }
+  .fic-b { flex: none; background: #fff; color: #3d6b10; font-weight: 700; font-size: 13.5px; padding: 7px 13px; border-radius: 999px; }
+  .fic-aide { display: block; margin: 6px 2px 0 auto; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: rgba(255,255,255,.85); text-decoration: underline; cursor: pointer; }
+  .fic-guide { background: #fff; color: var(--texte, #1f2a17); border-radius: 14px; padding: 4px 12px 10px; margin-top: 8px; font-size: 14px; }
+  .fic-guide summary { display: none; } .fic-guide[hidden] { display: none !important; }
+  .note .fic .erreur:empty { display: none; }
   .liens-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 2px; }
   .action-plan { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; background: var(--carte); border: 1.5px solid #e1e5d6; border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--foret, #26331f); cursor: pointer; line-height: 1.2; text-align: center; }
   .action-plan:hover { border-color: var(--lime, #b5ca2c); }
@@ -394,14 +390,12 @@
   @media print { .tb td select { border: 0; appearance: none; -webkit-appearance: none; background: none; } }
   .tb td.g input { width: 46px; text-align: right; }
   .tb .note { display: block; font-size: 11.5px; color: #8a4a0c; font-weight: 600; }
-  .imp-titre { display: none; }
   @media print {
     body { background: var(--carte) !important; }
     header, .non-imp, #btnRetour3, .seance-tete, #demoBarre, #toast, nav { display: none !important; }
     main section:not(#s-tableau) { display: none !important; }
     #s-tableau { display: block !important; }
-    .imp-titre { display: block; } .imp-titre h2 { margin: 0; color: #26331f; } .imp-titre p { margin: 2px 0 8px; font-size: 11px; }
-    .tb-wrap { box-shadow: none; border-radius: 0; overflow: visible; }
+      .tb-wrap { box-shadow: none; border-radius: 0; overflow: visible; }
     .tb { font-size: 10px; min-width: 0; } .tb td input, .tb .ed { padding: 1px; min-height: 0; border: 0; background: transparent; } .tb .ed:empty::before { color: #bbb; } .tb .ecart { display: none; }
     .tb tr.nuit td { background: #e8f0fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .tb tr.renfort td { background: #fbefdc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -487,7 +481,6 @@
   html[data-theme=dark] .note input:not([type=radio]):not([type=checkbox]):not([type=range]), html[data-theme=dark] .note textarea, html[data-theme=dark] .note select { background: #fff; color: #1f2a17; border-color: #fff; }
   html[data-theme=dark] .note .muted { color: rgba(255,255,255,.85); }
   html[data-theme=dark] .note .btn { background: #fff; color: #3d6b10; }
-  html[data-theme=dark] .imp-ligne { border-color: var(--bord); }
   html[data-theme=dark] .pf-jj { background: #262f1f; color: var(--texte); }
   html[data-theme=dark] svg text[fill="#26331f"], html[data-theme=dark] svg text[fill="#3b3f44"] { fill: var(--texte); }
   html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
@@ -699,16 +692,6 @@
     </div>
     <div id="pFil"></div>
     <div id="pAuj"></div>
-    <div class="imp" id="pImport" hidden>
-      <label class="imp-ligne"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">
-        <span class="imp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></span>
-        <span class="imp-txt"><b>Analyser ma séance</b><small>Le fichier de ta montre : zones, allure, dénivelé</small></span>
-        <span class="imp-btn">Importer</span>
-      </label>
-      <button class="imp-aide" type="button" id="impAideBtn">Comment récupérer le fichier ?</button>
-      <div class="erreur" id="errImp"></div>
-      <div id="impGuide" hidden></div>
-    </div>
     <div id="pMatin"></div>
     <div id="pCourse"></div>
     <div id="pBandeaux"></div>
@@ -779,6 +762,7 @@
         <div class="smileys" id="sSmileys" role="radiogroup" aria-label="Je me suis senti"></div>
         <label for="sMin">Durée réelle (min)</label>
         <input id="sMin" type="number" inputmode="numeric">
+        <div id="sMontreFic"></div>
       </div>
       <label class="coche"><input type="checkbox" id="sDouleur"> <span>J'ai ressenti une douleur <span class="muted" style="font-weight:400">(Benoît est prévenu)</span></span></label>
       <div id="sDouleurDet" hidden style="background:#fdf1e4;border-radius:12px;padding:4px 12px 12px;margin-bottom:6px">
@@ -3305,7 +3289,6 @@ $('btnEnvoyer').onclick = async () => {
   finally { $('btnEnvoyer').disabled = false; }
 };
 $('btnRetour').onclick = () => renderPlan();
-$('impFichier').onchange = () => { const f = $('impFichier').files[0]; $('impFichier').value = ''; importerSeance(f); };
 $('sAvance').onclick = () => { $('sAvance').hidden = true; $('sRetour').style.display = ''; $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 // ===== Lecture du retour en contexte (intensité de la séance + jours précédents) =====
@@ -3987,14 +3970,19 @@ const GUIDE_EXPORT = `<details class="an-guide"><summary>Comment récupérer le 
   <p><b>Sur téléphone :</b> enregistre le fichier dans « Fichiers » (ou « Téléchargements »), puis touche « Choisir le fichier » ici.</p></details>`;
 function renderAnalyse(s) {
   const t = today(), R = S.activites && S.activites[s.id];
-  if (!R && (s.type === 'course' && s.date > t || s.date > t || s.renfo || s.recup)) return ($('sAnalyse').innerHTML = '');
+  $('sMontreFic').innerHTML = '';
+  if (!R && (s.renfo || s.recup || s.type === 'repos')) return ($('sAnalyse').innerHTML = '');
   cssAnalyse();
   if (!R) {
-    $('sAnalyse').innerHTML = `<div class="carte an-ajout"><h2 style="margin-top:0">📊 Analyse de ta séance</h2>
-      <p class="muted" style="margin-top:-6px">Dépose le fichier de ta montre : zones cardiaques, allure, ${S.race.type.startsWith('trail') ? 'dénivelé, allure ajustée à la pente, ' : ''}répétitions, et la comparaison avec la séance prévue. Benoît le voit aussi.</p>
-      <label class="btn" style="display:block;text-align:center;margin:0"><input type="file" id="anFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">Choisir le fichier</label>
-      <div class="erreur" id="errAn"></div>${GUIDE_EXPORT}</div>`;
+    // Pas encore d'analyse : proposition discrète au moment de noter la séance
+    $('sAnalyse').innerHTML = '';
+    $('sMontreFic').innerHTML = `<div class="fic">
+      <label class="fic-l"><input type="file" id="anFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip">
+        <span class="fic-t"><b>📊 Le fichier de ma montre</b><small>Facultatif : zones, allure${S.race.type.startsWith('trail') ? ', dénivelé' : ''} analysés. Benoît le voit aussi.</small></span><span class="fic-b">Importer</span></label>
+      <button class="fic-aide" type="button" id="anAide">Comment récupérer le fichier ?</button>
+      <div class="erreur" id="errAn"></div><div class="fic-guide" id="anGuide" hidden>${GUIDE_EXPORT.replace('<details class="an-guide">', '<details class="an-guide" open>')}</div></div>`;
     $('anFichier').onchange = () => deposerFichier(s, $('anFichier').files[0]);
+    $('anAide').onclick = () => { $('anGuide').hidden = !$('anGuide').hidden; };
     return;
   }
   $('sAnalyse').innerHTML = `<div class="carte"><h2 style="margin-top:0">📊 Analyse de ta séance</h2><div id="anCorps">${PC.activiteHTML(R, SERIES[s.id] || null, { coachNote: R.coach })}</div>
@@ -4052,13 +4040,6 @@ async function importerSeance(f) {
   const s = cands[0];
   renderSession(s.id);
   await deposerFichier(s, f, tr);
-}
-$('impGuide').innerHTML = `<div class="carte">${GUIDE_EXPORT.replace('<details class="an-guide">', '<details class="an-guide" open>')}</div>`;
-$('impAideBtn').onclick = () => { $('impGuide').hidden = !$('impGuide').hidden; };
-// La ligne n'apparaît que s'il y a une séance de course récente (3 derniers jours) pas encore analysée
-function majImport() {
-  const t = today(), L = S.plan ? S.plan.weeks.flatMap(w => w.sessions) : [];
-  $('pImport').hidden = !L.some(x => analysable(x) && x.date <= t && x.date >= PC.addDays(t, -3) && !(S.activites || {})[x.id]);
 }
 
 // ===== Carte cadeau (image à envoyer ou imprimer) =====
@@ -4159,7 +4140,6 @@ function renderBilan(P) {
     <p style="margin:6px 0 0">${mot}${moy && FORME[Math.round(moy)] ? ` En moyenne, tu t’es senti : ${FORME[Math.round(moy)].txt.toLowerCase()}.` : ''}</p>${suite ? `<p class="muted" style="margin:6px 0 0">${esc(suite)}</p>` : ''}</div>`;
 }
 function renderAujourdhui(P) {
-  try { majImport(); } catch (e) {}
   const t = today();
   if (t > S.race.date) return ($('pAuj').innerHTML = '');
   const toutes = P.weeks.flatMap(w => w.sessions);
