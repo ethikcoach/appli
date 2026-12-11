@@ -79,7 +79,7 @@
   @keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--lime); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
   /* Listes cliquables */
-  .liste { display: flex; flex-direction: column; }
+  .liste { display: flex; flex-direction: column; clear: both; }
   .ligne { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--bord); text-decoration: none; color: inherit; }
   .ligne:first-child { border-top: 0; }
   a.ligne:hover, button.ligne:hover { background: #f8f9f4; }
@@ -198,7 +198,11 @@
   .btn.wa:hover { background: #1ebe5a; }
   .btn.wa.off { background: #eef0ea; color: var(--gris); }
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--foret); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 20; max-width: min(90vw, 460px); text-align: center; }
-  @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; } nav a { padding: 10px 10px; } }
+  @media (max-width: 600px) { .seance { grid-template-columns: 1fr; padding-left: 12px; } .seance .etat { text-align: left; }
+    nav { overflow-x: auto; scrollbar-width: none; gap: 0; padding: 0 6px; } nav::-webkit-scrollbar { display: none; }
+    nav a { padding: 10px 7px; white-space: nowrap; font-size: 14px; flex: none; }
+    .barre { gap: 8px; padding: 8px 12px; } .barre .nom { font-size: 19px; white-space: nowrap; } .barre .nom small { font-size: 11px; }
+    .barre .reg { padding: 6px 10px; font-size: 13px; white-space: nowrap; } }
   .notif-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1.5px solid var(--lime); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
@@ -209,7 +213,7 @@
   <div class="barre">
     <img src="icon-192.png" alt="">
     <div class="nom">Espace coach<small>Ethik'Coach · Prépa Course</small></div>
-    <a class="reg" href="/" style="text-decoration:none;margin-left:auto">‹ Appli Ethik’Coach</a>
+    <a class="reg" href="/" style="text-decoration:none;margin-left:auto">‹ Appli</a>
     <button class="reg" id="btnReg" type="button" hidden style="margin-left:0">Connexion</button>
   </div>
   <nav id="nav" hidden>
@@ -2240,7 +2244,7 @@ async function route() {
     if (r === 'connexion') { $('btnDeco').hidden = false; return voir('connexion'); }
     if (r === 'courses') { await chargerBase(); afficherCourses(); return voir('courses'); }
     if (r === 'athletes') { await chargerAthletes(true); afficherAthletes(); return voir('athletes'); }
-    if (r === 'jour' || r.startsWith('jour=')) { const d = r.startsWith('jour=') ? r.slice(5) : ''; D.jour = await call('/api/admin/aujourdhui' + (d ? '?d=' + d : '')); afficherJour(); return voir('jour'); }
+    if (r === 'jour') { const d = /^\d{4}-\d{2}-\d{2}$/.test(id || '') ? id : ''; D.jour = await call('/api/admin/aujourdhui' + (d ? '?d=' + d : '')); afficherJour(); return voir('jour'); }
     if (r === 'nouvelle') { return voir('nouvelle'); }
     if (r === 'course' && id) { await chargerBase(); await afficherCourse(decodeURIComponent(id)); return voir('course'); }
     if (r === 'athlete' && id) { await afficherAthlete(decodeURIComponent(id)); return voir('athlete'); }

@@ -244,7 +244,7 @@
   .cal-tot { font-size: 11px; color: var(--gris); display: flex; align-items: center; justify-content: flex-end; text-align: right; line-height: 1.1; white-space: nowrap; }
   #player { position: fixed; inset: 0; z-index: 20; overflow: hidden; color: #fff; background: var(--plc, var(--foret));
     background: var(--topo-b) 0 0 / 520px 520px, linear-gradient(165deg, color-mix(in srgb, var(--plc, #26331f) 88%, #fff) 0%, var(--plc, #26331f) 45%, color-mix(in srgb, var(--plc, #26331f) 60%, #000) 100%); display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); transition: background .4s; }
-  #player[hidden] { display: none; }
+  #player[hidden], #sAvance[hidden] { display: none !important; }
   .pl-haut { display: flex; align-items: center; gap: 10px; }
   .pl-titre { flex: 1; text-align: center; font-weight: 600; font-size: 15px; opacity: .9; }
   .pl-mini { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 999px; padding: 9px 12px; font-size: 13px; font-weight: 600; min-height: 40px; font-family: inherit; }
@@ -443,7 +443,7 @@
   /* ===== Mode sombre ===== */
   html[data-theme=dark] { color-scheme: dark; --carte: #1c2318; --texte: #e6ebdd; --gris: #a4ab9c; --gris-clair: #0f140c; --bord: #323d2a; --vert-clair: #243219; --vert-fonce: #b2d168; --vert: #8dbb3a; }
   html[data-theme=dark] body { background: var(--gris-clair); }
-  html[data-theme=dark] input, html[data-theme=dark] textarea, html[data-theme=dark] select { background: #141a11; color: var(--texte); border-color: var(--bord); }
+  html[data-theme=dark] input:not([type=range]), html[data-theme=dark] textarea, html[data-theme=dark] select { background: #141a11; color: var(--texte); border-color: var(--bord); }
   html[data-theme=dark] .muted { color: var(--gris); }
   html[data-theme=dark] .btn.second { background: transparent; color: var(--vert-fonce); border-color: var(--vert); }
   html[data-theme=dark] .pastille { background: #141a11; color: var(--texte); border-color: var(--bord); }
@@ -470,6 +470,14 @@
   html[data-theme=dark] details.mot-r, html[data-theme=dark] .fil-groupe { background: var(--carte); }
   html[data-theme=dark] .montre-cible span { color: var(--texte); }
   html[data-theme=dark] img[src*="icon-192"] { background: #fff; }
+  html[data-theme=dark] .note input:not([type=radio]):not([type=checkbox]):not([type=range]), html[data-theme=dark] .note textarea, html[data-theme=dark] .note select { background: #fff; color: #1f2a17; border-color: #fff; }
+  html[data-theme=dark] .note .muted { color: rgba(255,255,255,.85); }
+  html[data-theme=dark] .note .btn { background: #fff; color: #3d6b10; }
+  html[data-theme=dark] .pf-jj { background: #262f1f; color: var(--texte); }
+  html[data-theme=dark] svg text[fill="#26331f"], html[data-theme=dark] svg text[fill="#3b3f44"] { fill: var(--texte); }
+  html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
+  html[data-theme=dark] .note .pastille { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35); }
+  html[data-theme=dark] .note input:checked + .pastille { background: #fff; color: #3d6b10; border-color: #fff; }
 </style>
 </head>
 <body>
@@ -635,7 +643,7 @@
       <div class="jours" id="qRepos7"></div>
       <p class="muted">« Auto » : on le choisit pour toi, en général le lundi ou le lendemain de la sortie longue.</p>
       <label for="qFc">FC max (si tu la connais)</label>
-      <input id="qFc" type="number" inputmode="numeric" placeholder="ex. 186 — sinon un test est prévu en semaine 2">
+      <input id="qFc" type="number" inputmode="numeric" placeholder="ex. 186 (sinon : test en semaine 2)">
       <label for="qRepos">FC de repos (si tu la connais)</label>
       <input id="qRepos" type="number" inputmode="numeric" placeholder="ex. 52 — mesurée au réveil, allongé">
       <div id="qAll" hidden>
@@ -696,7 +704,7 @@
     </div>
     </div>
     <div id="vMessages" hidden>
-      <div class="carte"><h2 style="margin-top:0">Écrire à Benoît</h2><p class="muted" style="margin-top:-6px">Une question ou un souci sur ta prépa : écris-lui ici, il est prévenu et te répond. Pour une séance précise, utilise « Un problème ? » sous la séance. Si tout va bien, pas besoin de le prévenir : note-le dans ton carnet de séance.</p>
+      <div class="carte"><h2 style="margin-top:0">Écrire à Benoît</h2><p class="muted" style="margin-top:-6px">Une question ou un souci sur ta prépa : écris-lui ici, il est prévenu et te répond. Pour une séance précise, utilise « Besoin de Benoît ? » sous la séance. Si tout va bien, pas besoin de le prévenir : note-le dans ton carnet de séance.</p>
         <textarea id="mTxt" rows="3" placeholder="Ton message"></textarea>
         <button class="btn" id="btnMsg" type="button" style="margin-top:10px">Envoyer à Benoît</button><div class="erreur" id="errMsg"></div>
         <a class="appel" href="tel:+33611323245">📞 Urgent ? Appeler Benoît</a></div>
@@ -706,7 +714,7 @@
 
   <!-- 4. Séance -->
   <section id="s-seance">
-    <button class="lien" id="btnRetour" type="button">← Retour au plan</button>
+    <button class="lien" id="btnRetour" type="button">← Retour</button>
     <div class="seance-tete">
       <h1 id="sTitre"></h1>
       <p class="muted" id="sSous"></p>
@@ -731,6 +739,7 @@
     </div>
     <div id="sAnalyse"></div>
     <div id="sLecture"></div>
+    <button class="lien" id="sAvance" type="button" hidden style="display:block;margin:4px 0 14px">Tu l’as faite en avance ? Noter ma séance</button>
     <div class="carte note" id="sRetour">
       <h2 class="note-tit">Noter ma séance</h2>
       <div class="choix">
@@ -781,7 +790,7 @@
 
   <!-- Tableau nutrition backyard -->
   <section id="s-tableau">
-    <button class="lien" id="btnRetour3" type="button">← Retour au plan</button>
+    <button class="lien" id="btnRetour3" type="button">← Retour</button>
     <div class="seance-tete"><h1>Mon tableau boucle par boucle</h1><p class="muted" id="tbSous"></p></div>
     <div class="carte non-imp">
       <p style="margin-top:0">Choisis ton objectif et indique ta boisson. Puis, boucle par boucle, écris ton produit et ses glucides (sur l’emballage) : le tableau additionne et te dit si tu es dans la cible.</p>
@@ -800,7 +809,6 @@
 
   <!-- 5. Profil -->
   <section id="s-profil">
-    <button class="lien" id="btnRetour2" type="button">← Retour au plan</button>
     <h1>Mon profil</h1>
     <div class="carte">
       <h2 style="margin-top:0">Affichage</h2>
@@ -3058,7 +3066,7 @@ function renderPlan() {
   renderMots(); renderCourse(P); renderMatin(P); renderFilAlerte(); renderAujourdhui(P); renderAvenir(P);
   const ong = S.onglet || 'accueil';
   $('vAccueil').hidden = ong !== 'accueil'; $('vPlan').hidden = ong !== 'plan'; $('vMessages').hidden = ong !== 'messages';
-  $('pLegende').hidden = vue !== 'ensemble';
+  $('pLegende').hidden = true;
   if (ong === 'messages') renderMessages();
   verifierBadges(P);
   document.querySelectorAll('.onglets button').forEach(bt => { bt.classList.toggle('on', bt.dataset.v === vue); bt.setAttribute('aria-selected', bt.dataset.v === vue); bt.onclick = () => { S.view = bt.dataset.v; save(); renderPlan(); }; });
@@ -3087,6 +3095,7 @@ function renderEnsemble(P, cw) {
     if (x.type === 'course') return `<span class="pt${ok}" style="background:var(--lime);color:var(--foret)">${ICO.course}</span>`;
     if (x.renfo) return `<span class="pt${ok}" style="background:#8b9096">${ICO.renfo}</span>`;
     if (x.recup) return `<span class="pt${ok}" style="background:#3f7d74">${ICO.recup}</span>`;
+    if (x.type === 'velo') return `<span class="pt${ok}" style="background:var(--z2)">${ICO.velo}</span>`;
     return `<span class="pt${ok}" style="background:var(--z${x.mainZone || 2})">${x.type === 'test_fc' || x.type === 'test_vma' ? ICO.test : ICO.run}</span>`;
   };
   let mois = '', cal = '';
@@ -3119,7 +3128,7 @@ function renderEnsemble(P, cw) {
     <svg class='relief-sep' viewBox='0 0 400 22' preserveAspectRatio='none' aria-hidden='true'><path d='M0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9' fill='none' stroke='#b5ca2c' stroke-width='2' stroke-linejoin='round'/><path d='M0 22 L0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9 L400 22Z' fill='#b5ca2c' fill-opacity='.14'/></svg>
     <h2 style="margin:4px 0 2px">Calendrier</h2>
     <p class="muted">Touche un jour pour ouvrir sa séance, ou le numéro de semaine pour la voir en entier. Les séances faites sont cerclées de vert.</p>
-    <div class="legende" style="margin-top:8px"><span><i style="background:var(--z2)"></i>Course (couleur de la zone)</span><span><i style="background:#8b9096"></i>Renfo</span><span><i style="background:#3f7d74"></i>Récup</span><span><i style="background:#c9bde8"></i>Repos (OFF)</span></div>
+    <div class="legende" style="margin-top:8px"><span><i style="background:var(--z2)"></i>Course (couleur de la zone)</span><span><i style="background:#8b9096"></i>Renfo</span><span><i style="background:#3f7d74"></i>Récup</span>${P.weeks.some(w => w.sessions.some(x => x.type === 'velo')) ? '<span>🚴 Vélo</span>' : ''}<span><i style="background:#c9bde8"></i>Repos (OFF)</span></div>
     <div class="cal">
       <div class="cal-tete"><span></span>${JOURS.map(j => `<span>${j}</span>`).join('')}<span></span></div>
       ${cal}
@@ -3170,7 +3179,9 @@ function renderSession(id) {
       ${b.items ? `<div class="muted" style="margin-top:8px">Au programme :</div><ol style="padding-left:20px;margin:4px 0 8px;line-height:1.55">${b.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div></div>`).join('');
   const link = s.appLink || (s.appPayload ? PC.APP_BASE + '#s=' + s.appPayload : '');
   $('sRenfo').innerHTML = link ? `<a class="btn" style="text-align:center;text-decoration:none;margin:0 0 12px" href="${esc(link)}" target="_blank" rel="noopener">Ouvrir la séance dans l’appli Ethik’Coach</a>` : '';
-  $('sRetour').style.display = s.type === 'course' ? 'none' : '';
+  const aVenir = s.date > today() && !S.feedbacks[s.id];
+  $('sRetour').style.display = s.type === 'course' || aVenir ? 'none' : '';
+  $('sAvance').hidden = !aVenir || s.type === 'course';
   $('sMontre').style.display = PC.watchSteps(s) ? '' : 'none';
   $('btnGo').style.display = PC.watchSteps(s) ? '' : 'none';
   $('sDeplacer').style.display = s.type === 'course' || s.date < today() ? 'none' : '';
@@ -3213,7 +3224,7 @@ function renderSession(id) {
   }
   const f = S.feedbacks[id] || {};
   document.querySelector(`input[name=fait][value="${f.done === false ? 0 : 1}"]`).checked = true;
-  $('sRpe').value = f.rpe || Math.round(s.expectedRpe || 5); updRpe();
+  $('sRpe').value = f.rpe || Math.round(s.expectedRpe || (s.recup ? 2 : 5)); updRpe();
   setForme(f.feeling || null);
   $('sLecture').innerHTML = lectureHTML(PC.analyse(S.plan, S.feedbacks, id), s);
   $('sMin').value = f.minutes || s.durationMin || '';
@@ -3269,6 +3280,7 @@ $('btnEnvoyer').onclick = async () => {
   finally { $('btnEnvoyer').disabled = false; }
 };
 $('btnRetour').onclick = () => renderPlan();
+$('sAvance').onclick = () => { $('sAvance').hidden = true; $('sRetour').style.display = ''; $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 // ===== Lecture du retour en contexte (intensité de la séance + jours précédents) =====
 function lectureHTML(a, s) {
@@ -3401,6 +3413,7 @@ $('plRetour').onclick = () => {
   plFermer();
   document.querySelector('input[name=fait][value="1"]').checked = true; toggleDetails();
   if (PL.dureeReelle) $('sMin').value = PL.dureeReelle;
+  $('sAvance').hidden = true; $('sRetour').style.display = '';
   $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
@@ -3513,7 +3526,7 @@ $('btnPg').onclick = async () => {
   } catch (e) { $('errPg').textContent = e.message; }
   finally { $('btnPg').disabled = false; }
 };
-$('btnRetour2').onclick = () => renderPlan();
+
 $('btnFc').onclick = async () => {
   const fc = +$('prFc').value || null, rep = +$('prRepos').value || null;
   if (fc && (fc < 120 || fc > 230)) return ($('errPr').textContent = 'FC max attendue entre 120 et 230.');
@@ -4118,13 +4131,13 @@ function renderAujourdhui(P) {
   $('pAuj').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
   $('pAuj').querySelectorAll('[data-voir]').forEach(b => b.onclick = () => renderSession(b.dataset.voir));
   $('pAuj').querySelectorAll('[data-deplacer]').forEach(b => b.onclick = () => { renderSession(b.dataset.deplacer); setTimeout(() => { $('btnMove').click(); $('sDeplacer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
-  $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
+  $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); $('sAvance').hidden = true; $('sRetour').style.display = ''; setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 }
 // Les 3 prochaines séances, puis un lien vers le plan complet
 function renderAvenir(P) {
   const t = today();
   const pro = P.weeks.flatMap(w => w.sessions).filter(x => x.date > t && x.date <= S.race.date && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 3);
-  $('pAvenir').innerHTML = pro.length ? `<div class="avenir"><h2>À venir</h2>${pro.map(ligneSeance).join('')}<button class="lien" type="button" id="btnToutPlan">Voir tout mon plan →</button></div>` : '';
+  $('pAvenir').innerHTML = pro.length ? `<div class="avenir"><h2>À venir</h2>${pro.map(ligneSeance).join('')}</div>` : '';
   $('pAvenir').querySelectorAll('.seance[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
   const bt = $('btnToutPlan'); if (bt) bt.onclick = () => allerOnglet('plan');
 }
@@ -4171,7 +4184,7 @@ document.querySelectorAll('#barreBas button').forEach(b => b.onclick = () => all
 
 // ===== Mot du coach =====
 function renderMots() {
-  const M = S.mode === 'demo' ? { course: { text: 'Bienvenue dans ta prépa ! Écoute tes sensations, note chaque séance, et si quelque chose coince, coche la douleur ou laisse-moi un commentaire : je lis tout.' } } : (S.messages || {});
+  const M = S.mode === 'demo' ? { course: { text: 'Bienvenue dans ta prépa ! Écoute tes sensations, note chaque séance, et si quelque chose coince, coche la douleur ou écris-moi depuis « Besoin de Benoît ? ».' } } : (S.messages || {});
   const logo = document.querySelector('header img').src;
   // Un mot fermé par l'athlète reste masqué ; un nouveau mot du coach réapparaît
   const cle = m => m ? (m.created_at || '') + '|' + m.text : '';
