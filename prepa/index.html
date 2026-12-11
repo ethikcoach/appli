@@ -559,7 +559,7 @@
       <p class="muted" style="margin:4px 0 10px">Achète ton plan pour la course de ton choix : 10 km, semi, marathon, trail ou backyard.</p>
       <button class="btn second" id="btnVersAchat" type="button">Acheter mon plan</button>
     </div>
-    <button class="lien" id="btnDemo" type="button">Tester en mode démo</button>
+    <button class="lien" id="btnDemo" type="button" hidden>Tester en mode démo</button>
   </section>
 
   <!-- 1 ter. Achat direct -->
@@ -2857,6 +2857,9 @@ $('btnActiver').onclick = async () => {
   finally { $('btnActiver').disabled = false; }
 };
 $('btnDemo').onclick = () => startDemo();
+// Mode démo caché pour le public : visible seulement en local ou avec #demo dans l'adresse (pour toi)
+$('btnDemo').hidden = !(!API_BASE || /[#&?]demo\b/.test(location.hash + location.search));
+if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', location.pathname);
 
 // ===== 1 ter. Achat direct (paiement Stripe via le serveur d'abonnement Ethik'Coach) =====
 const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
