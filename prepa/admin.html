@@ -200,6 +200,14 @@
   .rep-choix button:hover { border-color: var(--vert, #6a9a1f); }
   .rep-choix button.pris { background: #eef4dc; border-color: var(--vert, #6a9a1f); }
   .rep-choix button.pris::before { content: '✓ '; color: var(--vert, #6a9a1f); font-weight: 700; }
+  .rep-choix button.mine { border-color: #e4c766; background: #fffbea; }
+  .rep-choix .rep-plus { border-style: dashed; background: transparent; color: var(--gris); }
+  .rep-apercu { flex-basis: 100%; margin-top: 4px; padding: 9px 11px; border-radius: 10px; background: #fff; border: 1px solid var(--bord); font-size: 13.5px; line-height: 1.45; min-height: 20px; }
+  .rep-form { margin-top: 8px; padding: 12px; border-radius: 12px; background: #f6f8f1; border: 1px solid var(--bord); display: grid; gap: 8px; }
+  .rep-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; margin: 0; }
+  .rep-form input, .rep-form textarea, .rep-form select { font: inherit; font-weight: 400; width: 100%; box-sizing: border-box; }
+  .rep-form textarea { min-height: 70px; }
+  .rep-form-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .filtres { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px; }
   .filtres button { border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; color: var(--gris); }
   .filtres button.on { background: var(--vert); border-color: var(--vert); color: #fff; }
@@ -298,7 +306,7 @@
   <section id="v-connexion" hidden>
     <h1 id="regTitre">Réglages</h1>
     <div id="notifCoach"></div>
-    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes : elles apparaissent dans ⭐ Mes réponses.</p><button class="btn second" type="button" data-gerer-rep>Mes réponses perso</button></div>
+    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes avec « ＋ Ma pastille » sous un message, dans le thème de ton choix.</p><button class="btn second" type="button" data-gerer-rep>Modifier ou supprimer mes pastilles</button></div>
     <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
     <div class="carte">
@@ -545,7 +553,7 @@
 </div></dialog>
 <dialog id="dRep"><div class="in">
   <h2>Mes réponses toutes prêtes</h2>
-  <p class="muted">Tes réponses perso, rangées dans la pastille ⭐ Mes réponses (en plus des thèmes déjà prêts). Une réponse par ligne. Pour choisir le nom de la pastille, écris « Nom | texte », par ex. <i>Côtes du Mont | Fais tes montées sur la côte du Mont-Saint-Martin.</i> Écris {p} pour mettre le prénom de l’athlète.</p>
+  <p class="muted">Tes pastilles, une par ligne : <i>[thème] Nom | texte</i>. Thèmes : douleur, fatigue, planning, seance, analyse, bravo, course, nutrition, contact ; sans [thème], elle va dans ⭐ Mes réponses. {p} = prénom de l’athlète. Pour en supprimer une, efface sa ligne. Le plus simple pour en ajouter : « ＋ Ma pastille » sous un message.</p>
   <textarea id="dRepTxt" style="min-height:220px"></textarea>
   <div class="actions"><button class="btn" id="dRepOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDRep"></div>
@@ -2726,7 +2734,6 @@ async function chargerReponses() {
   if (D.reponses.length === REP_ANCIENNES.length && D.reponses.every((x, i) => x === REP_ANCIENNES[i])) D.reponses = [];   // anciennes réponses par défaut : déjà dans la bibliothèque
   return D.reponses;
 }
-const mesReps = L => L.map(x => { const i = x.indexOf('|'); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : [x.length > 34 ? x.slice(0, 32).trim() + '…' : x, x]; });
 // Thème proposé d'office selon le message de l'athlète
 function themeDe(txt) {
   const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2738,24 +2745,58 @@ function themeDe(txt) {
   if (/allure|zone|fc |frequence|montre|fraction|seance|vma|seuil/.test(t)) return 'seance';
   return '';
 }
-// Remplit chaque zone .reps : data-pour = id de la case réponse, data-prenom, data-theme (thème ouvert d'office)
+// Mes pastilles : « [thème] Nom | texte » (sans [thème] → ⭐ Mes réponses)
+const lireMa = x => { const m = /^\[(\w+)\]\s*/.exec(x), th = m ? m[1] : 'mes', r = m ? x.slice(m[0].length) : x, i = r.indexOf('|');
+  return { th, nom: i > 0 ? r.slice(0, i).trim() : (r.length > 34 ? r.slice(0, 32).trim() + '…' : r), txt: i > 0 ? r.slice(i + 1).trim() : r, brut: x }; };
 async function brancherReponses(racine) {
-  const mine = mesReps(await chargerReponses());
-  const themes = (mine.length ? [{ k: 'mes', ico: '⭐', t: 'Mes réponses', r: mine }] : []).concat(REP_LIB);
+  const mes = (await chargerReponses()).map(lireMa);
+  const avecMes = th => mes.filter(m => m.th === th).map(m => [m.nom, m.txt, m.brut]);
+  const themes = [{ k: 'mes', ico: '⭐', t: 'Mes réponses', r: [] }].concat(REP_LIB).map(x => ({ ...x, r: avecMes(x.k).concat(x.r) }))
+    .filter(x => x.k !== 'mes' || x.r.length);
+  const survol = window.matchMedia('(hover: hover)').matches;
   racine.querySelectorAll('.reps').forEach(z => {
     const prenom = (z.dataset.prenom || '').trim();
     const perso = t => t.replace(/ \{p\}/g, prenom ? ' ' + prenom : '').replace(/\{p\}/g, prenom);
-    let ouvert = themes.some(th => th.k === z.dataset.theme) ? z.dataset.theme : '';
+    let ouvert = themes.some(th => th.k === z.dataset.theme) ? z.dataset.theme : '', ajout = false;
     const dessiner = () => {
       const th = themes.find(x => x.k === ouvert);
-      z.innerHTML = `<div class="rep-themes" role="tablist" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${x.ico} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-gerer-rep title="Créer mes réponses">＋</button></div>`
-        + (th ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" title="${esc(perso(r[1]))}">${esc(r[0])}</button>`).join('')}</div>` : '');
-      z.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { ouvert = ouvert === b.dataset.th ? '' : b.dataset.th; dessiner(); });
-      if (th) z.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
-        const ta = $(z.dataset.pour), t = perso(th.r[+b.dataset.i][1]);
-        if (!ta.value.includes(t)) ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + t;
-        b.classList.add('pris'); ta.focus(); ta.dispatchEvent(new Event('input'));
-      });
+      const aide = survol ? 'Survole une pastille pour lire la réponse, touche-la pour l’ajouter.' : 'Touche une pastille pour l’ajouter à ta réponse.';
+      z.innerHTML = `<div class="rep-themes" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${x.ico} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-ajout title="Ajouter ma pastille">＋ Ma pastille</button></div>`
+        + (ajout ? `<div class="rep-form"><b>Nouvelle pastille</b>
+            <label>Nom de la pastille<input data-f="nom" maxlength="40" placeholder="ex. Côte du Mont"></label>
+            <label>Réponse complète<textarea data-f="txt" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea></label>
+            <label>Ranger dans<select data-f="th">${themes.filter(x => x.k !== 'mes').map(x => `<option value="${x.k}" ${x.k === ouvert ? 'selected' : ''}>${x.ico} ${esc(x.t)}</option>`).join('')}<option value="mes" ${!ouvert || ouvert === 'mes' ? 'selected' : ''}>⭐ Mes réponses</option></select></label>
+            <p class="muted" style="margin:0">Écris {p} pour mettre le prénom de l’athlète.</p>
+            <div class="rep-form-act"><button type="button" class="btn petit" data-ok>Enregistrer la pastille</button><button type="button" class="btn petit gris" data-annule>Annuler</button><button type="button" class="lien" data-gerer-rep>Modifier ou supprimer mes pastilles</button></div><div class="msg"></div></div>` : '')
+        + (th && !ajout ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" class="${r[2] ? 'mine' : ''}" aria-label="${esc(perso(r[0]) + ' : ' + perso(r[1]))}">${r[2] ? '⭐ ' : ''}${esc(perso(r[0]))}</button>`).join('')}
+            <button type="button" class="rep-plus" data-ajout>＋ Ajouter une pastille ici</button>
+            <div class="rep-apercu" aria-live="polite"><span class="muted">${aide}</span></div></div>` : '');
+      z.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { ouvert = ouvert === b.dataset.th ? '' : b.dataset.th; ajout = false; dessiner(); });
+      z.querySelectorAll('[data-ajout]').forEach(b => b.onclick = () => { ajout = !ajout; dessiner(); if (ajout) z.querySelector('[data-f=nom]').focus(); });
+      if (ajout) {
+        z.querySelector('[data-annule]').onclick = () => { ajout = false; dessiner(); };
+        z.querySelector('[data-ok]').onclick = async () => {
+          const nom = z.querySelector('[data-f=nom]').value.trim().replace(/\|/g, '/'), txt = z.querySelector('[data-f=txt]').value.trim().replace(/\s*\n\s*/g, ' '), t = z.querySelector('[data-f=th]').value, m = z.querySelector('.rep-form .msg');
+          if (!nom || !txt) { m.textContent = 'Donne un nom et une réponse.'; m.className = 'msg err'; return; }
+          const liste = (D.reponses || []).concat([(t === 'mes' ? '' : `[${t}] `) + `${nom} | ${txt}`]);
+          try { const r = await call('/api/admin/reponses', { reponses: liste }); D.reponses = r.reponses; toast('Pastille ajoutée.');
+            document.querySelectorAll('.reps').forEach(x => { if (x === z) x.dataset.theme = t; }); brancherReponses(document); }
+          catch (e) { m.textContent = e.message; m.className = 'msg err'; }
+        };
+      }
+      if (th && !ajout) {
+        const ap = z.querySelector('.rep-apercu'), defaut = ap.innerHTML;
+        z.querySelectorAll('[data-i]').forEach(b => {
+          const r = th.r[+b.dataset.i], montrer = () => { ap.innerHTML = `<b>${esc(perso(r[0]))}</b> · ${esc(perso(r[1]))}`; };
+          b.addEventListener('mouseenter', montrer); b.addEventListener('focus', montrer);
+          b.addEventListener('mouseleave', () => { ap.innerHTML = defaut; });
+          b.onclick = () => {
+            const ta = $(z.dataset.pour), t = perso(r[1]);
+            if (!ta.value.includes(t)) ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + t;
+            b.classList.add('pris'); montrer(); ta.focus(); ta.dispatchEvent(new Event('input'));
+          };
+        });
+      }
     };
     dessiner();
     const on = z.querySelector('.rep-themes .on'); if (on) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - on.parentNode.offsetLeft - 8);   // téléphone : thème ouvert visible
