@@ -24713,7 +24713,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } else {
       var isRest = st.k === 'rest', p = isRest ? '' : photoOf(st.name), tag = [st.side || '', st.set ? 'Série ' + st.set : st.part ? 'Partie ' + st.part : ''].filter(Boolean).join(' · ');
       var hint = isRest ? '' : st.sec ? (st.txt ? st.txt : '') : st.reps ? st.reps + ' répétitions' : (st.txt || 'À ton rythme'), REP = !isRest && isRep(st);
-      var RC = !isRest && !st.wu ? ctClient() : null, RM = RC && st.rm ? st.rm : '', RB = RM ? recBest(RC, st.name, RM) : null, RING = st.wup || RM;
+      var RC = !isRest && !st.wu ? ctClient() : null, RM = RC && st.rm ? st.rm : '', RB = RM ? recBest(RC, st.name, RM) : null, RING = st.wup || RM || (st.sec > 0 && !REP);
       var hintRow = isRest ? '' : !RC ? (hint ? '<div class="clt-val">' + esc(hint) + '</div>' : '')
         : '<div class="clt-rmrow">' + (RM
           ? '<div class="clt-rmseg" role="group" aria-label="Mode record"><button type="button" data-r="rm" data-m="t" aria-pressed="' + (RM === 't') + '">' + IC('clock') + 'Temps max</button><button type="button" data-r="rm" data-m="r" aria-pressed="' + (RM === 'r') + '">' + IC('hash') + 'Rép. max</button><button type="button" class="x" data-r="rm" data-m="" aria-label="Quitter le mode record">' + IC('x') + '</button></div>'
@@ -24808,7 +24808,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if(a === 'show'){ present(CT.nom, CT.s, null).style.zIndex = '1600'; return; }
     if(a === 'toggle'){ if(CT.state === 'fin') return; if(CT.state === 'chrono'){ if(cur().sec) CT.left = Math.max(0, (CT.endAt - Date.now()) / 1000); else CT.el2 = (Date.now() - CT.sw) / 1000; window.ecCdStop(CT); CT.state = 'pause'; } else startT(); tickT(true); liveSend(); return; }
     if(a === 'next'){ goT(1); return; }
-    if(a === 'reset'){ if(cur().rm === 'r'){ CT.cnt = 0; tickT(true); liveSend(); return; } CT.el2 = 0; CT.sw = Date.now(); if(CT.state !== 'chrono') CT.state = 'pret'; tickT(true); liveSend(); return; }
+    if(a === 'reset'){ if(cur().rm === 'r'){ CT.cnt = 0; tickT(true); liveSend(); return; }
+      // Compte à rebours : retour au temps de départ (s'il tourne, il repart du début ; sinon il attend « Démarrer »)
+      if(cur().sec > 0){ var zs = cur().sec; window.ecCdStop(CT); if(CT.state === 'chrono'){ CT.left = zs; CT.endAt = Date.now() + zs * 1000; } else { CT.left = zs; CT.state = 'pret'; } tickT(true); liveSend(); return; }
+      CT.el2 = 0; CT.sw = Date.now(); if(CT.state !== 'chrono') CT.state = 'pret'; tickT(true); liveSend(); return; }
     if(a === 'rm'){
       var sm = cur(), m = b.getAttribute('data-m') || ''; if(sm.k !== 'ex') return;
       if(m && !sm.rm) sm._o = {sec:sm.sec || 0, reps:sm.reps || 0};
