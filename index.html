@@ -24807,8 +24807,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var a = b.getAttribute('data-r');
     if(a === 'hw'){ var hc = ctClient(); homework(hc ? hc.nom : CT.nom, CT.s); return; }
     if(a === 'close'){
-      // Séance commencée et pas finie : on demande avant de quitter (une croix touchée par erreur ne fait plus tout perdre)
-      if(CT.state === 'fin' || !CT.t0){ closeTimer(); return; }
+      // Toujours une confirmation avant de quitter (une croix touchée par erreur ne fait plus tout perdre)
       var qd = sheet('<h4>' + IC('x') + ' Quitter la séance ?</h4><p>Le chrono s’arrête et tu sors de la séance.</p><button type="button" class="cl-btn go" data-k="stay">' + IC('play') + 'Continuer la séance</button><button type="button" class="cl-btn ghost" data-k="quit">Quitter</button>', function(k){ if(k === 'quit') closeTimer(); });
       qd.style.zIndex = '1800'; return;
     }
