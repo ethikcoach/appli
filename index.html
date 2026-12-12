@@ -23273,7 +23273,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
     HW_DEF.forEach(add);
     var lab = HOME_MAT.filter(function(x){ return used[x[0]]; }).map(function(x){ return x[1].toLowerCase(); });
-    sendSession(nom, {lab:'Devoir maison', hw:1, hwm:lab, t:2, r:'', w:0, ex:ex});
+    // Échauffement : un mini tour des exercices du devoir à 20 s (plutôt qu'un simple chronomètre)
+    var HW_WU = ex.map(function(l){ return [l[0], '20"']; });   // mini tour d'échauffement : les exercices du devoir, 20 s chacun
+    sendSession(nom, {lab:'Devoir maison', hw:1, hwm:lab, t:2, r:'', w:HW_WU.length, ex:HW_WU.concat(ex)});
   }
   // Rappel de la veille : message WhatsApp prêt (aucun numéro gardé dans l'appli)
   function remind(c, s){
@@ -23921,7 +23923,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function sendSession(nom, s){
     var link = guestLink(s), ciN = s.ex.length - (s.w || 0);
-    var head = {name:nom, sign:true, intro:s.hw ? 'Ton devoir maison avant notre prochaine séance : ' + ciN + ' exercices ' + (s.hwm && s.hwm.length ? 'avec ton matériel (' + s.hwm.join(', ') + ')' : 'sans matériel') + ', ' + (s.t || 2) + ' tours, environ 10 minutes.' : 'Voici ta séance du ' + dLong(s) + ' : ' + ciN + ' exercice' + (ciN > 1 ? 's' : '') + (s.t ? ', ' + s.t + ' tour' + (s.t > 1 ? 's' : '') : '') + '.',
+    var head = {name:nom, sign:true, intro:s.hw ? 'Ton devoir maison avant notre prochaine séance : ' + ciN + ' exercices ' + (s.hwm && s.hwm.length ? 'avec ton matériel (' + s.hwm.join(', ') + ')' : 'sans matériel') + ', ' + (s.t || 2) + ' tours, environ ' + ((s.w || 0) ? '12 minutes avec le tour d’échauffement.' : '10 minutes.') : 'Voici ta séance du ' + dLong(s) + ' : ' + ciN + ' exercice' + (ciN > 1 ? 's' : '') + (s.t ? ', ' + s.t + ' tour' + (s.t > 1 ? 's' : '') : '') + '.',
       how:'Ouvre le lien et appuie sur « Chrono » : il te guide exercice par exercice.', link:link};
     var intro = ecMsg(head);
     var txt = ecMsg(Object.assign({}, head, {after:sendText(nom, s).split('\n').slice(1).join('\n').replace(/\n*Bonne séance [^\n]*\n[^\n]*$/, '').replace(/^\n+/, '')})), file = null, url = '', fname = 'seance-' + (nz(nom).replace(/[^a-z0-9]+/g, '-') || 'client') + '-' + (s.d || 'ethikcoach') + '.png';
@@ -24569,7 +24571,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function launchSheet(nom, s, c){
     if(s && s.pm){ toast('🧠 Préparation mentale : pas de chrono pour cette séance'); return; }
     if(tirGo(nom, s, c)) return;
-    var T = s.t || (c && c.lt) || 3, Rr = s.r ? clean(s.r) : CO.rec, Au = !!CO.auto, Wu = CO.wu === 0 ? 0 : -1;
+    var T = s.t || (c && c.lt) || 3, Rr = s.r ? clean(s.r) : CO.rec, Au = !!CO.auto, Wu = CO.wu === 0 || ((s.w || 0) > 0 && !document.documentElement.classList.contains('ec-coach')) ? 0 : -1;
     var opt = function(id, arr, cur){ return '<div class="cl-chips" id="' + id + '">' + arr.map(function(o){ return '<button type="button" class="cl-chip" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(o[0]) === String(cur)) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var hasCi = s.ex.length > (s.w || 0);
     sheet('<h4>' + IC('play') + ' ' + esc(nom) + ' · ' + esc(dShort(s)) + '</h4><p>' + s.ex.length + ' exercice' + (s.ex.length > 1 ? 's' : '') + ((s.w || 0) ? ' dont ' + s.w + ' d’échauffement (une fois)' : '') + '.</p>'
@@ -28185,6 +28187,8 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 <style id="clt-zero-up">
   /* Bouton « Zéro » du chrono coaching : un peu plus haut, à côté du cercle */
   @media not all and (orientation:landscape) and (max-height:520px){ .stx.clt .clt-zero{bottom:38px;} }
+  /* Le texte sous le temps passe sur 2 lignes étroites pour laisser la place au bouton « Zéro » */
+  .stx.clt .clt-ringw #cltState{display:block; max-width:56%; margin-left:auto; margin-right:auto; white-space:normal; text-align:center; line-height:1.2;}
 </style>
 </body>
 </html>
