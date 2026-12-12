@@ -290,6 +290,11 @@
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
   /* symboles maison */
+  /* suppressions */
+  .zone-sup { margin-top: 26px; border: 1px dashed #e7b8ae; background: #fffaf8; } .zone-sup h2 { font-size: 16px; color: #8a3324; }
+  .btn.danger { color: #b4412f; border-color: #e7b8ae; } .btn.danger:hover { background: #fdeeea; }
+  button.sup-x { border: 0; background: none; color: #b4412f; cursor: pointer; font: inherit; font-size: 13px; padding: 2px 4px; }
+  .bulle .sup-x { display: block; margin-top: 4px; padding: 0; font-size: 12px; opacity: .8; }
   /* fiche athlète */
   .a-tete { padding: 16px 18px; }
   .a-id { display: flex; gap: 14px; align-items: center; } .a-id > div { flex: 1; min-width: 0; }
@@ -560,7 +565,7 @@
       </div>
       <div class="carte">
         <h2>Tous les codes de la course</h2>
-        <div class="actions" style="margin-top:0;margin-bottom:8px"><button class="btn second petit" id="btnCopier" type="button">Copier les codes libres</button></div>
+        <div class="actions" style="margin-top:0;margin-bottom:8px"><button class="btn second petit" id="btnCopier" type="button">Copier les codes libres</button><button class="btn second petit danger" id="btnSupLibres" type="button">Supprimer les codes libres</button></div>
         <div id="cCodes"></div>
       </div>
     </div>
@@ -573,6 +578,12 @@
       <textarea id="cMot" placeholder="Bienvenue à tous ! …"></textarea>
       <div class="actions"><button class="btn" id="btnMot" type="button">Publier</button></div>
       <div class="msg" id="mMot"></div>
+    </div>
+    <div class="carte zone-sup">
+      <h2>Supprimer cette course</h2>
+      <p class="muted" id="cSupTxt">Les codes pas encore utilisés et le mot à tous sont effacés. Les ventes restent dans ton livre des recettes.</p>
+      <button class="btn second danger" type="button" id="btnCSup">Supprimer la course</button>
+      <div class="msg" id="mCSup"></div>
     </div>
   </section>
 
@@ -599,12 +610,14 @@
     <div id="aBandeaux"></div>
     <div class="tuiles a-tuiles" id="aTuiles"></div>
     <div class="a-onglets" id="aOnglets" role="tablist">
-      <button type="button" data-ao="suivi" role="tab">Suivi<span class="nb" id="aoNbMsg" hidden></span></button>
+      <button type="button" data-ao="suivi" role="tab">Suivi</button>
+      <button type="button" data-ao="messages" role="tab">Messages<span class="nb" id="aoNbMsg" hidden></span></button>
       <button type="button" data-ao="plan" role="tab">Plan</button>
       <button type="button" data-ao="analyses" role="tab">Analyses<span class="nb gris" id="aoNbAn" hidden></span></button>
       <button type="button" data-ao="infos" role="tab">Infos</button>
     </div>
-    <div class="a-vue" data-vue="suivi"><div id="aMsgs"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
+    <div class="a-vue" data-vue="suivi"><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
+    <div class="a-vue" data-vue="messages"><div id="aMsgs"></div></div>
     <div class="a-vue" data-vue="plan"><div class="carte" id="aPlanC"><h2>Son plan</h2><div id="aPlan"></div></div></div>
     <div class="a-vue" data-vue="analyses"><div id="aAnalyses"></div></div>
     <div class="a-vue" data-vue="infos"><div id="aApres"></div><div id="aInfos"></div>
@@ -641,7 +654,7 @@
   <label for="dAnNote" style="font-weight:600;display:block;margin-top:6px">Ton commentaire sur cette séance <span class="muted" style="font-weight:400">(il le voit sous l’analyse)</span></label>
   <textarea id="dAnNote" placeholder="ex. Belles répétitions, la dérive en fin de sortie longue montre qu’il faut boire plus tôt."></textarea>
   <div class="reps" data-pour="dAnNote"></div>
-  <div class="actions"><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+  <div class="actions"><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn second danger" id="dAnSup" type="button" hidden>Effacer mon commentaire</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <div class="msg" id="mDAn"></div>
 </div></dialog>
 <dialog id="dRep" class="large"><div class="in">
@@ -2869,7 +2882,8 @@ async function ouvrirAnalyse(sid, o) {
   $('dAn').showModal(); brancherReponses($('dAn'));
   try {
     const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
-    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie); $('dAnNote').value = r.coach || '';
+    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie); $('dAnNote').value = r.coach || ''; $('dAnSup').hidden = !r.coach;
+    $('dAnSup').onclick = () => { if (!confirm('Effacer ton commentaire sur cette séance ?')) return; $('dAnNote').value = ''; $('dAnSup').hidden = true; $('dAnOk').click(); };
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   $('dAnOk').onclick = async () => {
     try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value }); msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null;
@@ -3071,6 +3085,12 @@ async function brancherReponses(racine) {
     const on = z.querySelector('.rep-themes .on'); if (on) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - on.parentNode.offsetLeft - 8);   // téléphone : thème ouvert visible
   });
 }
+// Suppression avec confirmation, puis rafraîchissement
+async function supprimer(corps, question, ok, apres) {
+  if (question && !confirm(question)) return;
+  try { await call('/api/admin/supprimer', corps); toast(ok); if (apres) await apres(); }
+  catch (e) { toast(/inconnue|404/i.test(e.message) ? 'Le serveur n’est pas à jour : mets en ligne le nouveau worker.' : e.message); }
+}
 // Gestion de mes pastilles : liste, modification, suppression, ajout
 const ecrireMa = (th, nom, txt) => (th === 'mes' ? '' : `[${th}] `) + `${nom.replace(/\|/g, '/')} | ${txt.replace(/\s*\n\s*/g, ' ')}`;
 function dessinerPastilles() {
@@ -3214,7 +3234,7 @@ async function afficherPromos() {
     ${P.length ? `<div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Plan</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
       ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? sym('cadeau') + ' Offert' : '-' + x.pct + ' %'}</td><td>${esc(x.type ? TYPES[x.type] : 'Tous')}</td>
         <td>${x.nb || 0}${x.max ? ' / ' + x.max : ''}</td><td>${x.exp ? fmtA(x.exp) : '—'}</td><td><span class="etat-v ${c}">${et}</span></td>
-        <td style="white-space:nowrap"><button class="lien" type="button" data-pm-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-pm-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`; }).join('')}
+        <td style="white-space:nowrap"><button class="lien" type="button" data-pm-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-pm-sup="${esc(x.code)}" style="color:#b4412f">Supprimer</button><br><button class="lien" type="button" data-pm-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`; }).join('')}
     </tbody></table></div>` : ''}`;
   $('pmChips').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { $('pmPct').value = b.dataset.v; $('pmChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
   $('pmPct').oninput = () => $('pmChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === $('pmPct').value));
@@ -3226,6 +3246,7 @@ async function afficherPromos() {
     } catch (e) { msg('mPm', e.message, true); }
   };
   $('lPromos').querySelectorAll('[data-pm-lien]').forEach(b => b.onclick = () => navigator.clipboard.writeText(LIEN(b.dataset.pmLien)).then(() => toast('Lien copié : la personne arrive sur l’achat avec le code déjà appliqué.')).catch(() => toast(LIEN(b.dataset.pmLien))));
+  $('lPromos').querySelectorAll('[data-pm-sup]').forEach(b => b.onclick = () => supprimer({ quoi: 'promo', code: b.dataset.pmSup }, `Supprimer le code ${b.dataset.pmSup} ? Il ne marchera plus. Les ventes déjà faites avec ce code restent.`, 'Code supprimé.', afficherPromos));
   $('lPromos').querySelectorAll('[data-pm-etat]').forEach(b => b.onclick = async () => { try { await call('/api/admin/promos/etat', { code: b.dataset.pmEtat, actif: b.dataset.actif === '1' }); afficherPromos(); } catch (e) { toast(e.message); } });
 }
 async function afficherVentes() {
@@ -3332,12 +3353,29 @@ async function afficherCourse(id) {
   if (cod) {
     D.codesLibres = cod.codes.filter(c => !c.activated_at).map(c => c.code);
     $('btnCopier').hidden = !D.codesLibres.length;
-    $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
+    $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td><td>${c.activated_at ? '' : `<button class="sup-x" type="button" data-sup-code="${esc(c.code)}" aria-label="Supprimer le code ${esc(c.code)}">✕</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
   $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDepCarte').hidden = false;
   $('cDepTxt').textContent = r.type === 'backyard' ? 'L’heure sert à calculer les boucles de nuit de chaque inscrit (si tu la changes, leurs plans sont recalculés) et aux conseils de la semaine de course. Le lieu donne la météo prévue le jour J.' : 'L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.';
   $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
-  $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}</div>` : '';
+  $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}<br><button class="sup-x" type="button" id="btnCMotSup">Retirer ce mot</button></div>` : '';
+  if (r.mot) $('btnCMotSup').onclick = () => supprimer({ quoi: 'mot', race_id: id }, 'Retirer le mot affiché chez tous les inscrits ?', 'Mot retiré.', async () => { await chargerBase(); afficherCourse(id); ongletCourse('mot'); });
+  $('btnSupLibres').hidden = !(cod && D.codesLibres && D.codesLibres.length);
+  $('btnSupLibres').onclick = () => supprimer({ quoi: 'codes-libres', race_id: id }, `Supprimer les ${D.codesLibres.length} codes pas encore utilisés ? Ceux déjà donnés à l’organisation ne marcheront plus.`, 'Codes libres supprimés.', async () => { await chargerBase(); await afficherCourse(id); ongletCourse('acces'); });
+  document.querySelectorAll('#cCodes [data-sup-code]').forEach(b => b.onclick = () => supprimer({ quoi: 'code', code: b.dataset.supCode }, `Supprimer le code ${b.dataset.supCode} ? S’il a déjà été donné, il ne marchera plus.`, 'Code supprimé.', async () => { await chargerBase(); await afficherCourse(id); ongletCourse('acces'); }));
+  $('cSupTxt').textContent = r.activated ? `${r.activated} athlète${r.activated > 1 ? 's ont' : ' a'} activé son plan : tu devras confirmer l’effacement ${r.activated > 1 ? 'de leurs comptes et de toutes leurs données' : 'de son compte et de toutes ses données'}. Les ventes restent dans ton livre des recettes.` : 'Les codes pas encore utilisés et le mot à tous sont effacés. Les ventes restent dans ton livre des recettes.';
+  $('btnCSup').onclick = async () => {
+    if (!confirm(`Supprimer la course « ${r.name} » ?`)) return;
+    try {
+      let x = await call('/api/admin/supprimer', { quoi: 'course', race_id: id });
+      if (!x.ok && x.athletes) {
+        const t = prompt(`${x.athletes} athlète${x.athletes > 1 ? 's sont inscrits' : ' est inscrit'} à cette course. Leurs comptes, plans, messages et analyses seront effacés définitivement.\n\nÉcris SUPPRIMER pour confirmer.`);
+        if ((t || '').trim().toUpperCase() !== 'SUPPRIMER') return msg('mCSup', 'Rien n’a été supprimé.');
+        x = await call('/api/admin/supprimer', { quoi: 'course', race_id: id, avecAthletes: true });
+      }
+      toast(x.athletes ? `Course supprimée, avec ${x.athletes} athlète${x.athletes > 1 ? 's' : ''}.` : 'Course supprimée.'); D.athletes = null; await chargerBase(); location.hash = '#courses';
+    } catch (e) { msg('mCSup', e.message, true); }
+  };
   ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
   marquerDepuis();
 }
@@ -3463,11 +3501,12 @@ async function afficherAthlete(id) {
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
   afficherMsgsAthlete();
   const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.values(r.activites || {}).filter(R => !R.coach).length;
-  if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="suivi">Lire</button></div>`);
+  if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="messages">Lire</button></div>`);
   $('aoNbMsg').hidden = !nonLus; $('aoNbMsg').textContent = nonLus;
   $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à commenter' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
   if (!nbAn) $('aAnalyses').innerHTML = '<div class="carte"><div class="vide">Pas encore de séance analysée : elles arrivent quand il importe le fichier de sa montre.</div></div>';
-  $('aSuiviVide').innerHTML = !$('aMsgs').innerHTML.trim() && !$('aMatin').innerHTML.trim() ? '<div class="carte"><div class="vide">Pas encore de message ni de forme du matin.</div></div>' : '';
+  $('aSuiviVide').innerHTML = !$('aMatin').innerHTML.trim() ? '<div class="carte"><div class="vide">Pas encore de forme du matin : elle s’affiche dès qu’il la remplit le matin dans son appli.</div></div>' : '';
+  if (!$('aMsgs').innerHTML.trim()) $('aMsgs').innerHTML = '<div class="carte"><div class="vide">Pas encore de message échangé. « Écrire un mot » affiche un message en haut de son plan.</div></div>';
   // Infos : tout ce qu'il a répondu, ses coordonnées, ses absences
   { const A = P.answers || {}, JS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], ligne = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
     const abs = (P.absences || []).map(a => `${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Indispo' }[a.motif] || a.motif)} du ${fmt(a.from)} au ${fmt(a.to)}`).join('<br>');
@@ -3491,7 +3530,7 @@ async function afficherAthlete(id) {
     document.querySelectorAll('#v-athlete .a-vue').forEach(x => { x.hidden = x.dataset.vue !== v; }); };
   document.querySelectorAll('#aOnglets [data-ao]').forEach(b => b.onclick = () => ao(b.dataset.ao));
   document.querySelectorAll('#aBandeaux [data-aller-ao]').forEach(b => b.onclick = () => { ao(b.dataset.allerAo); $('aMsgs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  ao(D.ouvrirFilVu ? 'plan' : D.aId === id && D.aOnglet ? D.aOnglet : 'suivi'); D.aId = id; D.ouvrirFilVu = false;
+  ao(D.ouvrirFilVu ? 'plan' : D.aId === id && D.aOnglet ? D.aOnglet : nonLus ? 'messages' : 'suivi'); D.aId = id; D.ouvrirFilVu = false;
 }
 // ---------- Échange par séance ----------
 const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
@@ -3506,8 +3545,9 @@ function afficherMsgsAthlete() {
   $('aMsgs').innerHTML = `<div class="carte"><h2>${sym('message')} Messages <span class="muted" style="font-weight:400;font-size:14px">${fil.length} message${fil.length > 1 ? 's' : ''}${nonLus ? ` · <b style="color:var(--orange)">${nonLus} non lu${nonLus > 1 ? 's' : ''}</b>` : ''}</span></h2>
     ${L.map((t, i) => { const titre = t.sid === 'race' ? 'Messages généraux' : t.x ? `${esc(t.x.title)} · ${fmt(t.x.date)}` : 'Séance qui n’est plus dans le plan', nl = t.ms.filter(m => m.auteur === 'athlete' && !m.lu).length, der = t.ms[t.ms.length - 1];
       return `<details class="fil-h"${i < 2 ? ' open' : ''}><summary><span><b>${titre}</b><br><span class="muted">${t.ms.length} message${t.ms.length > 1 ? 's' : ''} · dernier ${der.at ? ilya(der.at) : ''}${nl ? ` · <b style="color:var(--orange)">${nl} non lu${nl > 1 ? 's' : ''}</b>` : ''}</span></span></summary>
-        <div class="fil-b">${t.ms.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Toi' : esc(prenom)}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('')}</div>
+        <div class="fil-b">${t.ms.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Toi' : esc(prenom)}${m.at ? ' · ' + ilya(m.at) : ''}</small>${m.auteur === 'coach' && m.id ? `<button class="sup-x" type="button" data-sup-fil="${m.id}">Supprimer</button>` : ''}</div>`).join('')}</div>
         ${t.x || t.sid === 'race' ? `<button class="btn petit" type="button" data-fil-h="${esc(t.sid)}">Répondre</button>` : ''}</details>`; }).join('')}</div>`;
+  $('aMsgs').querySelectorAll('[data-sup-fil]').forEach(b => b.onclick = () => supprimer({ quoi: 'fil', id: +b.dataset.supFil }, 'Supprimer ce message ? Il disparaît aussi de son appli.', 'Message supprimé.', () => afficherAthlete(D.athlete.athlete.id)));
   $('aMsgs').querySelectorAll('[data-fil-h]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.filH));
 }
 const nbFil = id => filDe(id).filter(m => m.auteur === 'athlete' && !m.lu).length;
@@ -3517,7 +3557,8 @@ function ouvrirFil(id) {
   const f = (D.athlete.feedbacks || {})[id];
   $('dFilSes').textContent = id === 'race' ? `Messages généraux (sans séance précise) · ${x.title}` : `${fmt(x.date)} · ${x.title}`;
   const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
-  $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
+  $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}${m.auteur === 'coach' && m.id ? `<button class="sup-x" type="button" data-sup-fil="${m.id}" style="float:right">Supprimer</button>` : ''}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
+  $('dFilListe').querySelectorAll('[data-sup-fil]').forEach(b => b.onclick = () => supprimer({ quoi: 'fil', id: +b.dataset.supFil }, 'Supprimer ce message ? Il disparaît aussi de son appli.', 'Message supprimé.', async () => { D.athlete.fil = D.athlete.fil.filter(m => m.id !== +b.dataset.supFil); ouvrirFil(id); afficherMsgsAthlete(); }));
   $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
   const zr = $('dFil').querySelector('.reps'), dern = h.filter(m => m.auteur !== 'coach').pop();
   zr.dataset.prenom = prenomDe(D.athlete.athlete.nom); zr.dataset.theme = dern ? themeDe(dern.text) : '';
@@ -3676,7 +3717,8 @@ document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.clos
 $('btnAMot').onclick = () => {
   $('dMotNom').textContent = D.athlete.athlete.nom; $('dMotTxt').value = ''; msg('mDMot', '');
   const m = D.athlete.messages && D.athlete.messages.perso;
-  $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(txtFil(m.text))}</div>` : '';
+  $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(txtFil(m.text))}<br><button class="sup-x" type="button" id="btnMotSup">Retirer ce mot</button></div>` : '';
+  if (m && m.text) $('btnMotSup').onclick = () => supprimer({ quoi: 'mot', athlete_id: D.athlete.athlete.id }, 'Retirer le mot affiché en haut de son plan ?', 'Mot retiré.', async () => { $('dMot').close(); await afficherAthlete(D.athlete.athlete.id); });
   $('dMot').showModal();
 };
 $('dMotOk').onclick = async () => {
