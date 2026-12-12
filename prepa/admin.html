@@ -333,13 +333,13 @@
   .ath-nom { display: flex; gap: 10px; align-items: center; min-width: 0; } .ath-nom > span:last-child { min-width: 0; }
   .ath-nom b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ath-nom small, .ath-prog small, .ath-act small { display: block; color: var(--gris); font-size: 12.5px; }
   .ath-etat { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .ath-ic { color: var(--orange); display: inline-flex; } .ath-ic.gris { color: #a3a8ae; }
-  .barre { display: block; height: 6px; border-radius: 99px; background: #eceee7; overflow: hidden; margin-bottom: 4px; } .barre i { display: block; height: 100%; border-radius: 99px; }
+  .prog-b { display: block; height: 6px; border-radius: 99px; background: #eceee7; overflow: hidden; margin-bottom: 4px; } .prog-b i { display: block; height: 100%; border-radius: 99px; }
   .ath-fl { color: var(--gris); font-size: 20px; }
   @media (max-width: 900px) {
     .ath-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ath-tuiles button:nth-child(n+4) { display: none; }
     .ath-ent { display: none; }
     .ath-l { grid-template-columns: minmax(0, 1fr) auto 16px; grid-template-areas: 'nom etat fl' 'prog prog fl'; row-gap: 4px; column-gap: 8px; padding: 9px 0; }
-    .ath-nom { grid-area: nom; } .ath-etat { grid-area: etat; justify-content: flex-end; } .ath-prog { grid-area: prog; padding-left: 22px; display: flex; gap: 10px; align-items: center; } .ath-prog .barre { flex: 0 0 80px; margin: 0; } .ath-prog:has(> small.muted:only-child) { display: none; } .ath-act { display: none; } .ath-fl { grid-area: fl; }
+    .ath-nom { grid-area: nom; } .ath-etat { grid-area: etat; justify-content: flex-end; } .ath-prog { grid-area: prog; padding-left: 22px; display: flex; gap: 10px; align-items: center; } .ath-prog .prog-b { flex: 0 0 80px; margin: 0; } .ath-prog:has(> small.muted:only-child) { display: none; } .ath-act { display: none; } .ath-fl { grid-area: fl; }
     .ath-outils .ath-sel { flex: 1 1 auto; }
   }
   /* historique des messages */
@@ -3142,7 +3142,7 @@ function ligneA(a, groupe) {
   return `<a class="ath-l" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes">
     <span class="ath-nom"><span class="dot ${a.statut}"></span><span><b>${esc(a.nom)}</b><small>${groupe ? esc(a.email || '') : esc(a.race || '') + (a.raceDate ? ' · ' + jx(a.raceDate) : '')}</small></span></span>
     <span class="ath-etat"><span class="etat-v ${pil}">${esc(raison.charAt(0).toUpperCase() + raison.slice(1))}</span>${a.sante ? `<span class="ath-ic" title="Questionnaire santé à vérifier">${sym('alerte')}</span>` : ''}</span>
-    <span class="ath-prog">${a.plan && pct != null ? `<span class="barre"><i style="width:${pct}%;background:${pct >= 80 ? 'var(--vert)' : pct >= 50 ? '#e0a020' : 'var(--rouge)'}"></i></span><small>${a.faites}/${a.passees} séances · ${pct} %</small>` : `<small class="muted">—</small>`}</span>
+    <span class="ath-prog">${a.plan && pct != null ? `<span class="prog-b"><i style="width:${pct}%;background:${pct >= 80 ? 'var(--vert)' : pct >= 50 ? '#e0a020' : 'var(--rouge)'}"></i></span><small>${a.faites}/${a.passees} séances · ${pct} %</small>` : `<small class="muted">—</small>`}</span>
     <span class="ath-act"><small>${dj == null ? (a.passees ? 'Rien noté' : '—') : dj === 0 ? 'Noté aujourd’hui' : dj === 1 ? 'Noté hier' : `Noté il y a ${dj} j`}</small></span>
     <span class="ath-fl" aria-hidden="true">›</span></a>`;
 }
