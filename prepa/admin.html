@@ -114,7 +114,7 @@
   table.ventes, table.ventes td, table.ventes th { font-family: Inter, sans-serif; }
   .ventes tr[data-href] { cursor: pointer; } .ventes tr[data-href]:hover td { background: #f6f8f0; } .ventes td { vertical-align: top; }
   .etat-v { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-  .etat-v.vert { background: #e6f2d3; color: #3d6512; } .etat-v.orange { background: #fff1d6; color: #8a5a00; } .etat-v.gris { background: #eceee8; color: #5d6166; }
+  .etat-v.rouge { background: #fde4e1; color: #a32a1d; } .etat-v.vert { background: #e6f2d3; color: #3d6512; } .etat-v.orange { background: #fff1d6; color: #8a5a00; } .etat-v.gris { background: #eceee8; color: #5d6166; }
   .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .tete { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 18px 20px; margin: 6px 0 14px; color: #fff;
     background: var(--topo-b) -40px -30px / 480px 480px, linear-gradient(160deg, var(--foret) 0%, var(--foret-2) 65%, #56762a 100%); }
@@ -290,6 +290,53 @@
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
   /* symboles maison */
+  /* fiche athlète */
+  .a-tete { padding: 16px 18px; }
+  .a-id { display: flex; gap: 14px; align-items: center; } .a-id > div { flex: 1; min-width: 0; }
+  .a-id h1 { margin: 0; font-size: 26px; } .a-id .sous { margin: 2px 0 0; }
+  .a-av { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--foret, #26331f); color: #b5d334; font-size: 22px; font-weight: 800; }
+  .a-actions { margin: 14px 0 0; }
+  .a-tuiles { margin: 12px 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .a-tuiles .tuile { padding: 12px 14px; } .a-tuiles .tuile b { font-size: 22px; white-space: nowrap; } .a-tuiles .tuile span { font-size: 12.5px; }
+  .a-onglets { display: flex; gap: 4px; border-bottom: 2px solid var(--bord); margin: 18px 0 12px; position: sticky; top: 0; z-index: 5; background: var(--fond, #f4f5ef); padding-top: 6px; }
+  .a-onglets button { border: 0; background: none; padding: 10px 14px; font: inherit; font-weight: 700; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; display: inline-flex; gap: 6px; align-items: center; }
+  .a-onglets button.on { color: var(--vert-fonce); border-bottom-color: var(--vert); }
+  .a-onglets .nb { background: var(--orange); color: #fff; border-radius: 999px; font-size: 11.5px; padding: 1px 7px; } .a-onglets .nb.gris { background: #d9ddd2; color: var(--texte); }
+  .a-vue[hidden] { display: none; }
+  .a-infos { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14.5px; margin: 0; } .a-infos dt { color: var(--gris); } .a-infos dd { margin: 0; }
+  @media (max-width: 600px) { .a-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .a-tuiles .tuile { padding: 10px 12px; } .a-tuiles .tuile b { font-size: 19px; } .a-actions { gap: 6px; } .a-actions .btn, .a-actions summary.btn { padding: 9px 13px; font-size: 14.5px; margin: 0; } .a-id h1 { font-size: 22px; } .a-av { width: 44px; height: 44px; font-size: 19px; } .a-onglets button { padding: 9px 10px; font-size: 14.5px; } .a-infos { grid-template-columns: 1fr; gap: 0 0; } .a-infos dd { margin-bottom: 8px; } }
+  /* page Athlètes */
+  .ath-tuiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .ath-tuiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--bord); background: #fff; cursor: pointer; color: var(--gris); text-align: left; font: inherit; }
+  .ath-tuiles button b { font-size: 22px; color: var(--texte); line-height: 1.1; } .ath-tuiles button span { font-size: 12.5px; font-weight: 600; }
+  .ath-tuiles button.alerte b { color: var(--orange); }
+  .ath-tuiles button.on { border-color: var(--vert); background: #f1f7e6; box-shadow: inset 0 0 0 1px var(--vert); } .ath-tuiles button.on span { color: var(--vert-fonce); }
+  .ath-outils { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .ath-outils input[type=search] { flex: 1 1 260px; margin: 0; }
+  .ath-sel { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--gris); margin: 0; }
+  .ath-sel select { margin: 0; width: auto; padding: 7px 10px; } .coche-in input { width: auto; margin: 0; }
+  .ath-c { padding: 4px 14px 6px; }
+  .ath-g > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; }
+  .ath-g > summary::-webkit-details-marker { display: none; }
+  .ath-g > summary b { font-size: 16.5px; } .ath-g > summary small { display: block; color: var(--gris); font-size: 13px; }
+  .ath-g > summary::after { content: '›'; font-size: 22px; color: var(--gris); transition: transform .2s; } .ath-g[open] > summary::after { transform: rotate(90deg); }
+  .ath-gn { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .ath-ent, .ath-l { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr) 16px; gap: 12px; align-items: center; }
+  .ath-ent { font-size: 12px; font-weight: 600; color: var(--gris); text-transform: uppercase; letter-spacing: .03em; padding: 8px 0 6px; border-top: 1px solid var(--bord); }
+  .ath-l { padding: 10px 0; border-top: 1px solid var(--bord); color: inherit; text-decoration: none; }
+  .ath-l:hover { background: #f9fbf4; }
+  .ath-nom { display: flex; gap: 10px; align-items: center; min-width: 0; } .ath-nom > span:last-child { min-width: 0; }
+  .ath-nom b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ath-nom small, .ath-prog small, .ath-act small { display: block; color: var(--gris); font-size: 12.5px; }
+  .ath-etat { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .ath-ic { color: var(--orange); display: inline-flex; } .ath-ic.gris { color: #a3a8ae; }
+  .barre { display: block; height: 6px; border-radius: 99px; background: #eceee7; overflow: hidden; margin-bottom: 4px; } .barre i { display: block; height: 100%; border-radius: 99px; }
+  .ath-fl { color: var(--gris); font-size: 20px; }
+  @media (max-width: 900px) {
+    .ath-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ath-tuiles button:nth-child(n+4) { display: none; }
+    .ath-ent { display: none; }
+    .ath-l { grid-template-columns: minmax(0, 1fr) auto 16px; grid-template-areas: 'nom etat fl' 'prog prog fl'; row-gap: 4px; column-gap: 8px; padding: 9px 0; }
+    .ath-nom { grid-area: nom; } .ath-etat { grid-area: etat; justify-content: flex-end; } .ath-prog { grid-area: prog; padding-left: 22px; display: flex; gap: 10px; align-items: center; } .ath-prog .barre { flex: 0 0 80px; margin: 0; } .ath-prog:has(> small.muted:only-child) { display: none; } .ath-act { display: none; } .ath-fl { grid-area: fl; }
+    .ath-outils .ath-sel { flex: 1 1 auto; }
+  }
   /* historique des messages */
   .fil-h { border-top: 1px solid var(--bord); padding: 10px 0; } .fil-h:first-of-type { border-top: 0; }
   .fil-h > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; } .fil-h > summary::-webkit-details-marker { display: none; }
@@ -402,10 +449,14 @@
   <!-- Mes athlètes -->
   <section id="v-athletes" hidden>
     <h1>Mes athlètes</h1>
-    <p class="sous">Tous tes athlètes, courses d’organisation et achats directs.</p>
-    <input id="athRech" type="search" placeholder="Rechercher un prénom, une course…" autocomplete="off">
-    <div class="filtres" id="athFiltres"></div>
-    <div class="carte" style="padding:6px 14px"><div class="liste" id="lAthletes"></div></div>
+    <p class="sous" id="athSous">Tous tes athlètes, courses d’organisation et achats directs.</p>
+    <div class="ath-tuiles" id="athFiltres"></div>
+    <div class="ath-outils">
+      <input id="athRech" type="search" placeholder="Rechercher un prénom, une course, un e-mail…" autocomplete="off">
+      <label class="ath-sel">Trier <select id="athTri"><option value="priorite">par priorité</option><option value="nom">par nom</option><option value="activite">par dernière activité</option><option value="course">par date de course</option></select></label>
+      <label class="ath-sel coche-in"><input type="checkbox" id="athGroupe"> Grouper par course</label>
+    </div>
+    <div id="lAthletes"></div>
   </section>
 
   <!-- Mes courses -->
@@ -528,10 +579,9 @@
   <!-- Fiche athlète -->
   <section id="v-athlete" hidden>
     <a class="retour" id="aRetour" href="#courses">‹ Retour</a>
-    <div class="tete"><h1 id="aNom"></h1><p class="sous" id="aInfo"></p></div>
-    <div id="aBandeaux"></div>
-    <div class="tuiles" id="aTuiles"></div>
-    <div class="actions" style="margin:14px 0">
+    <div class="carte a-tete">
+      <div class="a-id"><span class="a-av" id="aAv"></span><div><h1 id="aNom"></h1><p class="sous" id="aInfo"></p></div><span id="aStatut"></span></div>
+    <div class="actions a-actions">
       <button class="btn" type="button" id="btnAMot">Écrire un mot</button>
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
@@ -544,20 +594,24 @@
         <button class="btn second" type="button" id="btnASuppr" style="color:#b4412f;border-color:#e7b8ae">Supprimer ses données</button>
       </div></details>
     </div>
+    </div>
     <div class="msg" id="mA"></div>
-    <div class="sommaire" id="aSommaire"></div>
-    <details class="carte note-p" id="aNoteC"><summary><h2><i data-s="cadenas"></i> Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span><span class="note-apercu" id="aNoteApercu"></span></h2></summary>
+    <div id="aBandeaux"></div>
+    <div class="tuiles a-tuiles" id="aTuiles"></div>
+    <div class="a-onglets" id="aOnglets" role="tablist">
+      <button type="button" data-ao="suivi" role="tab">Suivi<span class="nb" id="aoNbMsg" hidden></span></button>
+      <button type="button" data-ao="plan" role="tab">Plan</button>
+      <button type="button" data-ao="analyses" role="tab">Analyses<span class="nb gris" id="aoNbAn" hidden></span></button>
+      <button type="button" data-ao="infos" role="tab">Infos</button>
+    </div>
+    <div class="a-vue" data-vue="suivi"><div id="aMsgs"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
+    <div class="a-vue" data-vue="plan"><div class="carte" id="aPlanC"><h2>Son plan</h2><div id="aPlan"></div></div></div>
+    <div class="a-vue" data-vue="analyses"><div id="aAnalyses"></div></div>
+    <div class="a-vue" data-vue="infos"><div id="aApres"></div><div id="aInfos"></div>
+    <details class="carte note-p" id="aNoteC" open><summary><h2><i data-s="cadenas"></i> Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span><span class="note-apercu" id="aNoteApercu"></span></h2></summary>
       <textarea id="aNote" placeholder="Antécédents, contexte, ce que vous vous êtes dit au téléphone…"></textarea>
       <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></details>
-    <div id="aApres"></div>
-    <div id="aMsgs"></div>
-    <div class="carte" id="aPlanC">
-      <h2>Son plan</h2>
-      <div id="aPlan"></div>
     </div>
-    <div id="aAnalyses"></div>
-    <div id="aMatin"></div>
-    <div id="aForme"></div>
   </section>
 </main>
 <aside id="rail" hidden>
@@ -3056,28 +3110,56 @@ const ordreA = { rouge: 0, orange: 1, silence: 2, vert: 3, attente: 4, fini: 5 }
 const trierA = L => L.slice().sort((a, b) => ordreA[a.statut] - ordreA[b.statut] || String(a.nom).localeCompare(String(b.nom)));
 const chercheA = (L, q) => { q = (q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return !q ? L : L.filter(a => (a.nom + ' ' + (a.race || '') + ' ' + (a.email || '')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q)); };
 const jx = d => { if (!d) return ''; const n = Math.round((new Date(d + 'T12:00:00') - new Date(auj() + 'T12:00:00')) / 864e5); return n > 0 ? `J-${n}` : n === 0 ? 'jour J' : 'terminée'; };
-let filtreA = 'regarder';
+let filtreA = null;
+const lsA = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const joursDepuis = d => d ? Math.round((new Date(auj() + 'T12:00:00') - new Date(String(d).slice(0, 10) + 'T12:00:00')) / 864e5) : null;
+const FILTRES_A = [['regarder', 'À regarder', a => ['rouge', 'orange', 'silence'].includes(a.statut)], ['prepa', 'En prépa', a => !['fini', 'attente'].includes(a.statut)],
+  ['attente', 'Questionnaire à remplir', a => a.statut === 'attente'], ['fini', 'Terminés', a => a.statut === 'fini'], ['tous', 'Tous', () => true]];
+function ligneA(a, groupe) {
+  const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null, dj = joursDepuis(a.dernier);
+  const pil = { rouge: 'rouge', orange: 'orange', silence: 'gris', vert: 'vert', attente: 'gris', fini: 'gris' }[a.statut];
+  const raison = a.raison && !['tout va bien', 'course passée', 'questionnaire pas encore rempli'].includes(a.raison) ? a.raison : ETAT_A[a.statut];
+  return `<a class="ath-l" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes">
+    <span class="ath-nom"><span class="dot ${a.statut}"></span><span><b>${esc(a.nom)}</b><small>${groupe ? esc(a.email || '') : esc(a.race || '') + (a.raceDate ? ' · ' + jx(a.raceDate) : '')}</small></span></span>
+    <span class="ath-etat"><span class="etat-v ${pil}">${esc(raison.charAt(0).toUpperCase() + raison.slice(1))}</span>${a.sante ? `<span class="ath-ic" title="Questionnaire santé à vérifier">${sym('alerte')}</span>` : ''}</span>
+    <span class="ath-prog">${a.plan && pct != null ? `<span class="barre"><i style="width:${pct}%;background:${pct >= 80 ? 'var(--vert)' : pct >= 50 ? '#e0a020' : 'var(--rouge)'}"></i></span><small>${a.faites}/${a.passees} séances · ${pct} %</small>` : `<small class="muted">—</small>`}</span>
+    <span class="ath-act"><small>${dj == null ? (a.passees ? 'Rien noté' : '—') : dj === 0 ? 'Noté aujourd’hui' : dj === 1 ? 'Noté hier' : `Noté il y a ${dj} j`}</small></span>
+    <span class="ath-fl" aria-hidden="true">›</span></a>`;
+}
 function afficherAthletes() {
-  const F = [['regarder', 'À regarder'], ['prepa', 'En prépa'], ['tous', 'Tous'], ['fini', 'Terminés']];
-  $('athFiltres').innerHTML = F.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filtreA ? 'on' : ''}">${l}</button>`).join('');
+  const tous = D.athletes || [];
+  if (!filtreA) filtreA = tous.some(FILTRES_A[0][2]) ? 'regarder' : 'prepa';
+  $('athSous').textContent = `${tous.length} athlète${tous.length > 1 ? 's' : ''} · ${tous.filter(FILTRES_A[1][2]).length} en prépa · ${new Set(tous.filter(a => a.statut !== 'fini').map(a => a.race)).size} course${new Set(tous.filter(a => a.statut !== 'fini').map(a => a.race)).size > 1 ? 's' : ''} à venir`;
+  $('athFiltres').innerHTML = FILTRES_A.map(([k, l, f]) => { const n = tous.filter(f).length; return `<button type="button" data-f="${k}" class="${k === filtreA ? 'on' : ''}${k === 'regarder' && n ? ' alerte' : ''}"><b>${n}</b><span>${l}</span></button>`; }).join('');
   $('athFiltres').querySelectorAll('button').forEach(b => b.onclick = () => { filtreA = b.dataset.f; afficherAthletes(); });
-  let L = trierA(D.athletes || []);
-  if (filtreA === 'regarder') L = L.filter(a => ['rouge', 'orange', 'silence'].includes(a.statut));
-  if (filtreA === 'prepa') L = L.filter(a => !['fini'].includes(a.statut));
-  if (filtreA === 'fini') L = L.filter(a => a.statut === 'fini');
-  L = chercheA(L, $('athRech').value);
-  $('lAthletes').innerHTML = L.map(a => { const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null;
-    return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes"><span class="dot ${a.statut}" title="${ETAT_A[a.statut]}"></span><span class="corps">
-      <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race || '')}${a.raceDate ? ' · ' + jx(a.raceDate) : ''}</span><br>
-      <span class="muted">${esc(ETAT_A[a.statut])}${a.statut !== 'vert' && a.raison && a.raison !== 'tout va bien' && a.statut !== 'attente' && a.statut !== 'fini' ? ' : ' + esc(a.raison) : ''}${a.plan && pct != null ? ` · ${a.faites}/${a.passees} séances (${pct} %)` : ''}${a.dernier ? ' · dernier retour ' + ilya(a.dernier) : ''}</span></span><span class="fl">›</span></a>`; }).join('')
-    || `<div class="vide">${filtreA === 'regarder' ? 'Personne à regarder en priorité.' : 'Aucun athlète.'}</div>`;
+  const tri = $('athTri').value = lsA.get('pc_athTri', 'priorite'), groupe = $('athGroupe').checked = lsA.get('pc_athGroupe', true);
+  let L = chercheA(tous.filter(FILTRES_A.find(x => x[0] === filtreA)[2]), $('athRech').value);
+  const cmp = { priorite: (a, b) => ordreA[a.statut] - ordreA[b.statut] || String(a.nom).localeCompare(String(b.nom)),
+    nom: (a, b) => String(a.nom).localeCompare(String(b.nom)),
+    activite: (a, b) => String(b.dernier || '').localeCompare(String(a.dernier || '')),
+    course: (a, b) => String(a.raceDate || '9').localeCompare(String(b.raceDate || '9')) || String(a.nom).localeCompare(String(b.nom)) }[tri];
+  L = L.slice().sort(cmp);
+  const entete = '<div class="ath-ent"><span>Athlète</span><span>État</span><span>Séances faites</span><span>Dernière activité</span><span></span></div>';
+  if (!L.length) $('lAthletes').innerHTML = `<div class="carte"><div class="vide">${$('athRech').value ? 'Personne ne correspond à ta recherche.' : filtreA === 'regarder' ? 'Personne à regarder en priorité.' : 'Aucun athlète ici.'}</div></div>`;
+  else if (!groupe) $('lAthletes').innerHTML = `<div class="carte ath-c">${entete}${L.map(a => ligneA(a)).join('')}</div>`;
+  else {
+    const G = {}; L.forEach(a => { const k = (a.race || 'Sans course') + '|' + (a.raceDate || ''); (G[k] = G[k] || []).push(a); });
+    const cles = Object.keys(G).sort((x, y) => { const dx = x.split('|')[1], dy = y.split('|')[1], px = dx && dx < auj(), py = dy && dy < auj(); return px - py || (px ? dy.localeCompare(dx) : dx.localeCompare(dy)); });
+    const fermes = lsA.get('pc_athFermes', []);
+    $('lAthletes').innerHTML = cles.map(k => { const [nom, date] = k.split('|'), A = G[k], reg = A.filter(FILTRES_A[0][2]).length, t = A.find(a => a.type);
+      return `<details class="carte ath-c ath-g" data-g="${esc(k)}" ${fermes.includes(k) ? '' : 'open'}><summary><span><b>${esc(nom)}</b><small>${t && PC.RACES[t.type] ? PC.RACES[t.type].label + ' · ' : ''}${date ? fmt(date) + ' · ' + jx(date) : ''}</small></span>
+        <span class="ath-gn">${reg ? `<span class="etat-v orange">${reg} à regarder</span>` : ''}<span class="etat-v gris">${A.length} athlète${A.length > 1 ? 's' : ''}</span></span></summary>${entete}${A.map(a => ligneA(a, true)).join('')}</details>`; }).join('');
+    $('lAthletes').querySelectorAll('details.ath-g').forEach(d => d.addEventListener('toggle', () => { const f = new Set(lsA.get('pc_athFermes', [])); d.open ? f.delete(d.dataset.g) : f.add(d.dataset.g); lsA.set('pc_athFermes', [...f]); }));
+  }
   marquerDepuis();
 }
+$('athTri').onchange = () => { lsA.set('pc_athTri', $('athTri').value); afficherAthletes(); };
+$('athGroupe').onchange = () => { lsA.set('pc_athGroupe', $('athGroupe').checked); afficherAthletes(); };
 $('athRech').oninput = () => afficherAthletes();
 // Grand écran (iPad à l'horizontale, ordinateur) : la liste des athlètes reste à gauche
 const grandEcran = () => window.innerWidth >= 1100;
 async function majPanneau(v) {
-  const on = grandEcran() && v !== 'connexion' && !!ls.get('pc_key');
+  const on = grandEcran() && v !== 'connexion' && v !== 'athletes' && !!ls.get('pc_key');   // la page Athlètes fait déjà la liste
   $('panneau').hidden = !on;
   if (!on) return;
   try { await chargerAthletes(); } catch (e) { return; }
@@ -3291,16 +3373,20 @@ $('btnMot').onclick = async () => {
 
 // ---------- Fiche athlète ----------
 async function afficherAthlete(id) {
-  const r = await call('/api/admin/athlete?id=' + encodeURIComponent(id));
+  const [r] = await Promise.all([call('/api/admin/athlete?id=' + encodeURIComponent(id)), chargerAthletes().catch(() => null)]);
   D.athlete = r; const P = r.plan, F = r.feedbacks || {}, t = auj();
   $('aNote').value = r.note || ''; $('aNoteEtat').textContent = r.note ? 'Enregistrée.' : ''; $('aNoteApercu').textContent = r.note ? r.note.split('\n')[0] : 'Vide : touche pour écrire'; $('aNoteC').open = false;
   { let tm = null; $('aNote').oninput = () => { $('aNoteEtat').textContent = 'Enregistrement…'; clearTimeout(tm); tm = setTimeout(async () => { try { await call('/api/admin/note', { athlete_id: id, text: $('aNote').value }); $('aNoteEtat').textContent = 'Enregistrée.'; } catch (e) { $('aNoteEtat').textContent = 'Pas enregistrée : ' + e.message; } }, 900); }; }
   $('aRetour').href = D.depuis === 'accueil' ? '#accueil' : D.depuis === 'jour' ? '#jour' : D.depuis === 'athletes' ? '#athletes' : D.depuis === 'ventes' ? '#ventes' : D.depuisCourse ? '#course=' + encodeURIComponent(D.depuisCourse) : '#athletes';
   $('aRetour').textContent = D.depuis === 'accueil' ? '‹ À faire' : D.depuis === 'jour' ? '‹ Aujourd’hui' : D.depuis === 'athletes' ? '‹ Athlètes' : D.depuis === 'ventes' ? '‹ Ventes' : D.depuisCourse ? '‹ La course' : '‹ Athlètes';
   $('aNom').textContent = r.athlete.nom;
+  $('aAv').textContent = (prenomDe(r.athlete.nom) || r.athlete.nom || '?').charAt(0).toUpperCase();
+  { const st = (D.athletes || []).find(a => a.id === id), pil = st && { rouge: 'rouge', orange: 'orange', silence: 'gris', vert: 'vert', attente: 'gris', fini: 'gris' }[st.statut];
+    $('aStatut').innerHTML = st ? `<span class="etat-v ${pil}">${esc(ETAT_A[st.statut])}</span>` : ''; }
   msg('mA', '');
-  if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan', 'aAnalyses'].forEach(i => { $(i).innerHTML = ''; }); return; }
-  $('aInfo').textContent = [P.race.name, fmtA(P.race.date), r.athlete.email || '', `${P.answers.sessionsPerWeek} séances/sem.`, P.objectif && P.race.type !== 'backyard' ? 'objectif ' + P.objectif.label : '', P.nuit && P.nuit.boucles.length ? P.nuit.boucles.length + ' boucle(s) de nuit' : '', P.niveauTrail ? 'niveau ' + P.niveauTrail.toLowerCase() : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
+  $('aOnglets').hidden = !P; document.querySelectorAll('#v-athlete .a-vue').forEach(v => { v.hidden = !P; });
+  if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aTuiles', 'aApres', 'aPlan', 'aAnalyses', 'aMsgs', 'aMatin', 'aForme', 'aInfos'].forEach(i => { $(i).innerHTML = ''; }); return; }
+  $('aInfo').textContent = [P.race.name, fmtA(P.race.date), jx(P.race.date), P.objectif && P.race.type !== 'backyard' ? 'objectif ' + P.objectif.label.replace(' (finir)', '') : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
   const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
   $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
@@ -3315,10 +3401,16 @@ async function afficherAthlete(id) {
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
   const j = jours(P.race.date);
-  $('aTuiles').innerHTML = `<div class="tuile"><b>${passees.length ? Math.round(faites.length / passees.length * 100) : 0} %</b><span>séances faites (${faites.length}/${passees.length})</span></div>
-    <div class="tuile"><b>${j > 0 ? 'J-' + j : '—'}</b><span>avant la course</span></div>
-    <div class="tuile ${r.charge && r.charge.zone === 'risque' ? 'rouge' : r.charge && r.charge.zone === 'haute' ? 'orange' : ''}"><b>${r.charge && r.charge.ratio != null ? String(r.charge.ratio).replace('.', ',') : '—'}</b><span>charge 7 j / habitude${r.charge && r.charge.ratio == null ? ' (pas assez de recul)' : ''}</span></div>
-    <div class="tuile"><b>${P.fcmax || '—'}</b><span>FC max${P.fcmax ? '' : ' (pas encore)'}</span></div>`;
+  const Mx = {}; (r.matin || []).forEach(m => { Mx[m.date] = m; }); Object.assign(Mx, P.matin || {});
+  const m7 = Object.entries(Mx).filter(([d]) => d > addJ(t, -7) && d <= t).map(([, m]) => { const v = ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => +m[k]).filter(Boolean); return v.length ? Math.max(...v) * .3 + v.reduce((a, b) => a + b, 0) / v.length * .7 : null; }).filter(v => v != null);
+  const fm = m7.length ? m7.reduce((a, b) => a + b, 0) / m7.length : null;
+  const dates = [...Object.values(F).map(f => f.at), ...((r.fil || []).filter(m => m.auteur === 'athlete').map(m => m.at)), ...Object.keys(Mx)].filter(Boolean).map(d => String(d).slice(0, 10)).sort();
+  const dj = dates.length ? joursDepuis(dates[dates.length - 1]) : null;
+  const pctF = passees.length ? Math.round(faites.length / passees.length * 100) : null;
+  $('aTuiles').innerHTML = `<div class="tuile ${pctF != null && pctF < 50 ? 'orange' : ''}"><b>${pctF != null ? pctF + ' %' : '—'}</b><span>séances faites${passees.length ? ` (${faites.length}/${passees.length})` : ''}</span></div>
+    <div class="tuile ${fm != null && fm > 3.4 ? 'rouge' : fm != null && fm > 2.6 ? 'orange' : ''}"><b>${fm == null ? '—' : fm <= 2.6 ? 'Bonne' : fm <= 3.4 ? 'Moyenne' : 'Basse'}</b><span>forme du matin (7 j)${m7.length ? ` · ${m7.length} réponse${m7.length > 1 ? 's' : ''}` : ''}</span></div>
+    <div class="tuile ${r.charge && r.charge.zone === 'risque' ? 'rouge' : r.charge && r.charge.zone === 'haute' ? 'orange' : ''}"><b>${r.charge && r.charge.ratio != null ? String(r.charge.ratio).replace('.', ',') + ' ×' : '—'}</b><span>charge 7 j / habitude${r.charge && r.charge.ratio == null ? ' (pas assez de recul)' : ''}</span></div>
+    <div class="tuile ${dj != null && dj >= 7 ? 'orange' : ''}"><b>${dj == null ? '—' : dj === 0 ? 'Aujourd’hui' : dj === 1 ? 'Hier' : dj + ' j'}</b><span>dernière nouvelle de lui</span></div>`;
   const coul = v => ['', '#3fa34d', '#8bbd3c', '#d9b43a', '#e0843a', '#e0322b'][v];
   { const M = {}; (r.matin || []).forEach(m => { M[m.date] = m; }); Object.assign(M, P.matin || {}); const h = PC.matinStatsHTML(M, t, 14); $('aMatin').innerHTML = h ? `<div class="carte"><h2>Forme du matin (14 jours)</h2>${h}</div>` : ''; }
   { const pf = PC.picForme(P, F, t);
@@ -3338,7 +3430,6 @@ async function afficherAthlete(id) {
   $('btnAWa').textContent = tel ? 'WhatsApp' : 'WhatsApp : pas de numéro';
   if (tel) $('btnAWa').href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texte); else $('btnAWa').removeAttribute('href');
   $('btnAWa').onclick = tel ? null : e => { e.preventDefault(); msg('mA', 'Il n’a pas donné de numéro. Il peut l’ajouter dans son appli : Profil > Me contacter.', true); };
-  $('aInfo').textContent += tel ? ' · ' + P.answers.phone : ' · pas de numéro de téléphone';
   if (dl && tel) $('aBandeaux').querySelector('.bandeau.rouge').insertAdjacentHTML('beforeend', `<a class="btn wa petit" target="_blank" rel="noopener" href="${$('btnAWa').href}">Lui écrire sur WhatsApp</a>`);
   document.querySelectorAll('#aBandeaux [data-lever]').forEach(b => b.onclick = leverAllegement);
   const pr = r.postrace;
@@ -3368,13 +3459,39 @@ async function afficherAthlete(id) {
   $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { apres: () => afficherAthlete(id) }));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
-  if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
+  if (D.ouvrirFil) { D.ouvrirFilVu = true; const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
   afficherMsgsAthlete();
-  const SOM = [['aMsgs', sym('message') + ' Messages'], ['aPlanC', sym('agenda') + ' Plan'], ['aAnalyses', sym('stats') + ' Analyses'], ['aMatin', sym('soleil') + ' Forme du matin'], ['aForme', sym('progres') + ' Charge'], ['aApres', sym('drapeau') + ' Bilan de course'], ['aNoteC', sym('cadenas') + ' Note privée']]
-    .filter(([k]) => k === 'aPlanC' || k === 'aNoteC' || ($(k) && $(k).innerHTML.trim()));
-  $('aSommaire').innerHTML = SOM.map(([k, l]) => `<button type="button" data-som="${k}">${l}</button>`).join('');
-  $('aSommaire').querySelectorAll('[data-som]').forEach(b => b.onclick = () => { const c = $(b.dataset.som); if (c.tagName === 'DETAILS') c.open = true; const y = c.getBoundingClientRect().top + scrollY - 56; scrollTo({ top: y, behavior: 'smooth' }); });
+  const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.values(r.activites || {}).filter(R => !R.coach).length;
+  if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="suivi">Lire</button></div>`);
+  $('aoNbMsg').hidden = !nonLus; $('aoNbMsg').textContent = nonLus;
+  $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à commenter' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
+  if (!nbAn) $('aAnalyses').innerHTML = '<div class="carte"><div class="vide">Pas encore de séance analysée : elles arrivent quand il importe le fichier de sa montre.</div></div>';
+  $('aSuiviVide').innerHTML = !$('aMsgs').innerHTML.trim() && !$('aMatin').innerHTML.trim() ? '<div class="carte"><div class="vide">Pas encore de message ni de forme du matin.</div></div>' : '';
+  // Infos : tout ce qu'il a répondu, ses coordonnées, ses absences
+  { const A = P.answers || {}, JS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], ligne = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+    const abs = (P.absences || []).map(a => `${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Indispo' }[a.motif] || a.motif)} du ${fmt(a.from)} au ${fmt(a.to)}`).join('<br>');
+    const cps = (P.coursesPrep || []).map(c => `${esc(c.name || 'Course')} le ${fmt(c.date)}${c.km ? ' · ' + c.km + ' km' : ''}`).join('<br>');
+    $('aInfos').innerHTML = `<div class="carte"><h2>${sym('profil')} Ses infos</h2><dl class="a-infos">
+      ${ligne('Course', `${esc(P.race.name)} · ${PC.RACES[P.race.type] ? PC.RACES[P.race.type].label : ''} · ${fmtA(P.race.date)}${P.race.depart ? ' à ' + esc(P.race.depart) : ''}`)}
+      ${ligne('Objectif', P.race.goalLoops ? P.race.goalLoops + ' boucles' : P.objectif ? esc(P.objectif.label) : '')}
+      ${ligne('Niveau', esc({ debutant: 'Débutant', intermediaire: 'Intermédiaire', confirme: 'Confirmé' }[A.level] || A.level || '') + (P.niveauTrail ? ' · trail ' + esc(P.niveauTrail.toLowerCase()) : ''))}
+      ${ligne('Entraînement', `${A.sessionsPerWeek || '?'} séances/sem.${A.weeklyMinutes ? ' · ' + String(Math.round(A.weeklyMinutes / 60 * 10) / 10).replace('.', ',') + ' h/sem. au départ' : ''}${A.renfoPerWeek ? ' · ' + A.renfoPerWeek + ' renfo' : ''}${A.recupPerWeek ? ' · ' + A.recupPerWeek + ' récup' : ''}`)}
+      ${ligne('Jours', (A.days || []).map(d => JS[d]).join(' ') + (A.restDay != null ? ` · repos le ${JS[A.restDay]}` : ''))}
+      ${ligne('Cœur', [P.fcmax ? 'FC max ' + P.fcmax : 'FC max pas encore connue', P.fcrepos ? 'repos ' + P.fcrepos : ''].filter(Boolean).join(' · '))}
+      ${ligne('Vélo', (A.velo || []).length ? esc(A.velo.join(', ')) : '')}
+      ${ligne('Blessure déclarée', esc(A.injury || ''))}
+      ${ligne('Santé', P.healthFlag ? '<span class="etat-v orange">Questionnaire santé à vérifier</span>' : 'Questionnaire santé sans réserve')}
+      ${ligne('Absences', abs)}${ligne('Courses prépa', cps)}
+      ${ligne('Téléphone', A.phone ? esc(A.phone) : '<span class="muted">pas de numéro</span>')}
+      ${ligne('E-mail', esc(r.athlete.email || ''))}
+      ${ligne('Code d’accès', `<code>${esc(r.athlete.code || '')}</code>`)}
+    </dl></div>`; }
+  const ao = v => { D.aOnglet = v; document.querySelectorAll('#aOnglets [data-ao]').forEach(b => { b.classList.toggle('on', b.dataset.ao === v); b.setAttribute('aria-selected', b.dataset.ao === v); });
+    document.querySelectorAll('#v-athlete .a-vue').forEach(x => { x.hidden = x.dataset.vue !== v; }); };
+  document.querySelectorAll('#aOnglets [data-ao]').forEach(b => b.onclick = () => ao(b.dataset.ao));
+  document.querySelectorAll('#aBandeaux [data-aller-ao]').forEach(b => b.onclick = () => { ao(b.dataset.allerAo); $('aMsgs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  ao(D.ouvrirFilVu ? 'plan' : D.aId === id && D.aOnglet ? D.aOnglet : 'suivi'); D.aId = id; D.ouvrirFilVu = false;
 }
 // ---------- Échange par séance ----------
 const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
