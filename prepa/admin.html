@@ -290,6 +290,16 @@
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
   /* symboles maison */
+  /* historique des messages */
+  .fil-h { border-top: 1px solid var(--bord); padding: 10px 0; } .fil-h:first-of-type { border-top: 0; }
+  .fil-h > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; } .fil-h > summary::-webkit-details-marker { display: none; }
+  .fil-h > summary::after { content: '›'; font-size: 20px; color: var(--gris); transition: transform .2s; } .fil-h[open] > summary::after { transform: rotate(90deg); }
+  .fil-b { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 420px; overflow-y: auto; }
+  /* gestion des pastilles */
+  .pa-l { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--bord); } .pa-l:first-child { border-top: 0; }
+  .pa-l .corps { flex: 1; min-width: 0; } .pa-l .corps p { margin: 2px 0 0; font-size: 13.5px; color: var(--gris); }
+  .pa-th { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #f6f8f1; border: 1px solid var(--bord); margin-left: 6px; }
+  #repForm { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f6f8f1; border: 1px solid var(--bord); }
   /* éditeur de séance */
   dialog.large { width: min(760px, calc(100% - 24px)); }
   .ed-total { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 15px; margin: 4px 0 10px; }
@@ -334,7 +344,7 @@
   <section id="v-connexion" hidden>
     <h1 id="regTitre">Réglages</h1>
     <div id="notifCoach"></div>
-    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes avec « ＋ Ma pastille » sous un message, dans le thème de ton choix.</p><button class="btn second" type="button" data-gerer-rep>Modifier ou supprimer mes pastilles</button></div>
+    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes avec « ＋ Ma pastille » sous un message, ou ici.</p><button class="btn second" type="button" data-gerer-rep>Gérer mes pastilles</button></div>
     <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
     <div class="carte">
@@ -350,7 +360,7 @@
   <!-- À faire -->
   <section id="v-accueil" hidden>
     <div class="resume-af"><div><h1 id="afTitre">À faire</h1><p class="sous" id="afSous" style="margin:0">Ce qui mérite ton attention sur les 14 derniers jours.</p></div>
-      <button class="lien-rep" type="button" data-gerer-rep style="float:none">Mes réponses toutes prêtes</button></div>
+      <button class="lien-rep" type="button" data-gerer-rep style="float:none">Mes pastilles</button></div>
     <div class="puces" id="tuiles"></div>
     <div id="statut"></div>
     <div class="carte tout-vu" id="toutVu" hidden><b><i data-s="ok"></i> Tout est à jour</b><span class="muted">Aucune douleur, aucun message, aucune alerte : tes athlètes roulent. Jette un œil à « Aujourd’hui » si tu veux voir leurs séances du jour.</span></div>
@@ -540,6 +550,7 @@
       <textarea id="aNote" placeholder="Antécédents, contexte, ce que vous vous êtes dit au téléphone…"></textarea>
       <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></details>
     <div id="aApres"></div>
+    <div id="aMsgs"></div>
     <div class="carte" id="aPlanC">
       <h2>Son plan</h2>
       <div id="aPlan"></div>
@@ -579,13 +590,21 @@
   <div class="actions"><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <div class="msg" id="mDAn"></div>
 </div></dialog>
-<dialog id="dRep"><div class="in">
-  <h2>Mes réponses toutes prêtes</h2>
-  <p class="muted">Tes pastilles, une par ligne : <i>[thème] Nom | texte</i>. Thèmes : douleur, fatigue, planning, seance, analyse, bravo, course, nutrition, contact ; sans [thème], elle va dans « Mes réponses ». {p} = prénom de l’athlète. Pour en supprimer une, efface sa ligne. Le plus simple pour en ajouter : « ＋ Ma pastille » sous un message.</p>
-  <textarea id="dRepTxt" style="min-height:220px"></textarea>
-  <div class="actions"><button class="btn" id="dRepOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+<dialog id="dRep" class="large"><div class="in">
+  <h2>Mes pastilles</h2>
+  <p class="muted" style="margin-top:0">Tes réponses perso, rangées dans les thèmes, avec une étoile. Les 68 réponses de la bibliothèque restent toujours disponibles sous chaque message.</p>
+  <div id="repListe"></div>
+  <div id="repForm">
+    <b id="repFormT">Nouvelle pastille</b>
+    <label for="repNom">Nom de la pastille</label><input id="repNom" maxlength="40" placeholder="ex. Côte du Mont">
+    <label for="repTxt">Réponse complète <span class="muted">({p} = prénom de l’athlète)</span></label><textarea id="repTxt" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea>
+    <label for="repTh">Ranger dans</label><select id="repTh"></select>
+    <div class="actions"><button class="btn petit" id="repEnr" type="button">Ajouter la pastille</button><button class="btn petit gris" id="repAnn" type="button" hidden>Annuler la modification</button></div>
+  </div>
+  <div class="actions"><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <div class="msg" id="mDRep"></div>
 </div></dialog>
+
 <dialog id="dFil"><div class="in">
   <h2>Échange sur la séance</h2>
   <p class="muted" id="dFilSes"></p>
@@ -2998,11 +3017,33 @@ async function brancherReponses(racine) {
     const on = z.querySelector('.rep-themes .on'); if (on) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - on.parentNode.offsetLeft - 8);   // téléphone : thème ouvert visible
   });
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-gerer-rep]')) { chargerReponses().then(L => { $('dRepTxt').value = L.join('\n'); msg('mDRep', ''); $('dRep').showModal(); }); } });
-$('dRepOk').onclick = async () => {
-  const liste = $('dRepTxt').value.split('\n').map(x => x.trim()).filter(Boolean);
-  try { const r = await call('/api/admin/reponses', { reponses: liste }); D.reponses = r.reponses; $('dRep').close(); toast('Réponses enregistrées.'); brancherReponses(document); }
+// Gestion de mes pastilles : liste, modification, suppression, ajout
+const ecrireMa = (th, nom, txt) => (th === 'mes' ? '' : `[${th}] `) + `${nom.replace(/\|/g, '/')} | ${txt.replace(/\s*\n\s*/g, ' ')}`;
+function dessinerPastilles() {
+  const L = (D.reponses || []).map(lireMa), TH = [{ k: 'mes', ico: 'etoile', t: 'Mes réponses' }].concat(REP_LIB);
+  $('repListe').innerHTML = L.length ? L.map((m, i) => { const th = TH.find(x => x.k === m.th) || TH[0];
+    return `<div class="pa-l"><span class="ico" style="background:#fffbea;color:#b8920f">${sym('etoile')}</span><div class="corps"><b>${esc(m.nom)}</b><span class="pa-th">${sym(th.ico)} ${esc(th.t)}</span><p>${esc(m.txt)}</p></div>
+      <button type="button" class="ed-mini" data-pa-mod="${i}" aria-label="Modifier">${sym('crayon')}</button><button type="button" class="ed-mini" data-pa-sup="${i}" aria-label="Supprimer">✕</button></div>`; }).join('')
+    : '<p class="muted">Pas encore de pastille perso : crée la première ci-dessous.</p>';
+  $('repTh').innerHTML = TH.map(x => `<option value="${x.k}">${esc(x.t)}</option>`).join('');
+  $('repListe').querySelectorAll('[data-pa-mod]').forEach(b => b.onclick = () => { const m = L[+b.dataset.paMod]; D.repMod = +b.dataset.paMod;
+    $('repNom').value = m.nom; $('repTxt').value = m.txt; $('repTh').value = m.th; $('repFormT').textContent = 'Modifier la pastille'; $('repEnr').textContent = 'Enregistrer la modification'; $('repAnn').hidden = false; $('repNom').focus(); });
+  $('repListe').querySelectorAll('[data-pa-sup]').forEach(b => b.onclick = async () => { const m = L[+b.dataset.paSup]; if (!confirm(`Supprimer la pastille « ${m.nom} » ?`)) return;
+    const liste = D.reponses.slice(); liste.splice(+b.dataset.paSup, 1); await enregistrerPastilles(liste, 'Pastille supprimée.'); });
+}
+function viderFormPastille() { D.repMod = null; $('repNom').value = ''; $('repTxt').value = ''; $('repFormT').textContent = 'Nouvelle pastille'; $('repEnr').textContent = 'Ajouter la pastille'; $('repAnn').hidden = true; }
+async function enregistrerPastilles(liste, ok) {
+  try { const r = await call('/api/admin/reponses', { reponses: liste }); D.reponses = r.reponses; toast(ok); viderFormPastille(); dessinerPastilles(); brancherReponses(document); msg('mDRep', ''); }
   catch (e) { msg('mDRep', e.message, true); }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-gerer-rep]')) { chargerReponses().then(() => { viderFormPastille(); dessinerPastilles(); msg('mDRep', ''); $('dRep').showModal(); }); } });
+$('repAnn').onclick = viderFormPastille;
+$('repEnr').onclick = async () => {
+  const nom = $('repNom').value.trim(), txt = $('repTxt').value.trim();
+  if (!nom || !txt) return msg('mDRep', 'Donne un nom et une réponse.', true);
+  const liste = (D.reponses || []).slice(), ligne = ecrireMa($('repTh').value, nom, txt);
+  if (D.repMod != null) liste[D.repMod] = ligne; else liste.push(ligne);
+  await enregistrerPastilles(liste, D.repMod != null ? 'Pastille modifiée.' : 'Pastille ajoutée.');
 };
 
 // ---------- Mes athlètes (et panneau latéral sur grand écran) ----------
@@ -3329,13 +3370,29 @@ async function afficherAthlete(id) {
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
-  const SOM = [['aPlanC', sym('agenda') + ' Plan'], ['aAnalyses', sym('stats') + ' Analyses'], ['aMatin', sym('soleil') + ' Forme du matin'], ['aForme', sym('progres') + ' Charge'], ['aApres', sym('drapeau') + ' Bilan de course'], ['aNoteC', sym('cadenas') + ' Note privée']]
+  afficherMsgsAthlete();
+  const SOM = [['aMsgs', sym('message') + ' Messages'], ['aPlanC', sym('agenda') + ' Plan'], ['aAnalyses', sym('stats') + ' Analyses'], ['aMatin', sym('soleil') + ' Forme du matin'], ['aForme', sym('progres') + ' Charge'], ['aApres', sym('drapeau') + ' Bilan de course'], ['aNoteC', sym('cadenas') + ' Note privée']]
     .filter(([k]) => k === 'aPlanC' || k === 'aNoteC' || ($(k) && $(k).innerHTML.trim()));
   $('aSommaire').innerHTML = SOM.map(([k, l]) => `<button type="button" data-som="${k}">${l}</button>`).join('');
   $('aSommaire').querySelectorAll('[data-som]').forEach(b => b.onclick = () => { const c = $(b.dataset.som); if (c.tagName === 'DETAILS') c.open = true; const y = c.getBoundingClientRect().top + scrollY - 56; scrollTo({ top: y, behavior: 'smooth' }); });
 }
 // ---------- Échange par séance ----------
 const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
+// Historique complet des échanges avec l'athlète, par séance (le plus récent en haut)
+function afficherMsgsAthlete() {
+  const A = D.athlete, fil = (A && A.fil) || [];
+  if (!fil.length) { $('aMsgs').innerHTML = ''; return; }
+  const ses = A.plan ? A.plan.weeks.flatMap(w => w.sessions) : [], prenom = prenomDe(A.athlete.nom) || 'Lui';
+  const fils = {}; fil.forEach(m => { (fils[m.session_id] = fils[m.session_id] || []).push(m); });
+  const L = Object.entries(fils).map(([sid, ms]) => ({ sid, ms, der: ms[ms.length - 1].at || '', x: ses.find(s => s.id === sid) })).sort((a, b) => a.der < b.der ? 1 : -1);
+  const nonLus = fil.filter(m => m.auteur === 'athlete' && !m.lu).length;
+  $('aMsgs').innerHTML = `<div class="carte"><h2>${sym('message')} Messages <span class="muted" style="font-weight:400;font-size:14px">${fil.length} message${fil.length > 1 ? 's' : ''}${nonLus ? ` · <b style="color:var(--orange)">${nonLus} non lu${nonLus > 1 ? 's' : ''}</b>` : ''}</span></h2>
+    ${L.map((t, i) => { const titre = t.sid === 'race' ? 'Messages généraux' : t.x ? `${esc(t.x.title)} · ${fmt(t.x.date)}` : 'Séance qui n’est plus dans le plan', nl = t.ms.filter(m => m.auteur === 'athlete' && !m.lu).length, der = t.ms[t.ms.length - 1];
+      return `<details class="fil-h"${i < 2 ? ' open' : ''}><summary><span><b>${titre}</b><br><span class="muted">${t.ms.length} message${t.ms.length > 1 ? 's' : ''} · dernier ${der.at ? ilya(der.at) : ''}${nl ? ` · <b style="color:var(--orange)">${nl} non lu${nl > 1 ? 's' : ''}</b>` : ''}</span></span></summary>
+        <div class="fil-b">${t.ms.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Toi' : esc(prenom)}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('')}</div>
+        ${t.x || t.sid === 'race' ? `<button class="btn petit" type="button" data-fil-h="${esc(t.sid)}">Répondre</button>` : ''}</details>`; }).join('')}</div>`;
+  $('aMsgs').querySelectorAll('[data-fil-h]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.filH));
+}
 const nbFil = id => filDe(id).filter(m => m.auteur === 'athlete' && !m.lu).length;
 const filHTML = id => filDe(id).map(m => `<span class="com" style="font-style:normal">${m.auteur === 'coach' ? '<b>Toi</b>' : '<b>Lui</b>'} : ${esc(txtFil(m.text))}</span>`).join('');
 function ouvrirFil(id) {
