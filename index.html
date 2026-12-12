@@ -24806,7 +24806,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var b = e.target.closest('[data-r]'); if(!b || !CT) return;
     var a = b.getAttribute('data-r');
     if(a === 'hw'){ var hc = ctClient(); homework(hc ? hc.nom : CT.nom, CT.s); return; }
-    if(a === 'close'){ closeTimer(); return; }
+    if(a === 'close'){
+      // Séance commencée et pas finie : on demande avant de quitter (une croix touchée par erreur ne fait plus tout perdre)
+      if(CT.state === 'fin' || !CT.t0){ closeTimer(); return; }
+      var qd = sheet('<h4>' + IC('x') + ' Quitter la séance ?</h4><p>Le chrono s’arrête et tu sors de la séance.</p><button type="button" class="cl-btn go" data-k="stay">' + IC('play') + 'Continuer la séance</button><button type="button" class="cl-btn ghost" data-k="quit">Quitter</button>', function(k){ if(k === 'quit') closeTimer(); });
+      qd.style.zIndex = '1800'; return;
+    }
     if(a === 'show'){ present(CT.nom, CT.s, null).style.zIndex = '1600'; return; }
     if(a === 'toggle'){ if(CT.state === 'fin') return; if(CT.state === 'chrono'){ if(cur().sec) CT.left = Math.max(0, (CT.endAt - Date.now()) / 1000); else CT.el2 = (Date.now() - CT.sw) / 1000; window.ecCdStop(CT); CT.state = 'pause'; } else startT(); tickT(true); liveSend(); return; }
     if(a === 'next'){ goT(1); return; }
