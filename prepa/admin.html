@@ -895,15 +895,31 @@ const PC = (() => {
         return { title: 'Footing court', key: false, blocks: [B('Footing tranquille', d, 2, 'Juste pour garder les jambes.')] };
       case 'sl': {
         const ravito = d > 120 ? ' Teste ton ravito : 40 à 60 g de glucides par heure, 300 à 400 ml d’eau par heure par temps frais (environ 500 ml à 20 °C).' : '';
+        // Backyard (≈ 90/10) : en développement et en spécifique, des montées en marche rapide ou course en Z3 dans la sortie longue
+        if (RT === 'backyard' && (phase === 'dev' || phase === 'spec') && !ctx.recov && !ctx.choc && d >= 75) {
+          const [n, m] = d < 110 ? [3, 6] : d < 150 ? [4, 8] : pick([[5, 8], [4, 10], [5, 10]]), corps = n * m * 2, avant = Math.round((d - corps) * 0.6 / 5) * 5, apres = d - corps - avant;
+          if (avant >= 20 && apres >= 15) return { title: 'Sortie longue avec montées', key: true, blocks: [B('Sortie longue', avant, 2, 'Rythme très facile, marche les montées, mange et bois en courant.'),
+            B(`${n} × ${m}' en montée (Z3), retour facile`, corps, 3, 'Sur une côte assez longue : marche très rapide ou course, en Z3. C’est ce qui rendra les montées de chaque boucle faciles le jour J. Redescends tranquille entre deux montées.', { n, work: W(m * 60, 3, 'Montée'), rec: W(m * 60, 2, 'Retour facile') }),
+            B('Fin de sortie', apres, 2, 'Retour au rythme très facile.')] };
+        }
         if (RT === 'backyard') return { title: 'Sortie longue', key: true, blocks: [B('Sortie longue', d, 2, 'Rythme très facile, marche les montées, entraîne-toi à manger et boire en courant.')] };
+        // 80/20 : en développement et en spécifique, des montées en Z3 dans la sortie longue (pas en semaine allégée ni en week-end choc)
+        if (trail && (phase === 'dev' || phase === 'spec') && !ctx.recov && !ctx.choc && d >= 75) {
+          const [n, m] = ctx.q === 1 ? [2, 6] : longT ? pick([[3, 10], [4, 10], [3, 15]]) : pick([[3, 6], [3, 8], [4, 8]]);
+          const corps = n * m * 2, avant = Math.round((d - corps) * 0.6 / 5) * 5, apres = d - corps - avant;
+          if (avant >= 20 && apres >= 15) return { title: 'Sortie longue avec montées', key: true, blocks: [B('Sortie longue', avant, 2, 'Terrain vallonné, rythme facile, marche active dans les montées raides.' + (phase === 'spec' ? ' Pars avec ton sac, ton matériel et ton ravito de course.' : '')),
+            B(`${n} × ${m}' en montée (Z3), retour facile`, corps, 3, 'Sur les plus longues côtes de ton parcours : montée régulière en Z3, en courant ou en marche active rapide (bâtons si tu cours avec). Redescends ou continue tranquille entre deux montées.', { n, work: W(m * 60, 3, 'Montée'), rec: W(m * 60, 2, 'Retour facile') }),
+            B('Fin de sortie', apres, 2, 'Retour au rythme facile, descentes souples.' + ravito)] };
+        }
         if (trail) return { title: 'Sortie longue vallonnée', key: true, blocks: [B('Sortie longue', d, 2, 'Terrain vallonné, marche active dans les montées raides, descentes souples.' + (phase === 'spec' ? ' Pars avec ton sac, ton matériel et ton ravito de course.' : '') + ravito)] };
         if (phase === 'spec' && RT === 'semi' && d >= 80) return { title: 'Sortie longue avec allure semi', key: true, blocks: [B('Footing', d - 40, 2, 'Allure facile.'), B("2 × 15' allure semi, récup 5' facile", 35, 3, 'Dans la 2e heure, sur jambes fatiguées : cale-toi sur ton allure objectif.', { n: 2, work: W(900, 3, 'Allure semi'), rec: W(300, 2, 'Facile') }), B('Retour au calme', 5, 1)] };
         if (phase === 'spec' && RT === 'marathon' && d >= 120) return { title: 'Sortie longue avec allure marathon', key: true, blocks: [B('Footing', d - 70, 2, 'Allure facile.' + ravito), B("2 × 30' allure marathon, récup 5' facile", 65, 3, 'Cale-toi sur ton allure objectif, ravito comme le jour J.', { n: 2, work: W(1800, 3, 'Allure marathon'), rec: W(300, 2, 'Facile') }), B('Retour au calme', 5, 1)] };
+        if (phase === 'dev' && !ctx.recov && (RT === '10k' || ctx.q === 1) && d >= 50) return { title: 'Sortie longue avec fin progressive', key: true, blocks: [B('Sortie longue', d - 10, 2, 'Allure facile et régulière.' + (RT === 'marathon' ? ravito : '')), B('10 dernières minutes plus vite (Z3)', 10, 3, 'Accélère progressivement jusqu’à une allure soutenue mais confortable : tu parles encore par phrases courtes.')] };
         const fin = phase === 'dev' && RT === 'semi' ? ' Finis les 10 dernières minutes un peu plus vite.' : '';
         return { title: 'Sortie longue', key: true, blocks: [B('Sortie longue', d, 2, 'Allure facile et régulière.' + fin + (RT === 'marathon' ? ravito : ''))] };
       }
       case 'cotes': {
-        if (trail && phase === 'dev') {
+        if (trail && (phase === 'dev' || (RT === 'backyard' && phase === 'spec'))) {
           const [n, m] = pick(longT ? [[6, 4], [5, 5], [4, 6]] : [[5, 3], [6, 3], [5, 4], [6, 4]]);
           return seance('Côtes longues', { label: `${n} × ${m}' en côte (Z4), descente active`, min: Math.round(n * m * 1.8) }, 4, 'Montée soutenue et régulière, bâtons si tu cours avec ; redescends en trottinant, souple, en travaillant tes appuis.', { n, work: W(m * 60, 4, 'Montée'), rec: W(null, 1, 'Descente (Lap)') }, 20);
         }
@@ -1129,7 +1145,7 @@ const PC = (() => {
       if (recovery) prio = RECOVERY_PRIO;
       else if (phase === 'gen') prio = ['sl', 'ef', 'ef', 'ef', 'ef'];
       else if (phase === 'dev') prio = BY ? ['sl', 'cotes', 'ef', 'chrono', 'ef'] : R.trail ? ['sl', 'cotes', 'ef', 'seuil', 'ef'] : ['sl', 'vma', 'ef', 'seuil', 'ef'];
-      else if (phase === 'spec') prio = BY ? ['specifique', 'chrono', 'ef', 'ef', 'ef'] : R.trail ? ['sl', 'specifique', 'ef', 'rando', 'ef'] : race.type === '10k' ? ['sl', 'specifique', 'ef', 'specifique', 'ef'] : ['sl', 'specifique', 'ef', 'seuil', 'ef'];
+      else if (phase === 'spec') prio = BY ? ['specifique', (i - G) % 2 ? 'chrono' : 'cotes', 'ef', 'ef', 'ef'] : R.trail ? ['sl', 'specifique', 'ef', 'rando', 'ef'] : race.type === '10k' ? ['sl', 'specifique', 'ef', 'specifique', 'ef'] : ['sl', 'specifique', 'ef', 'seuil', 'ef'];
       else if (phase === 'base') prio = PHASES.base.prio;
       else prio = i === total - 1 ? ['ef_court', 'rappel', 'ef', 'ef', 'ef'] : [BY ? 'specifique' : 'sl', 'rappel', 'ef', 'ef_court', 'ef'];   // affûtage : rappel en début de semaine de course
       let types = prio.slice(0, phase === 'gen' ? Math.min(n, 3) : n);
@@ -1166,7 +1182,7 @@ const PC = (() => {
 
       const sessions = [], cnt = {};
       let lignes = !R.trail && (phase === 'base' || phase === 'dev');
-      const ctxOf = t => { const k = cnt[t] || 0; cnt[t] = k + 1; const c = { p: pPh, phase, k, pace: coursePace, vma: vmaCtx }; if (t === 'ef' && lignes) { c.lignes = true; lignes = false; }
+      const ctxOf = t => { const k = cnt[t] || 0; cnt[t] = k + 1; const c = { p: pPh, phase, k, pace: coursePace, vma: vmaCtx, recov: recovery, choc: choc.has(i), q: nQual }; if (t === 'ef' && lignes) { c.lignes = true; lignes = false; }
         if (BY && t === 'chrono') c.byLoops = BY.id === 'decouverte' ? 1 : 2;
         if (BY && t === 'specifique') {
           c.loops = phase === 'taper' ? 2 : clamp(Math.round(2 + ((R.maxSimLoops || 4) - 2) * pPh), 2, R.maxSimLoops || 4);
