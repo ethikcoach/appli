@@ -722,6 +722,16 @@
       <label>Jour de repos complet (sans aucune séance)</label>
       <div class="jours" id="qRepos7"></div>
       <p class="muted">« Auto » : on le choisit pour toi, en général le lundi ou le lendemain de la sortie longue.</p>
+      <label>Des jours où tu sais déjà que tu ne pourras pas t’entraîner ? <span class="muted" style="font-weight:400">(facultatif)</span></label>
+      <p class="muted" style="margin-top:0">Week-end en famille, vacances, déplacement… Ton plan en tient compte dès le départ : ta sortie longue ou ta séance clé passe sur un autre jour de la semaine quand c’est possible. Tu pourras en ajouter plus tard dans ton Profil.</p>
+      <div class="grille2"><div><label for="qAbDu">Du</label><input id="qAbDu" type="date"></div><div><label for="qAbAu">Au</label><input id="qAbAu" type="date"></div></div>
+      <div class="choix" style="margin-top:8px">
+        <label><input type="radio" name="qAbMotif" value="perso" checked><span class="pastille">Week-end, famille, déplacement</span></label>
+        <label><input type="radio" name="qAbMotif" value="vacances"><span class="pastille">Vacances</span></label>
+      </div>
+      <button class="btn second" id="qAbAjout" type="button">＋ Ajouter cette période</button>
+      <div class="erreur" id="errQAb"></div>
+      <ul class="liste-p" id="qAbListe"></ul>
       <label for="qFc">FC max (si tu la connais)</label>
       <input id="qFc" type="number" inputmode="numeric" placeholder="ex. 186 (sinon : test en semaine 2)">
       <label for="qRepos">FC de repos (si tu la connais)</label>
@@ -926,11 +936,12 @@
     </div>
     <div class="carte" id="prAbsCarte" data-pr="absence">
       <h2 style="margin-top:0">Je ne peux pas m’entraîner</h2>
-      <p class="muted">Malade, en vacances, blessé : indique les jours. Les séances sont mises de côté, puis la reprise se fait en douceur. Benoît est prévenu.</p>
+      <p class="muted">Indique les jours où tu ne pourras pas t’entraîner. Pour un week-end ou quelques jours, ta sortie longue ou ta séance clé prend la place d’un footing de la même semaine quand c’est possible. Après une maladie, une blessure ou de longues vacances, la reprise se fait en douceur. Benoît est prévenu.</p>
       <div class="grille2"><div><label for="abDu">Du</label><input id="abDu" type="date"></div><div><label for="abAu">Au</label><input id="abAu" type="date"></div></div>
       <div class="choix" style="margin-top:8px">
-        <label><input type="radio" name="abMotif" value="malade" checked><span class="pastille">Malade</span></label>
+        <label><input type="radio" name="abMotif" value="perso" checked><span class="pastille">Week-end, famille, déplacement</span></label>
         <label><input type="radio" name="abMotif" value="vacances"><span class="pastille">Vacances</span></label>
+        <label><input type="radio" name="abMotif" value="malade"><span class="pastille">Malade</span></label>
         <label><input type="radio" name="abMotif" value="blessure"><span class="pastille">Blessé</span></label>
       </div>
       <button class="btn" id="btnAbs" type="button">Prévenir mon plan</button>
@@ -1786,8 +1797,11 @@ const PC = (() => {
       weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: PHASES[phase].label, recovery, volume: Math.round(volume), sessions, notes: weeks_notes || [] });
     }
 
+    // indisponibilités déjà connues au questionnaire (week-ends, vacances)
+    const absences = (Array.isArray(answers.absences) ? answers.absences : []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') && a.to >= a.from && a.to >= startDate && a.from < race.date && daysBetween(a.from, a.to) <= 42)
+      .slice(0, 12).map((a, k) => ({ id: 'abq' + k, from: a.from, to: a.to, motif: REPRISE[a.motif] ? a.motif : 'perso', prevue: true }));
     return {
-      version: 1, race, answers, fcmax, fcrepos, restDay, restAuto: fixedRest === null, createdAt: startDate,
+      version: 1, race, answers, fcmax, fcrepos, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
       short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: MAXW, waitUntil, healthFlag, weeks, alerts: [],
       objectif: obj ? { id: obj.id, label: obj.label } : BY ? { id: BY.id, label: BY.label } : null, nuit: NUIT ? { boucles: NUIT.boucles, depart: hTxt(NUIT.h0), coucher: hTxt(NUIT.coucher), lever: hTxt(NUIT.lever) } : null, niveauTrail: tn ? tn.label : null, testType: besoinTest ? testType : null,
     };
@@ -2060,10 +2074,48 @@ const PC = (() => {
     vacances: { a: 2, fa: 0.8, b: 5, fb: 0.9, txt: 'vacances' },
     malade: { a: 3, fa: 0.7, b: 4, fb: 0.85, txt: 'maladie' },
     blessure: { a: 7, fa: 0.7, b: 7, fb: 0.85, txt: 'blessure', doux: true },
+    perso: { a: 0, fa: 1, b: 0, fb: 1, txt: 'ton absence' },   // week-end en famille, déplacement : pas de reprise
   };
+  const ABS_COURTE = 6;   // jours max (au-delà : pas de décalage des séances clés)
+  const estCle = x => x.type === 'sl' || x.type === 'specifique' || INTENSE.includes(x.type);
+  // Absence courte (week-end, quelques jours) : la séance clé qui tombe pendant l'absence prend la place
+  // d'un footing de la même semaine, sans coller deux séances dures. Le footing, lui, tombe dans l'absence.
+  function reporterCles(plan, ab, feedbacks, today) {
+    if (ab.leve || !['vacances', 'perso'].includes(ab.motif) || daysBetween(ab.from, ab.to) + 1 > ABS_COURTE) return;
+    const dedans = d => (plan.absences || []).some(a => d >= a.from && d <= a.to);
+    const libre = x => !x.extra && !x.renfo && !x.recup && x.date >= today && !feedbacks[x.id] && x.type !== 'course';
+    const tous = allSessions(plan);
+    const dureAutour = (d, sauf) => tous.some(o => !sauf.includes(o) && estCle(o) && !dedans(o.date) && Math.abs(daysBetween(o.date, d)) <= 1);
+    for (const w of plan.weeks) {
+      const cles = w.sessions.filter(x => libre(x) && estCle(x) && x.date >= ab.from && x.date <= ab.to)
+        .sort((a, b) => (b.type === 'sl' || b.type === 'specifique') - (a.type === 'sl' || a.type === 'specifique'));
+      let bouge = false;
+      const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;   // 0 = lundi
+      const dispo = (plan.answers && plan.answers.days) || [];
+      for (const K of cles) {
+        const proche = L => L.sort((a, b) => Math.abs(daysBetween(a.date || a, K.date)) - Math.abs(daysBetween(b.date || b, K.date)))[0];
+        // 1. un jour où l'athlète est disponible et qui n'a pas de séance de course
+        const jours = [...Array(7)].map((_, k) => addDays(w.monday, k)).filter(d => d >= today && !dedans(d) && dispo.includes(jourSem(d)) && d !== plan.race.date
+          && !w.sessions.some(x => x.date === d && !x.extra && !x.renfo && !x.recup) && !dureAutour(d, [K]));
+        const J = proche(jours);
+        if (J) { K.deplaceDe = K.date; K.date = J; K.moved = 'absence'; bouge = true; continue; }
+        // 2. échange avec un footing de la semaine
+        let E = proche(w.sessions.filter(e => libre(e) && ['ef', 'ef_court'].includes(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K])));
+        // 3. la sortie longue passe avant une séance de qualité (sauf 10 km, où la qualité compte autant)
+        if (!E && K.type === 'sl' && plan.race.type !== '10k')
+          E = proche(w.sessions.filter(e => libre(e) && INTENSE.includes(e.type) && !/^test/.test(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K])));
+        if (!E) continue;
+        const d = K.date; K.date = E.date; E.date = d;
+        K.moved = 'absence'; K.deplaceDe = d; E.moved = 'absence'; bouge = true;
+      }
+      if (bouge) w.sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
+    }
+  }
   function appliquerAbsences(plan, feedbacks, today, alerts) {
+    for (const ab of plan.absences || []) reporterCles(plan, ab, feedbacks, today);
     for (const ab of plan.absences || []) {
-      const R = REPRISE[ab.motif] || REPRISE.vacances;
+      // quelques jours de vacances ou un week-end : pas de reprise progressive (la forme ne bouge pas)
+      const R = ab.motif === 'vacances' && daysBetween(ab.from, ab.to) + 1 <= 3 ? REPRISE.perso : REPRISE[ab.motif] || REPRISE.vacances;
       const long = daysBetween(ab.from, ab.to) + 1 > 10 ? 2 : 1;
       const finA = addDays(ab.to, R.a * long), finB = addDays(finA, R.b * long);
       for (const x of allSessions(plan)) {
@@ -2080,7 +2132,7 @@ const PC = (() => {
         } else continue;
         x.repriseAdjusted = ab.id;
       }
-      if (today >= ab.from && today <= finB && !ab.leve) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
+      if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
     }
   }
   function declareAbsence(plan, { from, to, motif }, today) {
@@ -3191,6 +3243,7 @@ $('btnGenerer').onclick = async () => {
     renfoPerWeek: +document.querySelector('input[name=renfo]:checked').value,
     recupPerWeek: +document.querySelector('input[name=recup]:checked').value,
     velo: veloVal('qVelo'), veloPlus: veloVal('qVelo').length ? $('qVeloPlusC').checked : false,
+    absences: Q_ABS.slice(),
     fcmax: +$('qFc').value || null,
     fcrepos: +$('qRepos').value || null,
     injury: $('qBlessure').value.trim(),
@@ -3206,6 +3259,24 @@ $('btnGenerer').onclick = async () => {
   } catch (e) { $('errQ').textContent = e.message; }
   finally { $('btnGenerer').disabled = false; }
 };
+
+// Indisponibilités prévues (questionnaire)
+let Q_ABS = [];
+function qAbRendre() {
+  $('qAbListe').innerHTML = Q_ABS.map((a, i) => `<li><span><b>${LIB_ABS[a.motif]}</b> · ${a.from === a.to ? 'le ' + fmt(a.from) : `du ${fmt(a.from)} au ${fmt(a.to)}`}</span><button class="lien" type="button" data-qab="${i}">Retirer</button></li>`).join('');
+  $('qAbListe').querySelectorAll('[data-qab]').forEach(b => b.onclick = () => { Q_ABS.splice(+b.dataset.qab, 1); qAbRendre(); });
+}
+$('qAbAjout').onclick = () => {
+  const from = $('qAbDu').value, to = $('qAbAu').value || from, motif = document.querySelector('input[name=qAbMotif]:checked').value; $('errQAb').textContent = '';
+  if (!from) return ($('errQAb').textContent = 'Choisis au moins la date de début.');
+  if (to < from) return ($('errQAb').textContent = 'La date de fin est avant la date de début.');
+  if (to < today()) return ($('errQAb').textContent = 'Cette période est déjà passée.');
+  if (S.race && from >= S.race.date) return ($('errQAb').textContent = 'Cette période est après ta course.');
+  if (PC.daysBetween(from, to) > 42) return ($('errQAb').textContent = 'Période trop longue : écris à Benoît pour en parler.');
+  if (Q_ABS.length >= 12) return ($('errQAb').textContent = '12 périodes au maximum.');
+  Q_ABS.push({ from, to, motif }); Q_ABS.sort((a, b) => a.from < b.from ? -1 : 1); $('qAbDu').value = ''; $('qAbAu').value = ''; qAbRendre();
+};
+$('qAbDu').onchange = () => { if (!$('qAbAu').value || $('qAbAu').value < $('qAbDu').value) $('qAbAu').value = $('qAbDu').value; };
 
 // ===== 3. Plan =====
 function currentWeek(plan) {
@@ -3272,7 +3343,7 @@ function renderPlan() {
     return `<button type="button" ${cap ? `style="--zc:var(--z${s.mainZone || 2})"` : ''} class="seance${cap ? ' cap' : ''}${s.key ? ' cle' : ''}${s.absent && !f ? ' absente' : ''}${s.date === t ? ' aujourdhui' : ''}${f ? ' fait' : ''}${rz ? ' r-' + rz.k : ''}" data-id="${s.id}">
       <div class="jour">${JOURS[PC.weekday(s.date)]}<b>${d.getDate()}</b></div>
       ${icone(s)}
-      <div class="quoi"><b>${esc(s.title)}</b>${s.absent && !f ? `<span class="muted">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[s.absent] || s.absent)}) · </span>` : ''}<span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${detailSeance(s) ? `<span class="det">${esc(detailSeance(s))}</span>` : ''}${S.activites && S.activites[s.id] ? '<span class="det">📊 Analyse disponible</span>' : ''}${friseHTML(s, false)}</div>
+      <div class="quoi"><b>${esc(s.title)}</b>${s.absent && !f ? `<span class="muted">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[s.absent] || s.absent)}) · </span>` : ''}${s.moved === 'absence' && s.deplaceDe && !f ? `<span class="det">↔ Décalée à cause de ton absence du ${fmt(s.deplaceDe)}</span>` : ''}<span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${detailSeance(s) ? `<span class="det">${esc(detailSeance(s))}</span>` : ''}${S.activites && S.activites[s.id] ? '<span class="det">📊 Analyse disponible</span>' : ''}${friseHTML(s, false)}</div>
       <div class="etat">${etat}</div></button>`;
   }).join('');
   if (P.restDay != null) {
@@ -3396,7 +3467,7 @@ function renderSession(id) {
   $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner ? tpHTML('Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}${S.race.type === 'backyard' && ['course', 'specifique', 'sl'].includes(s.type) ? btnTableau() : ''}</div>` : '';
   $('sConsigne').innerHTML = s.coachNote ? `<div class="consigne"><b>Consigne de Benoît :</b> ${esc(s.coachNote)}</div>` : s.coachEdit ? '<div class="consigne">Séance ajustée par Benoît pour toi.</div>' : '';
   renderFil(s);
-  $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}`;
+  $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}${s.moved === 'absence' && s.deplaceDe ? ` · décalée du ${fmt(s.deplaceDe)} (absence)` : ''}`;
   const fz = friseHTML(s, true);
   $('sFrise').hidden = !fz; $('sFrise').innerHTML = fz;
   $('sBlocs').innerHTML = s.blocks.map(b => `<div class="bloc${b.zone ? ' bz' + b.zone : ''}"><div class="min">${b.min ? b.min + "'" : ''}</div><div>
@@ -3913,7 +3984,7 @@ $('btnTbImp').onclick = () => window.print();
 $('btnRetour3').onclick = () => { show('plan'); renderPlan(); };
 
 // ===== Absences et courses préparatoires =====
-const LIB_ABS = { malade: 'Malade', vacances: 'Vacances', blessure: 'Blessé' };
+const LIB_ABS = { malade: 'Malade', vacances: 'Vacances', blessure: 'Blessé', perso: 'Week-end, famille' };
 function listesProfil() {
   const t = today();
   $('abListe').innerHTML = (S.plan.absences || []).map(a => `<li><span><b>${LIB_ABS[a.motif] || a.motif}</b> · du ${fmt(a.from)} au ${fmt(a.to)}</span>${a.to >= t ? `<button class="lien" type="button" data-ab="${esc(a.id)}">Annuler</button>` : ''}</li>`).join('');
@@ -3981,7 +4052,7 @@ function majResumesProfil() {
   set('programme', [NIV[A.level] || '', A.sessionsPerWeek ? A.sessionsPerWeek + ' séances/sem.' : '', (A.days || []).map(d => J[d]).join(' ')].filter(Boolean).join(' · '));
   set('fc', S.plan.fcmax ? `FC max ${S.plan.fcmax}${S.plan.fcrepos ? ' · repos ' + S.plan.fcrepos : ''}` : 'À renseigner pour des zones précises');
   const pr = A.paceRef; set('allures', pr ? (pr.dist === 'cooper' ? 'Test demi-Cooper' : 'Chrono ' + pr.dist) + ' enregistré' : 'Aucun chrono enregistré');
-  const ab = (S.plan.absences || []).filter(a => a.to >= today()); set('absence', ab.length ? `${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure' }[ab[0].motif] || 'Absence'} jusqu’au ${fmt(ab[0].to)}` : 'Malade, vacances, blessure');
+  const ab = (S.plan.absences || []).filter(a => a.to >= today()); set('absence', ab.length ? `${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Indisponible' }[ab[0].motif] || 'Absence'} jusqu’au ${fmt(ab[0].to)}` : 'Malade, vacances, blessure');
   const cp = (S.plan.coursesPrep || []).filter(c => c.date >= today()); set('prep', cp.length ? `${cp.length} prévue${cp.length > 1 ? 's' : ''} · ${cp[0].name || cp[0].nom || ''}` : 'Une course avant ton objectif ?');
   set('rappels', ($('notifEtat').textContent || '').trim().slice(0, 60) || 'La veille de chaque séance, vers 19 h');
   set('contact', A.phone ? 'WhatsApp : ' + A.phone : 'Aucun numéro donné');
@@ -4632,7 +4703,8 @@ const AIDE = [
     <p><b>À vélo</b>, ta fréquence cardiaque est environ 10 battements plus basse qu’en courant : les zones des séances vélo en tiennent compte.</p>` },
   { id: 'imprevu', ico: '🩹', t: 'Douleur, maladie, imprévu', h: `
     <ul><li><b>Douleur</b> : signale-la en notant ta séance. Le plan s’allège automatiquement quelques jours (séances raccourcies ou remplacées par du vélo si tu en fais) et Benoît est prévenu. Quand ça va mieux, touche « Ça va mieux : remettre le plan normal ». Une douleur forte ou qui dure : arrête et écris à Benoît.</li>
-    <li><b>Malade, vacances, blessure</b> : <b>Profil › Je ne peux pas m’entraîner</b>, avec les dates. Le plan est recalculé pour reprendre en douceur.</li>
+    <li><b>Week-end, vacances, déplacement</b> : <b>Profil › Je ne peux pas m’entraîner</b>, avec les dates (ou dès le questionnaire si tu les connais). Pour une absence de quelques jours, ta sortie longue ou ta séance clé prend la place d’un footing de la même semaine, sans coller deux séances dures ; c’est le footing qui saute. Si ce n’est pas possible, la séance est simplement mise de côté : ne cherche pas à la rattraper.</li>
+    <li><b>Malade, blessé, longues vacances</b> : même endroit. Les séances sont mises de côté, puis la reprise se fait en douceur (quelques jours sans intensité).</li>
     <li><b>Un jour qui ne va pas</b> : sur la séance, « Un imprévu ? Déplacer cette séance » propose les jours possibles de la semaine.</li>
     <li><b>Une course avant ton objectif</b> : <b>Profil › Mes courses préparatoires</b>. Le plan prévoit un allègement avant et une récupération après.</li></ul>` },
   { id: 'benoit', ico: '💬', t: 'Écrire à Benoît', h: `
