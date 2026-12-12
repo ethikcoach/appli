@@ -190,8 +190,16 @@
   .msg-bloc .ligne { border-top: 0; padding: 4px 4px 8px; }
   .msg-bloc textarea { min-height: 64px; }
   .msg-bloc .msg-act { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
-  .reps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .reps button { border: 1px solid var(--bord); background: #f6f8f1; border-radius: 999px; padding: 5px 10px; font-size: 13px; cursor: pointer; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texte); }
+  .reps { margin-top: 8px; }
+  .rep-themes, .rep-choix { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rep-themes button { border: 1px solid var(--bord); background: #f6f8f1; color: inherit; border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .rep-themes button.on { background: var(--foret, #26331f); border-color: var(--foret, #26331f); color: #fff; }
+  .rep-themes .rep-gerer { font-weight: 700; padding: 6px 10px; color: var(--gris); }
+  .rep-choix { margin-top: 8px; padding: 10px; border-radius: 12px; background: #f6f8f1; border: 1px solid var(--bord); }
+  .rep-choix button { border: 1px solid #cfd8bd; background: #fff; color: inherit; border-radius: 999px; padding: 7px 12px; font-size: 13.5px; cursor: pointer; text-align: left; }
+  .rep-choix button:hover { border-color: var(--vert, #6a9a1f); }
+  .rep-choix button.pris { background: #eef4dc; border-color: var(--vert, #6a9a1f); }
+  .rep-choix button.pris::before { content: '✓ '; color: var(--vert, #6a9a1f); font-weight: 700; }
   .filtres { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px; }
   .filtres button { border: 1.5px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; color: var(--gris); }
   .filtres button.on { background: var(--vert); border-color: var(--vert); color: #fff; }
@@ -268,7 +276,7 @@
   @media (max-width: 600px) {
     .ligne-w { flex-wrap: wrap; } .ligne-w > .ligne { flex-basis: 100%; } .ligne-w > button { margin: -4px 0 10px auto; }
     .af h2 .aide { display: none; }
-    .reps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .reps::-webkit-scrollbar { display: none; } .reps button { flex: none; max-width: 220px; }
+    .rep-themes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin: 0 -2px; } .rep-themes::-webkit-scrollbar { display: none; } .rep-themes button { flex: none; } .rep-choix button { font-size: 14px; padding: 8px 12px; }
   }
   .notif-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1.5px solid var(--lime); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
@@ -290,7 +298,7 @@
   <section id="v-connexion" hidden>
     <h1 id="regTitre">Réglages</h1>
     <div id="notifCoach"></div>
-    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Les phrases proposées sous chaque message à répondre, à modifier selon tes habitudes.</p><button class="btn second" type="button" data-gerer-rep>Modifier mes réponses</button></div>
+    <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes : elles apparaissent dans ⭐ Mes réponses.</p><button class="btn second" type="button" data-gerer-rep>Mes réponses perso</button></div>
     <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
     <div class="carte">
@@ -537,7 +545,7 @@
 </div></dialog>
 <dialog id="dRep"><div class="in">
   <h2>Mes réponses toutes prêtes</h2>
-  <p class="muted">Une réponse par ligne. Elles s’affichent sous chaque message : un toucher l’ajoute à ta réponse, tu ajustes et tu envoies.</p>
+  <p class="muted">Tes réponses perso, rangées dans la pastille ⭐ Mes réponses (en plus des thèmes déjà prêts). Une réponse par ligne. Pour choisir le nom de la pastille, écris « Nom | texte », par ex. <i>Côtes du Mont | Fais tes montées sur la côte du Mont-Saint-Martin.</i> Écris {p} pour mettre le prénom de l’athlète.</p>
   <textarea id="dRepTxt" style="min-height:220px"></textarea>
   <div class="actions"><button class="btn" id="dRepOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDRep"></div>
@@ -2510,7 +2518,7 @@ function afficherAccueil() {
   su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(m.text); });
   $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">💬</span><span class="corps">
       <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
-      <textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea><div class="reps" data-pour="rep${i}"></div>
+      <textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div>
       <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="vu" type="button" data-lu="${i}">✓ Traité sans répondre</button></div></div>`; }).join('')
     || '<div class="vide">Aucun message en attente.</div>';
   $('lMessages').querySelectorAll('[data-envoi]').forEach(b => b.onclick = async () => {
@@ -2580,6 +2588,7 @@ async function ouvrirAnalyse(sid, o) {
   if (!document.getElementById('anCss')) { const st = document.createElement('style'); st.id = 'anCss'; st.textContent = PC.ACT_CSS; document.head.appendChild(st); }
   const A = o.aid ? { athlete: { id: o.aid }, activites: null } : D.athlete, x = !o.aid && A.plan ? A.plan.weeks.flatMap(w => w.sessions).find(z => z.id === sid) : null;
   $('dAnT').textContent = o.aid ? `${o.nom ? o.nom + ' · ' : ''}${o.titre || 'Séance'}${o.date ? ' · ' + fmt(o.date) : ''}` : `${x ? x.title : 'Séance'}${x ? ' · ' + fmt(x.date) : ''}`; $('dAnC').innerHTML = '<p class="muted">Chargement…</p>'; msg('mDAn', ''); $('dAnNote').value = '';
+  const zr = $('dAn').querySelector('.reps'); zr.dataset.prenom = prenomDe(o.aid ? o.nom : A.athlete && A.athlete.nom); zr.dataset.theme = 'analyse';
   $('dAn').showModal(); brancherReponses($('dAn'));
   try {
     const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
@@ -2627,26 +2636,129 @@ function afficherJour() {
   marquerDepuis();
 }
 
-// ---------- Réponses toutes prêtes ----------
-const REP_DEFAUT = [
-  'Merci de m’avoir prévenu. Lève le pied 2 jours (footing très tranquille ou repos), puis reprends normalement si la douleur a disparu.',
-  'Glace 15 min plusieurs fois par jour et repos. Si ça persiste au-delà de 3 ou 4 jours, va voir un kiné ou ton médecin.',
-  'Pas d’inquiétude, c’est normal à ce moment de la prépa. Continue comme prévu en restant à l’écoute de tes sensations.',
-  'Tu peux décaler cette séance au jour qui t’arrange, en gardant un jour facile entre deux séances dures.',
-  'Bravo pour ta régularité, continue comme ça !',
-  'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.',
+// ---------- Réponses toutes prêtes : pastilles par thème ----------
+// {p} = prénom de l'athlète (retiré s'il est inconnu)
+const REP_LIB = [
+  { k: 'douleur', ico: '🩹', t: 'Douleur', r: [
+    ['Lève le pied 2 jours', 'Merci de m’avoir prévenu. Lève le pied 2 jours (repos ou footing très tranquille), puis reprends normalement si la douleur a disparu.'],
+    ['Stop, puis kiné', 'Arrête de courir pour l’instant. Si la douleur est toujours là dans 3 ou 4 jours, ou si tu boites, va voir un kiné ou ton médecin, et tiens-moi au courant.'],
+    ['Glace et repos', 'Glace 15 min plusieurs fois par jour et repos relatif. Pas d’étirements forcés sur la zone douloureuse.'],
+    ['Vélo à la place', 'En attendant que ça passe, remplace tes footings par du vélo ou de l’elliptique : tu gardes le cardio sans les chocs.'],
+    ['Douleur ou courbature ?', 'Pour faire la différence : une courbature est diffuse, des deux côtés, et diminue en s’échauffant. Une douleur précise, d’un seul côté, qui augmente en courant : il faut s’arrêter. Tu es dans quel cas ?'],
+    ['Où et depuis quand ?', 'Tu peux me dire où exactement, depuis quand, et si ça fait mal en marchant ou seulement en courant ?'],
+    ['Plan allégé', 'Ton plan s’est allégé automatiquement pour quelques jours. Quand la douleur a disparu, touche « Ça va mieux » sur l’écran Aujourd’hui pour revenir au plan normal.'],
+    ['Tes chaussures ?', 'Tes chaussures ont combien de kilomètres ? Au-delà de 700 à 800 km, l’amorti baisse et ça peut jouer.'],
+    ['Reprise progressive', 'Pour reprendre : 2 ou 3 footings courts et faciles sur terrain plat. Si tout va bien, on remet de l’intensité la semaine suivante.'] ] },
+  { k: 'fatigue', ico: '😮‍💨', t: 'Fatigue', r: [
+    ['Séance facile', 'Écoute ton corps : remplace la séance du jour par 30 à 40 min très faciles, ou repos complet si tu es vraiment vidé.'],
+    ['Normal en ce moment', 'C’est normal d’être fatigué à ce moment de la prépa, le volume est au plus haut. La semaine allégée arrive, elle va te faire du bien.'],
+    ['Sommeil d’abord', 'La fatigue vient souvent du sommeil : essaie de te coucher 30 min plus tôt cette semaine, c’est le meilleur des entraînements.'],
+    ['Plan adapté', 'Ton plan s’est adapté à ta forme du matin. Profite de cette séance facile, on repart dès que ça va mieux.'],
+    ['Stress du moment', 'Avec le stress du moment, ne cherche pas la perf : l’important est de garder le lien avec l’entraînement, même en version courte.'],
+    ['Malade', 'Si tu as de la fièvre ou que ça touche les bronches, repos complet. Indique tes dates dans Profil › Je ne peux pas m’entraîner : ton plan reprendra en douceur.'],
+    ['Tu manges assez ?', 'Vérifie que tu manges assez, surtout des glucides autour des séances : une fatigue qui traîne vient souvent d’un manque d’énergie.'],
+    ['Jambes lourdes', 'Jambes lourdes : footing très lent de 30 min, un peu de mobilité le soir, et ça devrait passer en 2 ou 3 jours.'] ] },
+  { k: 'planning', ico: '📅', t: 'Planning', r: [
+    ['Décale la séance', 'Tu peux décaler cette séance au jour qui t’arrange (« Déplacer cette séance »), en gardant un jour facile entre deux séances dures.'],
+    ['Saute-la', 'Pas grave, saute-la et reprends le plan normalement. Ne cherche pas à la rattraper.'],
+    ['Garde l’essentiel', 'Semaine chargée ? Garde la sortie longue et la séance de qualité, et raccourcis ou supprime les footings.'],
+    ['Version courte', 'Si tu as peu de temps, fais l’échauffement et le corps de séance, et raccourcis le reste. Mieux vaut 30 min bien faites que rien.'],
+    ['Vacances', 'Note tes dates dans Profil › Je ne peux pas m’entraîner : le plan se recalcule pour reprendre en douceur. Si tu peux courir un peu sur place, des footings faciles suffisent.'],
+    ['Changer mes jours', 'Pour changer tes jours d’entraînement, va dans Profil › Mon programme : le plan se réorganise tout seul.'],
+    ['Course en plus', 'Ajoute-la dans Profil › Mes courses préparatoires : le plan prévoit un allègement avant et une récupération après.'],
+    ['Deux séances le même jour ?', 'Évite deux séances le même jour. Si tu n’as pas le choix, fais la séance dure le matin et un footing très facile le soir.'] ] },
+  { k: 'seance', ico: '🏃', t: 'Séance', r: [
+    ['Reste en Z2', 'Sur les footings, reste vraiment en Z2 : tu dois pouvoir parler. Ralentis dans les montées, quitte à marcher.'],
+    ['Cours au ressenti', 'Si ta montre affiche une FC bizarre (capteur au poignet, froid), cours au ressenti : l’effort perçu indiqué sur la séance suffit.'],
+    ['Pars moins vite', 'Pars plus prudemment sur les premières répétitions : la dernière doit être aussi rapide que la première.'],
+    ['Séance sur la montre', 'Pour les fractionnés, crée la séance dans l’appli de ta montre en suivant les étapes affichées dans « Sur ta montre ».'],
+    ['Échauffement', 'Ne zappe pas l’échauffement, surtout avant le fractionné : c’est ce qui protège tes muscles et tes tendons.'],
+    ['Allures à revoir', 'Tes allures sont calculées depuis ta VMA. Si elles te paraissent trop rapides ou trop lentes, refais le test demi-Cooper et saisis le résultat dans ton profil.'],
+    ['Garde le renfo', 'Garde tes séances de renfo, même courtes : ce sont elles qui te protègent des blessures.'],
+    ['Note tes séances', 'Pense à noter tes séances dans l’appli, même rapidement : c’est ce qui me permet d’adapter ton plan.'],
+    ['Côtes en marchant', 'Dans les côtes raides, marcher vite est souvent plus efficace que courir : c’est ce que tu feras en course, autant t’y habituer.'] ] },
+  { k: 'analyse', ico: '📊', t: 'Analyse', r: [
+    ['Bien dans les zones', 'Belle séance, bien dans les zones prévues. C’est exactement ce qu’il fallait.'],
+    ['Trop vite en endurance', 'Tu es monté trop haut en FC sur ce footing : ralentis, l’endurance se construit à allure facile.'],
+    ['Fractions régulières', 'Fractions très régulières, bravo : tu gères bien ton effort.'],
+    ['Départ trop rapide', 'Les premières fractions étaient trop rapides et tu as ralenti sur la fin. Pars un peu plus prudemment la prochaine fois.'],
+    ['Dérive cardiaque', 'La FC dérive en fin de sortie longue : pense à boire et manger plus tôt (dès 45 min), et ralentis un peu quand il fait chaud.'],
+    ['En progrès', 'Par rapport à ta séance précédente du même type, c’est en progrès. Ça paie !'],
+    ['Plus court que prévu', 'Séance plus courte que prévu : pas de souci si c’était voulu, sinon dis-moi ce qui a coincé.'],
+    ['Belles descentes', 'Bonne gestion du dénivelé : montées régulières et descentes fluides, c’est ce qu’il faut en trail.'] ] },
+  { k: 'bravo', ico: '👏', t: 'Encouragement', r: [
+    ['Bravo régularité', 'Bravo pour ta régularité, continue comme ça !'],
+    ['Belle séance', 'Belle séance {p} ! Tu peux être fier de toi.'],
+    ['Ça paie', 'Le travail paie, tu progresses bien. Garde ce cap.'],
+    ['Garde confiance', 'Une séance moins bonne, ça arrive à tout le monde. Ce qui compte, c’est la régularité sur des semaines : tu es sur la bonne voie.'],
+    ['Merci du retour', 'Merci pour ton retour détaillé, ça m’aide beaucoup à suivre ta prépa.'],
+    ['Profite du repos', 'Super semaine ! Profite bien du repos, il fait partie de l’entraînement.'],
+    ['Mi-parcours', 'Tu es à mi-parcours de ta prépa et c’est du solide. On continue comme ça !'] ] },
+  { k: 'course', ico: '🏁', t: 'Course', r: [
+    ['Affûtage', 'C’est l’affûtage : moins de volume, c’est normal de se sentir un peu bizarre. Fais confiance au travail déjà fait.'],
+    ['Veille de course', 'Pour demain : prépare ton sac ce soir, couche-toi tôt et pars prudemment. Le plus important, c’est de te faire plaisir. Bonne course !'],
+    ['Ne change rien', 'Le jour J, ne teste rien de nouveau : mêmes chaussures, mêmes produits, même petit-déjeuner qu’à l’entraînement.'],
+    ['Gestion de course', 'Pars plus lentement que tu ne le voudrais : les premiers kilomètres doivent te paraître faciles. La course commence dans la deuxième moitié.'],
+    ['Bravo pour ta course', 'Bravo pour ta course {p}, c’est une belle réussite !'],
+    ['Récup après course', 'Cette semaine, récupération : repos ou footings très faciles, et pas d’intensité avant 7 à 10 jours.'],
+    ['Pas comme prévu', 'Une course ne se passe pas toujours comme prévu. On regarde ensemble ce qu’on peut en tirer pour la suite ?'],
+    ['Et la suite ?', 'Tu as déjà une idée de ton prochain objectif ? On en parle quand tu veux.'] ] },
+  { k: 'nutrition', ico: '🍌', t: 'Nutrition', r: [
+    ['Ravito en sortie longue', 'Sur les sorties de plus d’1 h 15, emporte de quoi boire et un gel ou une barre vers 45 min, pour habituer ton ventre.'],
+    ['Glucides par heure', 'Vise 40 à 60 g de glucides par heure en course longue, à tester d’abord à l’entraînement.'],
+    ['Hydratation', 'Bois régulièrement par petites gorgées : environ 500 ml par heure par temps doux, plus quand il fait chaud.'],
+    ['Après la séance', 'Après une grosse séance, une collation avec glucides et protéines dans l’heure aide à récupérer.'],
+    ['Ventre qui coince', 'Si ton ventre coince, teste des produits plus simples, prends-les plus tôt, et évite les fibres la veille d’une longue sortie.'],
+    ['Veille de course', 'La veille, un repas normal riche en glucides (pâtes, riz, pommes de terre), sans excès ni nouveauté.'] ] },
+  { k: 'contact', ico: '📞', t: 'Contact', r: [
+    ['Appelle-moi', 'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.'],
+    ['Je reviens vers toi', 'Bien reçu, je regarde ça et je reviens vers toi rapidement.'],
+    ['On fait un point ?', 'On fait un point au téléphone cette semaine ? Dis-moi tes disponibilités.'],
+    ['Tiens-moi au courant', 'Tiens-moi au courant de l’évolution dans les prochains jours.'],
+    ['Bien noté', 'Bien noté, merci de m’avoir prévenu !'] ] },
 ];
+const prenomDe = n => { const p = String(n || '').trim().split(/[ @]/)[0]; return /^[A-Za-zÀ-ÿ'-]{2,}$/.test(p) ? p.charAt(0).toUpperCase() + p.slice(1) : ''; };
+const REP_ANCIENNES = ['Merci de m’avoir prévenu. Lève le pied 2 jours (footing très tranquille ou repos), puis reprends normalement si la douleur a disparu.', 'Glace 15 min plusieurs fois par jour et repos. Si ça persiste au-delà de 3 ou 4 jours, va voir un kiné ou ton médecin.', 'Pas d’inquiétude, c’est normal à ce moment de la prépa. Continue comme prévu en restant à l’écoute de tes sensations.', 'Tu peux décaler cette séance au jour qui t’arrange, en gardant un jour facile entre deux séances dures.', 'Bravo pour ta régularité, continue comme ça !', 'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.'];
+// Mes réponses (⭐) : enregistrées sur le serveur, une par ligne, « Libellé | texte » pour choisir le nom de la pastille
 async function chargerReponses() {
   if (D.reponses) return D.reponses;
-  try { const r = await call('/api/admin/reponses'); D.reponses = r.reponses || REP_DEFAUT.slice(); } catch (e) { D.reponses = REP_DEFAUT.slice(); }
+  try { const r = await call('/api/admin/reponses'); D.reponses = Array.isArray(r.reponses) ? r.reponses : []; } catch (e) { D.reponses = []; }
+  if (D.reponses.length === REP_ANCIENNES.length && D.reponses.every((x, i) => x === REP_ANCIENNES[i])) D.reponses = [];   // anciennes réponses par défaut : déjà dans la bibliothèque
   return D.reponses;
 }
-// Remplit chaque zone .reps (data-pour = id de la case réponse) avec les réponses toutes prêtes
+const mesReps = L => L.map(x => { const i = x.indexOf('|'); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : [x.length > 34 ? x.slice(0, 32).trim() + '…' : x, x]; });
+// Thème proposé d'office selon le message de l'athlète
+function themeDe(txt) {
+  const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/douleur|mal (au|a la|aux|a l)|blesse|genou|tendon|cheville|mollet|hanche|dos|pied|contracture|entorse|🩹/.test(t)) return 'douleur';
+  if (/fatigu|creve|epuise|vide|dormi|sommeil|stress|malade|rhume|fievre|lourd/.test(t)) return 'fatigue';
+  if (/decal|vacance|absent|deplac|pas pu|pas le temps|boulot|travail|empech|semaine prochaine|changer/.test(t)) return 'planning';
+  if (/course|dossard|jour j|affut|depart|arrivee|chrono final/.test(t)) return 'course';
+  if (/ravito|gel|barre|manger|boire|ventre|digest|hydrat/.test(t)) return 'nutrition';
+  if (/allure|zone|fc |frequence|montre|fraction|seance|vma|seuil/.test(t)) return 'seance';
+  return '';
+}
+// Remplit chaque zone .reps : data-pour = id de la case réponse, data-prenom, data-theme (thème ouvert d'office)
 async function brancherReponses(racine) {
-  const L = await chargerReponses();
+  const mine = mesReps(await chargerReponses());
+  const themes = (mine.length ? [{ k: 'mes', ico: '⭐', t: 'Mes réponses', r: mine }] : []).concat(REP_LIB);
   racine.querySelectorAll('.reps').forEach(z => {
-    z.innerHTML = L.map((t, i) => `<button type="button" data-i="${i}" title="${esc(t)}">${esc(t.length > 38 ? t.slice(0, 36) + '…' : t)}</button>`).join('');
-    z.querySelectorAll('button').forEach(b => b.onclick = () => { const ta = $(z.dataset.pour); ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + L[+b.dataset.i]; ta.focus(); });
+    const prenom = (z.dataset.prenom || '').trim();
+    const perso = t => t.replace(/ \{p\}/g, prenom ? ' ' + prenom : '').replace(/\{p\}/g, prenom);
+    let ouvert = themes.some(th => th.k === z.dataset.theme) ? z.dataset.theme : '';
+    const dessiner = () => {
+      const th = themes.find(x => x.k === ouvert);
+      z.innerHTML = `<div class="rep-themes" role="tablist" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${x.ico} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-gerer-rep title="Créer mes réponses">＋</button></div>`
+        + (th ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" title="${esc(perso(r[1]))}">${esc(r[0])}</button>`).join('')}</div>` : '');
+      z.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { ouvert = ouvert === b.dataset.th ? '' : b.dataset.th; dessiner(); });
+      if (th) z.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+        const ta = $(z.dataset.pour), t = perso(th.r[+b.dataset.i][1]);
+        if (!ta.value.includes(t)) ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + t;
+        b.classList.add('pris'); ta.focus(); ta.dispatchEvent(new Event('input'));
+      });
+    };
+    dessiner();
+    const on = z.querySelector('.rep-themes .on'); if (on) on.parentNode.scrollLeft = Math.max(0, on.offsetLeft - on.parentNode.offsetLeft - 8);   // téléphone : thème ouvert visible
   });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-gerer-rep]')) { chargerReponses().then(L => { $('dRepTxt').value = L.join('\n'); msg('mDRep', ''); $('dRep').showModal(); }); } });
@@ -2995,7 +3107,10 @@ function ouvrirFil(id) {
   $('dFilSes').textContent = id === 'race' ? `Messages généraux (sans séance précise) · ${x.title}` : `${fmt(x.date)} · ${x.title}`;
   const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
   $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
-  $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id; brancherReponses($('dFil'));
+  $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
+  const zr = $('dFil').querySelector('.reps'), dern = h.filter(m => m.auteur !== 'coach').pop();
+  zr.dataset.prenom = prenomDe(D.athlete.athlete.nom); zr.dataset.theme = dern ? themeDe(dern.text) : '';
+  brancherReponses($('dFil'));
   $('dFil').showModal();
 }
 $('dFilOk').onclick = async () => {
