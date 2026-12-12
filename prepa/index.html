@@ -646,6 +646,7 @@
       <label for="aMail">Ton e-mail</label>
       <input id="aMail" type="email" autocomplete="email" placeholder="pour recevoir ton code">
       <p class="prix-achat" id="aPrix"></p>
+      <label class="coche"><input type="checkbox" id="aCgv"> <span>J’accepte les <a href="conditions.html#achat" target="_blank" onclick="event.preventDefault(); window.open(this.href);" style="color:var(--vert-fonce)">conditions</a>. Je demande l’accès immédiat à mon plan et je reconnais perdre mon droit de rétractation dès qu’il est activé.</span></label>
       <div class="erreur" id="errAchat"></div>
       <button class="btn" id="btnPayer" type="button">Payer et recevoir mon plan</button>
       <p class="muted" id="aPied" style="margin-bottom:0">Paiement sécurisé par Stripe. Plan de 4 mois au plus, jusqu’au jour de ta course.</p>
@@ -1042,7 +1043,7 @@
     </div>
     <div class="carte pr-compte" data-pr="compte">
       <p class="muted">Changer d'appareil ? Ressaisis simplement ton code d'activation.</p>
-      <p class="muted"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--vert-fonce)">Conditions d’utilisation et confidentialité</a></p>
+      <p class="muted"><a href="conditions.html" style="color:var(--vert-fonce)">Conditions d’utilisation et confidentialité</a></p>
       <button class="btn second" id="btnQuitter" type="button">Se déconnecter</button>
       <button class="lien" id="btnEffacer" type="button" style="display:block;margin:14px auto 0;color:var(--gris)">Supprimer mon compte et mes données</button>
       <div id="effacerBox" hidden style="text-align:left;background:#fdf1e4;border-radius:14px;padding:12px 14px;margin-top:10px">
@@ -2907,6 +2908,42 @@ const PC = (() => {
     return null;
   }
 
+  // Structure modifiée par le coach : blocs (échauffement, corps de séance, retour au calme…) et répétitions
+  function editBlocks(plan, id, { blocks, title, note }) {
+    const x = allSessions(plan).find(s => s.id === id);
+    if (!x) return 'Séance introuvable';
+    if (x.type === 'course' || x.renfo || x.recup) return 'Cette séance ne se modifie pas bloc par bloc';
+    if (!Array.isArray(blocks) || !blocks.length) return 'Il faut au moins un bloc';
+    if (blocks.length > 20) return '20 blocs au maximum';
+    const txt = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const zn = v => clamp(Math.round(+v || 0), 0, 5);
+    const sec = v => v === null || v === '' || v === undefined ? null : clamp(Math.round(+v || 0), 5, 3600);
+    const out = [];
+    for (const b of blocks) {
+      const label = txt(b.label, 90);
+      if (!label) return 'Chaque bloc doit avoir un nom';
+      const o = { label, min: clamp(Math.round(+b.min || 0), 1, 300), zone: zn(b.zone), detail: txt(b.detail, 400) };
+      if (b.rep) {
+        const n = clamp(Math.round(+b.rep.n || 0), 1, 60);
+        const work = { sec: sec(b.rep.work && b.rep.work.sec), zone: zn(b.rep.work && b.rep.work.zone) || o.zone, label: txt(b.rep.work && b.rep.work.label, 40) || 'Effort' };
+        const rec = b.rep.rec ? { sec: sec(b.rep.rec.sec), zone: zn(b.rep.rec.zone), label: txt(b.rep.rec.label, 40) || 'Récup' } : null;
+        o.rep = Object.assign({ n, work }, rec ? { rec } : {}, b.rep.series ? { series: clamp(Math.round(+b.rep.series), 1, 10) } : {});
+        o.zone = Math.max(o.zone, work.zone);
+        // durée recalculée quand les durées d'effort et de récup sont connues
+        if (work.sec && (!rec || rec.sec)) o.min = Math.max(1, Math.round(n * (work.sec + (rec ? rec.sec : 0)) / 60));
+      }
+      out.push(o);
+    }
+    x.blocks = out; finalize(x);
+    if (title !== undefined && txt(title, 80)) x.title = txt(title, 80);
+    ['painAdjusted', 'fatigueAdjusted', 'matinAdjusted'].forEach(k => delete x[k]);
+    x.coachEdit = true;
+    if (note !== undefined) x.coachNote = String(note || '').trim().slice(0, 500) || undefined;
+    const w = plan.weeks.find(w => w.sessions.includes(x));
+    if (w) w.volume = w.sessions.filter(s => !s.extra && s.type !== 'course').reduce((t, s) => t + (s.durationMin || 0), 0);
+    return null;
+  }
+
   // ===== Agenda : le plan au format iCalendar (abonnement Apple / Google / Outlook) =====
   function icsPlan(plan, race, o) {
     o = o || {};
@@ -2922,6 +2959,7 @@ const PC = (() => {
       if (s.type === 'repos' || (s.absent && !fb[s.id])) continue;
       const course = s.type === 'course';
       const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
+      const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
       const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
       const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
         s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
@@ -2930,7 +2968,7 @@ const PC = (() => {
         const h = race.depart.replace(':', '') + '00', fin = s.durationMin ? null : null;
         L.push('DTSTART:' + d8(s.date) + 'T' + h, 'DURATION:PT' + Math.max(1, Math.round((s.durationMin || 120) / 60)) + 'H');
       } else L.push('DTSTART;VALUE=DATE:' + d8(s.date), 'DTEND;VALUE=DATE:' + d8(addDays(s.date, 1)));
-      L.push('SUMMARY:' + esc(`${fait}${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
+      L.push('SUMMARY:' + esc(`${fait}${ico} ${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
       if (race.lieu && course) L.push('LOCATION:' + esc(race.lieu));
       L.push('END:VEVENT');
     }
@@ -2978,7 +3016,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -3142,6 +3180,7 @@ $('btnAchatRetour').onclick = () => show('activation');
 $('btnPayer').onclick = async () => {
   const t = $('aType').value, err = m => { $('errAchat').innerHTML = m; };
   err('');
+  if (!$('aCgv').checked) return err('Coche la case des conditions pour continuer.');
   // Carte cadeau : pas de course à renseigner, le destinataire la choisira
   if (modeCadeau()) {
     if (!$('aDe').value.trim()) return err('Indique ton prénom : il apparaît sur la carte.');

@@ -23,15 +23,20 @@
   table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
   th, td { text-align: left; border-bottom: 1px solid #e1e5d6; padding: 8px 6px; vertical-align: top; }
   th { color: var(--gris); font-weight: 600; }
+  .retour { position: fixed; z-index: 10; top: calc(10px + env(safe-area-inset-top)); left: 12px; padding: 8px 15px; border-radius: 999px; background: var(--foret); border: 1px solid rgba(255,255,255,.35); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .btn-retour { display: block; text-align: center; margin-top: 28px; padding: 13px; border-radius: 12px; background: var(--vert); color: #fff; text-decoration: none; font-weight: 700; }
+  header { padding-top: calc(58px + env(safe-area-inset-top)); }
+  h2[id] { scroll-margin-top: 60px; }
 </style>
 </head>
 <body>
 <header>
+  <a class="retour" href="./" id="retour">‹ Retour à l’appli</a>
   <h1>Conditions d’utilisation et confidentialité</h1>
   <p>Ethik’Coach · Prépa Course</p>
 </header>
 <main>
-  <p class="muted">Version du 26 novembre 2026.</p>
+  <p class="muted">Version du 12 décembre 2026. Les conditions en vigueur au moment de ton achat s’appliquent à ton plan.</p>
 
   <div class="note">En résumé : Prépa Course te donne un plan de préparation généré automatiquement pour ta course. Ce n’est ni un avis médical ni un suivi individuel par un coach. Tes données servent uniquement à faire fonctionner ton plan. Elles ne sont jamais vendues et tu peux en demander la suppression à tout moment.</div>
 
@@ -43,37 +48,54 @@
   <p>Hébergement des pages : GitHub Pages (GitHub, Inc.). Serveur et base de données : Cloudflare (Workers, D1). Envoi des e-mails : Brevo.</p>
 
   <h2>2. Le service</h2>
-  <p>Prépa Course génère un plan d’entraînement pour une course précise, à partir de tes réponses au questionnaire. Le plan s’ajuste automatiquement à tes retours de séance. L’accès se fait avec un code d’activation remis lors de ton inscription à la course.</p>
+  <p>Prépa Course génère un plan d’entraînement pour une course précise, à partir de tes réponses au questionnaire. Le plan s’ajuste automatiquement à tes retours de séance, à ta forme du matin et à tes indisponibilités. L’accès se fait avec un code d’activation : acheté dans l’appli, reçu avec ton inscription à une course partenaire, offert par une carte cadeau ou obtenu avec un code de réduction.</p>
   <ul>
-    <li>Le plan est <b>adapté à ton profil</b> par des règles définies par Benoît. Il ne remplace pas un coaching individuel, qui est proposé à part.</li>
-    <li>L’accès dure jusqu’à 3 mois après la date de la course.</li>
-    <li>L’option plan est vendue par l’organisation de la course, avec ton inscription. Le prix, le paiement et un éventuel remboursement relèvent des conditions de vente de l’organisation.</li>
+    <li>Le plan est <b>adapté à ton profil</b> par des règles définies par Benoît. Benoît peut aussi ajuster une séance ou t’écrire, mais le service n’est pas un coaching individuel, proposé à part.</li>
+    <li>Ton accès reste ouvert jusqu’à la suppression automatique de tes données, 12 mois après ta course.</li>
     <li>Les séances de renfo et de récup s’ouvrent dans l’appli Ethik’Coach, uniquement pour la séance concernée.</li>
   </ul>
 
-  <h2>3. Santé et sécurité</h2>
+  <h2 id="achat">3. Achat, cartes cadeaux et codes</h2>
+  <ul>
+    <li><b>Prix</b> : affiché sur la page d’achat, toutes taxes comprises, avant le paiement. Le paiement par carte est traité par Stripe ; Ethik’Coach ne voit jamais ton numéro de carte.</li>
+    <li><b>Livraison</b> : ton code d’activation s’affiche juste après le paiement et t’est envoyé par e-mail.</li>
+    <li><b>Droit de rétractation</b> : tu disposes de 14 jours après l’achat pour te rétracter, tant que ton code n’a pas été activé. Écris à contact@ethikcoach.fr : tu es remboursé sous 14 jours. En cochant la case de la page d’achat, tu demandes l’accès immédiat à ton plan et tu reconnais perdre ce droit dès que le plan est activé (article L221-28 du Code de la consommation).</li>
+    <li><b>Carte cadeau</b> : valable 1 an, pour un plan au choix du bénéficiaire. Elle ne peut servir qu’une fois et n’est pas échangeable contre de l’argent.</li>
+    <li><b>Codes de réduction</b> (parrainage, fidélité, promotion) : un code par achat, dans les limites indiquées avec le code (durée, nombre d’utilisations, type de plan).</li>
+    <li><b>Achat avec une course partenaire</b> : quand l’option plan est vendue par l’organisation avec ton inscription, le prix, le paiement et un éventuel remboursement relèvent des conditions de vente de l’organisation.</li>
+    <li>Un achat remboursé met fin à l’accès au plan.</li>
+  </ul>
+
+  <h2>4. Santé et sécurité</h2>
   <p>La course à pied et le trail sont des activités physiques intenses. Avant de commencer, assure-toi que ton état de santé te le permet. En cas de doute, ou si tu as répondu « oui » à une question du questionnaire santé, consulte un médecin. Pour les courses chronométrées, l’organisation peut exiger un certificat médical ou le Parcours Prévention Santé de la FFA.</p>
   <ul>
     <li>Arrête-toi et consulte en cas de douleur dans la poitrine, de malaise, de vertige ou d’essoufflement inhabituel.</li>
-    <li>Si tu signales une douleur, ton plan est allégé automatiquement et Benoît est prévenu. Ce n’est pas un diagnostic : si la douleur persiste, consulte un professionnel de santé.</li>
+    <li>Si tu signales une douleur ou une forme du matin très basse, ton plan est allégé automatiquement et Benoît est prévenu. Ce n’est pas un diagnostic : si la douleur persiste, consulte un professionnel de santé.</li>
     <li>Tu restes seul juge de ton effort : adapte ou annule une séance si tu ne te sens pas bien, ou si la météo ou le terrain sont dangereux.</li>
   </ul>
 
-  <h2>4. Tes données personnelles</h2>
+  <h2>5. Tes données personnelles</h2>
   <h3>Ce que nous collectons</h3>
   <table>
     <tr><th>Données</th><th>Pourquoi</th></tr>
     <tr><td>Prénom, e-mail, code d’activation, course</td><td>Te donner accès à ton plan et t’envoyer les e-mails du service</td></tr>
     <tr><td>Numéro de téléphone (facultatif)</td><td>Permettre à Benoît de t’écrire sur WhatsApp, par exemple si tu signales une douleur. Tu peux le retirer à tout moment dans « Profil ».</td></tr>
-    <tr><td>Questionnaire : niveau, volume, disponibilités, chrono, FC max et FC de repos, blessures, questionnaire santé</td><td>Générer ton plan et tes zones d’entraînement</td></tr>
-    <tr><td>Retours de séance : fait ou pas fait, effort perçu, forme, durée, douleur (zone et intensité), commentaires</td><td>Ajuster ton plan, prévenir ton coach en cas de douleur</td></tr>
+    <tr><td>Questionnaire : niveau, volume, disponibilités, chrono, FC max et FC de repos, vélo, blessures, questionnaire santé</td><td>Générer ton plan et tes zones d’entraînement</td></tr>
+    <tr><td>Indisponibilités et absences (dates, motif : week-end, vacances, maladie, blessure) et courses préparatoires</td><td>Réorganiser ton plan et préparer la reprise</td></tr>
+    <tr><td>Retours de séance : fait ou pas fait, effort perçu, forme, durée, douleur (zone et intensité), notes de « Mon carnet »</td><td>Ajuster ton plan, prévenir ton coach en cas de douleur. Benoît peut lire ton carnet, sans en être prévenu à chaque note.</td></tr>
+    <tr><td>Forme du matin : sommeil, fatigue, courbatures, stress</td><td>Alléger ton plan quand ta forme est basse, suivre ta forme dans le temps</td></tr>
+    <tr><td>Suivi du cycle (facultatif, si tu l’actives) : jours de règles</td><td>Voir avec toi l’effet de ton cycle sur ta forme. Tu peux le désactiver à tout moment dans « Profil ».</td></tr>
+    <tr><td>Fichiers de ta montre que tu importes (.FIT, .GPX, .TCX)</td><td>Analyser ta séance (fréquence cardiaque, allure, dénivelé). Le fichier est lu sur ton téléphone ; seuls le résumé et les courbes de l’analyse sont enregistrés, pas ton tracé GPS.</td></tr>
+    <tr><td>Messages échangés avec Benoît</td><td>Répondre à tes questions sur ton plan</td></tr>
     <tr><td>Questionnaire d’après-course</td><td>Connaître ton ressenti et te proposer une suite si tu le souhaites</td></tr>
-    <tr><td>Abonnement aux notifications (si tu les actives)</td><td>T’envoyer un rappel la veille de tes séances</td></tr>
+    <tr><td>Achat : e-mail, plan choisi, montant, code de réduction utilisé ; pour une carte cadeau, le prénom et l’e-mail du bénéficiaire et ton message</td><td>Te livrer ton code ou ta carte cadeau, tenir la comptabilité</td></tr>
+    <tr><td>Parrainage : les codes que tu as partagés et le nombre d’amis parrainés (sans leurs données)</td><td>Te donner tes bons de réduction</td></tr>
+    <tr><td>Abonnement aux notifications et lien d’agenda (si tu les actives)</td><td>T’envoyer un rappel la veille de tes séances, afficher ton plan dans ton agenda</td></tr>
   </table>
-  <p>Certaines de ces informations sont des <b>données de santé</b> (fréquence cardiaque, blessures, douleurs, questionnaire santé). Elles ne sont traitées qu’avec ton <b>consentement explicite</b>, donné en cochant la case du questionnaire (article 9 du RGPD). Les autres données sont traitées pour exécuter le service que tu as acheté.</p>
+  <p>Certaines de ces informations sont des <b>données de santé</b> (fréquence cardiaque, blessures, douleurs, forme du matin, suivi du cycle, absences pour maladie ou blessure, questionnaire santé). Elles ne sont traitées qu’avec ton <b>consentement explicite</b>, donné en cochant la case du questionnaire (article 9 du RGPD). Les autres données sont traitées pour exécuter le service que tu as acheté.</p>
 
   <h3>Qui y a accès</h3>
-  <p>Benoît LETELLIER (Ethik’Coach) et nos prestataires techniques, seulement pour faire fonctionner le service : Cloudflare (serveur et base), Brevo (e-mails), Stripe (paiement), GitHub (pages). Si tu actives les conseils météo, une position arrondie (à 1 km près) est envoyée au service Open-Meteo pour obtenir la prévision, sans ton nom ; elle reste sur ton téléphone. Certains de ces prestataires peuvent traiter des données hors de l’Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles types). L’organisation de la course ne reçoit aucune de tes données d’entraînement ni de santé. Aucune donnée n’est vendue ni utilisée pour de la publicité.</p>
+  <p>Benoît LETELLIER (Ethik’Coach) et nos prestataires techniques, seulement pour faire fonctionner le service : Cloudflare (serveur et base), Brevo (e-mails), Stripe (paiement), GitHub (pages). Si tu actives les conseils météo, une position arrondie (à 1 km près) ou le nom de ta ville est envoyé au service Open-Meteo pour obtenir la prévision, sans ton nom ; ta position reste sur ton téléphone. Si tu abonnes ton agenda à ton plan, ton application d’agenda (Apple, Google, Microsoft) récupère tes séances par un lien secret, que tu peux couper en supprimant l’abonnement. Certains de ces prestataires peuvent traiter des données hors de l’Union européenne, avec les garanties prévues par le RGPD (clauses contractuelles types). L’organisation de la course ne reçoit aucune de tes données d’entraînement ni de santé. Aucune donnée n’est vendue ni utilisée pour de la publicité.</p>
 
   <h3>Combien de temps</h3>
   <p>Jusqu’à 12 mois après la date de ta course, puis suppression automatique. Tu peux tout supprimer plus tôt toi-même : « Profil », puis « Supprimer mon compte et mes données » en bas de page. La trace de ton achat (date, montant, e-mail) est conservée 10 ans, comme la loi l’impose pour la comptabilité.</p>
@@ -84,11 +106,19 @@
   <h3>Sur ton téléphone</h3>
   <p>L’appli enregistre ton plan sur ton téléphone pour fonctionner sans réseau. Il n’y a aucun cookie publicitaire ni outil de mesure d’audience. Se déconnecter dans « Profil » efface ces informations du téléphone.</p>
 
-  <h2>5. Responsabilité</h2>
+  <h2>6. Responsabilité</h2>
   <p>Ethik’Coach met tout en œuvre pour proposer des plans sûrs et progressifs, mais ne peut être tenu responsable d’une blessure ou d’un accident survenu pendant l’entraînement ou la course, notamment en cas de non-respect des consignes de santé et de sécurité ci-dessus. Le service peut être momentanément indisponible pour maintenance.</p>
 
-  <h2>6. Contact</h2>
+  <h2>7. Contact</h2>
   <p>Pour toute question : <a href="mailto:contact@ethikcoach.fr">contact@ethikcoach.fr</a> · 06 11 32 32 45.</p>
+  <p><a class="btn-retour" href="./" id="retour2">‹ Retour à l’appli</a></p>
 </main>
+<script>
+  // Ouvert depuis l'appli dans un nouvel onglet : on referme l'onglet ; sinon retour à la page précédente, ou à l'appli
+  document.querySelectorAll('#retour, #retour2').forEach(a => a.addEventListener('click', e => {
+    if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); return; }
+    if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { e.preventDefault(); history.back(); }
+  }));
+</script>
 </body>
 </html>
