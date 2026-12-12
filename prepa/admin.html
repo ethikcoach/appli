@@ -231,8 +231,8 @@
   .rail-marque { display: none; }
   #nav { display: flex; }
   #nav a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; text-decoration: none; color: var(--gris); font-size: 11.5px; font-weight: 600; border-radius: 12px; }
-  #nav a .ni { font-size: 21px; line-height: 1; filter: grayscale(1) opacity(.75); }
-  #nav a.on { color: var(--vert-fonce); } #nav a.on .ni { filter: none; }
+  #nav a .ni { font-size: 21px; line-height: 1; opacity: .7; } #nav a .ni .sym { width: 22px; height: 22px; vertical-align: middle; }
+  #nav a.on { color: var(--vert-fonce); } #nav a.on .ni { opacity: 1; }
   #nav a .pastille { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
   @media (max-width: 899px) {
     #rail { left: 0; right: 0; bottom: 0; background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--bord); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
@@ -246,7 +246,7 @@
     .rail-marque small { display: block; font: 600 11.5px Inter, sans-serif; color: var(--lime); }
     #nav { flex-direction: column; gap: 2px; padding: 6px 10px 12px; }
     #nav a { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; font-size: 15px; color: rgba(255,255,255,.82); }
-    #nav a .ni { font-size: 18px; filter: none; opacity: .9; }
+    #nav a .ni { font-size: 18px; opacity: .9; }
     #nav a:hover { background: rgba(255,255,255,.08); }
     #nav a.on { background: rgba(181,202,44,.18); color: #fff; box-shadow: inset 3px 0 0 var(--lime); }
     #nav a .pastille { position: static; margin-left: auto; }
@@ -289,6 +289,11 @@
   .notif-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1.5px solid var(--lime); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
+  /* symboles maison */
+  .sym { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -.2em; flex: none; }
+  h2 > .sym, b > .sym { color: var(--vert-fonce); }
+  .ico .sym { width: 20px; height: 20px; }
+  #btnReg .sym { width: 20px; height: 20px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -297,7 +302,7 @@
     <img src="icon-192.png" alt="">
     <div class="nom">Espace coach<small>Ethik'Coach · Prépa Course</small></div>
     <a class="reg" href="/" style="text-decoration:none;margin-left:auto">‹ Appli</a>
-    <button class="reg" id="btnReg" type="button" hidden style="margin-left:0" title="Réglages et connexion" aria-label="Réglages">⚙︎</button>
+    <button class="reg" id="btnReg" type="button" hidden style="margin-left:0" title="Réglages et connexion" aria-label="Réglages"><i data-s="reglages"></i></button>
   </div>
 </header>
 
@@ -325,29 +330,29 @@
       <button class="lien-rep" type="button" data-gerer-rep style="float:none">Mes réponses toutes prêtes</button></div>
     <div class="puces" id="tuiles"></div>
     <div id="statut"></div>
-    <div class="carte tout-vu" id="toutVu" hidden><b>Tout est à jour 👍</b><span class="muted">Aucune douleur, aucun message, aucune alerte : tes athlètes roulent. Jette un œil à « Aujourd’hui » si tu veux voir leurs séances du jour.</span></div>
+    <div class="carte tout-vu" id="toutVu" hidden><b><i data-s="ok"></i> Tout est à jour</b><span class="muted">Aucune douleur, aucun message, aucune alerte : tes athlètes roulent. Jette un œil à « Aujourd’hui » si tu veux voir leurs séances du jour.</span></div>
     <div class="carte af urgent">
-      <h2>🩹 Douleurs <span class="n" id="nDouleurs"></span><span class="aide">à traiter en premier</span></h2>
+      <h2><i data-s="soin"></i> Douleurs <span class="n" id="nDouleurs"></span><span class="aide">à traiter en premier</span></h2>
       <div class="liste" id="lDouleurs"></div>
     </div>
     <div class="carte af attention">
-      <h2>💬 À répondre <span class="n" id="nMessages"></span></h2>
+      <h2><i data-s="message"></i> À répondre <span class="n" id="nMessages"></span></h2>
       <div class="liste" id="lMessages"></div>
     </div>
     <div class="carte af attention">
-      <h2>⚠️ Forme et charge <span class="n" id="nForme"></span><span class="aide">forme du matin mauvaise ou charge × 1,5</span></h2>
+      <h2><i data-s="alerte"></i> Forme et charge <span class="n" id="nForme"></span><span class="aide">forme du matin mauvaise ou charge × 1,5</span></h2>
       <div class="liste" id="lForme"></div>
     </div>
     <div class="carte af info">
-      <h2>📊 Séances analysées <span class="n" id="nAnalyses"></span><span class="aide">un commentaire le prévient</span></h2>
+      <h2><i data-s="stats"></i> Séances analysées <span class="n" id="nAnalyses"></span><span class="aide">un commentaire le prévient</span></h2>
       <div class="liste" id="lAnalyses"></div>
     </div>
     <div class="carte af calme">
-      <h2>💤 À relancer <span class="n" id="nSilence"></span><span class="aide">rien de noté depuis 7 jours</span></h2>
+      <h2><i data-s="pause"></i> À relancer <span class="n" id="nSilence"></span><span class="aide">rien de noté depuis 7 jours</span></h2>
       <div class="liste" id="lSilence"></div>
     </div>
     <details class="carte af calme af-plie">
-      <summary><h2>📝 Ressentis et carnets <span class="n" id="nRetours"></span><span class="aide">pour info, rien d’urgent</span></h2></summary>
+      <summary><h2><i data-s="crayon"></i> Ressentis et carnets <span class="n" id="nRetours"></span><span class="aide">pour info, rien d’urgent</span></h2></summary>
       <div class="liste" id="lRetours"></div>
     </details>
   </section>
@@ -381,7 +386,7 @@
   <section id="v-ventes" hidden>
     <h1>Ventes</h1>
     <p class="sous">Les plans achetés en direct sur l’appli, tes codes promo et ton livre des recettes.</p>
-    <div class="sommaire" style="position:static;background:none"><button type="button" data-aller="lVentes">💶 Ventes du mois</button><button type="button" data-aller="lPromos">🏷️ Codes promo</button><button type="button" data-aller="livreR">📒 Livre des recettes</button></div>
+    <div class="sommaire" style="position:static;background:none"><button type="button" data-aller="lVentes"><i data-s="euro"></i> Ventes du mois</button><button type="button" data-aller="lPromos"><i data-s="etiquette"></i> Codes promo</button><button type="button" data-aller="livreR"><i data-s="livre"></i> Livre des recettes</button></div>
     <div id="lVentes"></div>
     <div id="lPromos"></div>
   </section>
@@ -508,7 +513,7 @@
     </div>
     <div class="msg" id="mA"></div>
     <div class="sommaire" id="aSommaire"></div>
-    <details class="carte note-p" id="aNoteC"><summary><h2>🔒 Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span><span class="note-apercu" id="aNoteApercu"></span></h2></summary>
+    <details class="carte note-p" id="aNoteC"><summary><h2><i data-s="cadenas"></i> Ma note privée <span class="muted" style="font-weight:400;font-size:13px">(il ne la voit jamais)</span><span class="note-apercu" id="aNoteApercu"></span></h2></summary>
       <textarea id="aNote" placeholder="Antécédents, contexte, ce que vous vous êtes dit au téléphone…"></textarea>
       <div class="muted" id="aNoteEtat" style="font-size:12.5px;margin-top:4px"></div></details>
     <div id="aApres"></div>
@@ -524,11 +529,11 @@
 <aside id="rail" hidden>
   <div class="rail-marque"><img src="icon-192.png" alt=""><div>Espace coach<small>Prépa Course</small></div></div>
   <nav id="nav">
-    <a href="#accueil" data-r="accueil"><span class="ni" aria-hidden="true">📥</span><span class="nl">À faire</span><span class="pastille" id="navPast" hidden></span></a>
-    <a href="#jour" data-r="jour"><span class="ni" aria-hidden="true">📅</span><span class="nl">Aujourd’hui</span></a>
-    <a href="#athletes" data-r="athletes"><span class="ni" aria-hidden="true">👥</span><span class="nl">Athlètes</span></a>
-    <a href="#courses" data-r="courses"><span class="ni" aria-hidden="true">🏁</span><span class="nl">Courses</span></a>
-    <a href="#ventes" data-r="ventes"><span class="ni" aria-hidden="true">💶</span><span class="nl">Ventes</span></a>
+    <a href="#accueil" data-r="accueil"><span class="ni" aria-hidden="true"><i data-s="afaire"></i></span><span class="nl">À faire</span><span class="pastille" id="navPast" hidden></span></a>
+    <a href="#jour" data-r="jour"><span class="ni" aria-hidden="true"><i data-s="agenda"></i></span><span class="nl">Aujourd’hui</span></a>
+    <a href="#athletes" data-r="athletes"><span class="ni" aria-hidden="true"><i data-s="groupe"></i></span><span class="nl">Athlètes</span></a>
+    <a href="#courses" data-r="courses"><span class="ni" aria-hidden="true"><i data-s="drapeau"></i></span><span class="nl">Courses</span></a>
+    <a href="#ventes" data-r="ventes"><span class="ni" aria-hidden="true"><i data-s="euro"></i></span><span class="nl">Ventes</span></a>
   </nav>
   <div id="panneau" hidden><div class="pan-tete">Mes athlètes</div><input id="panRech" type="search" placeholder="Rechercher…" autocomplete="off"><div id="panListe"></div></div>
 </aside>
@@ -553,7 +558,7 @@
 </div></dialog>
 <dialog id="dRep"><div class="in">
   <h2>Mes réponses toutes prêtes</h2>
-  <p class="muted">Tes pastilles, une par ligne : <i>[thème] Nom | texte</i>. Thèmes : douleur, fatigue, planning, seance, analyse, bravo, course, nutrition, contact ; sans [thème], elle va dans ⭐ Mes réponses. {p} = prénom de l’athlète. Pour en supprimer une, efface sa ligne. Le plus simple pour en ajouter : « ＋ Ma pastille » sous un message.</p>
+  <p class="muted">Tes pastilles, une par ligne : <i>[thème] Nom | texte</i>. Thèmes : douleur, fatigue, planning, seance, analyse, bravo, course, nutrition, contact ; sans [thème], elle va dans « Mes réponses ». {p} = prénom de l’athlète. Pour en supprimer une, efface sa ligne. Le plus simple pour en ajouter : « ＋ Ma pastille » sous un message.</p>
   <textarea id="dRepTxt" style="min-height:220px"></textarea>
   <div class="actions"><button class="btn" id="dRepOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDRep"></div>
@@ -1577,6 +1582,80 @@ const PC = (() => {
     return fresh;
   }
 
+  // ---------- Symboles maison (traits 2 px, coins arrondis, couleur du texte) : remplacent les emojis ----------
+  const NUAGE = 'M7 15h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 6.5 4.3 4.3 0 0 0 7 15z';
+  const SYM = {
+    cadeau: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8c-1.5-3-5.5-4.5-6-2s3.5 2 6 2c2.5 0 6.5.5 6-2s-4.5-1-6 2"/>',
+    ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/>',
+    coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    stats: '<path d="M4 4v16h16"/><path d="M8.5 16v-4M12.5 16V8M16.5 16v-6"/>',
+    drapeau: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+    aide: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/>',
+    tel: '<path d="M5.5 4h3l1.8 4.6-2.3 1.5a10.5 10.5 0 0 0 5.9 5.9l1.5-2.3L20 15.5v3a1.5 1.5 0 0 1-1.6 1.5A15 15 0 0 1 4 5.6 1.5 1.5 0 0 1 5.5 4z"/>',
+    soin: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8.5v7M8.5 12h7"/>',
+    fete: '<path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/>',
+    soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    eclaircie: '<path d="M8 2.5V4M3.2 7.5H2M4.6 4.1l1 1M11.4 4.1l-1 1"/><path d="M4.8 10.8a3.5 3.5 0 0 1 6.4-2.4"/><path d="M9 20h8.2a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.5 1.4A2.9 2.9 0 0 0 9 20z"/>',
+    nuage: `<path d="${NUAGE}" transform="translate(0 2)"/>`,
+    brume: '<path d="M7 9a5 5 0 0 1 10 0"/><path d="M4 13h16M6 17h12M8.5 21h7"/>',
+    pluie: `<path d="${NUAGE}"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3"/>`,
+    averse: `<path d="${NUAGE}"/><path d="M10 18l-1 3M15 18l-1 3"/>`,
+    neige: `<path d="${NUAGE}"/><path d="M8 19h.01M12 18.5h.01M16 19h.01M10 21.5h.01M14 21.5h.01"/>`,
+    orage: `<path d="${NUAGE}"/><path d="M12.5 15l-2 3.5h3.5l-2 3.5"/>`,
+    vent: '<path d="M3 8h10.5a2.5 2.5 0 1 0-2.5-2.5M3 12h15.5a2.5 2.5 0 1 1-2.5 2.5M3 16h7"/>',
+    chaud: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/><path d="M18 5h3M18 9h2"/>',
+    thermo: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 12v4.5"/>',
+    froid: '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"/><path d="M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
+    tenue: '<path d="M8.5 3L3 6l2 4.2 3-1.2V21h8V9l3 1.2L21 6l-5.5-3a3.5 3.5 0 0 1-7 0z"/>',
+    goutte: '<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>',
+    horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+    cible: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    course: '<circle cx="14.5" cy="4.5" r="2"/><path d="M6.5 11.5l3-3 4 .8 2.5 3.2h3.5"/><path d="M10.6 8.7L8.8 15l3.7 2.3V21M8.8 15L5.5 20"/>',
+    velo: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h6l3.5 7.5M9 9l3 7.5 3-7.5M8 6h3"/>',
+    renfo: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+    recup: '<path d="M5 19c0-8 6-13 14-14-1 8-6 14-14 14z"/><path d="M5 19l7-7"/>',
+    message: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/>',
+    montre: '<rect x="6" y="6" width="12" height="12" rx="3.5"/><path d="M9 6l.8-3h4.4L15 6M9 18l.8 3h4.4l.8-3M12 9.5V12l1.6 1"/>',
+    lune: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    agenda: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    coeur: '<path d="M12 20s-7.5-4.5-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/>',
+    cloche: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    palette: '<path d="M12 3a9 9 0 0 0 0 18c1.6 0 2.2-1.1 1.6-2.2s0-2.3 1.4-2.3H18a3 3 0 0 0 3-3C21 7.2 17 3 12 3z"/><path d="M7.5 12h.01M9 7.5h.01M14 6.5h.01M17 10h.01"/>',
+    reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    lieu: '<path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    progres: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    eclair: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+    chrono: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2 2M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5"/>',
+    installer: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/>',
+    depart: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+    maison: '<path d="M3.5 11L12 3.5l8.5 7.5"/><path d="M5.5 9.5V20.5h13V9.5"/><path d="M10 20.5v-5.5h4v5.5"/>',
+    profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    bouee: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
+    etoile: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    alerte: '<path d="M10.3 4.2L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/>',
+    pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+    crayon: '<path d="M4 20l4.2-1 10.6-10.6a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14 7l3 3"/>',
+    etiquette: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.5"/>',
+    livre: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 2h12v-4"/><path d="M9 7h6"/>',
+    cadenas: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    afaire: '<path d="M3 13.5L6 4.5h12l3 9V20H3z"/><path d="M3 13.5h5l1 3h6l1-3h5"/>',
+    groupe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.2a6.5 6.5 0 0 1 3 6.3"/>',
+    euro: '<path d="M18 6.6A7 7 0 1 0 18 17.4"/><path d="M4 10h10M4 14h10"/>',
+    actualiser: '<path d="M20 11a8 8 0 0 0-14.6-4.4L3 9.5M4 13a8 8 0 0 0 14.6 4.4L21 14.5"/><path d="M3 4.5v5h5M21 19.5v-5h-5"/>',
+    loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    pomme: '<path d="M12 7.5c-2.2-1.6-7.5-1.4-7.5 4.5 0 5.5 3.3 9 5.3 9 1 0 1.3-.5 2.2-.5s1.2.5 2.2.5c2 0 5.3-3.5 5.3-9 0-5.9-5.3-6.1-7.5-4.5z"/><path d="M12 7.5c0-2 1-3.6 3-4.3"/>',
+    batterie: '<rect x="2.5" y="7" width="16.5" height="10" rx="2"/><path d="M22 11v2M5.5 10v4"/>',
+    medaille: '<circle cx="12" cy="9" r="6"/><path d="M8.6 13.9L7 22l5-3 5 3-1.6-8.1"/>',
+    panier: '<path d="M3 4h2.5l2.2 11h10.6L20.5 7H6.6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+    lecture: '<path d="M7.5 4.8v14.4L19 12z" fill="currentColor"/>',
+    pauseB: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3.2"/>',
+    prec: '<path d="M19 6.5v11L12 12zM12 6.5v11L5 12z" fill="currentColor"/>',
+    suiv: '<path d="M5 6.5v11l7-5.5zM12 6.5v11l7-5.5z" fill="currentColor"/>',
+    corbeille: '<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13.5h10L18 7"/><path d="M10 11v6M14 11v6"/>',
+  };
+  const sym = (n, c) => SYM[n] ? `<svg class="sym${c ? ' ' + c : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYM[n]}</svg>` : '';
+  const SYM_CSS = '.sym{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}';
+
   const APP_BASE = 'https://appli.ethikcoach.fr/';
   // ---------- absences (malade, vacances, blessure) : séances marquées « absent », puis reprise progressive ----------
   const REPRISE = {
@@ -1989,7 +2068,7 @@ const PC = (() => {
     else if (!fcmax && hrN) c.push('Renseigne ta FC max dans ton profil pour voir tes zones et la comparaison avec la séance prévue.');
     else if (!hrN) c.push('Pas de fréquence cardiaque dans ce fichier : l’analyse se fait sur l’allure et la durée.');
     if (ecartDuree != null && Math.abs(ecartDuree) >= 20) c.push(ecartDuree < 0 ? `Séance plus courte que prévu (${minFaites} min sur ${minPrevues}).` : `Séance plus longue que prévu (${minFaites} min pour ${minPrevues}) : attention à ne pas en rajouter.`);
-    if (reps) c.push(`${reps.nb} répétition${reps.nb > 1 ? 's' : ''} repérée${reps.nb > 1 ? 's' : ''}${reps.prevu ? ` sur ${reps.prevu} prévues` : ''}, à ${fmtAllure(reps.allure)}/km en moyenne${reps.regul <= 3 ? ', très régulières 👏' : reps.regul <= 6 ? ', assez régulières' : `, irrégulières (la n° ${reps.lente} est la plus lente) : pars un peu moins vite sur les premières`}.`);
+    if (reps) c.push(`${reps.nb} répétition${reps.nb > 1 ? 's' : ''} repérée${reps.nb > 1 ? 's' : ''}${reps.prevu ? ` sur ${reps.prevu} prévues` : ''}, à ${fmtAllure(reps.allure)}/km en moyenne${reps.regul <= 3 ? ', très régulières' : reps.regul <= 6 ? ', assez régulières' : `, irrégulières (la n° ${reps.lente} est la plus lente) : pars un peu moins vite sur les premières`}.`);
     if (derive != null) c.push(derive <= 0 ? 'Aucune dérive cardiaque : ta FC est restée stable jusqu’au bout, belle endurance.' : derive < 5 ? `Dérive cardiaque faible (${String(derive).replace('.', ',')} %) : belle endurance.` : derive < 10 ? `Dérive cardiaque modérée (${String(derive).replace('.', ',')} %) : ta FC monte en fin de séance à allure égale. Pense à boire et à partir plus tranquille.` : `Dérive cardiaque importante (${String(derive).replace('.', ',')} %) : chaleur, hydratation ou fatigue. Lève le pied sur les prochaines sorties longues.`);
     if (comp && Math.abs(comp.d) >= 2) c.push(comp.d > 0 ? `${comp.txt} Tu progresses !` : `${comp.txt} Un peu moins efficace : fatigue du moment, chaleur ou terrain.`);
     // série allégée pour les graphiques (400 points au plus)
@@ -2013,7 +2092,7 @@ const PC = (() => {
       [R.dplus ? `${R.dplus} m` : '—', 'D+'], [R.hrMoy ? `${R.hrMoy}` : '—', 'FC moyenne'], [R.charge != null ? R.charge : '—', 'charge']];
     let h = `<div class="an-tuiles">${tuiles.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
     if (R.commentaire) h += `<div class="an-com ${R.verdict ? 'v-' + R.verdict.k : ''}">${e(R.commentaire)}</div>`;
-    if (opt.coachNote) h += `<div class="an-coach"><b>💬 Le mot de Benoît</b><p>${e(opt.coachNote)}</p></div>`;
+    if (opt.coachNote) h += `<div class="an-coach"><b>${sym('message')} Le mot de Benoît</b><p>${e(opt.coachNote)}</p></div>`;
     // zones cardiaques
     if (R.zones) {
       const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
@@ -2266,7 +2345,7 @@ const PC = (() => {
     return `<div class="pf">
       <div class="pf-haut"><div class="pf-ind">${jauge}<div class="pf-etat" style="color:${e.c}">${e.nom}</div></div>
         <div class="pf-txt"><div class="pf-chiffres">${chiffres}</div><p>${opts.coach ? e.tc : e.txt}</p>
-        <p class="pf-jj"><b>Le jour J</b> (si le plan est suivi) : forme ${fin.forme > 0 ? '+' : ''}${fin.forme} · <b style="color:${ej.c}">${ej.nom}</b>${pf.etatJourJ === 'pic' ? ' 🎯' : ''}</p></div></div>
+        <p class="pf-jj"><b>Le jour J</b> (si le plan est suivi) : forme ${fin.forme > 0 ? '+' : ''}${fin.forme} · <b style="color:${ej.c}">${ej.nom}</b>${pf.etatJourJ === 'pic' ? ' ' + sym('cible') : ''}</p></div></div>
       <div class="pf-graph">${svg}<div class="pf-bulle" hidden></div></div>
       <p class="pf-note">Trait plein : réalisé (d’après ${opts.coach ? 'ses' : 'tes'} retours de séance) · pointillés : projection avec les séances prévues. Niveau = charge moyenne des 6 dernières semaines, fatigue = des 7 derniers jours, forme = niveau − fatigue.${pf.nbRetours < 10 ? ' Les courbes deviennent fiables après une dizaine de retours.' : ''}</p>
     </div>`;
@@ -2349,7 +2428,6 @@ const PC = (() => {
       if (s.type === 'repos' || (s.absent && !fb[s.id])) continue;
       const course = s.type === 'course';
       const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
-      const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
       const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
       const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
         s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
@@ -2358,7 +2436,7 @@ const PC = (() => {
         const h = race.depart.replace(':', '') + '00', fin = s.durationMin ? null : null;
         L.push('DTSTART:' + d8(s.date) + 'T' + h, 'DURATION:PT' + Math.max(1, Math.round((s.durationMin || 120) / 60)) + 'H');
       } else L.push('DTSTART;VALUE=DATE:' + d8(s.date), 'DTEND;VALUE=DATE:' + d8(addDays(s.date, 1)));
-      L.push('SUMMARY:' + esc(`${fait}${ico} ${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
+      L.push('SUMMARY:' + esc(`${fait}${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
       if (race.lieu && course) L.push('LOCATION:' + esc(race.lieu));
       L.push('END:VEVENT');
     }
@@ -2367,7 +2445,7 @@ const PC = (() => {
   }
 
   // ===== Météo : conseils à partir d'une prévision Open-Meteo (heure par heure) =====
-  const METEO_ICO = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+  const METEO_ICO = c => sym(c === 0 ? 'soleil' : c <= 2 ? 'eclaircie' : c === 3 ? 'nuage' : c <= 48 ? 'brume' : c <= 57 ? 'averse' : c <= 67 ? 'pluie' : c <= 77 ? 'neige' : c <= 82 ? 'pluie' : c <= 86 ? 'neige' : 'orage');
   function meteoJour(F, date, s) {
     if (!F || !F.hourly || !F.hourly.time) return null;
     const H = F.hourly, idx = [];
@@ -2389,27 +2467,30 @@ const PC = (() => {
     const qual = s && (s.key || (s.blocks || []).some(b => b.zone >= 4));
     const C = [];
     if (s && s.jourJ) {   // conseils pour la course elle-même
-      if (rmax >= 24) C.push(['🥵', `Chaleur (ressenti ${Math.round(rmax)}°) : pars plus lentement que prévu, bois à chaque ravito et mouille-toi la nuque et les avant-bras.`]);
-      if (rmin <= 5) C.push(['🧥', `Frais au départ (${tmin}°) : garde un vieux tee-shirt ou un sac poubelle sur toi jusqu’au départ, et des gants fins.`]);
-      if (pluie >= 50) C.push(['🌧️', `Pluie probable (${pluie} %) : casquette, crème anti-frottements aux pieds et sous les bras, affaires sèches pour l’arrivée.`]);
-      if (vent >= 25 || raf >= 45) C.push(['💨', `Vent (${vent} km/h) : dans les portions face au vent, abrite-toi derrière un groupe et lâche un peu l’allure.`]);
+      if (rmax >= 24) C.push([sym('chaud'), `Chaleur (ressenti ${Math.round(rmax)}°) : pars plus lentement que prévu, bois à chaque ravito et mouille-toi la nuque et les avant-bras.`]);
+      if (rmin <= 5) C.push([sym('tenue'), `Frais au départ (${tmin}°) : garde un vieux tee-shirt ou un sac poubelle sur toi jusqu’au départ, et des gants fins.`]);
+      if (pluie >= 50) C.push([sym('pluie'), `Pluie probable (${pluie} %) : casquette, crème anti-frottements aux pieds et sous les bras, affaires sèches pour l’arrivée.`]);
+      if (vent >= 25 || raf >= 45) C.push([sym('vent'), `Vent (${vent} km/h) : dans les portions face au vent, abrite-toi derrière un groupe et lâche un peu l’allure.`]);
       return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
     }
-    if (rmax >= 27) C.push(['🥵', `Chaleur (ressenti ${Math.round(rmax)}°) : cours tôt le matin ou le soir, ralentis franchement et pars avec de l’eau.${qual ? ' Pour les fractions, fie-toi à l’effort et à ta FC plutôt qu’à l’allure.' : ''}`]);
-    else if (rmax >= 22) C.push(['💧', `Il fera ${tmax}° : bois avant de partir et prends de l’eau au-delà de 45 min.`]);
-    if (rmin <= -2 || tmin <= 0) C.push(['🥶', `Froid (${tmin}°) : plusieurs couches fines, gants et bonnet, échauffement plus long. Attention au verglas sur les chemins à l’ombre.`]);
-    else if (rmin <= 4) C.push(['🧤', `Frais le matin (${tmin}°) : une couche de plus au départ, que tu peux enlever.`]);
-    if (pluie >= 60) C.push(['🌧️', `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
-    if (vent >= 30 || raf >= 50) C.push(['💨', `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
-    if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push(['🕒', `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
+    if (rmax >= 27) C.push([sym('chaud'), `Chaleur (ressenti ${Math.round(rmax)}°) : cours tôt le matin ou le soir, ralentis franchement et pars avec de l’eau.${qual ? ' Pour les fractions, fie-toi à l’effort et à ta FC plutôt qu’à l’allure.' : ''}`]);
+    else if (rmax >= 22) C.push([sym('goutte'), `Il fera ${tmax}° : bois avant de partir et prends de l’eau au-delà de 45 min.`]);
+    if (rmin <= -2 || tmin <= 0) C.push([sym('froid'), `Froid (${tmin}°) : plusieurs couches fines, gants et bonnet, échauffement plus long. Attention au verglas sur les chemins à l’ombre.`]);
+    else if (rmin <= 4) C.push([sym('tenue'), `Frais le matin (${tmin}°) : une couche de plus au départ, que tu peux enlever.`]);
+    if (pluie >= 60) C.push([sym('pluie'), `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
+    if (vent >= 30 || raf >= 50) C.push([sym('vent'), `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
+    if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push([sym('horloge'), `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
     return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
+const sym = PC.sym;
+document.querySelectorAll('i[data-s]').forEach(i => { i.outerHTML = sym(i.dataset.s); });   // symboles du HTML statique
+const txtFil = t => String(t || '').replace(/^(?:\u{1FA79}|\u2753|\u{1F50D}|\u{1F3C1}|\u{1F4AC})\uFE0F? /u, '');   // anciens messages : préfixe emoji retiré
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 const TYPES = { '10k': '10 km', semi: 'Semi-marathon', marathon: 'Marathon', trail_court: 'Trail court', trail_long: 'Trail long', backyard: 'Backyard' };
@@ -2548,7 +2629,7 @@ function afficherAccueil() {
   const totalAf = nb.lDouleurs + nb.lMessages + nb.lForme + nb.lAnalyses + nb.lSilence;
   $('afTitre').textContent = totalAf ? `${totalAf} chose${totalAf > 1 ? 's' : ''} à traiter` : 'Tout est à jour';
   $('afSous').textContent = `${actifs} athlète${actifs > 1 ? 's' : ''} en prépa · ${aVenir.length} course${aVenir.length > 1 ? 's' : ''} à venir`;
-  const PU = [['lDouleurs', '🩹 Douleurs', 'rouge'], ['lMessages', '💬 Messages', 'orange'], ['lForme', '⚠️ Forme', 'orange'], ['lAnalyses', '📊 Analyses', 'bleu'], ['lSilence', '💤 Relances', ''], ['lRetours', '📝 Ressentis', '']];
+  const PU = [['lDouleurs', sym('soin') + ' Douleurs', 'rouge'], ['lMessages', sym('message') + ' Messages', 'orange'], ['lForme', sym('alerte') + ' Forme', 'orange'], ['lAnalyses', sym('stats') + ' Analyses', 'bleu'], ['lSilence', sym('pause') + ' Relances', ''], ['lRetours', sym('crayon') + ' Ressentis', '']];
   $('tuiles').innerHTML = PU.filter(([k]) => nb[k]).map(([k, l, c]) => `<button type="button" class="${c}" data-go="${k}">${l} <b>${nb[k]}</b></button>`).join('');
   Object.entries(nb).forEach(([k, v]) => { const e = $('n' + k.slice(1)); if (e) e.textContent = v || ''; });
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
@@ -2556,7 +2637,7 @@ function afficherAccueil() {
   $('lDouleurs').innerHTML = D.alerts.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
       <span class="titre">${esc(x.athlete)} · ${esc(x.painZone || 'douleur')}${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</span><br>
       <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
-    || '<div class="vide">Aucune douleur à traiter. 👍</div>';
+    || '<div class="vide">Aucune douleur à traiter.</div>';
   $('lRetours').innerHTML = D.retours.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico ${x.lecture === 'plus dur que prévu' ? 'orange' : 'vert'}">${x.lecture === 'plus dur que prévu' ? '↑' : '✎'}</span><span class="corps">
       <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.seance)} · ${ilya(x.at)}</span><br>
       <span class="muted">${x.rpe ? 'RPE ' + esc(x.rpe) : ''}${x.feeling ? ' · forme ' + esc(x.feeling) : ''}${x.lecture === 'plus dur que prévu' ? ' · <b style="color:var(--orange)">plus dur que prévu</b>' : ''}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>`).join('')
@@ -2564,8 +2645,8 @@ function afficherAccueil() {
   const su = D.suivi;
   // Messages : un bloc par échange (athlète + séance), avec réponse directe et réponses toutes prêtes
   const fils = [];
-  su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(m.text); });
-  $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">💬</span><span class="corps">
+  su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(txtFil(m.text)); });
+  $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">${sym('message')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
       <textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div>
       <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="vu" type="button" data-lu="${i}">✓ Traité sans répondre</button></div></div>`; }).join('')
@@ -2585,7 +2666,7 @@ function afficherAccueil() {
   $('lSilence').innerHTML = su.silence.map((x, i) => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"><span class="ico">…</span><span class="corps">
       <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.race)}</span><br><span class="muted">${esc(x.raison)}</span></span><span class="fl">›</span></a>
       <button class="btn petit" type="button" data-relance="${i}">Relancer</button><button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}">✓ Traité</button></div>`).join('')
-    || '<div class="vide">Tout le monde note ses séances. 👍</div>';
+    || '<div class="vide">Tout le monde note ses séances.</div>';
   $('lSilence').querySelectorAll('[data-relance]').forEach(b => b.onclick = async () => {
     const x = su.silence[+b.dataset.relance], prenom = String(x.athlete).split(/[ @]/)[0];
     const t = `Coucou ${prenom}, tout va bien ? Je ne vois pas tes séances notées depuis quelques jours. Note-les dans l’appli, même rapidement : ça me permet d’adapter ton plan. Et si quelque chose coince, dis-le-moi.`;
@@ -2595,7 +2676,7 @@ function afficherAccueil() {
   });
   brancherReponses(document.getElementById('v-accueil'));
   const pts = m => ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `${k} ${m[k]}/5`).join(' · ');
-  $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">☀</span><span class="corps">
+  $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">${sym('soleil')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)} · forme du matin ${m.lignes && m.lignes.length ? esc(m.lignes.join(', ')) : String(m.moyenne).replace('.', ',') + '/5 en moyenne'}</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
       <button class="vu" type="button" data-a="${esc(m.athlete_id)}" data-s="${esc(m.cle)}">✓ Traité</button></div>`).join('')
     + su.charge.map(c => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(c.athlete_id)}" data-depuis="accueil"><span class="ico rouge">↗</span><span class="corps">
@@ -2606,7 +2687,7 @@ function afficherAccueil() {
   const VK = { ok: ['vert', 'Comme prévu'], moins: ['orange', 'Hors zone / plus court'] };
   const duree = s => { const m = Math.round((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
   const allure = x => x.velo ? (x.vitesse ? String(x.vitesse).replace('.', ',') + ' km/h' : '') : x.allure ? Math.floor(x.allure / 60) + '’' + String(Math.round(x.allure % 60)).padStart(2, '0') + '/km' : '';
-  $('lAnalyses').innerHTML = (su.analyses || []).map((x, i) => `<div class="ligne-w"><button class="ligne" type="button" data-an-ouvrir="${i}"><span class="ico bleu">📊</span><span class="corps">
+  $('lAnalyses').innerHTML = (su.analyses || []).map((x, i) => `<div class="ligne-w"><button class="ligne" type="button" data-an-ouvrir="${i}"><span class="ico bleu">${sym('stats')}</span><span class="corps">
       <span class="titre">${esc(x.athlete)} · ${esc(x.titre)}</span> <span class="muted">· ${x.date ? fmt(x.date) : ilya(x.at)}</span><br>
       <span class="muted">${[duree(x.duree), x.dist ? String(Math.round(x.dist / 100) / 10).replace('.', ',') + ' km' : '', x.dplus > 30 ? x.dplus + ' m D+' : '', x.hrMoy ? 'FC ' + x.hrMoy : '', allure(x), x.derive != null && x.derive >= 5 ? 'dérive ' + String(x.derive).replace('.', ',') + ' %' : ''].filter(Boolean).join(' · ')}</span>
       ${x.verdict && VK[x.verdict.k] ? `<span class="pil ${VK[x.verdict.k][0]}">${VK[x.verdict.k][1]}</span>` : ''}</span><span class="fl">›</span></button>
@@ -2661,7 +2742,7 @@ function afficherJour() {
     const run = a.seances.filter(x => !x.extra && x.type !== 'course'), crs = a.seances.find(x => x.type === 'course');
     const s = crs || run[0] || a.seances[0];
     let et;
-    if (crs) et = ['ok', '🏁 Jour de course'];
+    if (crs) et = ['ok', 'Jour de course'];
     else if (!s) et = ['repos', 'Repos'];
     else if (s.absent && !s.fb) et = ['repos', 'Absent'];
     else if (s.rz) et = [s.rz.k, s.rz.k === 'ok' ? '✓ Faite' : s.rz.txt];
@@ -2676,7 +2757,7 @@ function afficherJour() {
   const FM = ['', 'très bien', 'bien', 'moyen', 'pas terrible', 'mauvais'];
   $('lJour').innerHTML = L.map(({ a, s, et, extras }) => `<a class="jl" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="jour"><span class="dot ${et[0] === 'manquee' ? 'rouge' : et[0] === 'moins' ? 'orange' : et[0] === 'ok' ? 'vert' : 'attente'}"></span><span class="corps">
       <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race)}</span>
-      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.an ? ` · <span class="an-j" role="button" tabindex="0" data-an-j="${esc(a.id)}|${esc(s.id)}">📊 analyse</span>` : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
+      <span class="ses">${s ? `${esc(s.title)}${s.durationMin ? ' · ' + s.durationMin + ' min' : ''}${s.an ? ` · <span class="an-j" role="button" tabindex="0" data-an-j="${esc(a.id)}|${esc(s.id)}">${sym('stats')} analyse</span>` : ''}${s.fb && s.fb.done ? ` · RPE ${esc(s.fb.rpe || '—')}${s.fb.pain ? ' · <b style="color:var(--rouge)">douleur</b>' : ''}` : ''}` : '<span class="muted">Pas de séance</span>'}${extras.length ? ` <span class="muted">+ ${extras.map(x => esc(x.title)).join(', ')}</span>` : ''}</span>
       <span class="mt">${a.matin ? `Forme du matin : ${a.matin.alerte ? `<b style="color:#c0642b">${esc(a.matin.lignes.join(', ') || 'à surveiller')}</b>` : 'ok'}` : d <= t ? 'Forme du matin pas remplie' : ''}</span></span>
       <span class="et ${et[0]}">${esc(et[1])}</span></a>`).join('') || '<div class="vide">Aucun athlète en prépa.</div>';
   $('lJour').querySelectorAll('[data-an-j]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const [aid, sid] = b.dataset.anJ.split('|');
@@ -2688,7 +2769,7 @@ function afficherJour() {
 // ---------- Réponses toutes prêtes : pastilles par thème ----------
 // {p} = prénom de l'athlète (retiré s'il est inconnu)
 const REP_LIB = [
-  { k: 'douleur', ico: '🩹', t: 'Douleur', r: [
+  { k: 'douleur', ico: 'soin', t: 'Douleur', r: [
     ['Lève le pied 2 jours', 'Merci de m’avoir prévenu. Lève le pied 2 jours (repos ou footing très tranquille), puis reprends normalement si la douleur a disparu.'],
     ['Stop, puis kiné', 'Arrête de courir pour l’instant. Si la douleur est toujours là dans 3 ou 4 jours, ou si tu boites, va voir un kiné ou ton médecin, et tiens-moi au courant.'],
     ['Glace et repos', 'Glace 15 min plusieurs fois par jour et repos relatif. Pas d’étirements forcés sur la zone douloureuse.'],
@@ -2698,7 +2779,7 @@ const REP_LIB = [
     ['Plan allégé', 'Ton plan s’est allégé automatiquement pour quelques jours. Quand la douleur a disparu, touche « Ça va mieux » sur l’écran Aujourd’hui pour revenir au plan normal.'],
     ['Tes chaussures ?', 'Tes chaussures ont combien de kilomètres ? Au-delà de 700 à 800 km, l’amorti baisse et ça peut jouer.'],
     ['Reprise progressive', 'Pour reprendre : 2 ou 3 footings courts et faciles sur terrain plat. Si tout va bien, on remet de l’intensité la semaine suivante.'] ] },
-  { k: 'fatigue', ico: '😮‍💨', t: 'Fatigue', r: [
+  { k: 'fatigue', ico: 'batterie', t: 'Fatigue', r: [
     ['Séance facile', 'Écoute ton corps : remplace la séance du jour par 30 à 40 min très faciles, ou repos complet si tu es vraiment vidé.'],
     ['Normal en ce moment', 'C’est normal d’être fatigué à ce moment de la prépa, le volume est au plus haut. La semaine allégée arrive, elle va te faire du bien.'],
     ['Sommeil d’abord', 'La fatigue vient souvent du sommeil : essaie de te coucher 30 min plus tôt cette semaine, c’est le meilleur des entraînements.'],
@@ -2707,7 +2788,7 @@ const REP_LIB = [
     ['Malade', 'Si tu as de la fièvre ou que ça touche les bronches, repos complet. Indique tes dates dans Profil › Je ne peux pas m’entraîner : ton plan reprendra en douceur.'],
     ['Tu manges assez ?', 'Vérifie que tu manges assez, surtout des glucides autour des séances : une fatigue qui traîne vient souvent d’un manque d’énergie.'],
     ['Jambes lourdes', 'Jambes lourdes : footing très lent de 30 min, un peu de mobilité le soir, et ça devrait passer en 2 ou 3 jours.'] ] },
-  { k: 'planning', ico: '📅', t: 'Planning', r: [
+  { k: 'planning', ico: 'agenda', t: 'Planning', r: [
     ['Décale la séance', 'Tu peux décaler cette séance au jour qui t’arrange (« Déplacer cette séance »), en gardant un jour facile entre deux séances dures.'],
     ['Saute-la', 'Pas grave, saute-la et reprends le plan normalement. Ne cherche pas à la rattraper.'],
     ['Garde l’essentiel', 'Semaine chargée ? Garde la sortie longue et la séance de qualité, et raccourcis ou supprime les footings.'],
@@ -2716,7 +2797,7 @@ const REP_LIB = [
     ['Changer mes jours', 'Pour changer tes jours d’entraînement, va dans Profil › Mon programme : le plan se réorganise tout seul.'],
     ['Course en plus', 'Ajoute-la dans Profil › Mes courses préparatoires : le plan prévoit un allègement avant et une récupération après.'],
     ['Deux séances le même jour ?', 'Évite deux séances le même jour. Si tu n’as pas le choix, fais la séance dure le matin et un footing très facile le soir.'] ] },
-  { k: 'seance', ico: '🏃', t: 'Séance', r: [
+  { k: 'seance', ico: 'course', t: 'Séance', r: [
     ['Reste en Z2', 'Sur les footings, reste vraiment en Z2 : tu dois pouvoir parler. Ralentis dans les montées, quitte à marcher.'],
     ['Cours au ressenti', 'Si ta montre affiche une FC bizarre (capteur au poignet, froid), cours au ressenti : l’effort perçu indiqué sur la séance suffit.'],
     ['Pars moins vite', 'Pars plus prudemment sur les premières répétitions : la dernière doit être aussi rapide que la première.'],
@@ -2726,7 +2807,7 @@ const REP_LIB = [
     ['Garde le renfo', 'Garde tes séances de renfo, même courtes : ce sont elles qui te protègent des blessures.'],
     ['Note tes séances', 'Pense à noter tes séances dans l’appli, même rapidement : c’est ce qui me permet d’adapter ton plan.'],
     ['Côtes en marchant', 'Dans les côtes raides, marcher vite est souvent plus efficace que courir : c’est ce que tu feras en course, autant t’y habituer.'] ] },
-  { k: 'analyse', ico: '📊', t: 'Analyse', r: [
+  { k: 'analyse', ico: 'stats', t: 'Analyse', r: [
     ['Bien dans les zones', 'Belle séance, bien dans les zones prévues. C’est exactement ce qu’il fallait.'],
     ['Trop vite en endurance', 'Tu es monté trop haut en FC sur ce footing : ralentis, l’endurance se construit à allure facile.'],
     ['Fractions régulières', 'Fractions très régulières, bravo : tu gères bien ton effort.'],
@@ -2735,7 +2816,7 @@ const REP_LIB = [
     ['En progrès', 'Par rapport à ta séance précédente du même type, c’est en progrès. Ça paie !'],
     ['Plus court que prévu', 'Séance plus courte que prévu : pas de souci si c’était voulu, sinon dis-moi ce qui a coincé.'],
     ['Belles descentes', 'Bonne gestion du dénivelé : montées régulières et descentes fluides, c’est ce qu’il faut en trail.'] ] },
-  { k: 'bravo', ico: '👏', t: 'Encouragement', r: [
+  { k: 'bravo', ico: 'medaille', t: 'Encouragement', r: [
     ['Bravo régularité', 'Bravo pour ta régularité, continue comme ça !'],
     ['Belle séance', 'Belle séance {p} ! Tu peux être fier de toi.'],
     ['Ça paie', 'Le travail paie, tu progresses bien. Garde ce cap.'],
@@ -2743,7 +2824,7 @@ const REP_LIB = [
     ['Merci du retour', 'Merci pour ton retour détaillé, ça m’aide beaucoup à suivre ta prépa.'],
     ['Profite du repos', 'Super semaine ! Profite bien du repos, il fait partie de l’entraînement.'],
     ['Mi-parcours', 'Tu es à mi-parcours de ta prépa et c’est du solide. On continue comme ça !'] ] },
-  { k: 'course', ico: '🏁', t: 'Course', r: [
+  { k: 'course', ico: 'drapeau', t: 'Course', r: [
     ['Affûtage', 'C’est l’affûtage : moins de volume, c’est normal de se sentir un peu bizarre. Fais confiance au travail déjà fait.'],
     ['Veille de course', 'Pour demain : prépare ton sac ce soir, couche-toi tôt et pars prudemment. Le plus important, c’est de te faire plaisir. Bonne course !'],
     ['Ne change rien', 'Le jour J, ne teste rien de nouveau : mêmes chaussures, mêmes produits, même petit-déjeuner qu’à l’entraînement.'],
@@ -2752,14 +2833,14 @@ const REP_LIB = [
     ['Récup après course', 'Cette semaine, récupération : repos ou footings très faciles, et pas d’intensité avant 7 à 10 jours.'],
     ['Pas comme prévu', 'Une course ne se passe pas toujours comme prévu. On regarde ensemble ce qu’on peut en tirer pour la suite ?'],
     ['Et la suite ?', 'Tu as déjà une idée de ton prochain objectif ? On en parle quand tu veux.'] ] },
-  { k: 'nutrition', ico: '🍌', t: 'Nutrition', r: [
+  { k: 'nutrition', ico: 'pomme', t: 'Nutrition', r: [
     ['Ravito en sortie longue', 'Sur les sorties de plus d’1 h 15, emporte de quoi boire et un gel ou une barre vers 45 min, pour habituer ton ventre.'],
     ['Glucides par heure', 'Vise 40 à 60 g de glucides par heure en course longue, à tester d’abord à l’entraînement.'],
     ['Hydratation', 'Bois régulièrement par petites gorgées : environ 500 ml par heure par temps doux, plus quand il fait chaud.'],
     ['Après la séance', 'Après une grosse séance, une collation avec glucides et protéines dans l’heure aide à récupérer.'],
     ['Ventre qui coince', 'Si ton ventre coince, teste des produits plus simples, prends-les plus tôt, et évite les fibres la veille d’une longue sortie.'],
     ['Veille de course', 'La veille, un repas normal riche en glucides (pâtes, riz, pommes de terre), sans excès ni nouveauté.'] ] },
-  { k: 'contact', ico: '📞', t: 'Contact', r: [
+  { k: 'contact', ico: 'tel', t: 'Contact', r: [
     ['Appelle-moi', 'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.'],
     ['Je reviens vers toi', 'Bien reçu, je regarde ça et je reviens vers toi rapidement.'],
     ['On fait un point ?', 'On fait un point au téléphone cette semaine ? Dis-moi tes disponibilités.'],
@@ -2768,7 +2849,7 @@ const REP_LIB = [
 ];
 const prenomDe = n => { const p = String(n || '').trim().split(/[ @]/)[0]; return /^[A-Za-zÀ-ÿ'-]{2,}$/.test(p) ? p.charAt(0).toUpperCase() + p.slice(1) : ''; };
 const REP_ANCIENNES = ['Merci de m’avoir prévenu. Lève le pied 2 jours (footing très tranquille ou repos), puis reprends normalement si la douleur a disparu.', 'Glace 15 min plusieurs fois par jour et repos. Si ça persiste au-delà de 3 ou 4 jours, va voir un kiné ou ton médecin.', 'Pas d’inquiétude, c’est normal à ce moment de la prépa. Continue comme prévu en restant à l’écoute de tes sensations.', 'Tu peux décaler cette séance au jour qui t’arrange, en gardant un jour facile entre deux séances dures.', 'Bravo pour ta régularité, continue comme ça !', 'Appelle-moi quand tu peux, on en parle de vive voix : 06 11 32 32 45.'];
-// Mes réponses (⭐) : enregistrées sur le serveur, une par ligne, « Libellé | texte » pour choisir le nom de la pastille
+// Mes réponses : enregistrées sur le serveur, une par ligne, « Libellé | texte » pour choisir le nom de la pastille
 async function chargerReponses() {
   if (D.reponses) return D.reponses;
   try { const r = await call('/api/admin/reponses'); D.reponses = Array.isArray(r.reponses) ? r.reponses : []; } catch (e) { D.reponses = []; }
@@ -2778,7 +2859,7 @@ async function chargerReponses() {
 // Thème proposé d'office selon le message de l'athlète
 function themeDe(txt) {
   const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  if (/douleur|mal (au|a la|aux|a l)|blesse|genou|tendon|cheville|mollet|hanche|dos|pied|contracture|entorse|🩹/.test(t)) return 'douleur';
+  if (/douleur|mal (au|a la|aux|a l)|blesse|genou|tendon|cheville|mollet|hanche|dos|pied|contracture|entorse|probleme :/.test(t)) return 'douleur';
   if (/fatigu|creve|epuise|vide|dormi|sommeil|stress|malade|rhume|fievre|lourd/.test(t)) return 'fatigue';
   if (/decal|vacance|absent|deplac|pas pu|pas le temps|boulot|travail|empech|semaine prochaine|changer/.test(t)) return 'planning';
   if (/course|dossard|jour j|affut|depart|arrivee|chrono final/.test(t)) return 'course';
@@ -2786,13 +2867,13 @@ function themeDe(txt) {
   if (/allure|zone|fc |frequence|montre|fraction|seance|vma|seuil/.test(t)) return 'seance';
   return '';
 }
-// Mes pastilles : « [thème] Nom | texte » (sans [thème] → ⭐ Mes réponses)
+// Mes pastilles : « [thème] Nom | texte » (sans [thème] → Mes réponses)
 const lireMa = x => { const m = /^\[(\w+)\]\s*/.exec(x), th = m ? m[1] : 'mes', r = m ? x.slice(m[0].length) : x, i = r.indexOf('|');
   return { th, nom: i > 0 ? r.slice(0, i).trim() : (r.length > 34 ? r.slice(0, 32).trim() + '…' : r), txt: i > 0 ? r.slice(i + 1).trim() : r, brut: x }; };
 async function brancherReponses(racine) {
   const mes = (await chargerReponses()).map(lireMa);
   const avecMes = th => mes.filter(m => m.th === th).map(m => [m.nom, m.txt, m.brut]);
-  const themes = [{ k: 'mes', ico: '⭐', t: 'Mes réponses', r: [] }].concat(REP_LIB).map(x => ({ ...x, r: avecMes(x.k).concat(x.r) }))
+  const themes = [{ k: 'mes', ico: 'etoile', t: 'Mes réponses', r: [] }].concat(REP_LIB).map(x => ({ ...x, r: avecMes(x.k).concat(x.r) }))
     .filter(x => x.k !== 'mes' || x.r.length);
   const survol = window.matchMedia('(hover: hover)').matches;
   racine.querySelectorAll('.reps').forEach(z => {
@@ -2802,14 +2883,14 @@ async function brancherReponses(racine) {
     const dessiner = () => {
       const th = themes.find(x => x.k === ouvert);
       const aide = survol ? 'Survole une pastille pour lire la réponse, touche-la pour l’ajouter.' : 'Touche une pastille pour l’ajouter à ta réponse.';
-      z.innerHTML = `<div class="rep-themes" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${x.ico} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-ajout title="Ajouter ma pastille">＋ Ma pastille</button></div>`
+      z.innerHTML = `<div class="rep-themes" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${sym(x.ico)} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-ajout title="Ajouter ma pastille">＋ Ma pastille</button></div>`
         + (ajout ? `<div class="rep-form"><b>Nouvelle pastille</b>
             <label>Nom de la pastille<input data-f="nom" maxlength="40" placeholder="ex. Côte du Mont"></label>
             <label>Réponse complète<textarea data-f="txt" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea></label>
-            <label>Ranger dans<select data-f="th">${themes.filter(x => x.k !== 'mes').map(x => `<option value="${x.k}" ${x.k === ouvert ? 'selected' : ''}>${x.ico} ${esc(x.t)}</option>`).join('')}<option value="mes" ${!ouvert || ouvert === 'mes' ? 'selected' : ''}>⭐ Mes réponses</option></select></label>
+            <label>Ranger dans<select data-f="th">${themes.filter(x => x.k !== 'mes').map(x => `<option value="${x.k}" ${x.k === ouvert ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}<option value="mes" ${!ouvert || ouvert === 'mes' ? 'selected' : ''}>Mes réponses</option></select></label>
             <p class="muted" style="margin:0">Écris {p} pour mettre le prénom de l’athlète.</p>
             <div class="rep-form-act"><button type="button" class="btn petit" data-ok>Enregistrer la pastille</button><button type="button" class="btn petit gris" data-annule>Annuler</button><button type="button" class="lien" data-gerer-rep>Modifier ou supprimer mes pastilles</button></div><div class="msg"></div></div>` : '')
-        + (th && !ajout ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" class="${r[2] ? 'mine' : ''}" aria-label="${esc(perso(r[0]) + ' : ' + perso(r[1]))}">${r[2] ? '⭐ ' : ''}${esc(perso(r[0]))}</button>`).join('')}
+        + (th && !ajout ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" class="${r[2] ? 'mine' : ''}" aria-label="${esc(perso(r[0]) + ' : ' + perso(r[1]))}">${r[2] ? sym('etoile') + ' ' : ''}${esc(perso(r[0]))}</button>`).join('')}
             <button type="button" class="rep-plus" data-ajout>＋ Ajouter une pastille ici</button>
             <div class="rep-apercu" aria-live="polite"><span class="muted">${aide}</span></div></div>` : '');
       z.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { ouvert = ouvert === b.dataset.th ? '' : b.dataset.th; ajout = false; dessiner(); });
@@ -2874,7 +2955,7 @@ function afficherAthletes() {
     return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes"><span class="dot ${a.statut}" title="${ETAT_A[a.statut]}"></span><span class="corps">
       <span class="titre">${esc(a.nom)}</span> <span class="muted">· ${esc(a.race || '')}${a.raceDate ? ' · ' + jx(a.raceDate) : ''}</span><br>
       <span class="muted">${esc(ETAT_A[a.statut])}${a.statut !== 'vert' && a.raison && a.raison !== 'tout va bien' && a.statut !== 'attente' && a.statut !== 'fini' ? ' : ' + esc(a.raison) : ''}${a.plan && pct != null ? ` · ${a.faites}/${a.passees} séances (${pct} %)` : ''}${a.dernier ? ' · dernier retour ' + ilya(a.dernier) : ''}</span></span><span class="fl">›</span></a>`; }).join('')
-    || `<div class="vide">${filtreA === 'regarder' ? 'Personne à regarder en priorité. 👍' : 'Aucun athlète.'}</div>`;
+    || `<div class="vide">${filtreA === 'regarder' ? 'Personne à regarder en priorité.' : 'Aucun athlète.'}</div>`;
   marquerDepuis();
 }
 $('athRech').oninput = () => afficherAthletes();
@@ -2908,7 +2989,7 @@ function afficherCourses() {
   $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
 }
 // ---------- Ventes directes ----------
-const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: ['🎁 Cadeau pas encore activé', 'orange'], cadeau_ok: ['🎁 Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'], rembourse: ['💶 Remboursé · accès coupé', 'gris'] };
+const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: [sym('cadeau') + ' Cadeau pas encore activé', 'orange'], cadeau_ok: [sym('cadeau') + ' Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'], rembourse: ['Remboursé · accès coupé', 'gris'] };
 const euro = c => (c / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
 function objTxt(v) {
   if (v.type === 'backyard') return +v.objectif ? v.objectif + ' boucles' : '';
@@ -2921,7 +3002,7 @@ async function afficherPromos() {
   try { P = (await call('/api/admin/promos')).promos; } catch (e) { panne = /inconnue|404/i.test(e.message || '') ? 'Le serveur n’est pas encore à jour : poste la dernière version de worker-a-copier.txt dans le Worker prepa-api, puis recharge cette page.' : e.message; }
   const LIEN = c => 'https://appli.ethikcoach.fr/prepa/#promo=' + encodeURIComponent(c);
   const etat = x => !x.actif ? ['Désactivé', 'gris'] : x.exp && x.exp < auj() ? ['Expiré', 'gris'] : x.max && x.nb >= x.max ? ['Épuisé', 'gris'] : ['Actif', 'vert'];
-  $('lPromos').innerHTML = `<h2 style="margin:26px 0 8px">🏷️ Mes codes promo</h2>
+  $('lPromos').innerHTML = `<h2 style="margin:26px 0 8px">${sym('etiquette')} Mes codes promo</h2>
     <div class="carte"><p class="muted" style="margin-top:0">Une réduction au pourcentage de ton choix sur les plans vendus en direct. À 100 %, le plan est offert : la personne choisit sa course et l’active sans payer.</p>
       <div class="grille">
         <div><label for="pmPct">Réduction</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="pmChips">${[10, 15, 20, 30, 50, 100].map(v => `<button type="button" class="chip-p${v === 20 ? ' on' : ''}" data-v="${v}">${v === 100 ? 'Offert' : '-' + v + ' %'}</button>`).join('')}</div>
@@ -2934,7 +3015,7 @@ async function afficherPromos() {
       </div>
       <div class="actions"><button class="btn" id="btnPm" type="button">Créer le code</button></div><div class="msg${panne ? ' err' : ''}" id="mPm">${esc(panne)}</div></div>
     ${P.length ? `<div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Plan</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
-      ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? '🎁 Offert' : '-' + x.pct + ' %'}</td><td>${esc(x.type ? TYPES[x.type] : 'Tous')}</td>
+      ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? sym('cadeau') + ' Offert' : '-' + x.pct + ' %'}</td><td>${esc(x.type ? TYPES[x.type] : 'Tous')}</td>
         <td>${x.nb || 0}${x.max ? ' / ' + x.max : ''}</td><td>${x.exp ? fmtA(x.exp) : '—'}</td><td><span class="etat-v ${c}">${et}</span></td>
         <td style="white-space:nowrap"><button class="lien" type="button" data-pm-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-pm-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`; }).join('')}
     </tbody></table></div>` : ''}`;
@@ -2960,11 +3041,11 @@ async function afficherVentes() {
   $('lVentes').innerHTML = `<h2 style="margin:10px 0 8px">Plans achetés en direct</h2>
     <div class="tuiles"><div class="tuile"><b>${duMois.length}</b><span>vente${duMois.length > 1 ? 's' : ''} ce mois-ci</span></div><div class="tuile"><b>${euro(tot(duMois))}</b><span>ce mois-ci</span></div>
       <div class="tuile"><b>${V.length}</b><span>vente${V.length > 1 ? 's' : ''} au total</span></div><div class="tuile"><b>${euro(tot(V))}</b><span>au total</span></div></div>
-    <div class="carte export-v" id="livreR"><b>📒 Livre des recettes</b><p class="muted" style="margin:4px 0 10px">Télécharge tes ventes en tableur (Excel, Numbers, Google Sheets) : date, client, nature, montant encaissé et mode de règlement, avec le total.</p>
+    <div class="carte export-v" id="livreR"><b>${sym('livre')} Livre des recettes</b><p class="muted" style="margin:4px 0 10px">Télécharge tes ventes en tableur (Excel, Numbers, Google Sheets) : date, client, nature, montant encaissé et mode de règlement, avec le total.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="expPer" style="flex:1;min-width:200px">${(() => { const P = [...new Set(V.map(v => (v.at || '').slice(0, 7)).filter(Boolean))].sort().reverse(), A = [...new Set(P.map(x => x.slice(0, 4)))];
         return A.map(y => `<option value="${y}">Année ${y}</option>`).join('') + P.map(m => `<option value="${m}">${MOIS_FR[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join('') || `<option value="${auj().slice(0, 4)}">Année ${auj().slice(0, 4)}</option>`; })()}</select>
         <button class="btn" id="btnExpV" type="button" style="margin:0">Télécharger</button></div></div>
-    <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="btn second petit" id="btnVerifRemb" type="button" style="margin:0;width:auto">🔄 Vérifier les remboursements Stripe</button></div>
+    <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button class="btn second petit" id="btnVerifRemb" type="button" style="margin:0;width:auto">${sym('actualiser')} Vérifier les remboursements Stripe</button></div>
     <div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Course</th><th>Objectif</th><th>Montant</th><th>État</th></tr></thead><tbody>
     ${V.length ? '' : '<tr><td colspan="6" class="muted" style="text-align:center;padding:22px 10px">Aucune vente pour l’instant : tes ventes s’afficheront ici, la plus récente en haut.</td></tr>'}
     ${V.map(v => { const [et, c] = ETAT_V[v.etat] || ['', '']; const href = v.athlete_id ? `#athlete=${encodeURIComponent(v.athlete_id)}` : v.race_id ? `#course=${encodeURIComponent(v.race_id)}` : '#courses';
@@ -3146,7 +3227,7 @@ async function afficherAthlete(id) {
   if (dl && tel) $('aBandeaux').querySelector('.bandeau.rouge').insertAdjacentHTML('beforeend', `<a class="btn wa petit" target="_blank" rel="noopener" href="${$('btnAWa').href}">Lui écrire sur WhatsApp</a>`);
   document.querySelectorAll('#aBandeaux [data-lever]').forEach(b => b.onclick = leverAllegement);
   const pr = r.postrace;
-  $('aApres').innerHTML = pr ? `<div class="carte"><h2>🏁 Bilan de course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b>${pr.objectif ? ' · ' + esc({ oui: 'objectif atteint 🎉', presque: 'objectif presque atteint', non: 'objectif pas atteint' }[pr.objectif]) : ''} · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
+  $('aApres').innerHTML = pr ? `<div class="carte"><h2>${sym('drapeau')} Bilan de course</h2><p>Résultat : <b>${esc(pr.resultat || '—')}</b>${pr.objectif ? ' · ' + esc({ oui: 'objectif atteint', presque: 'objectif presque atteint', non: 'objectif pas atteint' }[pr.objectif]) : ''} · course ${esc(pr.note)}/5 · préparation ${esc(pr.preparation)}/5</p>
     ${pr.douleur && pr.douleur !== 'non' ? `<p><span class="pil orange">${pr.douleur === 'oui' ? 'Douleur à surveiller' : 'Petite gêne'}</span></p>` : ''}
     ${pr.bien ? `<p><b>Ce qui a marché :</b> ${esc(pr.bien)}</p>` : ''}${pr.dur ? `<p><b>Ce qui a coincé :</b> ${esc(pr.dur)}</p>` : ''}
     <p>Et maintenant : <b>${esc({ coaching: 'un suivi avec toi', plan: 'un nouvel objectif', pause: 'une pause' }[pr.suite] || '—')}</b>${pr.fidelite ? ` · code fidélité <b>${esc(pr.fidelite.code)}</b> (-${esc(pr.fidelite.pct)} %)` : ''}</p>${pr.commentaire ? `<p class="com">« ${esc(pr.commentaire)} »</p>` : ''}</div>` : '';
@@ -3158,15 +3239,15 @@ async function afficherAthlete(id) {
       Semaine ${w.index} · ${esc(w.phaseLabel)}${w.recovery ? ' (allégée)' : ''} <span class="muted" style="font-weight:400">· ${fmt(w.monday)}${fw.length ? ` · ${ok}/${fw.length} faites` : ''}</span><span class="fl">›</span></summary>
       ${(w.notes || []).map(n => `<div class="muted" style="padding:0 4px 6px 24px">${esc(n)}</div>`).join('')}
       ${ses.map(x => { const f = F[x.id], rz = PC.realisation(P, F, x, t); return `<div class="seance${rz ? ' r-' + rz.k : ''}"><span class="muted">${fmt(x.date)}</span><span>${x.mainZone ? `<span class="tag" style="background:${Z[x.mainZone]}">Z${x.mainZone}</span>` : ''}${esc(x.title)}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}${x.moved ? ' <span class="muted">(déplacée)</span>' : ''}${x.coachEdit ? ' <span class="muted">(modifiée par toi)</span>' : ''}${x.coachNote ? `<span class="com">Ta consigne : ${esc(x.coachNote)}</span>` : ''}${f && f.comment ? `<span class="com">« ${esc(f.comment)} »</span>` : ''}${filHTML(x.id)}
-          <span class="outils">${(r.activites || {})[x.id] ? `<button type="button" data-an="${esc(x.id)}">📊 Analyse</button>` : ''}<button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
+          <span class="outils">${(r.activites || {})[x.id] ? `<button type="button" data-an="${esc(x.id)}">${sym('stats')} Analyse</button>` : ''}<button type="button" data-fil="${esc(x.id)}">Répondre${nbFil(x.id) ? `<span class="nb">${nbFil(x.id)}</span>` : ''}</button>${x.type !== 'course' ? `<button type="button" data-edit="${esc(x.id)}">Modifier</button>` : ''}</span></span>
         <span class="etat">${rz && rz.k !== 'ok' && f && f.done ? `<span class="rzt rz-${rz.k}">${rz.txt}</span> ` : ''}${f ? (f.done ? `<span class="ok">✓ faite</span>${f.rpe ? ' · RPE ' + esc(f.rpe) : ''}${f.feeling ? ' · ' + FORME[f.feeling] : ''}${f.pain ? ` <br><b style="color:var(--rouge)">douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + esc(f.painLevel) + '/10' : ''}</b>` : ''}` : '<span class="ko">✕ pas faite</span>') : x.absent ? `<span class="ko">absent (${esc(x.absent)})</span>` : x.date < t && x.type !== 'course' ? '<span class="ko">pas de retour</span>' : ''}</span></div>`; }).join('')}</details>`; }).join('');
   $('dSes').innerHTML = all.filter(x => x.date >= t).map(x => `<option value="${esc(x.id)}">${fmt(x.date)} · ${esc(x.title)}</option>`).join('');
   document.querySelectorAll('#aPlan [data-fil]').forEach(b => b.onclick = () => ouvrirFil(b.dataset.fil));
   document.querySelectorAll('#aPlan [data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an));
   // Ses analyses : les plus récentes d'abord, celles sans ton commentaire signalées
   const ACT = r.activites || {}, ids = Object.keys(ACT).sort((x, y) => String(ACT[y].date || '').localeCompare(String(ACT[x].date || '')));
-  $('aAnalyses').innerHTML = ids.length ? `<div class="carte"><h2>📊 Ses séances analysées <span class="muted" style="font-weight:400;font-size:13px">(${ids.length})</span></h2>${ids.slice(0, 8).map(id => { const R = ACT[id], m = Math.round((R.duree || 0) / 60);
-      return `<button class="an-l" type="button" data-an="${esc(id)}"><span class="ico bleu">📊</span><span class="corps"><b>${esc(R.titre || 'Séance')}</b> <span class="muted">· ${R.date ? fmt(R.date) : ''}</span><br>
+  $('aAnalyses').innerHTML = ids.length ? `<div class="carte"><h2>${sym('stats')} Ses séances analysées <span class="muted" style="font-weight:400;font-size:13px">(${ids.length})</span></h2>${ids.slice(0, 8).map(id => { const R = ACT[id], m = Math.round((R.duree || 0) / 60);
+      return `<button class="an-l" type="button" data-an="${esc(id)}"><span class="ico bleu">${sym('stats')}</span><span class="corps"><b>${esc(R.titre || 'Séance')}</b> <span class="muted">· ${R.date ? fmt(R.date) : ''}</span><br>
         <span class="muted">${[m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min', R.dist ? String(Math.round(R.dist / 100) / 10).replace('.', ',') + ' km' : '', R.hrMoy ? 'FC ' + R.hrMoy : ''].filter(Boolean).join(' · ')}</span>
         ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil orange">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : ' <span class="pil orange">À commenter</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
   $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { apres: () => afficherAthlete(id) }));
@@ -3174,7 +3255,7 @@ async function afficherAthlete(id) {
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
-  const SOM = [['aPlanC', '🗓️ Plan'], ['aAnalyses', '📊 Analyses'], ['aMatin', '☀️ Forme du matin'], ['aForme', '📈 Charge'], ['aApres', '🏁 Bilan de course'], ['aNoteC', '🔒 Note privée']]
+  const SOM = [['aPlanC', sym('agenda') + ' Plan'], ['aAnalyses', sym('stats') + ' Analyses'], ['aMatin', sym('soleil') + ' Forme du matin'], ['aForme', sym('progres') + ' Charge'], ['aApres', sym('drapeau') + ' Bilan de course'], ['aNoteC', sym('cadenas') + ' Note privée']]
     .filter(([k]) => k === 'aPlanC' || k === 'aNoteC' || ($(k) && $(k).innerHTML.trim()));
   $('aSommaire').innerHTML = SOM.map(([k, l]) => `<button type="button" data-som="${k}">${l}</button>`).join('');
   $('aSommaire').querySelectorAll('[data-som]').forEach(b => b.onclick = () => { const c = $(b.dataset.som); if (c.tagName === 'DETAILS') c.open = true; const y = c.getBoundingClientRect().top + scrollY - 56; scrollTo({ top: y, behavior: 'smooth' }); });
@@ -3182,13 +3263,13 @@ async function afficherAthlete(id) {
 // ---------- Échange par séance ----------
 const filDe = id => ((D.athlete && D.athlete.fil) || []).filter(m => m.session_id === id);
 const nbFil = id => filDe(id).filter(m => m.auteur === 'athlete' && !m.lu).length;
-const filHTML = id => filDe(id).map(m => `<span class="com" style="font-style:normal">${m.auteur === 'coach' ? '<b>Toi</b>' : '<b>Lui</b>'} : ${esc(m.text)}</span>`).join('');
+const filHTML = id => filDe(id).map(m => `<span class="com" style="font-style:normal">${m.auteur === 'coach' ? '<b>Toi</b>' : '<b>Lui</b>'} : ${esc(txtFil(m.text))}</span>`).join('');
 function ouvrirFil(id) {
   const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;
   const f = (D.athlete.feedbacks || {})[id];
   $('dFilSes').textContent = id === 'race' ? `Messages généraux (sans séance précise) · ${x.title}` : `${fmt(x.date)} · ${x.title}`;
   const h = (f && f.comment ? [{ auteur: 'athlete', text: f.comment, at: f.at, com: true }] : []).concat(filDe(id));
-  $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(m.text)}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
+  $('dFilListe').innerHTML = h.map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Toi' : esc(D.athlete.athlete.nom) + (m.com ? ' (commentaire de séance)' : '')}${m.at ? ' · ' + ilya(m.at) : ''}</small></div>`).join('') || '<p class="muted">Pas encore d’échange : écris-lui le premier message.</p>';
   $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
   const zr = $('dFil').querySelector('.reps'), dern = h.filter(m => m.auteur !== 'coach').pop();
   zr.dataset.prenom = prenomDe(D.athlete.athlete.nom); zr.dataset.theme = dern ? themeDe(dern.text) : '';
@@ -3260,7 +3341,7 @@ document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.clos
 $('btnAMot').onclick = () => {
   $('dMotNom').textContent = D.athlete.athlete.nom; $('dMotTxt').value = ''; msg('mDMot', '');
   const m = D.athlete.messages && D.athlete.messages.perso;
-  $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(m.text)}</div>` : '';
+  $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(txtFil(m.text))}</div>` : '';
   $('dMot').showModal();
 };
 $('dMotOk').onclick = async () => {
@@ -3294,7 +3375,7 @@ route();
 // ---------- Alertes : elles arrivent dans l'appli Ethik'Coach (mêmes appareils que les alertes abonnés) ----------
 function majNotifCoach() {
   const z = $('notifCoach'); if (!z) return;
-  z.innerHTML = `<div class="notif-c ok">🔔 Les alertes Prépa arrivent sur ton iPhone et ton iPad par l’appli Ethik’Coach (espace coach › Abonnés › « Alertes sur cet appareil »). <button class="lien-c" type="button" id="ncTest">Tester</button></div>`;
+  z.innerHTML = `<div class="notif-c ok">${sym('cloche')} Les alertes Prépa arrivent sur ton iPhone et ton iPad par l’appli Ethik’Coach (espace coach › Abonnés › « Alertes sur cet appareil »). <button class="lien-c" type="button" id="ncTest">Tester</button></div>`;
   $('ncTest').onclick = async () => { try { const r = await call('/api/admin/coach-push', { action: 'test' }); toast(r.envoyees ? `Alerte envoyée sur ${r.envoyees} appareil${r.envoyees > 1 ? 's' : ''}.` : 'Aucun appareil prévenu : active « Alertes sur cet appareil » dans l’appli Ethik’Coach (espace coach › Abonnés).'); } catch (e) { toast(e.message); } };
 }
 </script>
