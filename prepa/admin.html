@@ -290,6 +290,29 @@
   .notif-c.ok { border-color: #e1e5d6; padding: 8px 14px; font-size: 14px; color: var(--gris); }
   .notif-c .lien-c { background: none; border: 0; color: var(--vert-fonce, #4d7a12); font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px; font-size: 14px; }
   /* symboles maison */
+  /* éditeur de séance */
+  dialog.large { width: min(760px, calc(100% - 24px)); }
+  .ed-total { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 15px; margin: 4px 0 10px; }
+  .ed-total b { font-size: 20px; }
+  .ed-rapide, .ed-ajout { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; align-items: center; }
+  .ed-rapide button, .ed-ajout button { border: 1px solid var(--bord); background: #f6f8f1; color: inherit; border-radius: 999px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .ed-rapide .ed-reset { background: transparent; color: var(--gris); font-weight: 500; }
+  .ed-b { border: 1px solid var(--bord); border-left: 5px solid var(--zc, #9e9e9e); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: #fff; }
+  .ed-l1 { display: flex; gap: 6px; align-items: center; }
+  .ed-l1 input { flex: 1; font-weight: 600; margin: 0; }
+  .ed-mini { border: 1px solid var(--bord); background: #f6f8f1; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: inherit; font-size: 15px; flex: none; }
+  .ed-mini:disabled { opacity: .35; cursor: default; }
+  .ed-l2 { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 8px; font-size: 13.5px; }
+  .ed-pas { display: inline-flex; align-items: center; gap: 4px; }
+  .ed-pas output { min-width: 46px; text-align: center; font-weight: 700; font-size: 15px; }
+  .ed-z { display: inline-flex; gap: 3px; }
+  .ed-z button { border: 1px solid var(--bord); background: #fff; border-radius: 7px; padding: 4px 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: inherit; }
+  .ed-z button.on { background: var(--zc); border-color: var(--zc); color: #fff; }
+  .ed-sec { width: 64px; margin: 0; padding: 5px 6px; text-align: center; }
+  .ed-b textarea { margin-top: 8px; min-height: 38px; font-size: 13.5px; }
+  .ed-rep { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #f6f8f1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13.5px; }
+  @media (max-width: 560px) { .ed-l1 { flex-wrap: wrap; } .ed-l1 input { flex-basis: 100%; } .ed-l1 .ed-mini:first-of-type { margin-left: auto; } }
+  #edRempl { margin: 12px 0 4px; } #edRempl summary { cursor: pointer; font-weight: 600; color: var(--vert-fonce); }
   .sym { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -.2em; flex: none; }
   h2 > .sym, b > .sym { color: var(--vert-fonce); }
   .ico .sym { width: 20px; height: 20px; }
@@ -573,11 +596,25 @@
   <p class="muted">Il reçoit une notification s’il a activé les rappels, et voit ta réponse sous la séance.</p>
   <div class="msg" id="mDFil"></div>
 </div></dialog>
-<dialog id="dEdit"><div class="in">
+<dialog id="dEdit" class="large"><div class="in">
   <h2>Modifier la séance</h2>
   <p class="muted" id="dEditSes"></p>
+  <div id="edZone">
+    <div class="ed-total" id="edTotal"></div>
+    <div class="ed-rapide" aria-label="Ajustements rapides">
+      <button type="button" data-rap="rep-">− 1 répétition</button><button type="button" data-rap="rep+">+ 1 répétition</button>
+      <button type="button" data-rap="int-">Intensité −1 zone</button><button type="button" data-rap="int+">Intensité +1 zone</button>
+      <button type="button" data-rap="dur-">Durée −10 %</button><button type="button" data-rap="dur+">Durée +10 %</button>
+      <button type="button" data-rap="reset" class="ed-reset">Annuler mes changements</button>
+    </div>
+    <div id="edBlocs"></div>
+    <div class="ed-ajout"><span class="muted">Ajouter :</span><button type="button" data-add="ef">Footing</button><button type="button" data-add="frac">Fractionné</button><button type="button" data-add="continu">Bloc continu</button><button type="button" data-add="rac">Retour au calme</button></div>
+    <label for="edTitre">Titre de la séance</label><input id="edTitre" maxlength="80">
+  </div>
+  <details id="edRempl"><summary>Remplacer par une autre séance de la bibliothèque</summary>
   <label for="dEditType">Type de séance</label><select id="dEditType"></select>
   <label for="dEditMin">Durée (min)</label><input id="dEditMin" type="number" inputmode="numeric" min="15" max="240">
+  </details>
   <label for="dEditNote">Consigne pour lui <span class="muted">(facultatif)</span></label>
   <textarea id="dEditNote" placeholder="Ex. : fais-la sur la côte de la rue des Bigards, 6 à 8 répétitions"></textarea>
   <div class="actions"><button class="btn" id="dEditOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
@@ -2413,6 +2450,42 @@ const PC = (() => {
     return null;
   }
 
+  // Structure modifiée par le coach : blocs (échauffement, corps de séance, retour au calme…) et répétitions
+  function editBlocks(plan, id, { blocks, title, note }) {
+    const x = allSessions(plan).find(s => s.id === id);
+    if (!x) return 'Séance introuvable';
+    if (x.type === 'course' || x.renfo || x.recup) return 'Cette séance ne se modifie pas bloc par bloc';
+    if (!Array.isArray(blocks) || !blocks.length) return 'Il faut au moins un bloc';
+    if (blocks.length > 20) return '20 blocs au maximum';
+    const txt = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const zn = v => clamp(Math.round(+v || 0), 0, 5);
+    const sec = v => v === null || v === '' || v === undefined ? null : clamp(Math.round(+v || 0), 5, 3600);
+    const out = [];
+    for (const b of blocks) {
+      const label = txt(b.label, 90);
+      if (!label) return 'Chaque bloc doit avoir un nom';
+      const o = { label, min: clamp(Math.round(+b.min || 0), 1, 300), zone: zn(b.zone), detail: txt(b.detail, 400) };
+      if (b.rep) {
+        const n = clamp(Math.round(+b.rep.n || 0), 1, 60);
+        const work = { sec: sec(b.rep.work && b.rep.work.sec), zone: zn(b.rep.work && b.rep.work.zone) || o.zone, label: txt(b.rep.work && b.rep.work.label, 40) || 'Effort' };
+        const rec = b.rep.rec ? { sec: sec(b.rep.rec.sec), zone: zn(b.rep.rec.zone), label: txt(b.rep.rec.label, 40) || 'Récup' } : null;
+        o.rep = Object.assign({ n, work }, rec ? { rec } : {}, b.rep.series ? { series: clamp(Math.round(+b.rep.series), 1, 10) } : {});
+        o.zone = Math.max(o.zone, work.zone);
+        // durée recalculée quand les durées d'effort et de récup sont connues
+        if (work.sec && (!rec || rec.sec)) o.min = Math.max(1, Math.round(n * (work.sec + (rec ? rec.sec : 0)) / 60));
+      }
+      out.push(o);
+    }
+    x.blocks = out; finalize(x);
+    if (title !== undefined && txt(title, 80)) x.title = txt(title, 80);
+    ['painAdjusted', 'fatigueAdjusted', 'matinAdjusted'].forEach(k => delete x[k]);
+    x.coachEdit = true;
+    if (note !== undefined) x.coachNote = String(note || '').trim().slice(0, 500) || undefined;
+    const w = plan.weeks.find(w => w.sessions.includes(x));
+    if (w) w.volume = w.sessions.filter(s => !s.extra && s.type !== 'course').reduce((t, s) => t + (s.durationMin || 0), 0);
+    return null;
+  }
+
   // ===== Agenda : le plan au format iCalendar (abonnement Apple / Google / Outlook) =====
   function icsPlan(plan, race, o) {
     o = o || {};
@@ -2428,6 +2501,7 @@ const PC = (() => {
       if (s.type === 'repos' || (s.absent && !fb[s.id])) continue;
       const course = s.type === 'course';
       const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
+      const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
       const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
       const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
         s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
@@ -2436,7 +2510,7 @@ const PC = (() => {
         const h = race.depart.replace(':', '') + '00', fin = s.durationMin ? null : null;
         L.push('DTSTART:' + d8(s.date) + 'T' + h, 'DURATION:PT' + Math.max(1, Math.round((s.durationMin || 120) / 60)) + 'H');
       } else L.push('DTSTART;VALUE=DATE:' + d8(s.date), 'DTEND;VALUE=DATE:' + d8(addDays(s.date, 1)));
-      L.push('SUMMARY:' + esc(`${fait}${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
+      L.push('SUMMARY:' + esc(`${fait}${ico} ${course ? race.name : s.title}${course ? '' : dur}`), 'DESCRIPTION:' + esc(desc), 'TRANSP:TRANSPARENT');
       if (race.lieu && course) L.push('LOCATION:' + esc(race.lieu));
       L.push('END:VEVENT');
     }
@@ -2484,7 +2558,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -3317,22 +3391,109 @@ $('btnAPrep').onclick = () => { if (!D.athlete.plan) return; msg('mDPrep', ''); 
 $('dAbsOk').onclick = async () => { if (await planCoach({ action: 'absence', from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }, 'mDAbs')) { $('dAbs').close(); toast('Absence enregistrée, plan adapté.'); } };
 $('dPrepOk').onclick = async () => { if (await planCoach({ action: 'prep', name: $('dCpNom').value, date: $('dCpDate').value, km: +$('dCpKm').value || null, dplus: +$('dCpDp').value || null }, 'mDPrep')) { $('dPrep').close(); toast('Course préparatoire ajoutée.'); } };
 
-// ---------- Modifier une séance ----------
+// ---------- Modifier une séance : structure bloc par bloc ----------
+const ZC = ['#9e9e9e', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];
+const fmtSec = v => !v ? 'Lap' : v % 60 ? (v > 60 ? Math.floor(v / 60) + "'" + String(v % 60).padStart(2, '0') : v + '"') : v / 60 + "'";
+const repMin = r => r.work.sec && (!r.rec || r.rec.sec) ? Math.max(1, Math.round(r.n * (r.work.sec + (r.rec ? r.rec.sec : 0)) / 60)) : null;
+function edSes() { return D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === D.editSes); }
 function ouvrirEdit(id) {
   const x = D.athlete.plan.weeks.flatMap(w => w.sessions).find(s => s.id === id); if (!x) return;
   D.editSes = id;
   $('dEditSes').textContent = `${fmt(x.date)} · ${x.title}${x.durationMin ? ' · ' + x.durationMin + ' min' : ''}`;
   $('dEditType').value = ''; $('dEditMin').value = x.durationMin || ''; $('dEditNote').value = x.coachNote || ''; msg('mDEdit', '');
+  const editable = x.blocks && x.blocks.length && !x.renfo && !x.recup && x.type !== 'course';
+  $('edZone').hidden = !editable; $('edRempl').open = !editable;
+  if (editable) { D.ed = JSON.parse(JSON.stringify(x.blocks)); D.edTitre = x.title; $('edTitre').value = x.title; D.edChange = false; dessinerEd(); }
   $('dEdit').showModal();
 }
+function majLabelN(b, avant, apres) { if (avant !== apres) b.label = b.label.replace(new RegExp('(^|\\D)' + avant + '(\\s*[×x])'), '$1' + apres + '$2'); }
+function majLabelSec(b, avant, apres) { if (avant && apres && avant !== apres) b.label = b.label.replace(fmtSec(avant), fmtSec(apres)); }
+function zoneBloc(b, z) { b.zone = z; if (b.rep) b.rep.work.zone = z; }
+function edTotal() {
+  const B = D.ed, tot = B.reduce((t, b) => t + (b.rep && repMin(b.rep) || b.min), 0), zmax = B.reduce((z, b) => Math.max(z, b.zone), 0);
+  const fx = edSes(), dz = tot - (fx ? fx.durationMin : tot);
+  $('edTotal').innerHTML = `<span>Total <b>${tot} min</b>${dz ? ` <span class="muted">(${dz > 0 ? '+' : ''}${dz} min)</span>` : ''}</span><span>Intensité max <b style="color:${ZC[zmax]}">${PC.ZONES[zmax].nom}</b></span><span class="muted">${B.length} bloc${B.length > 1 ? 's' : ''}</span>`;
+}
+function dessinerEd() {
+  const B = D.ed; edTotal();
+  const zones = (k, z, quoi) => `<span class="ed-z" role="group" aria-label="Zone">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-k="${k}" data-${quoi}="${n}" class="${n === z ? 'on' : ''}" style="--zc:${ZC[n]}">Z${n}</button>`).join('')}</span>`;
+  $('edBlocs').innerHTML = B.map((b, k) => {
+    const r = b.rep, auto = r && repMin(r);
+    return `<div class="ed-b" style="--zc:${ZC[b.zone]}">
+      <div class="ed-l1"><input data-k="${k}" data-f="label" value="${esc(b.label)}" aria-label="Nom du bloc">
+        <button type="button" class="ed-mini" data-k="${k}" data-act="haut" ${k ? '' : 'disabled'} aria-label="Monter">↑</button><button type="button" class="ed-mini" data-k="${k}" data-act="bas" ${k < B.length - 1 ? '' : 'disabled'} aria-label="Descendre">↓</button><button type="button" class="ed-mini" data-k="${k}" data-act="suppr" ${B.length > 1 ? '' : 'disabled'} aria-label="Supprimer le bloc">✕</button></div>
+      <div class="ed-l2">
+        ${auto ? `<span>Durée <b data-auto="${k}">${auto} min</b> <span class="muted">(calculée)</span></span>` : `<span class="ed-pas">Durée <button type="button" class="ed-mini" data-k="${k}" data-act="min-">−</button><output>${b.min} min</output><button type="button" class="ed-mini" data-k="${k}" data-act="min+">+</button></span>`}
+        <span>${r ? 'Zone de l’effort' : 'Zone'} ${zones(k, b.zone, 'z')}</span>
+      </div>
+      ${r ? `<div class="ed-rep">
+        <span class="ed-pas">Répétitions <button type="button" class="ed-mini" data-k="${k}" data-act="n-" ${r.n > 1 ? '' : 'disabled'}>−</button><output>${r.n}</output><button type="button" class="ed-mini" data-k="${k}" data-act="n+">+</button></span>
+        <span>Effort <input class="ed-sec" data-k="${k}" data-f="work" type="number" inputmode="numeric" min="5" value="${r.work.sec || ''}" placeholder="Lap"> s</span>
+        ${r.rec ? `<span>Récup <input class="ed-sec" data-k="${k}" data-f="rec" type="number" inputmode="numeric" min="5" value="${r.rec.sec || ''}" placeholder="Lap"> s ${zones(k, r.rec.zone, 'rz')}</span>` : ''}
+        <span class="muted" data-res="${k}">${r.n} × ${fmtSec(r.work.sec)}${r.rec ? ' / ' + fmtSec(r.rec.sec) : ''}</span>
+      </div>` : ''}
+      <textarea data-k="${k}" data-f="detail" rows="2" placeholder="Consigne du bloc (facultatif)">${esc(b.detail || '')}</textarea>
+    </div>`;
+  }).join('');
+  const Z = $('edBlocs');
+  Z.querySelectorAll('[data-f]').forEach(el => el.oninput = el.onchange = () => {
+    const b = D.ed[+el.dataset.k], f = el.dataset.f; D.edChange = true;
+    if (f === 'label' || f === 'detail') { b[f] = el.value; return; }
+    const v = +el.value >= 5 ? Math.round(+el.value) : null, cible = f === 'work' ? b.rep.work : b.rep.rec;
+    if (f === 'work') { majLabelSec(b, cible.sec, v); Z.querySelector(`[data-f=label][data-k="${el.dataset.k}"]`).value = b.label; }
+    cible.sec = v;
+    const r = b.rep, auto = repMin(r), da = Z.querySelector(`[data-auto="${el.dataset.k}"]`), rs = Z.querySelector(`[data-res="${el.dataset.k}"]`);
+    if (auto) { b.min = auto; if (da) da.textContent = auto + ' min'; }
+    if (rs) rs.textContent = `${r.n} × ${fmtSec(r.work.sec)}${r.rec ? ' / ' + fmtSec(r.rec.sec) : ''}`;
+    edTotal();
+  });
+  Z.querySelectorAll('[data-z]').forEach(bt => bt.onclick = () => { zoneBloc(D.ed[+bt.dataset.k], +bt.dataset.z); D.edChange = true; dessinerEd(); });
+  Z.querySelectorAll('[data-rz]').forEach(bt => bt.onclick = () => { D.ed[+bt.dataset.k].rep.rec.zone = +bt.dataset.rz; D.edChange = true; dessinerEd(); });
+  Z.querySelectorAll('[data-act]').forEach(bt => bt.onclick = () => {
+    const k = +bt.dataset.k, b = D.ed[k], a = bt.dataset.act; D.edChange = true;
+    if (a === 'haut') [D.ed[k - 1], D.ed[k]] = [D.ed[k], D.ed[k - 1]];
+    else if (a === 'bas') [D.ed[k + 1], D.ed[k]] = [D.ed[k], D.ed[k + 1]];
+    else if (a === 'suppr') D.ed.splice(k, 1);
+    else if (a === 'min-') b.min = Math.max(1, b.min - (b.min > 20 ? 5 : 1));
+    else if (a === 'min+') b.min = Math.min(300, b.min + (b.min >= 20 ? 5 : 1));
+    else if (a === 'n-' || a === 'n+') { const n = Math.max(1, Math.min(60, b.rep.n + (a === 'n+' ? 1 : -1))); majLabelN(b, b.rep.n, n); b.rep.n = n; if (!repMin(b.rep)) b.min = Math.max(1, Math.round(b.min * n / (n + (a === 'n+' ? -1 : 1)))); }
+    if (b && b.rep && repMin(b.rep)) b.min = repMin(b.rep);
+    dessinerEd();
+  });
+}
+document.querySelectorAll('[data-rap]').forEach(bt => bt.onclick = () => {
+  const a = bt.dataset.rap; D.edChange = true;
+  if (a === 'reset') { const x = edSes(); D.ed = JSON.parse(JSON.stringify(x.blocks)); $('edTitre').value = x.title; D.edChange = false; }
+  for (const b of a === 'reset' ? [] : D.ed) {
+    if (a === 'rep-' && b.rep && b.rep.n > 1) { majLabelN(b, b.rep.n, b.rep.n - 1); b.rep.n--; }
+    if (a === 'rep+' && b.rep) { majLabelN(b, b.rep.n, b.rep.n + 1); b.rep.n++; }
+    if (a === 'int-' && b.zone >= 3) zoneBloc(b, b.zone - 1);
+    if (a === 'int+' && b.zone >= 3 && b.zone < 5) zoneBloc(b, b.zone + 1);
+    if ((a === 'dur-' || a === 'dur+') && !(b.rep && repMin(b.rep))) b.min = Math.max(1, Math.round(b.min * (a === 'dur-' ? 0.9 : 1.1)));
+    if (b.rep && repMin(b.rep)) b.min = repMin(b.rep);
+  }
+  dessinerEd();
+});
+document.querySelectorAll('[data-add]').forEach(bt => bt.onclick = () => {
+  const M = { ef: { label: 'Footing', min: 10, zone: 2, detail: '' }, continu: { label: 'Bloc à allure soutenue', min: 10, zone: 3, detail: '' },
+    rac: { label: 'Retour au calme', min: 10, zone: 1, detail: 'Footing très lent, puis marche.' },
+    frac: { label: "6 × 1' (récup 1')", min: 12, zone: 4, detail: '', rep: { n: 6, work: { sec: 60, zone: 4, label: 'Effort' }, rec: { sec: 60, zone: 1, label: 'Récup' } } } };
+  const nb = JSON.parse(JSON.stringify(M[bt.dataset.add])), k = D.ed.findIndex(b => /retour au calme/i.test(b.label));
+  if (bt.dataset.add !== 'rac' && k > -1) D.ed.splice(k, 0, nb); else D.ed.push(nb);
+  D.edChange = true; dessinerEd();
+});
 $('dEditType').onchange = () => { $('dEditMin').disabled = /^(renfo|recup):|^supprimer$/.test($('dEditType').value); };
 $('dEditOk').onclick = async () => {
   const type = $('dEditType').value;
   if (type === 'supprimer' && !confirm('Supprimer cette séance de son plan ?')) return;
   try {
-    await call('/api/admin/athlete/edit', { athlete_id: D.athlete.athlete.id, sessionId: D.editSes, type: type || null, minutes: +$('dEditMin').value || null, note: $('dEditNote').value });
+    if (!type && !$('edZone').hidden && (D.edChange || $('edTitre').value.trim() !== D.edTitre)) {
+      await call('/api/admin/athlete/blocs', { athlete_id: D.athlete.athlete.id, sessionId: D.editSes, blocks: D.ed, title: $('edTitre').value, note: $('dEditNote').value });
+    } else {
+      await call('/api/admin/athlete/edit', { athlete_id: D.athlete.athlete.id, sessionId: D.editSes, type: type || null, minutes: type ? +$('dEditMin').value || null : null, note: $('dEditNote').value });
+    }
     $('dEdit').close(); toast(type === 'supprimer' ? 'Séance supprimée.' : 'Séance modifiée.'); await afficherAthlete(D.athlete.athlete.id);
-  } catch (e) { msg('mDEdit', e.message, true); }
+  } catch (e) { msg('mDEdit', /introuvable|inconnu|Not found|404/i.test(e.message) && !type ? 'Le serveur n’est pas à jour : mets en ligne le nouveau worker pour modifier la structure.' : e.message, true); }
 };
 // Numéro au format international pour WhatsApp (06… → 336…)
 function waNum(t) { let d = String(t || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '33' + d.slice(1); return /^\d{10,15}$/.test(d) ? d : ''; }
