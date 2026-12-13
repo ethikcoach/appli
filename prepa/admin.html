@@ -806,13 +806,15 @@ const PC = (() => {
   const kmTxt = n => String(Math.round(n * 100) / 100).replace('.', ',');
   const loopDp = race => (race && +race.dplus > 0 && +race.dplus < 1500) ? `${Math.round(+race.dplus)} m D+` : `${BACKYARD.dplusMin} à ${BACKYARD.dplusMax} m D+`;
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Backyard : 3 objectifs (découverte 3-6 boucles, intermédiaire 7-12, long 13-18) ; 19 et plus : contact
+  // Backyard : 4 objectifs (découverte 3-6 boucles, intermédiaire 7-12, long 13-18, 24 h 19-24)
   const BY_OBJ = [
     { id: 'decouverte', label: 'Découverte', max: 6, minWeeks: 8, maxWeeks: 12, taper: 1, peak: 240, sl: 150, sim: 3, choc: 0, nb: 3 },
     { id: 'intermediaire', label: 'Intermédiaire', max: 12, minWeeks: 12, maxWeeks: 16, taper: 2, peak: 360, sl: 210, sim: 4, choc: 1, chocMin: [0, 90], nb: 4 },
     { id: 'long', label: 'Long', max: 18, minWeeks: 16, maxWeeks: 16, taper: 2, peak: 450, sl: 240, sim: 6, choc: 2, chocMin: [0, 120], nb: 4 },
+    // 19 à 24 boucles : toute une nuit dehors. Prépa plus longue, plus de volume, simulations jusqu'à 8 boucles, 3 week-ends choc
+    { id: 'ultra', label: '24 heures', max: 24, minWeeks: 18, maxWeeks: 20, taper: 2, peak: 510, sl: 270, sim: 8, choc: 3, chocMin: [0, 150], nb: 5 },
   ];
-  const byObj = loops => BY_OBJ.find(o => (+loops || 6) <= o.max) || BY_OBJ[2];
+  const byObj = loops => BY_OBJ.find(o => (+loops || 6) <= o.max) || BY_OBJ[BY_OBJ.length - 1];
   function profile(race) {
     const R = RACES[race.type];
     if (race.type !== 'backyard') return R;

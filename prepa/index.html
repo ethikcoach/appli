@@ -691,7 +691,7 @@
         <input id="qBoucles" type="number" inputmode="numeric" min="1" max="24" value="6">
         <p class="muted" id="qBouclesTxt"></p>
         <p class="muted" id="qByObj"></p>
-        <label class="coche" id="qByPreL" hidden><input type="checkbox" id="qByPre"> J’ai déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles</label>
+        <label class="coche" id="qByPreL" hidden><input type="checkbox" id="qByPre"> <span id="qByPreTxt">J’ai déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles</span></label>
       </div>
       <div id="qObjR" hidden>
         <label for="qObj">Ton objectif de temps</label>
@@ -1178,13 +1178,15 @@ const PC = (() => {
   const kmTxt = n => String(Math.round(n * 100) / 100).replace('.', ',');
   const loopDp = race => (race && +race.dplus > 0 && +race.dplus < 1500) ? `${Math.round(+race.dplus)} m D+` : `${BACKYARD.dplusMin} à ${BACKYARD.dplusMax} m D+`;
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
-  // Backyard : 3 objectifs (découverte 3-6 boucles, intermédiaire 7-12, long 13-18) ; 19 et plus : contact
+  // Backyard : 4 objectifs (découverte 3-6 boucles, intermédiaire 7-12, long 13-18, 24 h 19-24)
   const BY_OBJ = [
     { id: 'decouverte', label: 'Découverte', max: 6, minWeeks: 8, maxWeeks: 12, taper: 1, peak: 240, sl: 150, sim: 3, choc: 0, nb: 3 },
     { id: 'intermediaire', label: 'Intermédiaire', max: 12, minWeeks: 12, maxWeeks: 16, taper: 2, peak: 360, sl: 210, sim: 4, choc: 1, chocMin: [0, 90], nb: 4 },
     { id: 'long', label: 'Long', max: 18, minWeeks: 16, maxWeeks: 16, taper: 2, peak: 450, sl: 240, sim: 6, choc: 2, chocMin: [0, 120], nb: 4 },
+    // 19 à 24 boucles : toute une nuit dehors. Prépa plus longue, plus de volume, simulations jusqu'à 8 boucles, 3 week-ends choc
+    { id: 'ultra', label: '24 heures', max: 24, minWeeks: 18, maxWeeks: 20, taper: 2, peak: 510, sl: 270, sim: 8, choc: 3, chocMin: [0, 150], nb: 5 },
   ];
-  const byObj = loops => BY_OBJ.find(o => (+loops || 6) <= o.max) || BY_OBJ[2];
+  const byObj = loops => BY_OBJ.find(o => (+loops || 6) <= o.max) || BY_OBJ[BY_OBJ.length - 1];
   function profile(race) {
     const R = RACES[race.type];
     if (race.type !== 'backyard') return R;
@@ -3035,6 +3037,8 @@ const API_BASE = 'https://prepa-api.ethikcoach.workers.dev';
 // ===== État =====
 const $ = id => document.getElementById(id);
 const sym = PC.sym;
+const PRE_LONG = 'J’ai déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles';
+const PRE_24H = 'J’ai déjà fini un trail de plus de 60 km, un 100 km ou une backyard d’au moins 12 boucles';
 const txtFil = t => String(t || '').replace(/^(?:\u{1FA79}|\u2753|\u{1F50D}|\u{1F3C1}|\u{1F4AC})\uFE0F? /u, '');   // anciens messages : préfixe emoji retiré
 document.querySelectorAll('i[data-s]').forEach(i => { i.outerHTML = sym(i.dataset.s); });   // symboles du HTML statique
 const store = {
@@ -3140,8 +3144,8 @@ function majAchat(nouveau) {
     if (by) { $('aKm').value = '6.6'; $('aDp').value = ''; } else if (TN) { $('aKm').value = ''; $('aDp').value = ''; }
   }
   const L = +$('aBoucles').value || 0;
-  let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') || (by && L > 18);
-  const pre = t === 'trail_long' ? 'J’ai déjà fini un trail d’au moins 20 km ou un semi-marathon' : by && L >= 13 && L <= 18 ? 'J’ai déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles' : '';
+  let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') ;
+  const pre = t === 'trail_long' ? 'J’ai déjà fini un trail d’au moins 20 km ou un semi-marathon' : by && L >= 19 ? PRE_24H : by && L >= 13 ? PRE_LONG : '';
   $('aPreL').hidden = !pre; $('aPreTxt').textContent = pre;
   $('aContact').hidden = !contact; $('aContact').innerHTML = contact ? CONTACT_HTML : '';
   if (cad) { $('aObjR').hidden = $('aObjT').hidden = $('aObjB').hidden = true; $('aPreL').hidden = true; $('aContact').hidden = true; contact = false; }
@@ -3203,7 +3207,7 @@ $('btnPayer').onclick = async () => {
   if ((PC.TRAIL_NIV[t]) && !(+$('aKm').value > 0)) return err('Indique la distance de ta course.');
   const gratuit = REM && REM.pct >= 100;
   if (!gratuit && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('aMail').value.trim())) return err('Indique ton e-mail : ton code t’y sera envoyé.');
-  const objectif = PC.OBJECTIFS[t] ? $('aObj').value : t === 'backyard' ? String(Math.max(1, Math.min(18, +$('aBoucles').value || 6))) : 'finir';
+  const objectif = PC.OBJECTIFS[t] ? $('aObj').value : t === 'backyard' ? String(Math.max(1, Math.min(24, +$('aBoucles').value || 6))) : 'finir';
   if (gratuit) {
     try {
       $('btnPayer').disabled = true;
@@ -3312,10 +3316,9 @@ function updBoucles() {
   const lk = PC.loopKm(S.race);
   $('qBouclesTxt').textContent = `Une boucle de ${String(lk).replace('.', ',')} km${+S.race.dplus > 0 ? ' (' + Math.round(S.race.dplus) + ' m D+)' : ''} toutes les heures : ${L} boucle${L > 1 ? 's' : ''} = ${(L * lk).toFixed(1).replace('.', ',')} km et ${L} h de course (24 boucles maximum).`;
   const o = PC.byObj(L), n = PC.bouclesDeNuit(S.race, L).boucles;
-  $('qByObj').textContent = L > 18 ? '' : `Objectif ${o.label.toLowerCase()} : prépa de ${o.maxWeeks} semaines au plus, ${o.nb} séances de course par semaine conseillées.` + (n.length ? ` Avec un départ à ${(S.race.depart || '09:00').replace(':', ' h ')}, ${n.length > 1 ? 'les boucles ' + n[0] + ' à ' + n[n.length - 1] + ' seront' : 'la boucle ' + n[0] + ' sera'} de nuit : ton plan inclut de l’entraînement de nuit.` : '');
-  $('qByPreL').hidden = !(L >= 13 && L <= 18);
-  $('qContact').hidden = L <= 18; $('qContact').innerHTML = L > 18 ? CONTACT_HTML.replace('Pour cet objectif', `Pour ${L} boucles`) : '';
-  $('btnGenerer').disabled = L > 18;
+  $('qByObj').textContent = `Objectif ${o.label.toLowerCase()} : prépa de ${o.maxWeeks} semaines au plus, ${o.nb} séances de course par semaine conseillées.` + (n.length ? ` Avec un départ à ${(S.race.depart || '09:00').replace(':', ' h ')}, ${n.length > 1 ? 'les boucles ' + n[0] + ' à ' + n[n.length - 1] + ' seront' : 'la boucle ' + n[0] + ' sera'} de nuit : ton plan inclut de l’entraînement de nuit.` : '');
+  $('qByPreL').hidden = L < 13; $('qByPreTxt').textContent = L >= 19 ? PRE_24H : PRE_LONG;
+  $('qContact').hidden = true; $('btnGenerer').disabled = false;
 }
 $('qBoucles').oninput = updBoucles;
 // Objectif hors cadre (très rapide sur route, chrono ou place en trail) : renvoi vers Benoît
@@ -3349,8 +3352,7 @@ $('btnGenerer').onclick = async () => {
   if (!$('qRgpd').checked) return ($('errQ').textContent = 'Ton accord est nécessaire pour générer le plan.');
   const goal = +$('qBoucles').value;
   if (S.race.type === 'backyard' && !(goal >= 1 && goal <= 24)) return ($('errQ').textContent = 'Objectif de boucles attendu entre 1 et 24.');
-  if (S.race.type === 'backyard' && goal > 18) return ($('errQ').innerHTML = CONTACT_HTML);
-  if (S.race.type === 'backyard' && goal >= 13 && !$('qByPre').checked) return ($('errQ').innerHTML = 'Pour 13 boucles et plus, il faut avoir déjà fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles. Vise plutôt 12 boucles au plus, ou ' + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
+  if (S.race.type === 'backyard' && goal >= 13 && !$('qByPre').checked) return ($('errQ').innerHTML = `Pour ${goal} boucles, il faut avoir déjà ${goal >= 19 ? 'fini un trail de plus de 60 km, un 100 km ou une backyard d’au moins 12 boucles' : 'fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles'}. Vise moins de boucles cette fois, ou écris à Benoît pour en parler.`);
   if (PC.OBJECTIFS[S.race.type] && $('qObj').value === 'contact') return ($('errQ').innerHTML = CONTACT_HTML);
   if (S.race.type === 'trail_long' && !$('qPrereq').checked) return ($('errQ').innerHTML = 'Le plan trail long demande d’avoir déjà fini un trail d’au moins 20 km ou un semi-marathon. Commence plutôt par un trail court, ou ' + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
   const answers = {
