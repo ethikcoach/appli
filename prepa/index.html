@@ -554,8 +554,8 @@
   html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
   html[data-theme=dark] .note .pastille { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35); }
   html[data-theme=dark] .note input:checked + .pastille { background: #fff; color: #3d6b10; border-color: #fff; }
-  #crRelier[hidden], #crEnvoyer[hidden], #crLimite[hidden], #crInfo[hidden], #sCoros[hidden] { display: none; }
-  #sCoros { margin: 4px 0 10px; }
+  #gmRelier[hidden], #gmEnvoyer[hidden], #gmLimite[hidden], #gmAttente[hidden], #sGarmin[hidden], #crRelier[hidden], #crEnvoyer[hidden], #crLimite[hidden], #crInfo[hidden], #sCoros[hidden] { display: none; }
+  #sCoros, #sGarmin { margin: 4px 0 10px; }
   /* symboles maison */
   .sym { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -.2em; flex: none; }
   .pr-ico, .aide-i, .ap-ico { color: var(--vert-fonce); } .pr-ico .sym, .aide-i .sym { width: 21px; height: 21px; }
@@ -842,6 +842,7 @@
     <div class="carte" id="sMontre">
       <h2 style="margin-top:0"><i data-s="montre"></i> Sur ta montre</h2>
       <div id="sCoros" hidden><button class="btn second petit" type="button" id="btnCoros"><i data-s="montre"></i> Envoyer sur ma COROS</button> <span class="muted" id="sCorosEtat"></span></div>
+      <div id="sGarmin" hidden><button class="btn second petit" type="button" id="btnGarmin"><i data-s="montre"></i> Envoyer sur ma Garmin</button> <span class="muted" id="sGarminEtat"></span></div>
       <div id="sMontreTxt"></div>
       <ol id="sEtapes" style="padding-left:20px;line-height:1.5;margin:8px 0"></ol>
       <button id="btnFit" type="button" hidden></button><div id="fitNote" hidden></div>
@@ -1013,7 +1014,12 @@
           <div class="ag-btns"><button class="btn" type="button" id="crRelier">Relier ma montre COROS</button><button class="btn second" type="button" id="crEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
           <p class="muted" id="crLimite" hidden style="margin-bottom:0">COROS ne permet pas à une autre appli de supprimer ou de déplacer une séance : si ton plan change après un envoi, supprime l’ancienne séance dans l’appli COROS. Les séances renfo et récup ne partent pas sur la montre. <button class="lien" type="button" id="crDelier">Délier mon compte COROS</button></p>
         </div>
-        <div class="mt-ligne"><div class="mt-tete"><b>Garmin</b><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Garmin : la connexion arrive dès qu’elle est validée.</p></div>
+        <div class="mt-ligne"><div class="mt-tete"><b>Garmin</b><span class="mt-badge" id="gmBadge">Bientôt</span></div>
+          <p class="muted" id="gmAttente" style="margin:6px 0 0">La connexion Garmin arrive très bientôt.</p>
+          <p id="gmEtat" style="font-weight:600;margin:6px 0 0"></p>
+          <div class="ag-btns"><button class="btn" type="button" id="gmRelier" hidden>Relier ma montre Garmin</button><button class="btn second" type="button" id="gmEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
+          <p class="muted" id="gmLimite" hidden style="margin-bottom:0">Tes séances arrivent dans le calendrier Garmin Connect, puis sur ta montre à la synchronisation. Si ton plan change, la séance est mise à jour ou retirée toute seule. Les séances renfo et récup ne partent pas sur la montre. <button class="lien" type="button" id="gmDelier">Délier mon compte Garmin</button></p>
+        </div>
         <div class="mt-ligne"><div class="mt-tete"><b>Suunto</b><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Suunto : la connexion arrive dès qu’elle est validée.</p></div>
       </div>
       <p class="muted" id="crInfo" style="margin-bottom:0">En attendant, ou avec une autre montre (Polar…), chaque séance donne les étapes à créer dans l’appli de ta montre.</p>
@@ -3107,7 +3113,11 @@ async function corosEtat() {
   const ok = S.coros && S.coros.relie;
   $('crEtat').textContent = ok ? '✓ Montre COROS reliée' : '';
   $('crRelier').hidden = !!ok; $('crEnvoyer').hidden = !ok; $('crLimite').hidden = !ok; $('crBadge').textContent = ok ? 'Reliée' : 'Disponible';
-  const r = document.getElementById('prRes-montre'); if (r) r.textContent = ok ? 'COROS reliée' : 'COROS · Garmin et Suunto bientôt';
+  montreResume();
+}
+function montreResume() {
+  const c = S.coros && S.coros.relie, g = S.garmin && S.garmin.relie, d = S.garmin && S.garmin.dispo;
+  const r = document.getElementById('prRes-montre'); if (r) r.textContent = c && g ? 'COROS et Garmin reliées' : c ? 'COROS reliée' : g ? 'Garmin reliée' : d ? 'COROS · Garmin · Suunto bientôt' : 'COROS · Garmin et Suunto bientôt';
 }
 async function corosEnvoyer(seance) {
   const b = seance ? $('btnCoros') : $('crEnvoyer'); b.disabled = true;
@@ -3128,6 +3138,35 @@ $('crRelier').onclick = async () => {
 };
 $('crEnvoyer').onclick = () => corosEnvoyer();
 $('crDelier').onclick = async () => { if (!confirm('Délier ton compte COROS ? Les séances déjà envoyées restent sur ta montre.')) return; try { await api('/api/coros', null, 'DELETE'); toast('Compte COROS délié.'); corosEtat(); } catch (e) { toast(e.message); } };
+// ===== Garmin : envoi des séances dans Garmin Connect =====
+async function garminEtat() {
+  if (!API_BASE || !S.token || S.mode === 'demo') return;
+  try { S.garmin = await api('/api/garmin'); } catch (e) { S.garmin = null; }
+  const d = S.garmin && S.garmin.dispo, ok = d && S.garmin.relie;
+  $('gmBadge').textContent = ok ? 'Reliée' : d ? 'Disponible' : 'Bientôt'; $('gmBadge').classList.toggle('ok', !!d);
+  $('gmAttente').hidden = !!d; $('gmRelier').hidden = !d || !!ok; $('gmEnvoyer').hidden = !ok; $('gmLimite').hidden = !ok;
+  $('gmEtat').textContent = ok ? (S.garmin.permission ? '✓ Montre Garmin reliée' : 'Garmin reliée, mais l’import des entraînements n’est pas autorisé : dans Garmin Connect, autorise « Workout Import » pour Ethik’Coach.') : '';
+  montreResume();
+}
+async function garminEnvoyer(seance) {
+  const b = seance ? $('btnGarmin') : $('gmEnvoyer'); b.disabled = true;
+  try {
+    const r = await api('/api/garmin/envoyer', seance ? { seance } : { jours: 7 });
+    const R = r.resultats || [], ok = R.filter(x => x.ok).length, deja = R.filter(x => x.deja).length, err = R.find(x => x.erreur);
+    if (err) toast(ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''}, puis Garmin a refusé : ${err.erreur}` : 'Garmin a refusé : ' + err.erreur);
+    else toast(seance ? 'Séance envoyée dans Garmin Connect : synchronise ta montre.' : ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''} dans Garmin Connect : synchronise ta montre.` : deja ? 'Tout est déjà dans Garmin Connect.' : 'Pas de séance de course à envoyer sur les 7 prochains jours.');
+    await garminEtat(); if (seance && !err) $('sGarminEtat').textContent = 'Envoyée sur ta montre.';
+  } catch (e) { toast(e.offline ? 'Pas de réseau : réessaie plus tard.' : e.message); }
+  b.disabled = false;
+}
+$('gmRelier').onclick = async () => {
+  if (!API_BASE || S.mode === 'demo') return toast('Disponible avec ton vrai compte, pas en démo.');
+  $('gmRelier').disabled = true;
+  try { const r = await api('/api/garmin/connecter'); location.href = r.url; }
+  catch (e) { $('gmRelier').disabled = false; toast(e.offline ? 'Pas de réseau.' : e.message); }
+};
+$('gmEnvoyer').onclick = () => garminEnvoyer();
+$('gmDelier').onclick = async () => { if (!confirm('Délier ton compte Garmin ? Les séances déjà envoyées restent dans Garmin Connect.')) return; try { await api('/api/garmin', null, 'DELETE'); toast('Compte Garmin délié.'); garminEtat(); } catch (e) { toast(e.message); } };
 
 // ===== 1. Activation =====
 $('btnActiver').onclick = async () => {
@@ -3692,6 +3731,9 @@ function renderSession(id) {
   const crOk = S.coros && S.coros.relie && !s.renfo && !s.recup && s.type !== 'course' && s.type !== 'repos' && s.date >= today() && !s.absent;
   $('sCoros').hidden = !crOk;
   if (crOk) { const deja = (S.coros.envoyees || []).includes(s.id); $('sCorosEtat').textContent = deja ? 'Déjà envoyée sur ta montre.' : ''; $('btnCoros').onclick = () => corosEnvoyer(s.id); }
+  const gmOk = S.garmin && S.garmin.dispo && S.garmin.relie && !s.renfo && !s.recup && s.type !== 'course' && s.type !== 'repos' && s.date >= today() && !s.absent;
+  $('sGarmin').hidden = !gmOk;
+  if (gmOk) { const deja = (S.garmin.envoyees || []).includes(s.id); $('sGarminEtat').textContent = deja ? 'Déjà dans Garmin Connect.' : ''; $('btnGarmin').onclick = () => garminEnvoyer(s.id); }
   if (structuree) {
     $('sMontreTxt').innerHTML = `<p style="margin:0">Séance avec fractionné : crée-la dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar Flow…) avec ces étapes, puis envoie-la sur ta montre. Elle te guidera bip par bip.</p>`;
     $('sEtapes').hidden = false;
@@ -4239,7 +4281,7 @@ function majResumesProfil() {
   set('cycle', A.cycle ? 'Activé' : 'Désactivé');
   set('affichage', { auto: 'Automatique', clair: 'Clair', dark: 'Sombre' }[(() => { try { return localStorage.getItem('pc_theme') || 'auto'; } catch (e) { return 'auto'; } })()] || 'Automatique');
   set('install', 'Sur ton écran d’accueil, comme une vraie appli');
-  set('montre', S.coros && S.coros.relie ? 'COROS reliée' : 'COROS · Garmin et Suunto bientôt');
+  montreResume();
   set('agenda', 'iPhone, Google Agenda, Outlook : mis à jour tout seul');
   const mp = meteoPos(); set('meteo', mp ? 'Activés · ' + mp.nom : 'Désactivés'); if ($('mtEtat')) $('mtEtat').textContent = mp ? '✓ Conseils activés pour ' + mp.nom : 'Conseils désactivés';
   set('parrain', 'Ton code : -20 % pour un ami, un bon pour toi');
@@ -4853,7 +4895,7 @@ const AIDE = [
     <p>Une <b>semaine allégée</b> revient régulièrement : moins de volume pour assimiler le travail. Ne la « rattrape » pas, elle est faite pour ça.</p>` },
   { id: 'seance', ico: 'course', t: 'Lire et faire une séance', h: `
     <p>Une séance est découpée en <b>blocs</b> (échauffement, corps de séance, retour au calme). Chaque bloc donne sa durée, sa <b>zone</b> (Z1 à Z5, voir « Zones et intensité ») et, si tu as renseigné ta FC max ou un chrono, ta fourchette de <b>fréquence cardiaque</b> et d’<b>allure</b>.</p>
-    <ul><li><b>${sym('montre')} Montre connectée</b> : COROS est disponible, Garmin et Suunto arrivent (demandes en cours). Pour COROS, relie ton compte dans <b>Profil › Connecter ma montre</b> et tes séances de course, trail et vélo partent directement sur ta montre (les 3 prochains jours chaque nuit, ou à la demande).</li>
+    <ul><li><b>${sym('montre')} Montre connectée</b> : COROS et Garmin (dès l’ouverture), Suunto bientôt. Relie ton compte dans <b>Profil › Connecter ma montre</b> et tes séances de course, trail et vélo partent directement sur ta montre (les 3 prochains jours chaque nuit, ou à la demande). Avec Garmin, une séance modifiée dans ton plan est aussi mise à jour sur ta montre.</li>
     <li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
     <li><b>Démarrer la séance guidée</b> : l’appli te guide bloc par bloc : minuteur, voix et bips à chaque changement de bloc. Laisse l’écran allumé. À la fin, tu notes ta séance.</li>
     <li><b>Une séance de côtes ou de trail</b> précise le dénivelé à chercher : adapte avec le terrain que tu as près de chez toi.</li></ul>
@@ -5217,11 +5259,15 @@ $('prCycle').onchange = async () => {
 (async function init() {
   await rafraichir();
   if (S.plan && !/#coros=/.test(location.hash)) corosEtat().catch(() => {});
+  if (S.plan && !/#garmin=/.test(location.hash)) garminEtat().catch(() => {});
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
   else if (S.plan && /#coros=/.test(location.hash)) { const ok = /#coros=ok/.test(location.hash); history.replaceState(null, '', location.pathname); renderPlan(); allerOnglet('profil'); await corosEtat();
     toast(ok ? 'Montre COROS reliée : tes prochaines séances partent sur ta montre.' : 'La connexion à COROS n’a pas abouti. Réessaie, ou écris à Benoît.');
     if (ok) corosEnvoyer(); const c = document.querySelector('[data-pr="montre"]'); if (c && typeof prOuvrir === 'function') prOuvrir(c); }
+  else if (S.plan && /#garmin=/.test(location.hash)) { const m = /#garmin=(\w+)/.exec(location.hash)[1]; history.replaceState(null, '', location.pathname); renderPlan(); allerOnglet('profil'); await garminEtat();
+    toast(m === 'ok' ? 'Montre Garmin reliée : tes prochaines séances partent dans Garmin Connect.' : m === 'permission' ? 'Garmin est relié, mais coche « Workout Import » pour Ethik’Coach dans Garmin Connect.' : 'La connexion à Garmin n’a pas abouti. Réessaie, ou écris à Benoît.');
+    if (m === 'ok') garminEnvoyer(); const c = document.querySelector('[data-pr="montre"]'); if (c && typeof prOuvrir === 'function') prOuvrir(c); }
   else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
   else if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   else if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }

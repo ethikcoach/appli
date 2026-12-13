@@ -397,7 +397,7 @@
     <h1 id="regTitre">Réglages</h1>
     <div id="notifCoach"></div>
     <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes avec « ＋ Ma pastille » sous un message, ou ici.</p><button class="btn second" type="button" data-gerer-rep>Gérer mes pastilles</button></div>
-    <div class="carte" id="regCoros" hidden><h2>Montres COROS</h2><div id="regCorosC"><p class="muted">Chargement…</p></div></div>
+    <div class="carte" id="regCoros" hidden><h2>Montres connectées</h2><div id="regCorosC"><p class="muted">Chargement…</p></div></div>
     <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
     <div class="carte">
@@ -3094,6 +3094,9 @@ async function majCoros() {
   $('regCorosC').innerHTML = `<p style="margin-top:0"><b>${d.relies}</b> athlète${d.relies > 1 ? 's ont' : ' a'} relié sa montre COROS (Profil › Connecter ma montre dans leur appli).</p>
     ${d.erreur ? `<div class="bandeau orange"><b>Dernier refus de COROS</b> (${esc(fmt(String(d.erreur.at).slice(0, 10)))}${d.erreur.seance ? ' · ' + esc(d.erreur.seance) : ''}) : ${esc(d.erreur.detail || '')}</div>` : ''}
     ${d.schema || d.erreur ? `<details><summary class="muted" style="cursor:pointer">Détails techniques à transmettre à Claude</summary><textarea readonly rows="8" style="font-family:monospace;font-size:12px;width:100%">${esc(JSON.stringify({ schema: d.schema, erreur: d.erreur }, null, 1).slice(0, 20000))}</textarea><button class="btn second petit" type="button" id="btnCorosCopier">Copier</button></details>` : '<p class="muted">Le format des séances COROS sera enregistré ici à la première connexion d’un athlète.</p>'}`;
+  const g = d.garmin;
+  if (g) $('regCorosC').insertAdjacentHTML('beforeend', `<h3 style="margin:16px 0 6px">Garmin</h3>${g.dispo ? `<p style="margin-top:0"><b>${g.relies}</b> athlète${g.relies > 1 ? 's ont' : ' a'} relié sa montre Garmin.</p>` : '<p class="muted" style="margin-top:0">Pas encore ouvert aux athlètes : ajoute les secrets GARMIN_CLIENT_ID et GARMIN_CLIENT_SECRET au worker prepa-api dans Cloudflare.</p>'}
+    ${g.erreur ? `<div class="bandeau orange"><b>Dernier refus de Garmin</b> (${esc(fmt(String(g.erreur.at).slice(0, 10)))}) : ${esc(g.erreur.detail || '')}</div>` : ''}`);
   const b = document.getElementById('btnCorosCopier'); if (b) b.onclick = () => navigator.clipboard.writeText(b.previousElementSibling.value).then(() => toast('Copié : colle-le dans la discussion avec Claude.')).catch(() => toast('Sélectionne le texte pour le copier.'));
 }
 // Suppression avec confirmation, puis rafraîchissement
