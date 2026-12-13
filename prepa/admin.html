@@ -2201,15 +2201,113 @@ const PC = (() => {
     const pas = Math.max(1, Math.ceil(P.length / 400)), serie = [];
     for (let i = 0; i < P.length; i += pas) {
       const a = P[Math.max(0, i - 15)], b = P[Math.min(P.length - 1, i + 15)], dd = (b.d ?? 0) - (a.d ?? 0), dt = b.t - a.t;
-      serie.push([Math.round(P[i].t), P[i].hr || null, dd > 5 && dt > 0 ? Math.round(dt / (dd / 1000)) : null, altL[i] != null ? Math.round(altL[i]) : null]);
+      const di = (P[i].d ?? 0) - (P[0].d ?? 0), cache = di < 200 || di > dist - 200;   // zone de confidentialité : 200 m masqués au départ et à l'arrivée
+      serie.push([Math.round(P[i].t), P[i].hr || null, dd > 5 && dt > 0 ? Math.round(dt / (dd / 1000)) : null, altL[i] != null ? Math.round(altL[i]) : null,
+        !cache && P[i].lat != null ? Math.round(P[i].lat * 1e5) / 1e5 : null, !cache && P[i].lon != null ? Math.round(P[i].lon * 1e5) / 1e5 : null, Math.round(di)]);
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
       zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
+  // ---------- Graphiques de l'analyse (SVG, sans carte de fond ni service extérieur) ----------
+  function graphiquesHTML(R, serie) {
+    const W = 640, G = 38, D = 38, parDist = serie.some(r => r[6] != null) && (serie[serie.length - 1][6] || 0) > 300;
+    const xv = r => parDist ? (r[6] || 0) : r[0], XM = Math.max(1, xv(serie[serie.length - 1]));
+    const X = v => G + v / XM * (W - G - D);
+    const lisse = (a, k) => a.map((v, i) => { if (v == null) return null; let t = 0, n = 0; for (let j = Math.max(0, i - k); j <= Math.min(a.length - 1, i + k); j++) if (a[j] != null) { t += a[j]; n++; } return t / n; });
+    const quant = (a, q) => { const b = a.filter(v => v != null).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.max(0, Math.floor(b.length * q)))] : null; };
+    const fmtX = v => parDist ? (v >= 1000 ? String(Math.round(v / 100) / 10).replace('.', ',') + ' km' : Math.round(v) + ' m') : v >= 3600 ? Math.floor(v / 3600) + 'h' + String(Math.round(v % 3600 / 60)).padStart(2, '0') : Math.round(v / 60) + "'";
+    const axeX = (H) => { const pas = parDist ? [500, 1000, 2000, 5000, 10000, 20000, 50000].find(p => XM / p <= 8) || 100000 : [300, 600, 1800, 3600, 7200].find(p => XM / p <= 8) || 14400; let o = ''; for (let v = pas; v < XM; v += pas) o += `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="8" y2="${H - 22}" stroke="rgba(125,133,144,.22)"/><text x="${X(v).toFixed(1)}" y="${H - 6}" class="an-ax" text-anchor="middle">${fmtX(v)}</text>`; return o; };
+    const ligne = (vals, Y) => { let d = '', on = false; serie.forEach((r, i) => { const v = vals[i]; if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(xv(r)).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; }); return d; };
+    // courbe découpée par zone cardiaque (couleur de la zone de chaque point), sinon couleur unique
+    const zoneDe = i => { const v = serie[i][1]; if (!R.fcmax || !v) return 0; const q = v / R.fcmax; return q < 0.68 ? 1 : q < 0.78 ? 2 : q < 0.84 ? 3 : q < 0.90 ? 4 : 5; };
+    const avecZones = !!R.fcmax && serie.filter(r => r[1]).length > serie.length * 0.5;
+    const ligneZ = (vals, Y, defaut, ep) => {
+      if (!avecZones) return `<path d="${ligne(vals, Y)}" fill="none" stroke="${defaut}" stroke-width="${ep}"/>`;
+      let o = '', d = '', cur = null, prec = null;
+      const fin = () => { if (d && cur != null) o += `<path d="${d}" fill="none" stroke="${cur ? ZC[cur] : defaut}" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+      serie.forEach((r, i) => { const v = vals[i]; if (v == null) { fin(); d = ''; prec = null; return; }
+        const z = zoneDe(i), pt = `${X(xv(r)).toFixed(1)} ${Y(v).toFixed(1)}`;
+        if (z !== cur) { fin(); cur = z; d = prec ? `M${prec}L${pt}` : `M${pt}`; } else d += (d ? 'L' : 'M') + pt;
+        prec = pt; });
+      fin(); return o;
+    };
+    const legZ = avecZones ? [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('') : '';
+    const bloc = (titre, legende, H, svg, pied) => `<div class="an-bloc"><div class="an-t">${titre}<span>${legende || ''}</span></div><svg viewBox="0 0 ${W} ${H}" class="an-svg" role="img" aria-label="${titre}">${svg}</svg>${pied ? `<p class="an-note">${pied}</p>` : ''}</div>`;
+    let h = '';
+    // 1. Parcours (tracé simplifié, 200 m masqués au départ et à l'arrivée), coloré selon la zone cardiaque ou l'allure
+    const pts = serie.map((r, i) => ({ i, lat: r[4], lon: r[5] })).filter(p => p.lat != null && p.lon != null);
+    const etendue = pts.length > 10 ? Math.max((Math.max(...pts.map(p => p.lat)) - Math.min(...pts.map(p => p.lat))) * 111320, (Math.max(...pts.map(p => p.lon)) - Math.min(...pts.map(p => p.lon))) * 111320 * Math.cos(pts[0].lat * Math.PI / 180)) : 0;
+    if (pts.length > 10 && etendue > 80) {
+      const la = pts.map(p => p.lat), lo = pts.map(p => p.lon), lat0 = (Math.min(...la) + Math.max(...la)) / 2, kx = Math.cos(lat0 * Math.PI / 180);
+      const xs = pts.map(p => p.lon * kx), ys = pts.map(p => p.lat), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const MW = 640, MH = Math.round(Math.min(420, Math.max(220, MW * ((y1 - y0) / Math.max(1e-9, x1 - x0))))), m = 18, ech = Math.min((MW - 2 * m) / Math.max(1e-9, x1 - x0), (MH - 2 * m) / Math.max(1e-9, y1 - y0));
+      const px = k => m + (xs[k] - x0) * ech + ((MW - 2 * m) - (x1 - x0) * ech) / 2, py = k => MH - m - (ys[k] - y0) * ech - ((MH - 2 * m) - (y1 - y0) * ech) / 2;
+      const fcm = R.fcmax, coul = k => { const r = serie[pts[k].i]; if (fcm && r[1]) { const q = r[1] / fcm; return ZC[q < 0.68 ? 1 : q < 0.78 ? 2 : q < 0.84 ? 3 : q < 0.90 ? 4 : 5]; } return '#2f80c9'; };
+      let svg = `<rect x="0" y="0" width="${MW}" height="${MH}" rx="12" fill="rgba(125,133,144,.07)"/>`;
+      // segments regroupés par couleur
+      let cur = null, d = '';
+      for (let k = 1; k < pts.length; k++) { if (pts[k].i - pts[k - 1].i > 3) { if (d) svg += `<path d="${d}" fill="none" stroke="${cur}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`; d = ''; cur = null; continue; }
+        const c = coul(k); if (c !== cur) { if (d) svg += `<path d="${d}" fill="none" stroke="${cur}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`; cur = c; d = `M${px(k - 1).toFixed(1)} ${py(k - 1).toFixed(1)}`; } d += `L${px(k).toFixed(1)} ${py(k).toFixed(1)}`; }
+      if (d) svg += `<path d="${d}" fill="none" stroke="${cur}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const n = pts.length - 1;
+      svg += `<circle cx="${px(0).toFixed(1)}" cy="${py(0).toFixed(1)}" r="6" fill="#3fa34d" stroke="#fff" stroke-width="2"/><circle cx="${px(n).toFixed(1)}" cy="${py(n).toFixed(1)}" r="6" fill="#222" stroke="#fff" stroke-width="2"/>`;
+      // échelle
+      const kmPx = ech * (1 / 111.32), pasE = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => v * kmPx >= 60) || 50;
+      svg += `<line x1="${MW - m - pasE * kmPx}" x2="${MW - m}" y1="${MH - 10}" y2="${MH - 10}" stroke="currentColor" stroke-width="2" opacity=".6"/><text x="${MW - m}" y="${MH - 15}" class="an-ax" text-anchor="end">${pasE < 1 ? pasE * 1000 + ' m' : pasE + ' km'}</text>`;
+      h += `<div class="an-bloc"><div class="an-t">Parcours<span>${fcm && serie.some(r => r[1]) ? [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('') : ''}</span></div><svg viewBox="0 0 ${MW} ${MH}" class="an-svg" role="img" aria-label="Tracé du parcours">${svg}</svg><p class="an-note"><i class="an-pt" style="background:#3fa34d"></i>départ · <i class="an-pt" style="background:#222"></i>arrivée · les 200 premiers et derniers mètres sont masqués.</p></div>`;
+    }
+    // 2. Altitude et vitesse ascensionnelle (m/h)
+    const alt = serie.map(r => r[3]);
+    if (alt.filter(v => v != null).length > 5) {
+      const H = 210, al = alt.filter(v => v != null), lo = Math.min(...al), hi = Math.max(...al), base = H - 22, Ya = v => base - (v - lo) / (hi - lo || 1) * (H - 50);
+      const vam = lisse(serie.map((r, i) => { const a = serie[Math.max(0, i - 2)], b = serie[Math.min(serie.length - 1, i + 2)]; return a[3] != null && b[3] != null && b[0] > a[0] ? (b[3] - a[3]) / (b[0] - a[0]) * 3600 : null; }), 2);
+      let svg = axeX(H), d = '';
+      serie.forEach(r => { if (r[3] != null) d += `${d ? 'L' : 'M'}${X(xv(r)).toFixed(1)} ${Ya(r[3]).toFixed(1)}`; });
+      svg += `<path d="${d}L${X(XM).toFixed(1)} ${base}L${X(xv(serie[0])).toFixed(1)} ${base}Z" fill="rgba(125,133,144,.22)"/><path d="${d}" fill="none" stroke="rgba(110,118,128,.9)" stroke-width="1.6"/>`;
+      svg += `<text x="2" y="18" class="an-ax">${Math.round(hi)} m</text><text x="2" y="${base}" class="an-ax">${Math.round(lo)} m</text>`;
+      let pied = '';
+      if ((R.dplus || 0) >= 30) {
+        const vh = Math.max(300, quant(vam.map(v => v != null && v > 0 ? v : null), 0.97) || 300), Yv = v => base - Math.max(0, Math.min(v, vh)) / vh * (H - 50);
+        svg += `<path d="${ligne(vam.map(v => v != null && v > 0 ? v : 0), Yv)}" fill="none" stroke="#8a4fd8" stroke-width="1.6" opacity=".9"/><text x="${W - 2}" y="18" class="an-ax" text-anchor="end" fill="#8a4fd8">${Math.round(vh)} m/h</text>`;
+        let tM = 0, dM = 0; serie.forEach((r, i) => { if (i && vam[i] != null && vam[i] > 150) { const dt = r[0] - serie[i - 1][0]; tM += dt; dM += vam[i] * dt / 3600; } });
+        const vmax = quant(vam, 0.98);
+        pied = `D+ ${R.dplus} m · D− ${R.dmoins || 0} m${tM > 120 ? ` · vitesse ascensionnelle moyenne en montée : <b>${Math.round(dM / tM * 3600)} m/h</b>` : ''}${vmax > 200 ? ` · pointe : ${Math.round(vmax)} m/h` : ''}`;
+      }
+      h += bloc('Altitude' + ((R.dplus || 0) >= 30 ? ' et vitesse ascensionnelle' : ''), `<i style="background:rgba(110,118,128,.6)"></i>altitude${(R.dplus || 0) >= 30 ? '<i style="background:#8a4fd8"></i>m/h en montée' : ''}`, H, svg, pied);
+    }
+    // 3. Allure (course) ou vitesse (vélo)
+    const pa = lisse(serie.map(r => r[2] != null && r[2] < 1200 && r[2] > 100 ? r[2] : null), 2);
+    if (pa.filter(v => v != null).length > 5) {
+      const H = 190, base = H - 22;
+      let svg = axeX(H), pied = '';
+      if (R.velo) {
+        const v = pa.map(x => x ? 3600 / x : null), lo = 0, hi = Math.max(10, Math.ceil((quant(v, 0.98) || 30) / 5) * 5), Y = x => base - (x - lo) / (hi - lo) * (H - 44);
+        svg += ligneZ(v, Y, '#2f80c9', 2.2) + `<text x="2" y="18" class="an-ax" fill="${avecZones ? 'currentColor' : '#2f80c9'}">${hi} km/h</text><text x="2" y="${base}" class="an-ax" fill="${avecZones ? 'currentColor' : '#2f80c9'}">0</text>`;
+        if (R.vitesse) svg += `<line x1="${G}" x2="${W - D}" y1="${Y(R.vitesse).toFixed(1)}" y2="${Y(R.vitesse).toFixed(1)}" stroke="currentColor" stroke-dasharray="5 5" opacity=".35"/>`, pied = `Vitesse moyenne ${String(R.vitesse).replace('.', ',')} km/h (pointillés).`;
+        h += bloc('Vitesse', avecZones ? legZ : '<i style="background:#2f80c9"></i>km/h', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''));
+      } else {
+        let rapide = quant(pa, 0.03), lent = quant(pa, 0.97); if (lent - rapide < 20) { rapide -= 10; lent += 10; } const Y = x => 14 + (Math.min(Math.max(x, rapide), lent) - rapide) / ((lent - rapide) || 1) * (H - 44);
+        svg += ligneZ(pa, Y, '#2f80c9', 2.2) + `<text x="2" y="18" class="an-ax" fill="${avecZones ? 'currentColor' : '#2f80c9'}">${fmtAllure(rapide)}</text><text x="2" y="${base}" class="an-ax" fill="${avecZones ? 'currentColor' : '#2f80c9'}">${fmtAllure(lent)}</text>`;
+        if (R.allure && R.allure >= rapide && R.allure <= lent) svg += `<line x1="${G}" x2="${W - D}" y1="${Y(R.allure).toFixed(1)}" y2="${Y(R.allure).toFixed(1)}" stroke="currentColor" stroke-dasharray="5 5" opacity=".35"/>`;
+        pied = R.allure ? `Allure moyenne ${fmtAllure(R.allure)}/km (pointillés)${R.allureGap ? `, ${fmtAllure(R.allureGap)}/km ajustée à la pente` : ''}. Plus la courbe est haute, plus tu vas vite.` : '';
+        h += bloc('Allure', avecZones ? legZ : '<i style="background:#2f80c9"></i>min/km', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''));
+      }
+    }
+    // 4. Fréquence cardiaque, avec les bandes de zones
+    const hr = lisse(serie.map(r => r[1]), 1);
+    if (hr.filter(v => v != null).length > 5) {
+      const H = 190, base = H - 22, hv = hr.filter(v => v != null), lo = Math.max(40, Math.floor((Math.min(...hv) - 5) / 10) * 10), hi = Math.ceil((Math.max(...hv) + 5) / 10) * 10, Y = v => base - (v - lo) / (hi - lo || 1) * (H - 44);
+      let svg = '';
+      if (R.fcmax) [1, 2, 3, 4, 5].forEach(z => { const a = Math.max(lo, (z === 1 ? 0 : ZONES[z].lo) * R.fcmax), b = Math.min(hi, ZONES[z].hi * R.fcmax); if (b > a) svg += `<rect x="${G}" width="${W - G - D}" y="${Y(b).toFixed(1)}" height="${(Y(a) - Y(b)).toFixed(1)}" fill="${ZC[z]}" opacity=".10"/><text x="${W - 2}" y="${(Y((a + b) / 2) + 4).toFixed(1)}" class="an-ax" text-anchor="end" fill="${ZC[z]}">Z${z}</text>`; });
+      svg += axeX(H) + ligneZ(hr, Y, '#e0322b', 2.2) + `<text x="2" y="18" class="an-ax" fill="${avecZones ? 'currentColor' : '#e0322b'}">${hi}</text><text x="2" y="${base}" class="an-ax" fill="${avecZones ? 'currentColor' : '#e0322b'}">${lo}</text>`;
+      h += bloc('Fréquence cardiaque', avecZones ? legZ : '<i style="background:#e0322b"></i>bpm', H, svg, R.hrMoy ? `Moyenne ${R.hrMoy} bpm · max ${R.hrMax} bpm.` : '');
+    }
+    return h;
+  }
   // ---------- Affichage de l'analyse (appli athlète et espace coach) ----------
-  const ZC = ['', '#4f7de6', '#4cbb5c', '#e2b437', '#f28c18', '#e0322b'];
+  const ZC = ['', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];   // couleurs des zones Garmin : gris, bleu, vert, orange, rouge
   function activiteHTML(R, serie, opt) {
     opt = opt || {};
     const e = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2226,20 +2324,8 @@ const PC = (() => {
         <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
         ${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
     } else if (R.hrMoy) h += `<div class="an-bloc"><div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
-    // graphique : altitude (fond), FC (rouge), allure (bleu)
-    if (serie && serie.length > 5) {
-      const W = 640, H = 200, T = serie[serie.length - 1][0] || 1, X = t => 34 + t / T * (W - 68);
-      const vals = k => serie.map(r => r[k]).filter(v => v != null);
-      const hr = vals(1), pa = vals(2).filter(v => v < 900), al = vals(3);
-      const path = (k, lo, hi, inv) => { let d = '', on = false; for (const r of serie) { const v = r[k]; if (v == null || (k === 2 && v >= 900)) { on = false; continue; } const y = 14 + (inv ? (v - lo) / (hi - lo || 1) : 1 - (v - lo) / (hi - lo || 1)) * (H - 40); d += `${on ? 'L' : 'M'}${X(r[0]).toFixed(1)} ${y.toFixed(1)}`; on = true; } return d; };
-      let svg = '';
-      if (al.length > 5) { const lo = Math.min(...al), hi = Math.max(...al), base = H - 26; let d = `M${X(serie[0][0])} ${base}`; for (const r of serie) if (r[3] != null) d += `L${X(r[0]).toFixed(1)} ${(base - (r[3] - lo) / (hi - lo || 1) * (H - 60)).toFixed(1)}`; d += `L${X(T)} ${base}Z`; svg += `<path d="${d}" fill="rgba(125,133,144,.18)"/>`; }
-      if (pa.length > 5 && !R.velo) { const s2 = pa.slice().sort((a, b) => a - b), lo = s2[Math.floor(s2.length * 0.03)], hi = s2[Math.floor(s2.length * 0.97)]; svg += `<path d="${path(2, lo, hi, true)}" fill="none" stroke="#2f80c9" stroke-width="1.6" opacity=".85"/>`; svg += `<text x="${W - 30}" y="20" class="an-ax" fill="#2f80c9" text-anchor="start">${fmtAllure(lo)}</text><text x="${W - 30}" y="${H - 30}" class="an-ax" fill="#2f80c9">${fmtAllure(hi)}</text>`; }
-      if (hr.length > 5) { const lo = Math.min(...hr), hi = Math.max(...hr); svg += `<path d="${path(1, lo, hi)}" fill="none" stroke="#e0322b" stroke-width="1.8"/>`; svg += `<text x="2" y="20" class="an-ax" fill="#e0322b">${hi}</text><text x="2" y="${H - 30}" class="an-ax" fill="#e0322b">${lo}</text>`; }
-      const tk = T > 3600 ? 1800 : T > 1800 ? 600 : 300;
-      for (let t = tk; t < T; t += tk) svg += `<line x1="${X(t)}" x2="${X(t)}" y1="10" y2="${H - 26}" stroke="rgba(125,133,144,.25)"/><text x="${X(t)}" y="${H - 8}" class="an-ax" text-anchor="middle">${t >= 3600 ? Math.floor(t / 3600) + 'h' + String(Math.round(t % 3600 / 60)).padStart(2, '0') : Math.round(t / 60) + "'"}</text>`;
-      h += `<div class="an-bloc"><div class="an-t">Au fil de la séance <span><i style="background:#e0322b"></i>FC ${R.velo ? '' : '<i style="background:#2f80c9"></i>allure '}<i style="background:rgba(125,133,144,.4)"></i>altitude</span></div><svg viewBox="0 0 ${W} ${H}" class="an-svg" role="img" aria-label="FC, allure et altitude au fil de la séance">${svg}</svg></div>`;
-    }
+    // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
+    if (serie && serie.length > 5) h += graphiquesHTML(R, serie);
     // répétitions / tours
     if (R.tours && R.tours.length >= 2) {
       const ids = new Set((R.reps && R.reps.ids) || []);
@@ -2265,9 +2351,9 @@ const PC = (() => {
 .an-bloc{border:1px solid rgba(125,133,144,.25);border-radius:14px;padding:12px 14px;margin:0 0 12px}.an-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;cursor:default;list-style:none}.an-t::-webkit-details-marker{display:none}details.an-bloc .an-t{cursor:pointer;margin:0}details.an-bloc[open] .an-t{margin-bottom:10px}.an-t span{font-weight:500;letter-spacing:0;text-transform:none;opacity:.7;font-size:12px}.an-t span i{display:inline-block;width:10px;height:3px;border-radius:2px;margin:0 3px 2px 8px}
 .an-fc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.an-fc div{background:rgba(125,133,144,.09);border-radius:12px;padding:9px 10px}.an-fc span{display:block;font-size:12px;opacity:.7}.an-fc b{font-size:17px}
 .an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
-.an-svg{width:100%;height:auto;display:block}.an-ax{font-size:11px;fill:currentColor;opacity:.6;font-family:inherit}
+.an-svg{width:100%;height:auto;display:block}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
 .an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
-.an-l p{margin:4px 0;font-size:14px}`;
+.an-l p{margin:4px 0;font-size:14px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
 
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
@@ -3093,7 +3179,7 @@ async function majCoros() {
   let d; try { d = await call('/api/admin/coros'); } catch (e) { $('regCorosC').innerHTML = `<p class="muted">${/inconnue|404/i.test(e.message) ? 'Le serveur n’est pas à jour : mets en ligne le nouveau worker.' : esc(e.message)}</p>`; return; }
   $('regCorosC').innerHTML = `<p style="margin-top:0"><b>${d.relies}</b> athlète${d.relies > 1 ? 's ont' : ' a'} relié sa montre COROS (Profil › Connecter ma montre dans leur appli).</p>
     ${d.erreur ? `<div class="bandeau orange"><b>Dernier refus de COROS</b> (${esc(fmt(String(d.erreur.at).slice(0, 10)))}${d.erreur.seance ? ' · ' + esc(d.erreur.seance) : ''}) : ${esc(d.erreur.detail || '')}</div>` : ''}
-    ${d.schema || d.erreur ? `<details><summary class="muted" style="cursor:pointer">Détails techniques à transmettre à Claude</summary><textarea readonly rows="8" style="font-family:monospace;font-size:12px;width:100%">${esc(JSON.stringify({ schema: d.schema, erreur: d.erreur }, null, 1).slice(0, 20000))}</textarea><button class="btn second petit" type="button" id="btnCorosCopier">Copier</button></details>` : '<p class="muted">Le format des séances COROS sera enregistré ici à la première connexion d’un athlète.</p>'}`;
+    ${d.schema || d.erreur || d.corosRetour || (d.garmin && (d.garmin.retour || d.garmin.erreur)) ? `<details><summary class="muted" style="cursor:pointer">Détails techniques à transmettre à Claude</summary><textarea readonly rows="8" style="font-family:monospace;font-size:12px;width:100%">${esc(JSON.stringify(d, null, 1).slice(0, 20000))}</textarea><button class="btn second petit" type="button" id="btnCorosCopier">Copier</button></details>` : '<p class="muted">Le format des séances COROS sera enregistré ici à la première connexion d’un athlète.</p>'}`;
   const g = d.garmin;
   if (g) $('regCorosC').insertAdjacentHTML('beforeend', `<h3 style="margin:16px 0 6px">Garmin</h3>${g.dispo ? `<p style="margin-top:0"><b>${g.relies}</b> athlète${g.relies > 1 ? 's ont' : ' a'} relié sa montre Garmin.</p>` : '<p class="muted" style="margin-top:0">Pas encore ouvert aux athlètes : ajoute les secrets GARMIN_CLIENT_ID et GARMIN_CLIENT_SECRET au worker prepa-api dans Cloudflare.</p>'}
     ${g.erreur ? `<div class="bandeau orange"><b>Dernier refus de Garmin</b> (${esc(fmt(String(g.erreur.at).slice(0, 10)))}) : ${esc(g.erreur.detail || '')}</div>` : ''}`);
