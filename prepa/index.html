@@ -548,6 +548,8 @@
   html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
   html[data-theme=dark] .note .pastille { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35); }
   html[data-theme=dark] .note input:checked + .pastille { background: #fff; color: #3d6b10; border-color: #fff; }
+  #crRelier[hidden], #crEnvoyer[hidden], #crLimite[hidden], #crInfo[hidden], #sCoros[hidden] { display: none; }
+  #sCoros { margin: 4px 0 10px; }
   /* symboles maison */
   .sym { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -.2em; flex: none; }
   .pr-ico, .aide-i, .ap-ico { color: var(--vert-fonce); } .pr-ico .sym, .aide-i .sym { width: 21px; height: 21px; }
@@ -833,6 +835,7 @@
     <div id="sTestRes"></div>
     <div class="carte" id="sMontre">
       <h2 style="margin-top:0"><i data-s="montre"></i> Sur ta montre</h2>
+      <div id="sCoros" hidden><button class="btn second petit" type="button" id="btnCoros"><i data-s="montre"></i> Envoyer sur ma COROS</button> <span class="muted" id="sCorosEtat"></span></div>
       <div id="sMontreTxt"></div>
       <ol id="sEtapes" style="padding-left:20px;line-height:1.5;margin:8px 0"></ol>
       <button id="btnFit" type="button" hidden></button><div id="fitNote" hidden></div>
@@ -994,6 +997,14 @@
       <h2 style="margin-top:0">Installer l’appli</h2>
       <p class="muted" id="installTxt"></p>
       <button class="btn second" id="btnInstall" type="button" hidden>Installer sur mon téléphone</button>
+    </div>
+    <div class="carte" data-pr="montre">
+      <h2 style="margin-top:0">Ma montre COROS</h2>
+      <p class="muted" style="margin-top:0">Relie ton compte COROS : tes séances de course, de trail et de vélo partent directement sur ta montre, avec leurs étapes et tes zones. Chaque nuit, les séances des 3 prochains jours sont envoyées toutes seules.</p>
+      <p id="crEtat" style="font-weight:600"></p>
+      <div class="ag-btns"><button class="btn" type="button" id="crRelier">Relier ma montre COROS</button><button class="btn second" type="button" id="crEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
+      <p class="muted" id="crInfo" style="margin-bottom:0">Garmin, Suunto, Polar : pas encore disponible. En attendant, chaque séance donne les étapes à créer dans l’appli de ta montre.</p>
+      <p class="muted" id="crLimite" hidden style="margin-bottom:0">COROS ne permet pas à une autre appli de supprimer ou de déplacer une séance : si ton plan change après un envoi, supprime l’ancienne séance dans l’appli COROS. Les séances renfo et récup ne partent pas sur la montre. <button class="lien" type="button" id="crDelier">Délier mon compte COROS</button></p>
     </div>
     <div class="carte" data-pr="agenda">
       <h2 style="margin-top:0">Mon plan dans mon agenda</h2>
@@ -3077,6 +3088,35 @@ async function api(path, body, method) {
   return data;
 }
 
+// ===== COROS : envoi des séances sur la montre =====
+async function corosEtat() {
+  if (!API_BASE || !S.token || S.mode === 'demo') { $('crEtat').textContent = ''; return; }
+  try { S.coros = await api('/api/coros'); } catch (e) { S.coros = null; }
+  const ok = S.coros && S.coros.relie;
+  $('crEtat').textContent = ok ? '✓ Montre COROS reliée' : '';
+  $('crRelier').hidden = !!ok; $('crEnvoyer').hidden = !ok; $('crLimite').hidden = !ok; $('crInfo').hidden = !!ok;
+  const r = document.getElementById('prRes-montre'); if (r) r.textContent = ok ? 'Reliée' : 'Course, trail et vélo directement sur ta COROS';
+}
+async function corosEnvoyer(seance) {
+  const b = seance ? $('btnCoros') : $('crEnvoyer'); b.disabled = true;
+  try {
+    const r = await api('/api/coros/envoyer', seance ? { seance } : { jours: 7 });
+    const R = r.resultats || [], ok = R.filter(x => x.ok).length, deja = R.filter(x => x.deja).length, err = R.find(x => x.erreur);
+    if (err) toast(ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''}, puis COROS a refusé la suivante. Benoît est prévenu.` : 'COROS a refusé la séance. Benoît est prévenu et va régler ça.');
+    else toast(seance ? 'Séance envoyée : synchronise ta montre dans l’appli COROS.' : ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''} : synchronise ta montre dans l’appli COROS.` : deja ? 'Tout est déjà sur ta montre.' : 'Pas de séance de course à envoyer sur les 7 prochains jours.');
+    await corosEtat(); if (seance && !err) $('sCorosEtat').textContent = 'Envoyée sur ta montre.';
+  } catch (e) { toast(e.offline ? 'Pas de réseau : réessaie plus tard.' : e.message); }
+  b.disabled = false;
+}
+$('crRelier').onclick = async () => {
+  if (!API_BASE || S.mode === 'demo') return toast('Disponible avec ton vrai compte, pas en démo.');
+  $('crRelier').disabled = true;
+  try { const r = await api('/api/coros/connecter'); location.href = r.url; }
+  catch (e) { $('crRelier').disabled = false; toast(e.offline ? 'Pas de réseau.' : e.message); }
+};
+$('crEnvoyer').onclick = () => corosEnvoyer();
+$('crDelier').onclick = async () => { if (!confirm('Délier ton compte COROS ? Les séances déjà envoyées restent sur ta montre.')) return; try { await api('/api/coros', null, 'DELETE'); toast('Compte COROS délié.'); corosEtat(); } catch (e) { toast(e.message); } };
+
 // ===== 1. Activation =====
 $('btnActiver').onclick = async () => {
   const code = $('code').value.trim().toUpperCase();
@@ -3637,6 +3677,9 @@ function renderSession(id) {
   if (!s.renfo && !s.recup && s.type !== 'repos' && s.type !== 'course') remplirMeteo($('sMeteo'), s.date, s); else $('sMeteo').innerHTML = '';
   // Montre : sans fractionné, juste une zone à garder en tête ; avec fractionné, on crée la séance dans l'appli de la montre
   const structuree = s.blocks.some(b => b.rep || b.zone >= 3);
+  const crOk = S.coros && S.coros.relie && !s.renfo && !s.recup && s.type !== 'course' && s.type !== 'repos' && s.date >= today() && !s.absent;
+  $('sCoros').hidden = !crOk;
+  if (crOk) { const deja = (S.coros.envoyees || []).includes(s.id); $('sCorosEtat').textContent = deja ? 'Déjà envoyée sur ta montre.' : ''; $('btnCoros').onclick = () => corosEnvoyer(s.id); }
   if (structuree) {
     $('sMontreTxt').innerHTML = `<p style="margin:0">Séance avec fractionné : crée-la dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar Flow…) avec ces étapes, puis envoie-la sur ta montre. Elle te guidera bip par bip.</p>`;
     $('sEtapes').hidden = false;
@@ -4144,7 +4187,7 @@ const ouvrirProfilSur = id => { $('btnMenu').click(); prOuvrir($(id)); setTimeou
 const PR = {
   programme: ['agenda', 'Mon programme', 'prepa'], fc: ['coeur', 'Mes fréquences cardiaques', 'prepa'], allures: ['chrono', 'Mes allures', 'prepa'],
   absence: ['thermo', 'Je ne peux pas m’entraîner', 'prepa'], prep: ['drapeau', 'Mes courses préparatoires', 'prepa'],
-  agenda: ['agenda', 'Mon plan dans mon agenda', 'prepa'], rappels: ['cloche', 'Rappels', 'reglages'], meteo: ['eclaircie', 'Conseils météo', 'reglages'], contact: ['tel', 'Me contacter', 'reglages'], cycle: ['lune', 'Suivi du cycle', 'reglages'],
+  montre: ['montre', 'Ma montre COROS', 'prepa'], agenda: ['agenda', 'Mon plan dans mon agenda', 'prepa'], rappels: ['cloche', 'Rappels', 'reglages'], meteo: ['eclaircie', 'Conseils météo', 'reglages'], contact: ['tel', 'Me contacter', 'reglages'], cycle: ['lune', 'Suivi du cycle', 'reglages'],
   affichage: ['palette', 'Affichage', 'reglages'], install: ['installer', 'Installer l’appli', 'reglages'], parrain: ['cadeau', 'Parrainer ou offrir', 'partager'],
 };
 const PR_G = { prepa: 'Ma prépa', reglages: 'Mes réglages', partager: 'Partager' };
@@ -4797,7 +4840,8 @@ const AIDE = [
     <p>Une <b>semaine allégée</b> revient régulièrement : moins de volume pour assimiler le travail. Ne la « rattrape » pas, elle est faite pour ça.</p>` },
   { id: 'seance', ico: 'course', t: 'Lire et faire une séance', h: `
     <p>Une séance est découpée en <b>blocs</b> (échauffement, corps de séance, retour au calme). Chaque bloc donne sa durée, sa <b>zone</b> (Z1 à Z5, voir « Zones et intensité ») et, si tu as renseigné ta FC max ou un chrono, ta fourchette de <b>fréquence cardiaque</b> et d’<b>allure</b>.</p>
-    <ul><li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
+    <ul><li><b>${sym('montre')} Montre COROS</b> : relie ton compte dans <b>Profil › Ma montre COROS</b> et tes séances de course, trail et vélo partent directement sur ta montre (les 3 prochains jours chaque nuit, ou à la demande).</li>
+    <li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
     <li><b>Démarrer la séance guidée</b> : l’appli te guide bloc par bloc : minuteur, voix et bips à chaque changement de bloc. Laisse l’écran allumé. À la fin, tu notes ta séance.</li>
     <li><b>Une séance de côtes ou de trail</b> précise le dénivelé à chercher : adapte avec le terrain que tu as près de chez toi.</li></ul>
     <p>L’<b>effort perçu</b> (RPE) va de 1 (très facile) à 10 (maximal) : il compte autant que la montre.</p>` },
@@ -5159,8 +5203,12 @@ $('prCycle').onchange = async () => {
 
 (async function init() {
   await rafraichir();
+  if (S.plan && !/#coros=/.test(location.hash)) corosEtat().catch(() => {});
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }
+  else if (S.plan && /#coros=/.test(location.hash)) { const ok = /#coros=ok/.test(location.hash); history.replaceState(null, '', location.pathname); renderPlan(); allerOnglet('profil'); await corosEtat();
+    toast(ok ? 'Montre COROS reliée : tes prochaines séances partent sur ta montre.' : 'La connexion à COROS n’a pas abouti. Réessaie, ou écris à Benoît.');
+    if (ok) corosEnvoyer(); const c = document.querySelector('[data-pr="montre"]'); if (c && typeof prOuvrir === 'function') prOuvrir(c); }
   else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
   else if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   else if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
