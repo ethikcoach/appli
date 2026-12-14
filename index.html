@@ -26740,10 +26740,171 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     });
   })();
   // ---------- Rendu et événements ----------
+  // ---------- Dé des exercices : un dé 3D tire un exercice, chaque face est modifiable, compte à rebours ou répétitions ----------
+  var DE_K = 'ec_coach_tm_de';
+  var DE_DEF = [['Planche ventrale', 0], ['Équilibre skieur', 1], ['Bear tape', 0], ['Équilibre skater', 1], ['Planche en T', 1], ['Équilibre danse', 1]];
+  function deDef(){ return {f:DE_DEF.map(function(x){ return {n:x[0], m:'t', v:30, gd:!!x[1]}; }), last:0, nr:false, c3:true, auto:false, hist:[], pool:[]}; }
+  var D = lsGet(DE_K, null); if(!D || !D.f || D.f.length !== 6) D = deDef();
+  function saveD(){ lsSet(DE_K, D); }
+  var PIPS = {1:[5], 2:[3, 7], 3:[3, 5, 7], 4:[1, 3, 7, 9], 5:[1, 3, 5, 7, 9], 6:[1, 3, 4, 6, 7, 9]};
+  function pips(n){ var h = ''; for(var i = 1; i <= 9; i++) h += '<i' + (PIPS[n].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return '<span class="tmd-pips p' + n + '">' + h + '</span>'; }
+  function mini(n){ return '<span class="tmd-mini">' + pips(n) + '</span>'; }
+  function dz(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  // Photo de l'exercice si son nom correspond à un exercice de l'appli
+  function dePhoto(name){ var k = dz(name); if(!k || !window.ecExPhoto) return null; var L = window.ecEX || [], ws = k.split(' ');
+    var e = L.filter(function(x){ return dz(x.name) === k; })[0] || L.filter(function(x){ var n2 = dz(x.name); return ws.every(function(w){ return n2.indexOf(w) >= 0; }); })[0];
+    try{ return e ? window.ecExPhoto(e) : null; }catch(x){ return null; } }
+  function valTxt(f){ if(f.m === 'r') return f.v + ' rép.' + (f.gd ? ' par côté' : ''); return f.gd ? fmtS(f.v / 2) + ' G / ' + fmtS(f.v / 2) + ' D' : fmtS(f.v); }
+  // Position de chaque face sur le cube, et rotation du cube pour la montrer devant
+  var FACE = {1:[0, 0], 2:[90, 0], 3:[0, 90], 4:[0, -90], 5:[-90, 0], 6:[0, 180]};
+  var RX = 0, RY = 0, rolling = false;
+  function aim(cur, tgt, spins){ var b = cur + spins * 360, d = (((tgt - b) % 360) + 360) % 360; return b + d; }
+  (function(){ var f = FACE[D.last || 1]; RX = -f[0]; RY = -f[1]; })();
+  function cubeHtml(){ var h = ''; for(var n = 1; n <= 6; n++) h += '<div class="tmd-f" style="transform:rotateX(' + FACE[n][0] + 'deg) rotateY(' + FACE[n][1] + 'deg) translateZ(var(--hz))">' + pips(n) + '</div>';
+    return '<div class="tmd-cube" id="tmdCube" style="transform:rotateX(' + RX + 'deg) rotateY(' + RY + 'deg)">' + h + '</div>'; }
+  function resHtml(){
+    if(!D.last) return '<div class="tmd-res-0">Touche le dé pour le lancer</div>';
+    var f = D.f[D.last - 1], ph = dePhoto(f.n);
+    return '<div class="tmd-res-in"><b class="tmd-num">' + D.last + '</b>' + (ph ? '<img class="tmd-ph" src="' + ph + '" alt="">' : '') + '<div><strong>' + esc(f.n) + '</strong><span>' + (f.m === 'r' ? IC('repeat') : IC('watch')) + valTxt(f) + '</span></div></div>';
+  }
+  function deHtml(){
+    var rows = D.f.map(function(f, i){ return '<button type="button" class="tmd-row' + (D.last === i + 1 ? ' on' : '') + '" data-dz="ed" data-i="' + i + '"><b class="tmd-num">' + (i + 1) + '</b>' + mini(i + 1) + '<span class="tmd-rn">' + esc(f.n) + '</span><em>' + valTxt(f) + '</em>' + IC('edit') + '</button>'; }).join('');
+    var hist = (D.hist || []).slice(-12);
+    return '<div class="tm-card tmd">'
+      + '<div class="tmd-stage"><button type="button" class="tmd-scene" data-dz="roll" aria-label="Lancer le dé">' + cubeHtml() + '</button><span class="tmd-shadow"></span></div>'
+      + '<div class="tmd-res" id="tmdRes" aria-live="polite">' + resHtml() + '</div>'
+      + '<div class="tm-row tmd-acts"><button type="button" class="tm-btn gold" data-dz="roll">' + IC('dice') + 'Lancer le dé</button><button type="button" class="tm-btn go" data-dz="go" id="tmdGo"' + (D.last ? '' : ' disabled') + '>' + IC('play') + 'Lancer le chrono</button></div>'
+      + '<div class="tmd-opts"><label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdNr"' + (D.nr ? ' checked' : '') + '> Sans répétition (les 6 faces avant de revenir)</label>'
+      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdAuto"' + (D.auto ? ' checked' : '') + '> Lancer le chrono dès que le dé s’arrête</label>'
+      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdC3"' + (D.c3 !== false ? ' checked' : '') + '> 3, 2, 1 avant le départ</label></div>'
+      + (hist.length ? '<div class="tmd-hist"><small>Tirages</small>' + hist.map(function(n){ return mini(n); }).join('') + '<button type="button" class="tmd-hclr" data-dz="hclr" aria-label="Effacer les tirages">' + IC('reset') + '</button></div>' : '')
+      + '</div>'
+      + '<div class="tm-card"><h3>🎲 Fiche du dé</h3><p>Touche une ligne pour changer l’exercice, le temps ou les répétitions.</p><div class="tmd-list">' + rows + '</div>'
+      + '<span class="tm-lab">Même réglage pour les 6 faces</span><div class="tm-chips tmd-all">' + [20, 30, 40, 45, 60].map(function(v){ return '<button type="button" data-dz="all" data-v="' + v + '">' + fmtS(v) + '</button>'; }).join('') + '<button type="button" data-dz="allr" data-v="10">10 rép.</button></div>'
+      + '<button type="button" class="tm-btn" data-dz="def" style="width:100%;margin-top:12px">' + IC('reset') + 'Revenir à la fiche de départ</button></div>';
+  }
+  function deRefresh(){ var r = pane.querySelector('#tmdRes'); if(r) r.innerHTML = resHtml(); pane.querySelectorAll('.tmd-row').forEach(function(b, i){ b.classList.toggle('on', D.last === i + 1); }); var g = pane.querySelector('#tmdGo'); if(g) g.disabled = !D.last; }
+  function rnd(n){ try{ var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }catch(e){ return Math.floor(Math.random() * n); } }
+  function roll(after){
+    if(rolling) return; var cube = pane.querySelector('#tmdCube'), scene = pane.querySelector('.tmd-scene');
+    var n;
+    if(D.nr){ D.pool = (D.pool || []).filter(function(x){ return x >= 1 && x <= 6; }); if(!D.pool.length) D.pool = [1, 2, 3, 4, 5, 6].filter(function(x){ return x !== D.last; }); n = D.pool.splice(rnd(D.pool.length), 1)[0]; }
+    else n = rnd(6) + 1;
+    var f = FACE[n], red = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, dur = red ? 350 : 1400;
+    RX = aim(RX, -f[0], red ? 0 : 2 + rnd(2)); RY = aim(RY, -f[1], red ? 0 : 2 + rnd(2));
+    rolling = true; unlock(false);
+    if(cube){ cube.style.transitionDuration = dur + 'ms'; cube.style.transform = 'rotateX(' + RX + 'deg) rotateY(' + RY + 'deg)'; }
+    if(scene && !red){ scene.classList.remove('bounce'); void scene.offsetWidth; scene.classList.add('bounce'); }
+    var res = pane.querySelector('#tmdRes'); if(res) res.innerHTML = '<div class="tmd-res-0 rl">Le dé roule…</div>';
+    // Petits clacs qui ralentissent, comme un dé sur la table
+    if(!red){ var tks = [0, 110, 230, 360, 510, 680, 880, 1120]; tks.forEach(function(ms, j){ setTimeout(function(){ beep(260 + rnd(160), .03, .07 - j * .006); }, ms); }); }
+    setTimeout(function(){ rolling = false; D.last = n; D.hist = (D.hist || []).concat(n).slice(-30); saveD(); deRefresh(); vib(25); beep(784, .1, .12);
+      var hw = pane.querySelector('.tmd-hist'); if(hw || D.hist.length === 1){ var tmp = document.createElement('div'); tmp.innerHTML = deHtml(); var nh = tmp.querySelector('.tmd-hist'), card = pane.querySelector('.tmd'); if(nh){ if(hw) hw.replaceWith(nh); else if(card) card.appendChild(nh); } }
+      if(after) after(); else if(D.auto) runDe(n - 1);
+    }, dur + 60);
+  }
+  function editFace(i){
+    var f = D.f[i], names = (window.ecEX || []).map(function(e){ return e.name; }).filter(Boolean);
+    var vals = f.m === 'r' ? [5, 8, 10, 12, 15, 20] : [20, 30, 40, 45, 60, 90];
+    var d = sheet('<h4>' + mini(i + 1) + ' Face ' + (i + 1) + '</h4><input class="tm-in" id="tmdN" value="' + esc(f.n) + '" placeholder="Exercice (ex. Planche ventrale)" autocomplete="off" list="tmdDl"><datalist id="tmdDl">' + names.slice(0, 600).map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>'
+      + '<span class="tm-lab">Type</span><div class="tm-chips" id="tmdM"><button type="button" data-mm="t" aria-pressed="' + (f.m !== 'r') + '">⏱ Temps</button><button type="button" data-mm="r" aria-pressed="' + (f.m === 'r') + '">🔁 Répétitions</button></div>'
+      + '<span class="tm-lab" id="tmdVl">' + (f.m === 'r' ? 'Nombre de répétitions' : 'Durée totale') + '</span><div class="tm-chips" id="tmdV">' + vals.map(function(v){ return '<button type="button" data-vv="' + v + '" aria-pressed="' + (f.v === v) + '">' + (f.m === 'r' ? v : fmtS(v)) + '</button>'; }).join('') + '</div>'
+      + '<input class="tm-in" id="tmdVi" style="margin-top:8px" value="' + (f.m === 'r' ? f.v : fmtS(f.v)) + '" placeholder="' + (f.m === 'r' ? 'Autre nombre (ex. 25)' : 'Autre durée (ex. 1\'15 ou 75)') + '" inputmode="text" autocomplete="off">'
+      + '<label class="tm-chk" style="margin-top:12px"><input type="checkbox" id="tmdGd"' + (f.gd ? ' checked' : '') + '> <span id="tmdGdL">' + (f.m === 'r' ? 'Côté gauche puis droit (répétitions par côté)' : 'Partagé gauche / droite (moitié du temps de chaque côté)') + '</span></label>'
+      + '<button type="button" class="tm-btn go" data-k="ok">Valider</button><button type="button" class="tm-btn" data-k="x">Annuler</button>', function(k, dd){
+        if(k !== 'ok') return;
+        var m = dd.querySelector('#tmdM [aria-pressed="true"]').getAttribute('data-mm'), raw = dd.querySelector('#tmdVi').value, v = m === 'r' ? parseInt(raw, 10) : parseT(raw);
+        if(!v || v < 1) v = m === 'r' ? 10 : 30; v = Math.min(m === 'r' ? 500 : 3600, v);
+        D.f[i] = {n:dd.querySelector('#tmdN').value.trim() || f.n || ('Exercice ' + (i + 1)), m:m, v:v, gd:dd.querySelector('#tmdGd').checked}; saveD(); render();
+      });
+    d.addEventListener('click', function(e){
+      var mm = e.target.closest('[data-mm]');
+      if(mm){ var r = mm.getAttribute('data-mm') === 'r'; d.querySelectorAll('[data-mm]').forEach(function(b){ b.setAttribute('aria-pressed', b === mm); });
+        var vs = r ? [5, 8, 10, 12, 15, 20] : [20, 30, 40, 45, 60, 90], dv = r ? 10 : 30;
+        d.querySelector('#tmdV').innerHTML = vs.map(function(v){ return '<button type="button" data-vv="' + v + '" aria-pressed="' + (v === dv) + '">' + (r ? v : fmtS(v)) + '</button>'; }).join('');
+        d.querySelector('#tmdVi').value = r ? dv : fmtS(dv); d.querySelector('#tmdVi').placeholder = r ? 'Autre nombre (ex. 25)' : 'Autre durée (ex. 1\'15 ou 75)';
+        d.querySelector('#tmdVl').textContent = r ? 'Nombre de répétitions' : 'Durée totale';
+        d.querySelector('#tmdGdL').textContent = r ? 'Côté gauche puis droit (répétitions par côté)' : 'Partagé gauche / droite (moitié du temps de chaque côté)'; return; }
+      var vv = e.target.closest('[data-vv]');
+      if(vv){ d.querySelectorAll('[data-vv]').forEach(function(b){ b.setAttribute('aria-pressed', b === vv); }); var r2 = d.querySelector('#tmdM [aria-pressed="true"]').getAttribute('data-mm') === 'r'; d.querySelector('#tmdVi').value = r2 ? vv.getAttribute('data-vv') : fmtS(+vv.getAttribute('data-vv')); }
+    });
+  }
+  // Écran plein du chrono de la face tirée
+  var X = null;
+  function runDe(i){
+    var f = D.f[i]; if(!f) return;
+    if(X) closeDe();
+    var ph = [];
+    if(f.m === 'r'){ if(f.gd) ph = [{lab:'Côté gauche', r:f.v}, {lab:'Côté droit', r:f.v}]; else ph = [{lab:'', r:f.v}]; }
+    else { if(f.gd){ var h = Math.max(1, Math.round(f.v / 2)); ph = [{lab:'Côté gauche', d:h}, {lab:'Côté droit', d:h}]; } else ph = [{lab:'', d:f.v}]; }
+    unlock(true); keepOn(); KA = true; awake(true);
+    var el = document.createElement('div'); el.className = 'tmd-run'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chrono du dé');
+    document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
+    X = {el:el, i:i, f:f, ph:ph, k:0, state:'pret', left:0, endAt:0, sw:0, el2:0, lastS:99, photo:dePhoto(f.n)};
+    X.left = (ph[0].d || 0) * 1000;
+    drawDe();
+    X.iv = setInterval(tickDe, 50);
+    el.addEventListener('click', function(e){ unlock(true); var b = e.target.closest('[data-q]'); if(!b || !X) return; var a = b.getAttribute('data-q');
+      if(a === 'x'){ closeDe(); return; }
+      if(a === 'pp'){ ppDe(); return; }
+      if(a === 'zero'){ zeroDe(); return; }
+      if(a === 'done'){ nextDe(); return; }
+      if(a === 'again'){ var ii = X.i; closeDe(); runDe(ii); return; }
+      if(a === 'reroll'){ closeDe(); window.scrollTo(0, 0); setTimeout(function(){ roll(function(){ runDe(D.last - 1); }); }, 120); return; }
+    });
+    if(D.c3 !== false) go321(startDe, false, f.n); else startDe();
+  }
+  function curP(){ return X.ph[X.k]; }
+  function startDe(){ if(!X) return; var p = curP(); if(p.r){ X.sw = Date.now() - (X.el2 || 0); } else { if(X.left <= 0) X.left = p.d * 1000; X.endAt = Date.now() + X.left; } X.state = 'run'; X.lastS = 99; drawDe(); }
+  function ppDe(){ if(X.state === 'run'){ var p = curP(); if(p.r) X.el2 = Date.now() - X.sw; else X.left = Math.max(0, X.endAt - Date.now()); X.state = 'pause'; drawDe(); } else if(X.state === 'pause' || X.state === 'pret') startDe(); }
+  function zeroDe(){ var p = curP(); X.lastS = 99; if(p.r){ X.el2 = 0; X.sw = Date.now(); } else { X.left = p.d * 1000; X.endAt = Date.now() + X.left; } if(X.state !== 'run') X.state = 'pret'; drawDe(); }
+  function nextDe(){
+    if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.left = (curP().d || 0) * 1000; beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; startDe(); return; }
+    X.state = 'fin'; beep(660, .25); setTimeout(function(){ beep(880, .25); }, 260); setTimeout(function(){ beep(1175, .5); }, 520); vib([200, 100, 200]); drawDe();
+  }
+  function tickDe(){
+    if(!X || X.state !== 'run') return; keepLoud();
+    var p = curP(), t = X.el.querySelector('#tmdT');
+    if(p.r){ if(t) t.innerHTML = fmt(Date.now() - X.sw, false); return; }
+    var left = X.endAt - Date.now(), s = Math.ceil(left / 1000);
+    if(s <= 3 && s >= 1 && s < X.lastS){ X.lastS = s; beep(880, .12); vib(30); X.el.classList.add('hot'); }
+    if(left <= 0){ X.el.classList.remove('hot'); if(t) t.innerHTML = fmt(0, true); nextDe(); return; }
+    if(t) t.innerHTML = fmt(left, true);
+    var ring = X.el.querySelector('#tmdRing'); if(ring) ring.style.strokeDashoffset = (691 * (1 - left / (p.d * 1000))).toFixed(1);
+  }
+  function drawDe(){
+    var p = curP(), f = X.f, fin = X.state === 'fin', run = X.state === 'run';
+    X.el.className = 'tmd-run ' + (fin ? 'fin' : (p.r ? 'reps' : 'time')) + (run ? ' run' : '');
+    var steps2 = X.ph.length > 1 ? '<div class="tmd-sides">' + X.ph.map(function(q, j){ return '<span class="' + (j < X.k || fin ? 'ok' : j === X.k ? 'on' : '') + '">' + q.lab + '</span>'; }).join('') + '</div>' : '';
+    var mid;
+    if(fin) mid = '<div class="tmd-fin"><b>✓</b><strong>Bravo !</strong><span>' + esc(f.n) + ' terminé</span></div>';
+    else if(p.r) mid = '<div class="tmd-reps"><b>' + p.r + '</b><span>répétition' + (p.r > 1 ? 's' : '') + (p.lab ? ' · ' + p.lab.toLowerCase() : '') + '</span><small id="tmdT">' + fmt(X.el2 || 0, false) + '</small></div>';
+    else { var L = X.state === 'run' ? X.endAt - Date.now() : X.left, frac = 1 - L / (p.d * 1000);
+      mid = '<div class="tmd-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110" class="bg"/><circle cx="120" cy="120" r="110" class="fg" id="tmdRing" style="stroke-dashoffset:' + (691 * frac).toFixed(1) + '"/></svg><div><b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause' : X.state === 'pret' ? 'Touche ▶ pour démarrer' : (p.lab || 'C’est parti !')) + '</span></div></div>'; }
+    var ctl = fin ? '<div class="tmd-ctl fin"><button type="button" class="big gold" data-q="reroll">' + IC('dice') + 'Relancer le dé</button><button type="button" data-q="again">' + IC('reset') + 'Refaire</button><button type="button" data-q="x">Fermer</button></div>'
+      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button><button type="button" data-q="pp" aria-label="Pause">' + (run ? IC('pause') : IC('play')) + '<small>' + (run ? 'Pause' : 'Reprendre') + '</small></button></div>'
+      : '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big pp" data-q="pp" aria-label="' + (run ? 'Pause' : 'Démarrer') + '">' + (run ? IC('pause') : IC('play')) + '</button><button type="button" data-q="reroll" aria-label="Relancer le dé">' + IC('dice') + '<small>Dé</small></button></div>';
+    X.el.innerHTML = '<div class="tmd-top"><span class="tmd-face">' + mini(X.i + 1) + '<b>Face ' + (X.i + 1) + '</b></span><span class="stx-sp" style="flex:1"></span><button type="button" class="tmd-x" data-q="x" aria-label="Fermer">' + IC('x') + '</button></div>'
+      + '<div class="tmd-body">' + (X.photo && !fin ? '<img class="tmd-rph" src="' + X.photo + '" alt="">' : '') + '<h2>' + esc(f.n) + '</h2><p class="tmd-sub">' + valTxt(f) + '</p>' + steps2 + mid + '</div>' + ctl;
+  }
+  function closeDe(){ if(!X) return; clearInterval(X.iv); X.el.remove(); X = null; keepOff(); keepSync(); if(!document.querySelector('.tmr, .cl-ov, .clp, .stx, .tmd-run')) document.documentElement.style.overflow = ''; }
+  pane.addEventListener('click', function(e){
+    var b = e.target.closest('[data-dz]'); if(!b || mode !== 'de') return; var a = b.getAttribute('data-dz');
+    if(a === 'roll'){ roll(); return; }
+    if(a === 'go'){ if(D.last) runDe(D.last - 1); return; }
+    if(a === 'ed'){ editFace(+b.getAttribute('data-i')); return; }
+    if(a === 'all'){ var v = +b.getAttribute('data-v'); D.f.forEach(function(f){ f.m = 't'; f.v = f.gd ? v : v; }); saveD(); render(); toast('Les 6 faces à ' + fmtS(v)); return; }
+    if(a === 'allr'){ D.f.forEach(function(f){ f.m = 'r'; f.v = 10; }); saveD(); render(); toast('Les 6 faces à 10 répétitions'); return; }
+    if(a === 'hclr'){ D.hist = []; D.pool = []; saveD(); render(); return; }
+    if(a === 'def'){ sheet('<h4>Revenir à la fiche de départ ?</h4><p>Les 6 faces reprennent les exercices de départ, à 30" chacun.</p><button type="button" class="tm-btn go" data-k="ok">Revenir à la fiche de départ</button><button type="button" class="tm-btn" data-k="x">Annuler</button>', function(k){ if(k === 'ok'){ var h = D.hist; D = deDef(); D.hist = h; saveD(); render(); } }); return; }
+  });
+  pane.addEventListener('change', function(e){ var t = e.target; if(t.id === 'tmdNr'){ D.nr = t.checked; D.pool = []; saveD(); } else if(t.id === 'tmdAuto'){ D.auto = t.checked; saveD(); } else if(t.id === 'tmdC3'){ D.c3 = t.checked; saveD(); } });
+  window.ecDiceTest = {roll:function(){ roll(); }, run:function(i){ runDe(i); }, data:function(){ return D; }};
+
   function render(){
-    var sub = mode === 'multi' ? 'Plusieurs chronos nommés, lancés ensemble ou un par un.' : mode === 'int' ? 'Travail, récup, répétitions et séries, avec le nom de chaque exercice.' : 'Tes timers préparés, sur l’iPad comme sur l’iPhone.';
-    pane.innerHTML = '<div class="tm-hero"><div class="tm-hero-t"><small>Espace coach · Ethik’Coach</small><h3>Timers</h3><p>' + sub + '</p></div><div class="tm-seg" role="tablist"><button type="button" data-m="multi" aria-pressed="' + (mode === 'multi') + '"><span>' + IC('watch') + '</span>Multi-chronos</button><button type="button" data-m="int" aria-pressed="' + (mode === 'int') + '"><span>' + IC('repeat') + '</span>Interval</button><button type="button" data-m="sav" aria-pressed="' + (mode === 'sav') + '"><span>' + IC('folder') + '</span>Enregistrés</button></div></div>'
-      + (mode === 'multi' ? multiHtml() : mode === 'int' ? intHtml() : savedHtml());
+    var sub = mode === 'de' ? 'Lance le dé : il tire l’exercice, puis lance son chrono.' : mode === 'multi' ? 'Plusieurs chronos nommés, lancés ensemble ou un par un.' : mode === 'int' ? 'Travail, récup, répétitions et séries, avec le nom de chaque exercice.' : 'Tes timers préparés, sur l’iPad comme sur l’iPhone.';
+    pane.innerHTML = '<div class="tm-hero"><div class="tm-hero-t"><small>Espace coach · Ethik’Coach</small><h3>Timers</h3><p>' + sub + '</p></div><div class="tm-seg" role="tablist"><button type="button" data-m="multi" aria-pressed="' + (mode === 'multi') + '"><span>' + IC('watch') + '</span>Multi-chronos</button><button type="button" data-m="int" aria-pressed="' + (mode === 'int') + '"><span>' + IC('repeat') + '</span>Interval</button><button type="button" data-m="sav" aria-pressed="' + (mode === 'sav') + '"><span>' + IC('folder') + '</span>Enregistrés</button><button type="button" data-m="de" aria-pressed="' + (mode === 'de') + '"><span>' + IC('dice') + '</span>Dé</button></div></div>'
+      + (mode === 'de' ? deHtml() : mode === 'multi' ? multiHtml() : mode === 'int' ? intHtml() : savedHtml());
     if(mode === 'int'){ var sm = pane.querySelector('#tmSum'); if(sm) sm.textContent = sumTxt(); drawTl(); }
   }
   function refreshTile(it){ var t = pane.querySelector('.tm-t[data-id="' + it.id + '"]'); if(!t) return; var i = M.items.indexOf(it), tmp = document.createElement('div'); tmp.innerHTML = tileHtml(it, i); t.replaceWith(tmp.firstChild); }
@@ -28226,6 +28387,105 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b{min-height:44px;}
     .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b:not(.pri):not([data-pa="show"]){margin-right:auto;}
   }
+</style>
+<style id="ec-tm-dice">
+#ctTimersPane .tm-hero .tm-seg{grid-template-columns:repeat(4, 1fr);}
+.tmd{overflow:hidden;}
+.tmd-stage{position:relative; height:200px; display:grid; place-items:center; margin:-14px -14px 4px; perspective:760px; background:radial-gradient(60% 75% at 50% 42%, rgba(245,196,81,.26), transparent 70%), linear-gradient(180deg, rgba(38,63,88,.06), transparent);}
+.tmd-scene{--hs:112px; --hz:56px; position:relative; z-index:1; width:var(--hs); height:var(--hs); padding:0; border:none; background:none; cursor:pointer; perspective:760px; -webkit-tap-highlight-color:transparent;}
+.tmd-scene.bounce{animation:tmdB 1.4s cubic-bezier(.3,.6,.4,1);}
+@keyframes tmdB{0%{transform:translateY(0) scale(1)} 16%{transform:translateY(-58px) scale(1.06)} 40%{transform:translateY(0) scale(1)} 54%{transform:translateY(-22px)} 70%{transform:translateY(0)} 82%{transform:translateY(-6px)} 100%{transform:translateY(0)}}
+.tmd-cube{position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform 1.4s cubic-bezier(.16,.72,.24,1);}
+.tmd-f{position:absolute; inset:0; display:grid; place-items:center; border-radius:20px; background:linear-gradient(145deg, #FFFFFF 0%, #F1F3F6 60%, #E2E7ED 100%); box-shadow:inset 0 0 0 1.5px rgba(38,63,88,.14), inset 0 -8px 14px rgba(38,63,88,.10), inset 0 6px 10px rgba(255,255,255,.9); -webkit-backface-visibility:hidden; backface-visibility:hidden;}
+.tmd-shadow{position:absolute; left:50%; top:calc(50% + 66px); width:110px; height:18px; transform:translateX(-50%); border-radius:50%; background:radial-gradient(closest-side, rgba(14,26,20,.32), transparent); pointer-events:none;}
+.tmd-pips{display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); width:72%; height:72%;}
+.tmd-pips i{place-self:center; width:72%; aspect-ratio:1; border-radius:50%;}
+.tmd-pips i.on{background:radial-gradient(circle at 35% 30%, #4A6E91 0%, #263F58 55%, #142434 100%); box-shadow:inset 0 1px 2px rgba(0,0,0,.35);}
+.tmd-pips.p1 i.on{width:88%; background:radial-gradient(circle at 35% 30%, #FFDB7A 0%, #E7A92F 60%, #B37B12 100%);}
+.tmd-mini{display:inline-grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; background:#fff; box-shadow:inset 0 0 0 1.5px rgba(38,63,88,.28);}
+.tmd-mini .tmd-pips{width:78%; height:78%;}
+.tmd-res{min-height:64px; display:flex; align-items:center; justify-content:center; margin:2px 0 10px;}
+.tmd-res-0{color:var(--stone); font:600 .9rem/1.3 Inter, sans-serif;}
+.tmd-res-0.rl{animation:tmdP .5s ease-in-out infinite alternate;}
+@keyframes tmdP{to{opacity:.4}}
+.tmd-res-in{display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:16px; background:rgba(46,158,94,.10); box-shadow:inset 0 0 0 1.5px rgba(46,158,94,.35); animation:tmdIn .35s cubic-bezier(.2,.8,.3,1.3);}
+@keyframes tmdIn{from{transform:scale(.9); opacity:0}}
+.tmd-res-in > div{display:flex; flex-direction:column; gap:3px; min-width:0;}
+.tmd-res-in strong{font:800 1.15rem/1.15 'Bricolage Grotesque', sans-serif; color:var(--ink);}
+.tmd-res-in span{display:flex; align-items:center; gap:5px; font:700 .85rem/1.2 Inter, sans-serif; color:#23874F;}
+.tmd-res-in span .tmi{width:16px; height:16px;}
+.tmd-ph{width:58px; height:44px; flex:none; object-fit:cover; border-radius:10px; background:#fff;}
+.tmd-num{display:inline-grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px; background:linear-gradient(160deg, #3CC377, #1F6B43); color:#fff; font:800 1.05rem/1 'Bricolage Grotesque', sans-serif;}
+.tmd-acts .tm-btn{flex:1 1 140px; min-height:52px;}
+.tmd-acts .tm-btn[disabled]{opacity:.45; box-shadow:none;}
+.tmd-opts{margin-top:4px;}
+.tmd-hist{display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:12px; padding-top:10px; border-top:1px solid var(--tm-b, rgba(127,127,127,.18));}
+.tmd-hist small{font:800 .7rem/1 Inter, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--stone); margin-right:4px;}
+.tmd-hist .tmd-mini{width:24px; height:24px; border-radius:6px;}
+.tmd-hclr{margin-left:auto; width:32px; height:32px; display:grid; place-items:center; border:none; border-radius:10px; background:rgba(127,127,127,.12); color:var(--stone); cursor:pointer;}
+.tmd-hclr .tmi{width:16px; height:16px;}
+.tmd-list{display:flex; flex-direction:column; gap:6px; margin-top:8px;}
+.tmd-row{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 10px; border:none; border-radius:14px; background:rgba(127,127,127,.07); color:var(--ink); text-align:left; cursor:pointer; font:inherit; -webkit-tap-highlight-color:transparent; transition:background .2s, box-shadow .2s;}
+.tmd-row .tmd-num{width:30px; height:30px; font-size:.95rem;}
+.tmd-rn{flex:1; min-width:0; font:700 .95rem/1.2 Inter, sans-serif;}
+.tmd-row em{font:700 .78rem/1.2 Inter, sans-serif; font-style:normal; color:var(--stone); white-space:nowrap;}
+.tmd-row > .tmi{width:16px; height:16px; color:var(--stone); flex:none;}
+.tmd-row.on{background:rgba(245,196,81,.18); box-shadow:inset 0 0 0 1.5px rgba(231,169,47,.6);}
+.tmd-all{margin-top:6px;}
+.tm-dlg h4 .tmd-mini{vertical-align:middle; margin-right:6px;}
+/* Écran plein du chrono */
+.tmd-run{position:fixed; inset:0; z-index:1560; display:flex; flex-direction:column; color:#fff; background:radial-gradient(90% 60% at 50% 30%, #2C4A68 0%, #142434 55%, #0A131C 100%); padding:calc(env(safe-area-inset-top, 0px) + 12px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); overflow:auto; animation:tmdIn .25s ease;}
+.tmd-run.reps{background:radial-gradient(90% 60% at 50% 30%, #6B4A12 0%, #2A1D08 58%, #120C04 100%);}
+.tmd-run.fin{background:radial-gradient(90% 60% at 50% 35%, #23874F 0%, #0E3A22 55%, #07160E 100%);}
+.tmd-run.hot .tmd-ring .fg{stroke:#FF8A5B;}
+.tmd-top{display:flex; align-items:center; gap:10px;}
+.tmd-face{display:flex; align-items:center; gap:8px; font:800 .8rem/1 Inter, sans-serif; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.75);}
+.tmd-x{width:46px; height:46px; display:grid; place-items:center; border:none; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; cursor:pointer;}
+.tmd-body{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; min-height:0; padding:8px 0;}
+.tmd-rph{width:min(46vw, 210px); max-height:22vh; object-fit:cover; border-radius:18px; background:#fff; box-shadow:0 10px 30px rgba(0,0,0,.35);}
+.tmd-body h2{margin:4px 0 0; font:800 clamp(1.7rem, 7vw, 3rem)/1.05 'Bricolage Grotesque', sans-serif; letter-spacing:-.02em;}
+.tmd-sub{margin:0; font:700 .95rem/1.2 Inter, sans-serif; color:#F5C451;}
+.tmd-sides{display:flex; gap:6px; margin:4px 0;}
+.tmd-sides span{padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.08); font:800 .78rem/1 Inter, sans-serif; color:rgba(255,255,255,.6);}
+.tmd-sides span.on{background:#F5C451; color:#2A1A06;}
+.tmd-sides span.ok{background:rgba(60,195,119,.3); color:#BFF2D2;}
+.tmd-sides span.ok::before{content:'✓ ';}
+.tmd-ring{position:relative; width:min(68vw, 290px, 38vh); aspect-ratio:1; margin-top:4px;}
+.tmd-ring svg{width:100%; height:100%; transform:rotate(-90deg);}
+.tmd-ring circle{fill:none; stroke-width:12;}
+.tmd-ring .bg{stroke:rgba(255,255,255,.1);}
+.tmd-ring .fg{stroke:#F5C451; stroke-linecap:round; stroke-dasharray:691; transition:stroke .3s;}
+.tmd-ring > div{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+.tmd-ring b{font:800 clamp(2.6rem, 13vw, 4.6rem)/1 'Bricolage Grotesque', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.03em;}
+.tmd-ring b small{font-size:.45em; opacity:.6;}
+.tmd-ring span{font:700 .8rem/1.2 Inter, sans-serif; color:rgba(255,255,255,.65); max-width:70%;}
+.tmd-reps{display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:6px;}
+.tmd-reps b{font:800 clamp(6rem, 32vw, 11rem)/.95 'Bricolage Grotesque', sans-serif; color:#F5C451; letter-spacing:-.05em;}
+.tmd-reps span{font:800 .95rem/1.2 Inter, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.8);}
+.tmd-reps small{margin-top:10px; padding:6px 14px; border-radius:999px; background:rgba(255,255,255,.1); font:700 1rem/1 Inter, sans-serif; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.8);}
+.tmd-fin{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.tmd-fin b{display:grid; place-items:center; width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,.14); font:800 3.4rem/1 Inter, sans-serif; animation:tmdIn .4s cubic-bezier(.2,.8,.3,1.5);}
+.tmd-fin strong{font:800 1.6rem/1.1 'Bricolage Grotesque', sans-serif;}
+.tmd-fin span{color:rgba(255,255,255,.75); font:600 .95rem/1.2 Inter, sans-serif;}
+.tmd-run.fin .tmd-body h2, .tmd-run.fin .tmd-sub{display:none;}
+.tmd-ctl{display:flex; align-items:center; justify-content:center; gap:18px; padding-top:8px;}
+.tmd-ctl button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; width:64px; height:64px; border:none; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+.tmd-ctl button small{font:700 .62rem/1 Inter, sans-serif; color:rgba(255,255,255,.75);}
+.tmd-ctl button .tmi{width:22px; height:22px;}
+.tmd-ctl button.big{width:auto; min-width:88px; height:88px; padding:0 22px; border-radius:44px; background:linear-gradient(160deg, #3CC377, #1F6B43); font:800 1.05rem/1 Inter, sans-serif; box-shadow:0 10px 26px rgba(35,135,79,.45);}
+.tmd-ctl button.big.pp{width:88px; padding:0;}
+.tmd-ctl button.big.pp .tmi{width:34px; height:34px;}
+.tmd-run.run .tmd-ctl button.big.pp{background:rgba(255,255,255,.18); box-shadow:none;}
+.tmd-ctl.fin{flex-direction:column; gap:10px; width:100%; max-width:380px; margin:0 auto;}
+.tmd-ctl.fin button{flex-direction:row; gap:8px; width:100%; height:54px; border-radius:16px; font:800 .95rem/1 Inter, sans-serif;}
+.tmd-ctl.fin button.big{height:62px; border-radius:18px;}
+.tmd-ctl.fin button.gold{background:linear-gradient(160deg, #FFDB7A, #E7A92F); color:#2A1A06; box-shadow:0 10px 26px rgba(231,169,47,.4);}
+@media (orientation:landscape) and (max-height:520px){ .tmd-rph{display:none;} .tmd-ring{width:min(42vh, 230px);} .tmd-body h2{font-size:1.5rem;} .tmd-reps b{font-size:5rem;} }
+:root[data-theme="dark"] .tmd-stage{background:radial-gradient(60% 75% at 50% 42%, rgba(245,196,81,.16), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.03), transparent);}
+:root[data-theme="dark"] .tmd-shadow{background:radial-gradient(closest-side, rgba(0,0,0,.6), transparent);}
+:root[data-theme="dark"] .tmd-res-in span{color:#7EE0A6;}
+:root[data-theme="dark"] .tmd-row{background:rgba(255,255,255,.05);}
+@media (prefers-reduced-motion: reduce){ .tmd-scene.bounce{animation:none;} }
 </style>
 </body>
 </html>
