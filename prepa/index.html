@@ -89,6 +89,12 @@
   .auj .auj-lien { display: block; text-align: center; margin: 10px 0 -4px; border: 0; background: none; color: var(--vert-fonce); font: 600 14px inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; width: 100%; }
   .entete-course .muted { color: rgba(255,255,255,.78); }
   .entete-course svg.profil { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50px; }
+  .apercu { position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 2; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .apercu::-webkit-scrollbar { display: none; }
+  .apercu:empty { display: none; }
+  .apercu .ch { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(15,22,10,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #fff; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(255,255,255,.14); white-space: nowrap; cursor: pointer; font-family: inherit; }
+  .apercu .ch i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .apercu .ch span { font-weight: 400; opacity: .8; }
   .compte { text-align: center; min-width: 78px; flex: none; position: relative; z-index: 1; }
   .compte b { display: block; font-family: var(--titre); font-size: 46px; line-height: .95; color: var(--lime); }
   .compte span { font-size: 12px; text-transform: uppercase; color: rgba(255,255,255,.75); }
@@ -119,7 +125,7 @@
   .auj .det { display: block; margin-top: 4px; font-size: 14.5px; color: var(--texte); }
   .auj .auj-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .auj .auj-btns .btn { margin: 0; padding: 12px; min-height: 46px; font-size: 15px; }
-  .auj .fait-ok { grid-column: span 2; text-align: center; color: var(--vert-fonce); font-weight: 700; padding: 10px; background: var(--vert-clair); border-radius: 999px; }
+  .auj .fait-ok { grid-column: span 2; text-align: center; color: var(--vert-fonce); font-weight: 700; padding: 10px; background: var(--vert-clair); border-radius: 999px; border: 0; font: inherit; font-weight: 700; cursor: pointer; width: 100%; }
   .auj .extra { display: block; width: 100%; text-align: left; border: 0; background: var(--vert-clair); border-radius: 12px; padding: 9px 12px; margin-top: 10px; font: inherit; font-size: 14px; color: var(--vert-fonce); }
   .auj.repos { border-color: var(--bord); }
   .seance .quoi .det { display: block; font-size: 13.5px; color: var(--texte); margin-top: 3px; }
@@ -364,9 +370,23 @@
   .pr-corps > h2:first-child { display: none; }
   .carte.pr-compte { padding: 14px 16px !important; text-align: center; }
   .ag-btns { display: flex; flex-direction: column; gap: 8px; } .ag-btns .btn { margin: 0; }
-  .meteo { display: flex; flex-direction: column; gap: 6px; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 12px 14px; margin: 10px 0; }
+  .meteo { overflow: hidden; display: flex; flex-direction: column; gap: 6px; background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 12px 14px; margin: 10px 0; }
   .meteo-l { display: flex; align-items: center; gap: 10px; font-weight: 600; } .meteo-l .mi { font-size: 26px; line-height: 1; } .meteo-l .muted { font-weight: 400; }
   .meteo-c { display: flex; gap: 8px; font-size: 14.5px; line-height: 1.4; } .meteo-c span:first-child { flex: none; }
+  .meteo .mt-scene { display: block; width: calc(100% + 28px); margin: -12px -14px 4px; height: 92px; border-radius: var(--rayon) var(--rayon) 0 0; }
+  .mt-temp { font: 700 34px var(--titre, sans-serif); } .mt-lib { font: 600 13px Inter, system-ui, sans-serif; }
+  .mt-rayons { animation: mtTourne 24s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .mt-glisse { animation: mtGlisse 9s ease-in-out infinite alternate; } .mt-glisse2 { animation: mtGlisse 12s ease-in-out infinite alternate-reverse; }
+  .mt-goutte { animation: mtTombe .9s linear infinite; } .mt-flocon { animation: mtNeige 2.4s linear infinite; }
+  .mt-eclair { animation: mtEclair 4s steps(1) infinite; } .mt-brume { animation: mtBrume 6s ease-in-out infinite alternate; } .mt-vent { animation: mtVent 3s ease-in-out infinite; }
+  @keyframes mtTourne { to { transform: rotate(360deg); } }
+  @keyframes mtGlisse { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+  @keyframes mtTombe { from { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(22px); opacity: 0; } }
+  @keyframes mtNeige { from { transform: translate(0, -6px); opacity: 0; } 20% { opacity: 1; } to { transform: translate(6px, 26px); opacity: 0; } }
+  @keyframes mtEclair { 0%, 100% { opacity: 0; } 46% { opacity: 1; } 50% { opacity: 0; } 54% { opacity: 1; } 58% { opacity: 0; } }
+  @keyframes mtBrume { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+  @keyframes mtVent { 0% { transform: translateX(-20px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(40px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .mt-scene * { animation: none !important; } }
   .meteo-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--carte); border: 1px dashed var(--bord); border-radius: var(--rayon); padding: 10px 14px; margin: 10px 0; font-size: 14.5px; }
   .meteo-ask b { flex: 1 1 180px; } .meteo-ask .btn { margin: 0; width: auto; padding: 8px 14px; font-size: 14px; }
   .sc-c { overflow: hidden; }
@@ -780,6 +800,7 @@
     <div class="entete-course">
       <div class="compte"><b id="pJ">–</b><span>jours</span></div>
       <div style="position:relative;z-index:1;flex:1"><h1 id="pNom" style="font-size:25px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
+      <div class="apercu" id="pApercu"></div>
       <svg class="profil" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 50 L0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30 L400 50Z" fill="#b5ca2c" fill-opacity=".18"/>
         <path d="M0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30" fill="none" stroke="#b5ca2c" stroke-width="2" stroke-linejoin="round"/>
@@ -2532,7 +2553,7 @@ const PC = (() => {
     });
     const s0 = sess[0] || {};
     return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
-      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
+      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), rpeMontre: s0[193] > 0 && s0[193] <= 100 ? Math.max(1, Math.round(s0[193] / 10)) : null, ressentiMontre: s0[192] != null && s0[192] <= 100 ? s0[192] : null, dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
   }
   const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
   function lireGPX(txt) {
@@ -2709,7 +2730,7 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG, sans carte de fond ni service extérieur) ----------
@@ -2843,6 +2864,7 @@ const PC = (() => {
     const lignes = [];
     if (R.derive != null) lignes.push(`<b>Dérive cardiaque :</b> ${String(R.derive).replace('.', ',')} % ${R.derive <= 0 ? '(aucune dérive, très bien)' : R.derive < 5 ? '(faible, très bien)' : R.derive < 10 ? '(modérée)' : '(importante)'}`);
     if (R.minPrevues) lignes.push(`<b>Durée :</b> ${R.minFaites} min pour ${R.minPrevues} prévues`);
+    if (R.rpeMontre || R.ressentiMontre != null) lignes.push(`<b>Noté sur la montre :</b> ${[R.rpeMontre ? `effort perçu ${R.rpeMontre}/10` : '', R.ressentiMontre != null ? `ressenti « ${['très faible', 'faible', 'normal', 'fort', 'très fort'][Math.round(R.ressentiMontre / 25)]} »` : ''].filter(Boolean).join(' · ')}`);
     if (R.rpeEst) lignes.push(`<b>Effort estimé d’après la FC :</b> ${R.rpeEst}/10`);
     if (R.comp) lignes.push(`<b>Comparaison :</b> ${e(R.comp.txt)}`);
     if (lignes.length) h += `<div class="an-bloc an-l">${lignes.map(l => `<p>${l}</p>`).join('')}</div>`;
@@ -3223,7 +3245,7 @@ const PC = (() => {
       if (rmin <= 5) C.push([sym('tenue'), `Frais au départ (${tmin}°) : garde un vieux tee-shirt ou un sac poubelle sur toi jusqu’au départ, et des gants fins.`]);
       if (pluie >= 50) C.push([sym('pluie'), `Pluie probable (${pluie} %) : casquette, crème anti-frottements aux pieds et sous les bras, affaires sèches pour l’arrivée.`]);
       if (vent >= 25 || raf >= 45) C.push([sym('vent'), `Vent (${vent} km/h) : dans les portions face au vent, abrite-toi derrière un groupe et lâche un peu l’allure.`]);
-      return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+      return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C };
     }
     if (rmax >= 27) C.push([sym('chaud'), `Chaleur (ressenti ${Math.round(rmax)}°) : cours tôt le matin ou le soir, ralentis franchement et pars avec de l’eau.${qual ? ' Pour les fractions, fie-toi à l’effort et à ta FC plutôt qu’à l’allure.' : ''}`]);
     else if (rmax >= 22) C.push([sym('goutte'), `Il fera ${tmax}° : bois avant de partir et prends de l’eau au-delà de 45 min.`]);
@@ -3232,7 +3254,7 @@ const PC = (() => {
     if (pluie >= 60) C.push([sym('pluie'), `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
     if (vent >= 30 || raf >= 50) C.push([sym('vent'), `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
     if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push([sym('horloge'), `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
-    return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+    return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C };
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
@@ -3702,6 +3724,32 @@ function currentWeek(plan) {
   return i > -1 ? i : (t < plan.weeks[0].monday ? 0 : plan.weeks.length - 1);
 }
 
+// Aperçu de la forme dans l'encart du haut : forme (charge), forme du matin, semaine, prochaine séance clé (ligne qui défile, hauteur fixe)
+function apercuForme(P, t) {
+  const el = $('pApercu'); if (!el) return;
+  if (t > S.race.date || t < P.weeks[0].monday) { el.innerHTML = ''; return; }
+  const ch = [];
+  try { const pf = PC.picForme(P, S.feedbacks || {}, t); const E = pf && PC.ETATS_FORME[pf.etat];
+    if (E && pf.nbRetours >= 3) ch.push(`<button type="button" class="ch" data-ap="forme" title="${esc(E.txt)}"><i style="background:${E.c}"></i>Forme <span>${esc(E.nom.toLowerCase())}</span></button>`); } catch (e) {}
+  const m = (P.matin || {})[t];
+  if (m) { const mo = PC.MATIN_L.reduce((a, [k]) => a + (+m[k] || 0), 0) / 4, lib = mo < 2 ? ['en forme', '#3fa34d'] : mo < 2.8 ? ['correct', '#8bbd3c'] : mo < 3.5 ? ['moyen', '#d9b43a'] : ['difficile', '#e0322b'];
+    ch.push(`<button type="button" class="ch" data-ap="matin"><i style="background:${lib[1]}"></i>Ce matin <span>${lib[0]}</span></button>`); }
+  else if (S.matinPasse !== t) ch.push(`<button type="button" class="ch" data-ap="matin"><i style="background:rgba(255,255,255,.5)"></i>Ce matin <span>à remplir</span></button>`);
+  const sw = PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t);
+  if (sw && sw.prevu) { const c = sw.volume === 'haut' || sw.intensite === 'haut' ? '#e0322b' : sw.volume === 'vigilance' || sw.intensite === 'vigilance' ? '#f28c18' : '#b5ca2c';
+    const h = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
+    ch.push(`<button type="button" class="ch" data-ap="semaine"><i style="background:${c}"></i>Semaine <span>${h(sw.fait)} / ${h(sw.prevu)}</span></button>`); }
+  const cle = P.weeks.flatMap(w => w.sessions).filter(x => x.date > t && x.key && x.type !== 'course' && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  if (cle) ch.push(`<button type="button" class="ch" data-ap="${cle.id}"><i style="background:#fff"></i>${esc(fmt(cle.date, { weekday: 'short' }).replace('.', ''))} <span>${esc(cle.title)}</span></button>`);
+  el.innerHTML = ch.join('');
+  el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => {
+    const k = b.dataset.ap;
+    if (k === 'forme') { S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
+    else if (k === 'matin') { if (S.matinPasse === t) { S.matinPasse = null; save(); renderMatin(P); } const z = $('pMatin'); if (z && z.innerHTML.trim()) z.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (k === 'semaine') { const z = document.querySelector('#pAuj .sw'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else renderSession(k);
+  });
+}
 function renderPlan() {
   const P = S.plan, t = today();
   if (S.mode === 'demo') { PC.applyFeedback(P, S.feedbacks, t); save(); }
@@ -3714,6 +3762,7 @@ function renderPlan() {
   { const prepa = P.weeks.filter(w => w.phase !== 'gen'), cwi = currentWeek(P), cur = P.weeks[cwi], k = prepa.indexOf(cur) + 1;
     $('pProg').innerHTML = t > S.race.date ? '' : cur && cur.phase === 'gen' ? `Entretien avant la prépa · elle démarre le ${fmt(prepa[0].monday, { day: 'numeric', month: 'long' })}`
       : k ? `Semaine ${k} sur ${prepa.length}<i><b style="width:${Math.round(k / prepa.length * 100)}%"></b></i>` : ''; }
+  apercuForme(P, t);
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);
   if (P.short) b.push(['alerte', `La course est dans moins de ${P.minWeeks} semaines : ce plan t’aide à arriver en forme, sans viser une grosse progression.`]);
@@ -4935,9 +4984,9 @@ function renderAujourdhui(P) {
     const f = S.feedbacks[principale.id], absent = principale.absent && !f;
     const sous = [principale.durationMin ? hm(principale.durationMin) : '', principale.mainZone ? PC.ZONES[principale.mainZone].nom : ''].filter(Boolean).join(' · ');
     h = `<div class="auj"><div class="auj-tete">Aujourd’hui · ${date}</div>
-      <div class="auj-corps">${icone(principale)}<div style="flex:1"><h2>${esc(principale.title)}</h2><span class="muted">${absent ? 'Absent aujourd’hui : séance mise de côté' : sous}</span>${detailSeance(principale) ? `<span class="det">${esc(detailSeance(principale))}</span>` : ''}</div></div>
+      <div class="auj-corps" data-voir="${principale.id}" style="cursor:pointer">${icone(principale)}<div style="flex:1"><h2>${esc(principale.title)}</h2><span class="muted">${absent ? 'Absent aujourd’hui : séance mise de côté' : sous}</span>${detailSeance(principale) ? `<span class="det">${esc(detailSeance(principale))}</span>` : ''}</div></div>
       ${extras.map(x => `<button type="button" class="extra" data-id="${x.id}">+ ${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</button>`).join('')}
-      ${absent ? '' : `<div class="auj-btns">${f ? `<div class="fait-ok">${f.done ? '✓ Séance notée, bravo' : 'Séance non faite, c’est noté'}</div>` : `<button class="btn second" type="button" data-voir="${principale.id}">Voir la séance</button><button class="btn" type="button" data-noter="${principale.id}">J’ai fait ma séance</button>`}</div>${!f ? `<button class="auj-lien" type="button" data-deplacer="${principale.id}">Un imprévu ? Déplacer cette séance</button>` : ''}`}</div>`;
+      ${absent ? '' : `<div class="auj-btns">${f ? `<button type="button" class="fait-ok" data-voir="${principale.id}">${f.done ? `✓ Séance notée, bravo${(S.activites || {})[principale.id] ? ' · voir l’analyse' : ' · voir'}` : 'Séance non faite, c’est noté · voir'} ›</button>` : `<button class="btn second" type="button" data-voir="${principale.id}">Voir la séance</button><button class="btn" type="button" data-noter="${principale.id}">J’ai fait ma séance</button>`}</div>${!f ? `<button class="auj-lien" type="button" data-deplacer="${principale.id}">Un imprévu ? Déplacer cette séance</button>` : ''}`}</div>`;
   } else {
     const prochaine = toutes.filter(x => x.date > t && !x.extra && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1)[0];
     h = `<div class="auj repos"><div class="auj-tete">Aujourd’hui · ${date}</div><div class="auj-corps"><div class="ico repos">${ICO.repos}</div><div><h2>Repos</h2><span class="muted">Ton corps assimile le travail : c’est là que tu progresses.</span></div></div>
@@ -4957,7 +5006,7 @@ function renderAujourdhui(P) {
   const ma = $('mtAskOui'); if (ma) { ma.onclick = () => activerPosition(() => renderAujourdhui(P)); $('mtAskNon').onclick = () => { lsJ('pc_meteo_non', 1); $('mtAsk').remove(); }; }
   const bv = $('btnBilanVu'); if (bv) bv.onclick = () => { const j = PC.weekday(today()); S.bilanVu = j === 6 ? PC.monday(today()) : PC.addDays(PC.monday(today()), -7); save(); renderAujourdhui(P); };
   $('pAuj').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
-  $('pAuj').querySelectorAll('[data-voir]').forEach(b => b.onclick = () => renderSession(b.dataset.voir));
+  $('pAuj').querySelectorAll('[data-voir]').forEach(b => b.onclick = e => { e.stopPropagation(); renderSession(b.dataset.voir); if (b.classList.contains('fait-ok') && (S.activites || {})[b.dataset.voir]) setTimeout(() => { const el = $('sAnalyse'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); });
   $('pAuj').querySelectorAll('[data-deplacer]').forEach(b => b.onclick = () => { renderSession(b.dataset.deplacer); setTimeout(() => { $('btnMove').click(); $('sDeplacer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
   $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); $('sAvance').hidden = true; $('sRetour').style.display = ''; setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 }
@@ -5049,9 +5098,30 @@ async function geocoder(nom) {
   const g = r && r.results && r.results[0]; if (!g) return null;
   const v = { lat: g.latitude, lon: g.longitude, nom: g.name }; lsJ('pc_geo_' + nom, v); return v;
 }
+// Visuel de la météo du jour : petite scène SVG animée (soleil, nuages, pluie, neige, brume, orage, vent)
+function meteoScene(M) {
+  const c = M.code ?? 0, nuit = false;
+  const type = c === 0 ? 'soleil' : c <= 2 ? 'eclaircie' : c === 3 ? 'nuage' : c <= 48 ? 'brume' : c <= 67 || (c >= 80 && c <= 82) ? 'pluie' : c <= 77 || c === 85 || c === 86 ? 'neige' : c >= 95 ? 'orage' : 'nuage';
+  const ciel = { soleil: ['#5bb4f0', '#bfe4fb'], eclaircie: ['#6aa9da', '#cfe5f3'], nuage: ['#8d9bab', '#d3dbe3'], brume: ['#b7c0c8', '#e6eaee'], pluie: ['#56687c', '#9fb0c1'], neige: ['#9fb4c8', '#e9f0f6'], orage: ['#2f3a4a', '#66768a'] }[type];
+  const nuage = (x, y, k, col, cls) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="${cls || ''}"><path d="M-30 12a14 14 0 0 1 4-27 20 20 0 0 1 38-6 16 16 0 0 1 20 17 12 12 0 0 1-2 16z" fill="${col}"/></g></g>`;
+  let el = '';
+  if (type === 'soleil' || type === 'eclaircie') el += `<g transform="translate(${type === 'soleil' ? 262 : 232} 46) scale(.85)"><g class="mt-rayons">${Array.from({ length: 12 }, (_, i) => `<line x1="0" y1="-30" x2="0" y2="-40" transform="rotate(${i * 30})" stroke="#ffd34d" stroke-width="3.5" stroke-linecap="round"/>`).join('')}</g><circle r="22" fill="#ffd34d"/><circle r="22" fill="url(#mtSoleil)"/></g>`;
+  if (type === 'eclaircie') el += nuage(282, 52, 1, '#fff', 'mt-glisse');
+  if (type === 'nuage' || type === 'pluie' || type === 'orage' || type === 'neige') el += nuage(214, 38, 1.1, type === 'orage' ? '#4a5566' : type === 'pluie' ? '#d5dde6' : '#f4f6f8', 'mt-glisse') + nuage(284, 30, 1.35, type === 'orage' ? '#3a4454' : type === 'pluie' ? '#c3cdd8' : '#ffffff', 'mt-glisse2');
+  if (type === 'pluie' || type === 'orage') el += Array.from({ length: 14 }, (_, i) => `<line class="mt-goutte" style="animation-delay:${(i * 0.13 % 1).toFixed(2)}s" x1="${192 + i * 9}" y1="58" x2="${188 + i * 9}" y2="68" stroke="#dbe9f7" stroke-width="2" stroke-linecap="round"/>`).join('');
+  if (type === 'orage') el += `<path class="mt-eclair" d="M262 50 l-10 18 h9 l-7 16 18-22 h-9 l7-12z" fill="#ffe15a"/>`;
+  if (type === 'neige') el += Array.from({ length: 12 }, (_, i) => `<circle class="mt-flocon" style="animation-delay:${(i * 0.29 % 2.4).toFixed(2)}s" cx="${196 + i * 10}" cy="58" r="2.6" fill="#fff"/>`).join('');
+  if (type === 'brume') el += [24, 40, 56, 70].map((y, i) => `<line class="mt-brume" style="animation-delay:${i * .6}s" x1="${170 + i * 12}" y1="${y}" x2="${340 - i * 8}" y2="${y}" stroke="#fff" stroke-opacity=".75" stroke-width="6" stroke-linecap="round"/>`).join('');
+  if (M.vent >= 25) el += [30, 46, 62].map((y, i) => `<path class="mt-vent" style="animation-delay:${i * .4}s" d="M150 ${y} q30 -8 60 0 t60 0" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+  const lib = { soleil: 'Grand soleil', eclaircie: 'Éclaircies', nuage: 'Nuageux', brume: 'Brume', pluie: M.pluie >= 60 ? 'Pluie' : 'Averses', neige: 'Neige', orage: 'Orage' }[type] + (M.vent >= 25 ? ' et vent' : '');
+  const clair = type === 'orage' || type === 'pluie';
+  return `<svg class="mt-scene" viewBox="0 0 400 92" preserveAspectRatio="xMinYMid slice" role="img" aria-label="${lib}"><defs><linearGradient id="mtCiel${type}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ciel[0]}"/><stop offset="1" stop-color="${ciel[1]}"/></linearGradient><radialGradient id="mtSoleil"><stop offset=".6" stop-color="#ffe38a" stop-opacity="0"/><stop offset="1" stop-color="#ffb02e" stop-opacity=".55"/></radialGradient></defs>
+    <rect width="400" height="92" fill="url(#mtCiel${type})"/>${el}
+    <text x="18" y="44" class="mt-temp" fill="${clair ? '#fff' : '#17324a'}">${M.tmax}°</text><text x="18" y="66" class="mt-lib" fill="${clair ? '#fff' : '#17324a'}">${lib} · min ${M.tmin}°</text></svg>`;
+}
 function meteoHTML(M, titre) {
   if (!M) return '';
-  return `<div class="meteo"><div class="meteo-l"><span class="mi">${M.ico}</span><span>${titre} · ${M.tmin}° → ${M.tmax}°<br><span class="muted">${M.pluie >= 20 ? 'pluie ' + M.pluie + ' %' : 'pas de pluie prévue'} · vent ${M.vent} km/h</span></span></div>
+  return `<div class="meteo">${meteoScene(M)}<div class="meteo-l"><span>${titre}<br><span class="muted">${M.pluie >= 20 ? 'pluie ' + M.pluie + ' %' : 'pas de pluie prévue'} · vent ${M.vent} km/h</span></span></div>
     ${M.conseils.map(c => `<div class="meteo-c"><span>${c[0]}</span><span>${esc(c[1])}</span></div>`).join('') || '<div class="meteo-c"><span>' + sym('ok') + '</span><span>Conditions agréables : profite !</span></div>'}</div>`;
 }
 async function remplirMeteo(el, date, s, titre, pos) {
@@ -5098,9 +5168,13 @@ const AIDE = [
     <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : la veille de chaque séance vers 19 h, et quand Benoît te répond.</p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
     <p>C’est ton écran de chaque jour. Tu y trouves, de haut en bas :</p>
-    <ul><li><b>Ta forme du matin</b> (voir la rubrique dédiée).</li>
-    <li><b>La séance du jour</b> : « Voir la séance » pour le détail, « J’ai fait ma séance » pour la noter, « Un imprévu ? Déplacer cette séance » pour la changer de jour.</li>
-    <li><b>La météo du jour</b> et ses conseils, si tu les as activés.</li>
+    <ul><li><b>L’encart du haut</b> : le compte à rebours, ta semaine de prépa et, en bas, une ligne d’aperçu qui défile : <b>ta forme</b> (en construction, équilibre, pic de forme…), <b>ta forme de ce matin</b>, <b>le temps fait cette semaine</b> par rapport au prévu, et ta <b>prochaine séance clé</b>. Touche une pastille pour aller au détail.</li>
+    <li><b>Une alerte rouge</b> si une séance ou ta semaine a nettement dépassé ce qui était prévu (voir « Montre connectée et séances faites »). Touche « Compris » pour la fermer.</li>
+    <li><b>Ta forme du matin</b> (voir la rubrique dédiée).</li>
+    <li><b>La séance du jour</b> : touche-la pour la voir en détail, « J’ai fait ma séance » pour la noter, « Un imprévu ? Déplacer cette séance » pour la changer de jour. Une fois faite, « Séance notée · voir l’analyse » ouvre directement son analyse.</li>
+    <li><b>Ta semaine</b> : le volume (temps fait / prévu) et l’intensité (minutes en Z4-Z5 faites / prévues), avec la part du temps en Z1-Z2. Vert = dans le plan, orange = en avance sur le prévu à ce jour, rouge = au-dessus du prévu.</li>
+    <li><b>Ajouter une séance faite</b> : importe le fichier d’une séance, même faite en dehors du plan.</li>
+    <li><b>La météo du jour</b>, avec une illustration du temps qu’il fera, et ses conseils, si tu les as activés.</li>
     <li><b>À venir</b> : tes prochaines séances.</li>
     <li><b>Le bilan de ta semaine</b>, le dimanche et le lundi.</li>
     <li><b>Le mot de Benoît</b>, replié après la première lecture : touche-le pour le relire.</li></ul>
@@ -5119,7 +5193,7 @@ const AIDE = [
     <p>Une <b>semaine allégée</b> revient régulièrement : moins de volume pour assimiler le travail. Ne la « rattrape » pas, elle est faite pour ça.</p>` },
   { id: 'seance', ico: 'course', t: 'Lire et faire une séance', h: `
     <p>Une séance est découpée en <b>blocs</b> (échauffement, corps de séance, retour au calme). Chaque bloc donne sa durée, sa <b>zone</b> (Z1 à Z5, voir « Zones et intensité ») et, si tu as renseigné ta FC max ou un chrono, ta fourchette de <b>fréquence cardiaque</b> et d’<b>allure</b>.</p>
-    <ul><li><b>${sym('montre')} Montre connectée</b> : COROS et Garmin (dès l’ouverture), Suunto bientôt. Relie ton compte dans <b>Profil › Connecter ma montre</b> et tes séances de course, trail et vélo partent directement sur ta montre (les 3 prochains jours chaque nuit, ou à la demande). Avec Garmin, une séance modifiée dans ton plan est aussi mise à jour sur ta montre.</li>
+    <ul><li><b>${sym('montre')} Montre connectée</b> (Garmin, COROS ; Suunto bientôt) : tes séances arrivent toutes seules sur ta montre. Voir « Montre connectée et séances faites ».</li>
     <li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
     <li><b>Démarrer la séance guidée</b> : l’appli te guide bloc par bloc : minuteur, voix et bips à chaque changement de bloc. Laisse l’écran allumé. À la fin, tu notes ta séance.</li>
     <li><b>Une séance de côtes ou de trail</b> précise le dénivelé à chercher : adapte avec le terrain que tu as près de chez toi.</li></ul>
@@ -5132,13 +5206,22 @@ const AIDE = [
     <li><b>${sym('stats')} Le fichier de ma montre</b> (facultatif) : voir « Analyse de séance ».</li></ul>
     <p>C’est avec ces retours que le plan s’ajuste : plus tu notes, plus il colle à toi. Une séance faite en avance ? Ouvre-la et touche « Tu l’as faite en avance ? Noter ma séance ».</p>` },
   { id: 'analyse', ico: 'stats', t: 'Analyse de séance (fichier de montre)', h: `
-    <p>Dans <b>Noter ma séance</b>, touche « Importer » et choisis le fichier de ta séance : <b>.FIT, .GPX, .TCX ou .ZIP</b>. L’appli calcule :</p>
-    <ul><li>le temps passé dans chaque zone de fréquence cardiaque, la FC moyenne et maximale ;</li>
+    <p>Avec une <b>montre reliée</b> (Garmin, COROS), l’analyse se fait toute seule après la synchronisation. Sinon, dans <b>Noter ma séance</b> ou sur l’accueil (« Ajouter une séance faite »), choisis le fichier de ta séance : <b>.FIT, .GPX, .TCX ou .ZIP</b>. L’appli calcule :</p>
+    <ul><li>le temps passé dans chaque zone de fréquence cardiaque (couleurs des zones Garmin : gris Z1, bleu Z2, vert Z3, orange Z4, rouge Z5), la FC moyenne et maximale ;</li>
+    <li>le <b>tracé du parcours</b>, coloré selon ta zone cardiaque (les 200 premiers et derniers mètres sont masqués pour ne pas montrer d’où tu pars) ;</li>
+    <li>la <b>courbe d’altitude</b> avec ta <b>vitesse ascensionnelle</b> (m/h en montée), la courbe d’<b>allure</b> (ou de <b>vitesse</b> à vélo) et la courbe de <b>FC</b>, colorées selon ta zone ;</li>
     <li>l’allure, l’allure corrigée de la pente (trail), le dénivelé, les kilomètres un par un ;</li>
     <li>tes fractions (régularité), la dérive cardiaque sur les sorties longues ;</li>
     <li>un verdict « comme prévu » ou « hors zone », et la comparaison avec ta séance précédente du même type.</li></ul>
-    <p>Si la séance n’était pas encore notée, la durée et l’effort se remplissent tout seuls. <b>Benoît voit ton analyse</b> et peut la commenter : tu reçois alors une notification.</p>
+    <p>Si la séance n’était pas encore notée, la durée et l’effort se remplissent tout seuls : l’<b>effort perçu et le ressenti notés sur ta montre</b> en fin de séance (Garmin : « Effort perçu » et « Comment vous sentiez-vous ? ») sont repris, sinon l’effort est estimé d’après ta FC. <b>Benoît voit ton analyse</b> et peut la commenter : tu reçois alors une notification.</p>
     <p><b>Récupérer le fichier</b> : le lien « Comment récupérer le fichier ? » donne la marche à suivre pour Garmin, COROS, Suunto, Polar, Apple Watch, Strava (exporter le fichier d’origine) et ton téléphone.</p>` },
+  { id: 'montre', ico: 'montre', t: 'Montre connectée et séances faites', h: `
+    <p><b>Relier ta montre</b> : <b>Profil › Connecter ma montre</b>. Garmin et COROS sont disponibles, Suunto arrive. Tu te connectes une fois sur le site de la marque, puis tout se fait seul.</p>
+    <ul><li><b>Vers la montre</b> : tes séances de course, trail et vélo partent dans l’appli de ta montre (les 3 prochains jours chaque nuit, ou « Envoyer mes 7 prochains jours »), avec les étapes, les répétitions et tes fourchettes de FC. Avec Garmin, une séance modifiée ou déplacée est mise à jour sur ta montre.</li>
+    <li><b>Depuis la montre</b> : <b>toutes les séances</b> que tu enregistres remontent dans l’appli, quelques minutes après la synchronisation (Garmin), ou à l’ouverture de l’appli et chaque nuit (COROS). Elles sont analysées et la séance prévue est cochée.</li>
+    <li><b>Séance hors plan</b> : une séance qui ne correspond à rien de prévu (une 2e sortie, de la natation, du vélo…) s’ajoute au jour concerné comme « séance hors plan ». Elle compte dans ta charge et dans ta semaine, sans changer ton plan.</li>
+    <li><b>Effort perçu et ressenti</b> : note-les sur ta montre en fin de séance, ils remontent avec la séance.</li></ul>
+    <p><b>Alertes</b> : si une séance dépasse nettement ce qui était prévu (bien plus longue, ou beaucoup plus de temps en Z3-Z5 qu’une séance facile ne le permet), ou si ta semaine dépasse le volume ou l’intensité prévus, tu reçois une alerte et Benoît aussi. Ce n’est pas un reproche : c’est le signal de garder la séance suivante facile et de bien récupérer.</p>` },
   { id: 'zones', ico: 'coeur', t: 'Zones et intensité', h: `
     <table class="aide-t"><thead><tr><th>Zone</th><th>% FC max</th><th>Effort</th><th>Ressenti</th></tr></thead><tbody>
       <tr><td><b>Z1</b> récup</td><td>&lt; 68 %</td><td>1-2</td><td>Tu pourrais chanter</td></tr>

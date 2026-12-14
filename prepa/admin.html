@@ -2130,7 +2130,7 @@ const PC = (() => {
     });
     const s0 = sess[0] || {};
     return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
-      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
+      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), rpeMontre: s0[193] > 0 && s0[193] <= 100 ? Math.max(1, Math.round(s0[193] / 10)) : null, ressentiMontre: s0[192] != null && s0[192] <= 100 ? s0[192] : null, dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
   }
   const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
   function lireGPX(txt) {
@@ -2307,7 +2307,7 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG, sans carte de fond ni service extérieur) ----------
@@ -2441,6 +2441,7 @@ const PC = (() => {
     const lignes = [];
     if (R.derive != null) lignes.push(`<b>Dérive cardiaque :</b> ${String(R.derive).replace('.', ',')} % ${R.derive <= 0 ? '(aucune dérive, très bien)' : R.derive < 5 ? '(faible, très bien)' : R.derive < 10 ? '(modérée)' : '(importante)'}`);
     if (R.minPrevues) lignes.push(`<b>Durée :</b> ${R.minFaites} min pour ${R.minPrevues} prévues`);
+    if (R.rpeMontre || R.ressentiMontre != null) lignes.push(`<b>Noté sur la montre :</b> ${[R.rpeMontre ? `effort perçu ${R.rpeMontre}/10` : '', R.ressentiMontre != null ? `ressenti « ${['très faible', 'faible', 'normal', 'fort', 'très fort'][Math.round(R.ressentiMontre / 25)]} »` : ''].filter(Boolean).join(' · ')}`);
     if (R.rpeEst) lignes.push(`<b>Effort estimé d’après la FC :</b> ${R.rpeEst}/10`);
     if (R.comp) lignes.push(`<b>Comparaison :</b> ${e(R.comp.txt)}`);
     if (lignes.length) h += `<div class="an-bloc an-l">${lignes.map(l => `<p>${l}</p>`).join('')}</div>`;
@@ -2821,7 +2822,7 @@ const PC = (() => {
       if (rmin <= 5) C.push([sym('tenue'), `Frais au départ (${tmin}°) : garde un vieux tee-shirt ou un sac poubelle sur toi jusqu’au départ, et des gants fins.`]);
       if (pluie >= 50) C.push([sym('pluie'), `Pluie probable (${pluie} %) : casquette, crème anti-frottements aux pieds et sous les bras, affaires sèches pour l’arrivée.`]);
       if (vent >= 25 || raf >= 45) C.push([sym('vent'), `Vent (${vent} km/h) : dans les portions face au vent, abrite-toi derrière un groupe et lâche un peu l’allure.`]);
-      return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+      return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C };
     }
     if (rmax >= 27) C.push([sym('chaud'), `Chaleur (ressenti ${Math.round(rmax)}°) : cours tôt le matin ou le soir, ralentis franchement et pars avec de l’eau.${qual ? ' Pour les fractions, fie-toi à l’effort et à ta FC plutôt qu’à l’allure.' : ''}`]);
     else if (rmax >= 22) C.push([sym('goutte'), `Il fera ${tmax}° : bois avant de partir et prends de l’eau au-delà de 45 min.`]);
@@ -2830,7 +2831,7 @@ const PC = (() => {
     if (pluie >= 60) C.push([sym('pluie'), `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
     if (vent >= 30 || raf >= 50) C.push([sym('vent'), `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
     if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push([sym('horloge'), `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
-    return { date, tmin, tmax, pluie, vent, raf, ico: METEO_ICO(code), conseils: C };
+    return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C };
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
