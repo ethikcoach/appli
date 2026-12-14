@@ -1977,7 +1977,7 @@ const PC = (() => {
     const mot = e => e === 'haut' ? 'au-dessus du prévu' : e === 'vigilance' ? 'en avance sur le prévu à ce jour' : 'dans le plan';
     return `<div class="sw"><div class="sw-t"><b>${tu ? 'Ta' : 'Sa'} semaine ${r.index || ''}</b><span>${r.nbFaites}/${r.nbPrevues} séance${r.nbPrevues > 1 ? 's' : ''}${r.horsPlan ? ` · ${r.horsPlan} hors plan` : ''}</span></div>
       <div class="sw-l"><span>Volume</span><em class="${cl(r.volume)}">${hmn(r.fait)} / ${hmn(r.prevu)} · ${mot(r.volume)}</em></div>${barre(r.fait, r.prevu, r.prevuADate, r.volume)}
-      <div class="sw-l"><span>Intensité (Z4-Z5)</span><em class="${cl(r.intensite)}">${r.intFait} / ${r.intPrevu} min · ${mot(r.intensite)}</em></div>${barre(r.intFait, r.intPrevu, r.intPrevuADate, r.intensite)}
+      <div class="sw-l"><span>Intensité (Z4-Z5)</span><em class="${cl(r.intensite)}">${!r.intPrevu && !r.intFait ? 'aucune prévue' : `${r.intFait} / ${r.intPrevu} min · ${mot(r.intensite)}`}</em></div>${barre(r.intFait, r.intPrevu, r.intPrevuADate, r.intensite)}
       ${r.partFacile != null ? `<p class="sw-n">${r.partFacile} % du temps en Z1-Z2 (facile)${r.partFacile >= 75 ? ', bonne base' : ', vise plutôt 80 %'}.</p>` : ''}
       <p class="sw-n">Trait plein : prévu sur la semaine${r.prevuADate < r.prevu ? ' · trait fin : prévu jusqu’à aujourd’hui' : ''}.</p></div>`;
   }
