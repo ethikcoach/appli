@@ -26883,8 +26883,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
   function nextDe(){
     if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.cnt = 0; X.left = (curP().d || 0) * 1000; X.lastS = 99; X.el.classList.remove('hot'); beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; drawDe(); return; }
     // Fini : petit ✓ puis retour au dé pour relancer
-    X.state = 'fin'; beep(660, .25); setTimeout(function(){ beep(880, .25); }, 260); setTimeout(function(){ beep(1175, .5); }, 520); vib([200, 100, 200]); drawDe();
-    setTimeout(function(){ backToDie(false); }, 1300);
+    X.state = 'fin'; beep(660, .25); setTimeout(function(){ beep(880, .25); }, 260); setTimeout(function(){ beep(1175, .5); }, 520); vib([200, 100, 200]); backToDie(false);
   }
   function backToDie(rollNow){
     closeDe();
@@ -26913,7 +26912,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     else { var L = X.state === 'run' ? X.endAt - Date.now() : X.left;
       mid = ring(1 - L / (p.d * 1000), '<b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause · touche pour reprendre' : X.state === 'pret' ? (p.lab ? p.lab + ' · touche pour lancer' : 'Touche pour lancer') : (p.lab || 'C’est parti !')) + '</span>', 'pp', run ? 'Mettre en pause' : 'Démarrer'); }
     var ctl = fin ? ''
-      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" data-q="unrep" aria-label="Enlever une répétition"' + (X.cnt ? '' : ' disabled') + '><b class="m1">−1</b><small>Erreur</small></button><button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button></div>'
+      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button></div>'
       : '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big pp" data-q="pp" aria-label="' + (run ? 'Pause' : 'Démarrer') + '">' + (run ? IC('pause') : IC('play')) + '</button><button type="button" data-q="reroll" aria-label="Relancer le dé">' + IC('dice') + '<small>Dé</small></button></div>';
     X.el.innerHTML = '<div class="tmd-top"><span class="tmd-face">' + mini(X.i + 1) + '<b>Face ' + (X.i + 1) + '</b></span><span class="stx-sp" style="flex:1"></span><button type="button" class="tmd-x" data-q="x" aria-label="Fermer">' + IC('x') + '</button></div>'
       + '<div class="tmd-body">' + (X.photo && !fin ? '<img class="tmd-rph" src="' + X.photo + '" alt="">' : '') + '<h2>' + esc(f.n) + '</h2><p class="tmd-sub">' + valTxt(f) + '</p>' + steps2 + mid + '</div>' + ctl;
