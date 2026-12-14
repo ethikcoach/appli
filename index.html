@@ -23197,10 +23197,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function hTxt(h){ var m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) + ' h' + (m[2] !== '00' ? ' ' + m[2] : '') : ''; }
   var LIEUX = ['Studio', 'Domicile', 'Extérieur', 'Visio'];
   var MAT_KW = [['TRX', /trx|sangle/], ['Kettlebell', /kettlebell|\bkb\b/], ['Haltères', /halter/], ['Élastiques', /elasti|\bband/], ['Swiss ball', /swiss|ballon/], ['Médecine-ball', /medecine|med ball|slam/], ['Step / box', /\bbox\b|\bstep\b|\bbanc\b/], ['Barre', /\bbarre\b/], ['Corde à sauter', /corde/], ['Disques', /disque/], ['Bosu', /bosu/], ['Plots / cerceaux', /plot|cerceau|cone/], ['Échelle de rythme', /echelle/]];
-  // Matériel à emporter à domicile, client par client (prénom, puis le matériel de sa séance)
+  // Matériel : une ligne dans chaque séance à domicile, et un récap de tout le matériel de la journée en bas
+  function matLine(s, done){ var m = s.lieu === 'Domicile' && !done ? matOf([s]) : []; return m.length ? '<small class="cl-pi-mat">' + IC('folder') + '<span>À emporter : <b>' + esc(m.join(', ')) + '</b></span></small>' : ''; }
   function matList(L){
-    var rows = L.map(function(x){ var m = matOf([x.s]); return m.length ? '<li><b>' + esc(String(x.c.nom || '').split(' ')[0]) + '</b><span>' + (x.s.h ? esc(hTxt(x.s.h)) + ' · ' : '') + esc(m.join(', ')) + '</span></li>' : ''; }).join('');
-    return rows ? '<div class="cl-td-mat cl-mat2">' + IC('folder') + '<div><b class="cl-mat2-t">À emporter à domicile</b><ul>' + rows + '</ul></div></div>' : '';
+    var m = matOf(L.map(function(x){ return x.s; }));
+    return m.length ? '<div class="cl-td-mat cl-mat2">' + IC('folder') + '<div><b class="cl-mat2-t">Tout le matériel de la journée</b><span class="cl-mat2-c">' + m.map(function(k){ return '<i>' + esc(k) + '</i>'; }).join('') + '</span></div></div>' : '';
   }
   function matOf(list){ var m = {}; list.forEach(function(x){ (x.ex || []).forEach(function(l){ var n = nz(l[0]); MAT_KW.forEach(function(k){ if(k[1].test(n)) m[k[0]] = 1; }); }); }); return Object.keys(m); }
   var FB_Q = ['Trop facile', 'Bien dosé', 'Trop dur', 'En forme', 'Fatigué(e)', 'Douleur'];
@@ -23374,9 +23375,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function item(x, full){
       var s = x.s, c = x.c, done = isDone(s), fut = isoD(s) > todayIso(), n = s.ex.length - (s.w || 0), tom = s.d === addDays(todayIso(), 1);
       var lk = {Studio:'st', Domicile:'do', 'Extérieur':'ex', Visio:'vi'}[s.lieu] || 'no', stt = done ? ['d', 'Faite'] : fut ? ['p', 'Prévue'] : ['a', 'À faire'];
-      var pmat = full && s.lieu === 'Domicile' && !done ? matOf([s]) : [];
-      return '<div class="cl-pi l-' + lk + (s.pm ? ' pm' : '') + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + (s.pm ? '<span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n || s.lieu ? ' ' : '') : '') + esc([s.lieu, s.ti, s.pm ? s.n : s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + (pmat.length ? '<small class="cl-pi-mat">' + IC('folder') + '<span>À emporter : <b>' + esc(pmat.join(', ')) + '</b></span></small>' : '') + '</button>'
-        + (full ? '<span class="cl-pi-act">' + (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span>' : '') + '</div>';
+      return '<div class="cl-pi l-' + lk + (s.pm ? ' pm' : '') + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + (s.pm ? '<span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n || s.lieu ? ' ' : '') : '') + esc([s.lieu, s.ti, s.pm ? s.n : s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + '</button>'
+        + (full ? '<span class="cl-pi-act">' + (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span>' + matLine(s, done).replace('class="cl-pi-mat"', 'class="cl-pi-mat td2-mat"') : '') + '</div>';
     }
     function kpis(M, from, to){
       var a = 0, d = 0, f = 0, cl = {}, t = todayIso();
@@ -23515,7 +23515,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var s = x.s, c = x.c, done = s.ok === 1;
       var isNow = cur && cur.s === s;
       return '<div class="cl-td td2-r' + (done ? ' done' : '') + (isNow ? ' now' : '') + (demain ? ' tom' : '') + '" data-tc="' + esc(c.id) + '" data-ts="' + esc(s.id) + '"><span class="cl-td-h">' + esc(hTxt(s.h) || '—') + '</span><i class="td2-dot">' + (done ? IC('check') : '') + '</i>' + tdAv(c) + '<span class="cl-td-m"><b>' + esc(c.nom) + (isNow ? ' <em class="cl-now-b">' + (cur.gap < 0 ? 'bientôt' : 'maintenant') + '</em>' : '') + '</b><small>' + tdMeta(s) + '</small></span><span class="td2-acts">'
-        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<button type="button" class="cl-td-ok td2-undo" data-a="tdundo" aria-label="Séance faite : toucher deux fois pour annuler">Faite</button>' : '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button>' + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span></div>';
+        + (demain ? '<button type="button" class="cl-td-b" data-a="tdwa">' + IC('send') + 'Rappel</button>' : done ? '<button type="button" class="cl-td-ok td2-undo" data-a="tdundo" aria-label="Séance faite : toucher deux fois pour annuler">Faite</button>' : '<button type="button" class="cl-td-b td2-ok" data-a="tdok" aria-label="Marquer la séance comme faite">' + IC('check') + '<span>Faite</span></button>' + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-a="tdgo" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-a="tdshow" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span>' + matLine(s, done || demain).replace('class="cl-pi-mat"', 'class="cl-pi-mat td2-mat"') + '</div>';
     }
     var dom = tod.filter(function(x){ return x.s.lieu === 'Domicile' && x.s.ok !== 1; }), mat = matOf(dom.map(function(x){ return x.s; }));
     var pct = tod.length ? Math.round(nDone / tod.length * 100) : 0;
@@ -28208,10 +28208,10 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   .cl-mat2{display:flex; align-items:flex-start; gap:10px;}
   .cl-mat2 > svg{flex:none; margin-top:2px;}
   .cl-mat2 .cl-mat2-t{display:block; margin-bottom:4px;}
-  .cl-mat2 ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px;}
-  .cl-mat2 li{display:flex; gap:8px; flex-wrap:wrap; font-size:.92em;}
-  .cl-mat2 li b{font-weight:800; min-width:72px;}
-  .cl-mat2 li span{opacity:.85;}
+  .cl-mat2 .cl-mat2-c{display:flex; flex-wrap:wrap; gap:6px;}
+  .cl-mat2 .cl-mat2-c i{font-style:normal; font-weight:700; font-size:.88em; padding:4px 10px; border-radius:999px; background:rgba(201,151,30,.16); color:#B9770E;}
+  .td2-r:has(.td2-mat), .cl-pi:has(.td2-mat){flex-wrap:wrap;}
+  .td2-mat{flex:1 1 100%; margin:2px 0 0; padding:7px 10px; border-radius:12px; background:rgba(201,151,30,.12); font-size:.8rem;}
   @media (max-width:600px){
     .cl-plan .cl-pl-tl .cl-pi{flex-wrap:wrap; align-items:flex-start; row-gap:10px; padding:12px 12px 12px 16px;}
     .cl-plan .cl-pl-tl .cl-pi-h{padding-top:8px; min-width:50px;}
@@ -28220,7 +28220,9 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
     .cl-plan .cl-pl-tl .cl-pi-m b{font-size:1rem; line-height:1.25; overflow-wrap:anywhere;}
     .cl-plan .cl-pl-tl .cl-pi-m b .cl-st{display:inline-block; margin-left:4px; vertical-align:middle;}
     .cl-plan .cl-pl-tl .cl-pi-m small{white-space:normal; overflow:visible; text-overflow:clip;}
-    .cl-plan .cl-pl-tl .cl-pi-act{flex:1 1 100%; justify-content:flex-end; padding-top:10px; border-top:1px solid rgba(127,127,127,.16);}
+    .cl-plan .cl-pl-tl .cl-pi-act{flex:none; align-self:center;}
+    .cl-plan .cl-pl-tl .cl-pi:has([data-pa="wa"]) .cl-pi-act{flex:1 1 100%; justify-content:flex-end; padding-top:10px; border-top:1px solid rgba(127,127,127,.16);}
+    .cl-plan .cl-pl-tl .cl-pi-m .cl-pi-mat b{font-size:inherit; line-height:inherit; display:inline;}
     .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b{min-height:44px;}
     .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b:not(.pri):not([data-pa="show"]){margin-right:auto;}
   }
