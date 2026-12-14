@@ -225,9 +225,10 @@
   .demo-barre.on { display: flex; }
   .demo-barre input { width: auto; padding: 6px 8px; font-size: 14px; flex: 1; max-width: 170px; }
   .demo-barre span { flex: none; color: var(--lime); font-weight: 600; }
-  .onglets { display: flex; background: #e6e9dc; border-radius: 999px; padding: 4px; margin: 14px 0 2px; }
-  .onglets button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 10px; font-size: 14.5px; font-weight: 600; color: var(--gris); min-height: 42px; font-family: inherit; }
-  .onglets button.on { background: var(--carte); color: var(--foret); box-shadow: 0 1px 3px rgba(38,51,31,.15); }
+  .onglets { display: flex; gap: 6px; padding: 6px; margin: 12px -6px 6px; position: sticky; top: 4px; z-index: 5; border-radius: 22px; background: color-mix(in srgb, var(--gris-clair) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .onglets button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px solid var(--bord); background: var(--carte); border-radius: 16px; padding: 10px 6px; font-size: 14.5px; font-weight: 700; color: var(--foret); min-height: 64px; font-family: inherit; box-shadow: 0 2px 8px rgba(38,51,31,.08); cursor: pointer; transition: background .15s, color .15s; }
+  .onglets button .sym { width: 24px; height: 24px; color: var(--vert-fonce); } .onglets button span { line-height: 1.15; text-align: center; }
+  .onglets button.on { background: linear-gradient(150deg, var(--foret), var(--vert-fonce)); border-color: transparent; color: #fff; box-shadow: 0 4px 14px rgba(38,51,31,.28); } .onglets button.on .sym { color: var(--lime); }
   .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
   .chiffres div { background: var(--carte); border-radius: 14px; padding: 12px 8px; text-align: center; border: 1px solid rgba(225,229,214,.8); }
   .chiffres b { display: block; font-family: var(--titre); font-size: 26px; line-height: 1; color: var(--foret); }
@@ -553,7 +554,7 @@
   html[data-theme=dark] .bandeau, html[data-theme=dark] [class*="bandeau"] { background: #2a2a1a !important; color: var(--texte) !important; }
   html[data-theme=dark] [style*="#fdf3e2"], html[data-theme=dark] [style*="#fbefdc"], html[data-theme=dark] [style*="#e8f0fb"], html[data-theme=dark] [style*="#fff7e0"], html[data-theme=dark] [style*="#fff6e0"], html[data-theme=dark] [style*="#fdf1e4"], html[data-theme=dark] [style*="#f3f7e8"], html[data-theme=dark] [style*="#f7f5fc"], html[data-theme=dark] [style*="#e6f1d4"], html[data-theme=dark] [style*="#eef0ea"], html[data-theme=dark] [style*="#ece7f8"], html[data-theme=dark] [style*="#fdf1e4"] { background: #262f1f !important; color: var(--texte) !important; }
   html[data-theme=dark] .action-plan, html[data-theme=dark] details.mot-r summary, html[data-theme=dark] .fil-groupe .fil-t, html[data-theme=dark] .chiffres b, html[data-theme=dark] .tuiles b, html[data-theme=dark] .allure, html[data-theme=dark] .prix-achat, html[data-theme=dark] .contact-b a, html[data-theme=dark] .ligne.jourj .barre, html[data-theme=dark] .pl-lap { color: var(--texte); }
-  html[data-theme=dark] .onglets { background: #141a11; } html[data-theme=dark] .onglets button { color: var(--gris); } html[data-theme=dark] .onglets button.on { background: #2c3a22; color: var(--texte); }
+  html[data-theme=dark] .onglets button { background: #1c2416; color: var(--texte); border-color: #2c3a22; } html[data-theme=dark] .onglets button .sym { color: var(--lime); } html[data-theme=dark] .onglets button.on { background: linear-gradient(150deg, #2c3a22, #4a6a1f); color: #fff; }
   html[data-theme=dark] .bandeau.alerte { background: #33261a; color: #f0c08a; } html[data-theme=dark] .bandeau.info { background: #1f2b17; color: #c8de8a; }
   html[data-theme=dark] .seance.repos, html[data-theme=dark] .cal-j.off { background: #1e1b28; border-color: #4a3f6b; } html[data-theme=dark] .ico.repos { background: #2b2540; color: #b9a6f0; }
   html[data-theme=dark] .ico.renfo { background: #2a2e26; color: #c4c9bd; } html[data-theme=dark] .ico.recup { background: #1c2e2b; color: #7cc4b8; }
@@ -828,7 +829,7 @@
     <div id="pAvenir"></div>
     </div>
     <div id="vPlan" hidden>
-    <div class="onglets" role="tablist"><button type="button" data-v="semaine" role="tab">Semaine</button><button type="button" data-v="ensemble" role="tab">Vue d’ensemble</button><button type="button" data-v="stats" role="tab">Stats</button></div>
+    <div class="onglets" role="tablist"><button type="button" data-v="semaine" role="tab"><i data-s="agenda"></i><span>Semaine</span></button><button type="button" data-v="ensemble" role="tab"><i data-s="progres"></i><span>Vue d’ensemble</span></button><button type="button" data-v="stats" role="tab"><i data-s="stats"></i><span>Stats</span></button></div>
     <div class="legende" id="pLegende"><span class="leg-gen" hidden><i style="background:var(--ph-gen)"></i>Entretien</span><span><i style="background:var(--ph-base)"></i>Fondations</span><span><i style="background:var(--ph-dev)"></i>Développement</span><span><i style="background:var(--ph-spec)"></i>Spécifique</span><span><i style="background:var(--ph-taper)"></i>Affûtage</span><span><i style="background:var(--ph-allege)"></i>Semaine allégée</span></div>
     <div id="vEnsemble"></div>
     <div id="vStats"></div>
