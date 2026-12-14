@@ -23197,6 +23197,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function hTxt(h){ var m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? (+m[1]) + ' h' + (m[2] !== '00' ? ' ' + m[2] : '') : ''; }
   var LIEUX = ['Studio', 'Domicile', 'Extérieur', 'Visio'];
   var MAT_KW = [['TRX', /trx|sangle/], ['Kettlebell', /kettlebell|\bkb\b/], ['Haltères', /halter/], ['Élastiques', /elasti|\bband/], ['Swiss ball', /swiss|ballon/], ['Médecine-ball', /medecine|med ball|slam/], ['Step / box', /\bbox\b|\bstep\b|\bbanc\b/], ['Barre', /\bbarre\b/], ['Corde à sauter', /corde/], ['Disques', /disque/], ['Bosu', /bosu/], ['Plots / cerceaux', /plot|cerceau|cone/], ['Échelle de rythme', /echelle/]];
+  // Matériel à emporter à domicile, client par client (prénom, puis le matériel de sa séance)
+  function matList(L){
+    var rows = L.map(function(x){ var m = matOf([x.s]); return m.length ? '<li><b>' + esc(String(x.c.nom || '').split(' ')[0]) + '</b><span>' + (x.s.h ? esc(hTxt(x.s.h)) + ' · ' : '') + esc(m.join(', ')) + '</span></li>' : ''; }).join('');
+    return rows ? '<div class="cl-td-mat cl-mat2">' + IC('folder') + '<div><b class="cl-mat2-t">À emporter à domicile</b><ul>' + rows + '</ul></div></div>' : '';
+  }
   function matOf(list){ var m = {}; list.forEach(function(x){ (x.ex || []).forEach(function(l){ var n = nz(l[0]); MAT_KW.forEach(function(k){ if(k[1].test(n)) m[k[0]] = 1; }); }); }); return Object.keys(m); }
   var FB_Q = ['Trop facile', 'Bien dosé', 'Trop dur', 'En forme', 'Fatigué(e)', 'Douleur'];
   function fbLine(s){ var f = s.fb; if(!f || !(f.r || f.n)) return ''; return '<p class="cl-fb">' + (f.r ? '<b>Ressenti ' + f.r + '/10</b>' : '') + (f.n ? '<span>« ' + esc(f.n) + ' »</span>' : '') + '</p>'; }
@@ -23369,8 +23374,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     function item(x, full){
       var s = x.s, c = x.c, done = isDone(s), fut = isoD(s) > todayIso(), n = s.ex.length - (s.w || 0), tom = s.d === addDays(todayIso(), 1);
       var lk = {Studio:'st', Domicile:'do', 'Extérieur':'ex', Visio:'vi'}[s.lieu] || 'no', stt = done ? ['d', 'Faite'] : fut ? ['p', 'Prévue'] : ['a', 'À faire'];
-      return '<div class="cl-pi l-' + lk + (s.pm ? ' pm' : '') + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + (s.pm ? '<span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n || s.lieu ? ' ' : '') : '') + esc([s.lieu, s.ti, s.pm ? s.n : s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + '</button>'
-        + (full ? (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>')) : '') + '</div>';
+      var pmat = full && s.lieu === 'Domicile' && !done ? matOf([s]) : [];
+      return '<div class="cl-pi l-' + lk + (s.pm ? ' pm' : '') + (done ? ' done' : fut ? ' fut' : '') + '" data-pc="' + esc(c.id) + '" data-ps="' + esc(s.id) + '"><span class="cl-pi-h">' + esc(hTxt(s.h) || '—') + '</span><em class="cl-pi-av" style="background:' + avCol(c.nom) + '">' + esc(ini(c.nom)) + '</em><button type="button" class="cl-pi-m" data-pa="open"><b>' + esc(c.nom) + ' <i class="cl-st ' + stt[0] + '">' + stt[1] + '</i></b><small>' + (s.pm ? '<span class="cl-pmb">🧠 ' + PM_LAB + '</span>' + (s.n || s.lieu ? ' ' : '') : '') + esc([s.lieu, s.ti, s.pm ? s.n : s.tir && !done ? 'Tirage studio' : n + ' ex.'].filter(Boolean).join(' · ')) + '</small>' + (full && s.fb && s.fb.r ? '<small class="cl-pi-fb">Ressenti ' + s.fb.r + '/10' + (s.fb.n ? ' · ' + esc(s.fb.n) : '') + '</small>' : '') + (pmat.length ? '<small class="cl-pi-mat">' + IC('folder') + '<span>À emporter : <b>' + esc(pmat.join(', ')) + '</b></span></small>' : '') + '</button>'
+        + (full ? '<span class="cl-pi-act">' + (done ? '<span class="cl-td-ok">' + IC('check') + '</span>' : (tom ? '<button type="button" class="cl-td-b" data-pa="wa">' + IC('send') + 'Rappel</button>' : '') + (s.pm ? '' : '<button type="button" class="cl-td-b pri" data-pa="go" aria-label="Chrono">' + IC('play') + '</button><button type="button" class="cl-td-b" data-pa="show" aria-label="Présenter">' + IC('screen') + '</button>')) + '</span>' : '') + '</div>';
     }
     function kpis(M, from, to){
       var a = 0, d = 0, f = 0, cl = {}, t = todayIso();
@@ -23382,8 +23388,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if(PV.v === 'jour'){
         var L = M[PV.d] || [];
         h = kpis(M, PV.d, PV.d) + (L.length ? '<div class="cl-pl-tl">' + L.map(function(x){ return item(x, true); }).join('') + '</div>' : '<p class="cl-pl-none cl-pl-empty">' + IC('calendar') + 'Aucune séance ce jour-là.</p>');
-        var mat = matOf(L.filter(function(x){ return x.s.lieu === 'Domicile' && !isDone(x.s); }).map(function(x){ return x.s; }));
-        if(mat.length) h += '<p class="cl-td-mat">' + IC('folder') + '<span><b>À emporter à domicile</b> ' + esc(mat.join(', ')) + '</span></p>';
+        h += matList(L.filter(function(x){ return x.s.lieu === 'Domicile' && !isDone(x.s); }));
       } else if(PV.v === 'semaine'){
         var m = monOf(PV.d);
         h = kpis(M, m, addDays(m, 6)) + '<div class="cl-pwg">';
@@ -23517,7 +23522,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return '<div class="cl-today td2"><div class="td2-head">' + cal + '<span class="td2-ttl"><b>Aujourd’hui</b><small>' + (tod.length ? tod.length + ' séance' + (tod.length > 1 ? 's' : '') + ' · ' + nDone + ' faite' + (nDone > 1 ? 's' : '') : 'Aucune séance') + (tom.length ? ' · demain ' + tom.length : '') + '</small></span><button type="button" class="cl-plan-go" data-a="plan">' + IC('calendar') + 'Planning</button></div>'
       + (tod.length ? '<div class="td2-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' : '')
       + '<div class="td2-list">' + (tod.length ? tod.map(function(x){ return row(x, false); }).join('') : '<p class="cl-td-none">Aucune séance prévue aujourd’hui.</p>') + '</div>'
-      + (mat.length ? '<p class="cl-td-mat">' + IC('folder') + '<span><b>À emporter à domicile</b> ' + esc(mat.join(', ')) + '</span></p>' : '')
+      + matList(dom)
       + (tom.length ? '<div class="cl-today-t2">Demain</div><div class="td2-list">' + tom.map(function(x){ return row(x, true); }).join('') + '</div>' : '')
       + '</div>';
   }
@@ -25022,7 +25027,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return W;
   }
   window.ecTimerStore = {ready:function(){ return READY; }, list:function(){ return D.timers || []; }, set:function(a){ D.timers = a; save(); }};
-  window.ecClientsTest = {hw:function(id, i){ var c = clientById(id); return homework(c.nom, c.s[i || 0]); }, run:function(id, i, o){ var c = clientById(id); openTimer(c.nom, c.s[i || 0], o || {t:1}); }, recs:function(id){ var c = clientById(id); return c && c.recs; }, sync:SY, open:function(n, x, o){ openTimer(n, x, o); }, ai:function(id){ aiSheet(clientById(id)); }, present:function(n, x, o){ return present(n, x, o || {}); }, stamp:stamp, fuzzy:function(n){ var e = exFuzzy(n); return e ? e.name : ''; }, autoSide:autoSide, parseVal:parseVal, expandLine:expandLine, buildSteps:buildSteps, exFor:function(n){ var e = exFor(n); return e ? e.name : ''; }, data:function(){ return D; }};
+  window.ecClientsTest = {plan:function(v, d){ return planning(v, d); }, hw:function(id, i){ var c = clientById(id); return homework(c.nom, c.s[i || 0]); }, run:function(id, i, o){ var c = clientById(id); openTimer(c.nom, c.s[i || 0], o || {t:1}); }, recs:function(id){ var c = clientById(id); return c && c.recs; }, sync:SY, open:function(n, x, o){ openTimer(n, x, o); }, ai:function(id){ aiSheet(clientById(id)); }, present:function(n, x, o){ return present(n, x, o || {}); }, stamp:stamp, fuzzy:function(n){ var e = exFuzzy(n); return e ? e.name : ''; }, autoSide:autoSide, parseVal:parseVal, expandLine:expandLine, buildSteps:buildSteps, exFor:function(n){ var e = exFor(n); return e ? e.name : ''; }, data:function(){ return D; }};
   load().then(function(){ render(); SY.run(); });
   render();
 })();
@@ -28193,6 +28198,32 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   @media not all and (orientation:landscape) and (max-height:520px){ .stx.clt .clt-zero{bottom:38px;} }
   /* Le texte sous le temps passe sur 2 lignes étroites pour laisser la place au bouton « Zéro » */
   .stx.clt .clt-ringw #cltState{display:block; max-width:56%; margin-left:auto; margin-right:auto; white-space:normal; text-align:center; line-height:1.2;}
+</style>
+<style id="cl-plan-day2">
+  /* Planning (jour) sur téléphone : nom sur toute la largeur, boutons sur une ligne à part, matériel par client */
+  .cl-pi-mat{display:flex; align-items:center; gap:5px; margin-top:3px; color:#B9770E !important; font-weight:600;}
+  .cl-pi-mat svg{width:14px; height:14px; flex:none;}
+  .cl-pi-mat b{font-weight:800; font-size:inherit; font-family:inherit; color:inherit;}
+  .cl-pi-act{display:flex; align-items:center; gap:8px; flex:none;}
+  .cl-mat2{display:flex; align-items:flex-start; gap:10px;}
+  .cl-mat2 > svg{flex:none; margin-top:2px;}
+  .cl-mat2 .cl-mat2-t{display:block; margin-bottom:4px;}
+  .cl-mat2 ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px;}
+  .cl-mat2 li{display:flex; gap:8px; flex-wrap:wrap; font-size:.92em;}
+  .cl-mat2 li b{font-weight:800; min-width:72px;}
+  .cl-mat2 li span{opacity:.85;}
+  @media (max-width:600px){
+    .cl-plan .cl-pl-tl .cl-pi{flex-wrap:wrap; align-items:flex-start; row-gap:10px; padding:12px 12px 12px 16px;}
+    .cl-plan .cl-pl-tl .cl-pi-h{padding-top:8px; min-width:50px;}
+    .cl-plan .cl-pl-tl .cl-pi-av{margin-top:2px;}
+    .cl-plan .cl-pl-tl .cl-pi-m{flex:1 1 0; min-width:0;}
+    .cl-plan .cl-pl-tl .cl-pi-m b{font-size:1rem; line-height:1.25; overflow-wrap:anywhere;}
+    .cl-plan .cl-pl-tl .cl-pi-m b .cl-st{display:inline-block; margin-left:4px; vertical-align:middle;}
+    .cl-plan .cl-pl-tl .cl-pi-m small{white-space:normal; overflow:visible; text-overflow:clip;}
+    .cl-plan .cl-pl-tl .cl-pi-act{flex:1 1 100%; justify-content:flex-end; padding-top:10px; border-top:1px solid rgba(127,127,127,.16);}
+    .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b{min-height:44px;}
+    .cl-plan .cl-pl-tl .cl-pi-act .cl-td-b:not(.pri):not([data-pa="show"]){margin-right:auto;}
+  }
 </style>
 </body>
 </html>
