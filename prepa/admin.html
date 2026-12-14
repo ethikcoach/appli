@@ -1695,7 +1695,7 @@ const PC = (() => {
     const rev = (plan.rev || 1) + 1;
     fresh.weeks.forEach((w, i) => {
       const old = plan.weeks[i];
-      const past = old ? old.sessions.filter(s => s.date < today) : [];
+      const past = old ? old.sessions.filter(s => s.date < today || s.horsPlan) : [];
       const next = w.sessions.filter(s => s.date >= today).map(s => Object.assign(s, { id: s.type === 'course' ? s.id : `${s.id}.${rev}` }));
       w.sessions = past.concat(next);
       if (old && old.monday + '' <= today && today < addDays(old.monday, 7)) { w.adapted = old.adapted; w.notes = old.notes.slice(); }
@@ -1897,6 +1897,52 @@ const PC = (() => {
       }
     }
   }
+  // Séance faite en dehors du plan (récupérée d'une montre ou importée) : ajoutée au jour concerné comme séance « en plus »
+  function seanceHorsPlan(plan, { date, minutes, velo, zone, titre, famille, sportNom }) {
+    if (famille === 'velo') velo = true;
+    const w = plan.weeks.find(x => x.monday <= date && date < addDays(x.monday, 7)); if (!w) return null;
+    const mn = Math.max(5, Math.round(minutes || 30)), z = Math.min(5, Math.max(1, zone || 2));
+    const x = makeSession('hp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), date, velo ? 'velo' : 'ef', mn, plan.race);
+    Object.assign(x, { title: titre || ((sportNom || ({ velo: 'Vélo', marche: 'Marche', renfo: 'Renfo', autre: 'Activité' })[famille] || (velo ? 'Vélo' : 'Course')) + ' hors plan'), extra: true, horsPlan: true, key: false, durationMin: mn, mainZone: z, famille: famille || (velo ? 'velo' : 'course'),
+      blocks: [{ label: 'Séance libre', min: mn, zone: z, detail: 'Faite en dehors du plan : elle compte dans ta charge d’entraînement.' }] });
+    delete x.appPayload;
+    w.sessions.push(x);
+    w.sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
+    return x;
+  }
+
+  // Dépassement par rapport au prévu (volume et intensité) : séance du jour et semaine en cours. acts = analyses de la semaine (sans celle-ci).
+  function depassement(plan, s, R, acts) {
+    const out = [], min = x => Math.round(x / 60), Z = R.zones || null, fcmax = plan.fcmax;
+    const zMin = z => Z ? (Z[z - 1] || 0) / 60 : 0, intense = zMin(4) + zMin(5), tot = Z ? Z.reduce((a, b) => a + b, 0) / 60 : 0;
+    const prevuZ = zz => (s.blocks || []).reduce((t, b) => t + (b.rep ? b.rep.n * ((zz.includes(b.rep.work.zone) ? b.rep.work.sec : 0) + (b.rep.rec && zz.includes(b.rep.rec.zone) ? b.rep.rec.sec : 0)) / 60 : zz.includes(b.zone) ? b.min || 0 : 0), 0);
+    const faites = Math.round((R.duree || 0) / 60);
+    if (!s.horsPlan) {
+      const prevues = s.durationMin || 0;
+      if (prevues && faites >= prevues * 1.3 && faites - prevues >= 15) out.push({ k: 'volume', txt: `Séance bien plus longue que prévu : ${faites} min pour ${prevues} prévues.` });
+      if (Z && fcmax && tot > 10) {
+        const facile = (s.mainZone || 2) <= 2 && !prevuZ([4, 5]);
+        if (facile && (intense >= 10 || (zMin(3) + intense) / tot >= 0.35)) out.push({ k: 'intensite', txt: `Séance prévue facile, mais ${Math.round(zMin(3) + intense)} min en Z3 et plus (dont ${Math.round(intense)} min en Z4-Z5).` });
+        else if (!facile) { const p45 = prevuZ([4, 5]), p5 = prevuZ([5]); if (intense > p45 * 1.5 + 8) out.push({ k: 'intensite', txt: `Beaucoup plus d’intensité que prévu : ${Math.round(intense)} min en Z4-Z5 pour environ ${Math.round(p45)} min prévues.` });
+          else if (zMin(5) > p5 * 1.5 + 5) out.push({ k: 'intensite', txt: `Beaucoup de temps en Z5 : ${Math.round(zMin(5))} min pour environ ${Math.round(p5)} min prévues.` }); }
+      }
+    } else {
+      if (Z && fcmax && intense >= 10) out.push({ k: 'intensite', txt: `Séance en plus avec ${Math.round(intense)} min en Z4-Z5 : c’est de l’intensité qui s’ajoute à ton plan.` });
+      else if (faites >= 60) out.push({ k: 'volume', txt: `Séance en plus de ${faites} min, qui s’ajoute à ton plan.` });
+    }
+    // semaine : temps réalisé (toutes séances faites, hors plan compris) par rapport au temps prévu
+    const w = plan.weeks.find(x => x.monday <= s.date && s.date < addDays(x.monday, 7));
+    if (w) {
+      const prevuSem = w.sessions.filter(x => !x.extra && !x.absent && x.type !== 'course' && x.type !== 'repos').reduce((t, x) => t + (x.durationMin || 0), 0);
+      const ids = new Set(w.sessions.map(x => x.id)); let fait = faites, intSem = intense;
+      for (const [id, r] of Object.entries(acts || {})) if (ids.has(id) && id !== s.id) { fait += Math.round((r.duree || 0) / 60); if (r.zones) intSem += ((r.zones[3] || 0) + (r.zones[4] || 0)) / 60; }
+      const intPrevu = w.sessions.filter(x => !x.extra && !x.absent).reduce((t, x) => t + (x.blocks || []).reduce((u, b) => u + (b.rep ? b.rep.n * ((b.rep.work.zone >= 4 ? b.rep.work.sec : 0)) / 60 : b.zone >= 4 ? b.min || 0 : 0), 0), 0);
+      if (prevuSem && fait > prevuSem * 1.2 && fait - prevuSem >= 30) out.push({ k: 'semaine', cle: 'sem:' + w.monday, txt: `Semaine déjà à ${Math.floor(fait / 60)} h ${String(fait % 60).padStart(2, '0')} pour ${Math.floor(prevuSem / 60)} h ${String(prevuSem % 60).padStart(2, '0')} prévues (+${Math.round((fait / prevuSem - 1) * 100)} %).` });
+      if (fcmax && intSem > intPrevu * 1.5 + 15) out.push({ k: 'semaine_int', cle: 'semi:' + w.monday, txt: `Cette semaine : ${Math.round(intSem)} min en Z4-Z5 pour environ ${Math.round(intPrevu)} min prévues.` });
+    }
+    return out.length ? out : null;
+  }
+
   function ajouterCoursePrep(plan, { date, name, km, dplus }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Date manquante';
     if (date < today) return 'Cette date est passée';
@@ -2044,7 +2090,7 @@ const PC = (() => {
     });
     const s0 = sess[0] || {};
     return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
-      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
+      debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
   }
   const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
   function lireGPX(txt) {
@@ -2057,7 +2103,7 @@ const PC = (() => {
       const hr = tag(c, 'hr') || tag(c, 'heartrate');
       return { t: ts != null ? ts - t0 : null, hr: hr ? +hr : null, d: null, alt: tag(c, 'ele') != null ? +tag(c, 'ele') : null, lat, lon };
     }).filter(p => p.t != null);
-    return finirTrace({ points, laps: [], debut: new Date(t0 * 1000).toISOString(), sport: 'course' });
+    return finirTrace({ points, laps: [], debut: new Date(t0 * 1000).toISOString(), sport: 'course', famille: /<type>\s*(cycling|biking|road_biking|mountain_biking)/i.test(txt) ? 'velo' : /<type>\s*(hiking|walking)/i.test(txt) ? 'marche' : 'course' });
   }
   function lireTCX(txt) {
     const tps = [...txt.matchAll(/<Trackpoint\b[^>]*>([\s\S]*?)<\/Trackpoint>/gi)];
@@ -2073,7 +2119,20 @@ const PC = (() => {
       const st = Date.parse(m[1]) / 1000 - t0, du = +(tag(m[2], 'TotalTimeSeconds') || 0), ah = tag(m[2], 'AverageHeartRateBpm'), mh = tag(m[2], 'MaximumHeartRateBpm');
       return { t0: st, t1: st + du, d: tag(m[2], 'DistanceMeters') != null ? +tag(m[2], 'DistanceMeters') : null, hr: ah ? +tag(ah, 'Value') : null, hrMax: mh ? +tag(mh, 'Value') : null };
     }).filter(l => l.t1 > l.t0);
-    return finirTrace({ points, laps, debut: new Date(t0 * 1000).toISOString(), sport: /Sport="Running"/i.test(txt) ? 'course' : 'course' });
+    return finirTrace({ points, laps, debut: new Date(t0 * 1000).toISOString(), sport: /Sport="Running"/i.test(txt) ? 'course' : 'course', famille: /Sport="Biking"/i.test(txt) ? 'velo' : /Sport="Other"/i.test(txt) ? 'autre' : 'course' });
+  }
+  // Sport du fichier FIT (champ sport / sub_sport de la session) : famille pour le rattachement, nom pour l'affichage
+  function familleFIT(sp, sub) {
+    if (sp == null || sp === 1) return 'course';
+    if (sp === 2) return 'velo';
+    if (sp === 11 || sp === 17) return 'marche';
+    if (sp === 10 || sp === 4) return 'renfo';
+    return 'autre';
+  }
+  function nomSportFIT(sp, sub) {
+    if (sp == null || sp === 1) return sub === 3 ? 'Trail' : sub === 1 ? 'Tapis' : 'Course';
+    if (sp === 10) return sub === 20 ? 'Renfo' : sub === 26 ? 'Cardio' : sub === 43 || sub === 44 ? 'Yoga' : 'Entraînement';
+    return ({ 2: 'Vélo', 4: 'Cardio en salle', 5: 'Natation', 11: 'Marche', 17: 'Randonnée', 12: 'Ski de fond', 13: 'Ski alpin', 15: 'Aviron', 19: 'Pagaie', 41: 'Kayak', 37: 'Paddle', 6: 'Basket', 7: 'Football', 8: 'Tennis', 3: 'Transition', 9: 'Football américain', 26: 'Pêche', 31: 'Escalade', 33: 'Équitation', 36: 'Patin', 43: 'Golf' })[sp] || 'Activité';
   }
   // Distance par GPS si le fichier n'en donne pas, tri, nettoyage
   function finirTrace(tr) {
@@ -2179,7 +2238,8 @@ const PC = (() => {
           : { k: 'ok', txt: `Partie intense bien réalisée : ${Math.round(faitDur)} min en Z3 et plus, pour environ ${Math.round(prevuDur)} min prévues.` };
       }
     }
-    const ecartDuree = minPrevues ? Math.round((minFaites / minPrevues - 1) * 100) : null;
+    if (s.horsPlan) verdict = { k: 'info', txt: 'Séance faite en dehors du plan : elle compte dans ta charge d’entraînement.' + (fcmax && hrN ? ` Répartition : ${Math.round((parZ(1) + parZ(2)) * 100)} % en Z1-Z2 (facile), ${Math.round(parZ(3) * 100)} % en Z3, ${Math.round((parZ(4) + parZ(5)) * 100)} % en Z4-Z5 (intense).` : '') };
+    const ecartDuree = minPrevues && !s.horsPlan ? Math.round((minFaites / minPrevues - 1) * 100) : null;
     // comparaison avec la dernière séance du même type (efficacité = vitesse / FC)
     let comp = null; const pr = ctx.prec;
     if (pr && pr.allure && allure && pr.hrMoy && hrMoy) {
@@ -2315,6 +2375,7 @@ const PC = (() => {
     const tuiles = [[fmtDuree(R.duree), 'durée'], [R.dist ? km(R.dist) : '—', 'distance'], R.velo ? [R.vitesse ? String(R.vitesse).replace('.', ',') + ' km/h' : '—', 'vitesse moyenne'] : [R.allure ? fmtAllure(R.allure) + '/km' : '—', R.allureGap ? `allure (${fmtAllure(R.allureGap)} ajustée pente)` : 'allure moyenne'],
       [R.dplus ? `${R.dplus} m` : '—', 'D+'], [R.hrMoy ? `${R.hrMoy}` : '—', 'FC moyenne'], [R.charge != null ? R.charge : '—', 'charge']];
     let h = `<div class="an-tuiles">${tuiles.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+    if (R.alerte && R.alerte.length) h += `<div class="an-alerte"><b>Attention : au-dessus de ce qui était prévu</b>${R.alerte.map(x => `<p>${e(x.txt)}</p>`).join('')}<p class="an-note">Récupère bien avant la prochaine séance intense. Benoît est prévenu.</p></div>`;
     if (R.commentaire) h += `<div class="an-com ${R.verdict ? 'v-' + R.verdict.k : ''}">${e(R.commentaire)}</div>`;
     if (opt.coachNote) h += `<div class="an-coach"><b>${sym('message')} Le mot de Benoît</b><p>${e(opt.coachNote)}</p></div>`;
     // zones cardiaques
@@ -2353,7 +2414,7 @@ const PC = (() => {
 .an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
 .an-svg{width:100%;height:auto;display:block}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
 .an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
-.an-l p{margin:4px 0;font-size:14px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
+.an-l p{margin:4px 0;font-size:14px}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
 
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
@@ -2733,7 +2794,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -3535,6 +3596,7 @@ async function afficherAthlete(id) {
       : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
       : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Week-end, indispo' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
       : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
+    + (P.depassements || []).filter(d => d.date >= addJ(t, -7)).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
