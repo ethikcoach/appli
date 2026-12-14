@@ -333,6 +333,31 @@
   .matin .mini svg { width: 100%; height: 100%; }
   .matin .aide-m { font-size: 12px; color: var(--gris, #5d6166); grid-column: 2; display: flex; justify-content: space-between; margin-top: -6px; }
   .bulle { border-radius: 14px; padding: 9px 12px; margin: 8px 0; max-width: 88%; font-size: 14.5px; white-space: pre-line; }
+  /* Messagerie : une seule conversation, la plus récente en bas */
+  .msg-tete { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; padding: 10px 12px; margin: 14px 0 6px; }
+  .msg-tete img { width: 44px; height: 44px; border-radius: 50%; background: var(--vert-clair); flex: none; }
+  .msg-tete div { flex: 1; min-width: 0; } .msg-tete b { display: block; font-size: 16.5px; color: var(--foret); } .msg-tete span { font-size: 13px; color: var(--gris); }
+  .msg-tel { width: 44px; height: 44px; border-radius: 50%; background: var(--vert-clair); color: var(--vert-fonce); display: flex; align-items: center; justify-content: center; flex: none; }
+  .msg-tel .sym { width: 22px; height: 22px; }
+  .msg-fil { padding: 4px 0 8px; }
+  .msg-jour { text-align: center; margin: 16px 0 6px; } .msg-jour span { display: inline-block; font-size: 12px; font-weight: 600; color: var(--gris); background: var(--carte); border: 1px solid var(--bord); border-radius: 999px; padding: 3px 12px; }
+  .msg-nouveau { display: flex; align-items: center; gap: 8px; color: #c0281f; font-size: 12px; font-weight: 700; margin: 12px 0 4px; } .msg-nouveau::before, .msg-nouveau::after { content: ''; flex: 1; height: 1px; background: rgba(224,50,43,.4); }
+  .msg-ligne { display: flex; align-items: flex-end; gap: 8px; margin: 3px 0; } .msg-ligne.athlete { justify-content: flex-end; }
+  .msg-ligne .av { width: 30px; height: 30px; border-radius: 50%; flex: none; background: var(--vert-clair); } .msg-ligne .av.vide { visibility: hidden; }
+  .msg-b { max-width: 80%; padding: 9px 13px 6px; border-radius: 18px; font-size: 15.5px; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(38,51,31,.08); }
+  .msg-ligne.coach .msg-b { background: var(--carte); border: 1px solid var(--bord); border-bottom-left-radius: 6px; color: var(--texte); }
+  .msg-ligne.athlete .msg-b { background: var(--vert-fonce); color: #fff; border-bottom-right-radius: 6px; }
+  .msg-b small { display: block; text-align: right; font-size: 11px; opacity: .65; margin-top: 2px; }
+  .msg-ctx { display: flex; margin: 10px 0 2px; } .msg-ctx.athlete { justify-content: flex-end; } .msg-ctx.coach { padding-left: 38px; }
+  .msg-ctx button { border: 0; background: var(--vert-clair); color: var(--vert-fonce); font: 600 12.5px inherit; font-family: inherit; border-radius: 999px; padding: 4px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; max-width: 90%; }
+  .msg-ctx button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg-vide { text-align: center; color: var(--gris); padding: 26px 16px; font-size: 15px; line-height: 1.5; }
+  .msg-saisie { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: flex-end; gap: 8px; background: var(--carte); border: 1.5px solid var(--bord); border-radius: 24px; padding: 6px 6px 6px 14px; box-shadow: 0 4px 16px rgba(38,51,31,.12); margin-top: 8px; }
+  .msg-saisie textarea { flex: 1; border: 0 !important; background: transparent !important; resize: none; font: 16px/1.4 inherit; font-family: inherit; padding: 8px 0 !important; min-height: 24px; max-height: 140px; box-shadow: none !important; outline: none; color: var(--texte); }
+  .msg-saisie button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--vert-fonce); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; }
+  .msg-saisie button:disabled { opacity: .45; }
+  body:has(.demo-barre:not([hidden])) .msg-saisie { bottom: calc(122px + env(safe-area-inset-bottom)); }
+  html[data-theme=dark] .msg-ligne.athlete .msg-b { background: #4a6a1f; } html[data-theme=dark] .msg-tete b { color: var(--texte); }
   .bulle small { display: block; font-size: 11.5px; opacity: .7; margin-top: 3px; }
   .bulle.athlete { background: #eef0ea; margin-left: auto; }
   .bulle.coach { background: #e6f1d4; }
@@ -842,11 +867,11 @@
     </div>
     </div>
     <div id="vMessages" hidden>
-      <div class="carte"><h2 style="margin-top:0">Écrire à Benoît</h2><p class="muted" style="margin-top:-6px">Une question ou un souci sur ta prépa : écris-lui ici, il est prévenu et te répond. Pour une séance précise, utilise « Besoin de Benoît ? » sous la séance. Si tout va bien, pas besoin de le prévenir : note-le dans ton carnet de séance.</p>
-        <textarea id="mTxt" rows="3" placeholder="Ton message"></textarea>
-        <button class="btn" id="btnMsg" type="button" style="margin-top:10px">Envoyer à Benoît</button><div class="erreur" id="errMsg"></div>
-        <a class="appel" href="tel:+33611323245"><i data-s="tel"></i> Urgent ? Appeler Benoît</a></div>
-      <div id="mListe"></div>
+      <div class="msg-tete"><img id="mAvatar" alt=""><div><b>Benoît</b><span>Ton coach · il est prévenu de chaque message</span></div><a class="msg-tel" href="tel:+33611323245" aria-label="Urgent : appeler Benoît"><i data-s="tel"></i></a></div>
+      <div id="mListe" class="msg-fil" aria-live="polite"></div>
+      <div class="msg-saisie" id="mSaisie"><textarea id="mTxt" rows="1" placeholder="Écris à Benoît…" aria-label="Ton message à Benoît"></textarea><button id="btnMsg" type="button" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button></div>
+      <div class="erreur" id="errMsg"></div>
+      <div id="mFin"></div>
     </div>
   </section>
 
@@ -3839,6 +3864,7 @@ function renderPlan() {
   const ong = S.onglet || 'accueil';
   $('vAccueil').hidden = ong !== 'accueil'; $('vPlan').hidden = ong !== 'plan'; $('vMessages').hidden = ong !== 'messages';
   $('pLegende').hidden = true;
+  { const ec = document.querySelector('#s-plan .entete-course'); if (ec) ec.style.display = ong === 'messages' ? 'none' : ''; }   // la messagerie prend toute la place
   if (ong === 'messages') renderMessages();
   verifierBadges(P);
   document.querySelectorAll('.onglets button').forEach(bt => { bt.classList.toggle('on', bt.dataset.v === vue); bt.setAttribute('aria-selected', bt.dataset.v === vue); bt.onclick = () => { S.view = bt.dataset.v; save(); renderPlan(); }; });
@@ -5027,33 +5053,53 @@ function renderAvenir(P) {
 }
 // Messages : tous les échanges avec Benoît, du plus récent au plus ancien, et un message libre
 const nonLus = () => (S.fil || []).filter(m => m.auteur === 'coach' && !m.lu).length;
-function renderMessages() {
-  const fil = (S.fil || []).slice();
-  const groupes = {};
-  fil.forEach(m => { (groupes[m.session_id] = groupes[m.session_id] || []).push(m); });
-  const ordre = Object.keys(groupes).sort((a, b) => String(groupes[b][groupes[b].length - 1].at || '').localeCompare(String(groupes[a][groupes[a].length - 1].at || '')));
-  $('mListe').innerHTML = ordre.length ? ordre.map(sid => {
-    const sx = findSession(sid);
-    const titre = sid === 'race' || !sx ? (sid === 'race' ? 'Messages avec Benoît' : 'Séance') : sx ? `${esc(sx.title)} <span>· ${fmt(sx.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>` : 'Séance';
-    const lien = sx && sid !== 'race';
-    return `<div class="fil-groupe"><button class="fil-t" type="button" ${lien ? `data-id="${sid}"` : ''}>${titre}${lien ? ' <span>→</span>' : ''}</button>${groupes[sid].map(m => `<div class="bulle ${m.auteur}">${esc(txtFil(m.text))}<small>${m.auteur === 'coach' ? 'Benoît' : 'Toi'}${m.at ? ' · ' + fmt(String(m.at).slice(0, 10)) : ''}</small></div>`).join('')}</div>`;
-  }).join('') : '<p class="muted" style="text-align:center;margin-top:18px">Pas encore d’échange. Écris à Benoît quand tu veux.</p>';
+// Messagerie : une seule conversation avec Benoît, du plus ancien (en haut) au plus récent (en bas)
+const filDate = at => { if (!at) return null; const x = String(at); const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(x) || x.length <= 10 ? x : x.replace(' ', 'T') + 'Z'); return isNaN(d) ? null : d; };
+let msgVuN = -1;   // nombre de messages au dernier affichage : on ne descend en bas qu'à l'ouverture ou s'il y a du nouveau
+function renderMessages(defiler = true) {
+  const logo = document.querySelector('header img').src; $('mAvatar').src = logo;
+  const fil = (S.fil || []).map((m, i) => ({ m, i, d: filDate(m.at) })).sort((a, b) => (a.d ? a.d.getTime() : 0) - (b.d ? b.d.getTime() : 0) || a.i - b.i);
+  const jourDe = d => d ? d.toLocaleDateString('sv-SE') : '';
+  const libJour = j => { const t = today(); if (j === t) return 'Aujourd’hui'; if (j === PC.addDays(t, -1)) return 'Hier'; return fmt(j, { weekday: 'long', day: 'numeric', month: 'long' }); };
+  let h = '', jourPrec = null, ctxPrec = null, autPrec = null, nouveau = false;
+  fil.forEach(({ m, d }, n) => {
+    const j = jourDe(d);
+    if (j && j !== jourPrec) { h += `<div class="msg-jour"><span>${libJour(j)}</span></div>`; jourPrec = j; ctxPrec = null; autPrec = null; }
+    if (!nouveau && m.auteur === 'coach' && !m.lu) { h += '<div class="msg-nouveau">Nouveau</div>'; nouveau = true; autPrec = null; }
+    const sx = m.session_id !== 'race' ? findSession(m.session_id) : null;
+    if (m.session_id !== ctxPrec) {
+      if (sx) h += `<div class="msg-ctx ${m.auteur}"><button type="button" data-id="${sx.id}">${sym('agenda')}<span>${esc(sx.title)} · ${fmt(sx.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span> ›</button></div>`;
+      else if (m.session_id !== 'race' && ctxPrec) h += `<div class="msg-ctx ${m.auteur}"><button type="button" disabled><span>À propos d’une séance</span></button></div>`;
+      ctxPrec = m.session_id; autPrec = null;
+    }
+    const suite = fil[n + 1], dernier = !suite || suite.m.auteur !== m.auteur || jourDe(suite.d) !== j || suite.m.session_id !== m.session_id;
+    const heure = d && String(m.at).length > 10 ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+    h += `<div class="msg-ligne ${m.auteur}">${m.auteur === 'coach' ? `<img class="av${dernier ? '' : ' vide'}" src="${logo}" alt="">` : ''}<div class="msg-b">${esc(txtFil(m.text))}${heure ? `<small>${heure}</small>` : ''}</div></div>`;
+    autPrec = m.auteur;
+  });
+  $('mListe').innerHTML = h || `<div class="msg-vide">${sym('message')}<br>Pas encore d’échange.<br>Une question, un doute, une bonne nouvelle : écris à Benoît ci-dessous, il est prévenu.<br><span style="font-size:13px">Pour une séance précise, tu peux aussi utiliser « Besoin de Benoît ? » sous la séance.</span></div>`;
   $('mListe').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
+  if (defiler && fil.length !== msgVuN) requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  msgVuN = fil.length;
   // marquer comme lus les messages de Benoît affichés
-  const aLire = [...new Set(fil.filter(m => m.auteur === 'coach' && !m.lu).map(m => m.session_id))];
+  const aLire = [...new Set((S.fil || []).filter(m => m.auteur === 'coach' && !m.lu).map(m => m.session_id))];
   if (aLire.length) {
     if (S.mode === 'api') Promise.all(aLire.map(sid => api('/api/fil/lu', { sessionId: sid }).then(r => { S.fil = r.fil; }))).then(() => { save(); majBarre(); renderFilAlerte(); }).catch(() => {});
     else { S.fil.forEach(m => { if (m.auteur === 'coach') m.lu = 1; }); save(); majBarre(); renderFilAlerte(); }
   }
 }
+// zone de saisie : grandit avec le texte, bouton actif seulement s'il y a du texte
+const mTailles = () => { const t = $('mTxt'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; $('btnMsg').disabled = !t.value.trim(); };
+$('mTxt').addEventListener('input', mTailles);
+$('btnMsg').disabled = true;
 $('btnMsg').onclick = async () => {
-  const t = $('mTxt').value.trim(); if (!t) return ($('errMsg').textContent = 'Écris ton message.');
-  $('errMsg').textContent = '';
+  const t = $('mTxt').value.trim(); if (!t) return;
+  $('errMsg').textContent = ''; $('btnMsg').disabled = true;
   try {
     if (S.mode === 'demo') S.fil = (S.fil || []).concat([{ session_id: 'race', auteur: 'athlete', text: t, at: new Date().toISOString() }]);
     else S.fil = (await api('/api/fil', { sessionId: 'race', text: t })).fil;
-    $('mTxt').value = ''; save(); renderMessages(); toast('Message envoyé à Benoît.');
-  } catch (e) { $('errMsg').textContent = e.offline ? 'Pas de réseau : réessaie dès que tu as du réseau.' : e.message; }
+    $('mTxt').value = ''; mTailles(); save(); renderMessages();
+  } catch (e) { $('errMsg').textContent = e.offline ? 'Pas de réseau : ton message n’est pas parti, réessaie dès que tu as du réseau.' : e.message; mTailles(); }
 };
 function majBarre(id) {
   const actif = id === 'profil' ? 'profil' : (S.onglet || 'accueil');
@@ -5062,7 +5108,8 @@ function majBarre(id) {
 }
 function allerOnglet(o) {
   if (o === 'profil') return $('btnMenu').click();
-  S.onglet = o; save(); renderPlan(); window.scrollTo(0, 0);
+  if (o === 'messages') msgVuN = -1;
+  S.onglet = o; save(); renderPlan(); if (o !== 'messages') window.scrollTo(0, 0);
 }
 document.querySelectorAll('#barreBas button').forEach(b => b.onclick = () => allerOnglet(b.dataset.o));
 
@@ -5246,8 +5293,9 @@ const AIDE = [
     <li><b>Une course avant ton objectif</b> : <b>Profil › Mes courses préparatoires</b>. Le plan prévoit un allègement avant et une récupération après.</li></ul>` },
   { id: 'benoit', ico: 'message', t: 'Écrire à Benoît', h: `
     <ul><li><b>Sur une séance</b> : « Besoin de Benoît ? » propose « Un problème » et « Un doute, une question ». Benoît reçoit ton message avec la séance concernée.</li>
-    <li><b>Un message général</b> (vacances, changement de programme…) : l’onglet <b>Messages</b> de la barre du bas.</li>
-    <li><b>Urgent</b> : le bouton « Appeler Benoît » sur la séance.</li></ul>
+    <li><b>Un message général</b> (vacances, changement de programme…) : l’onglet <b>Messages</b> de la barre du bas. Écris en bas de l’écran et touche la flèche.</li>
+    <li><b>Urgent</b> : le bouton téléphone en haut de Messages, ou « Appeler Benoît » sur la séance.</li></ul>
+    <p><b>Messages</b> réunit toute ta conversation avec Benoît, comme sur une messagerie : les plus récents en bas, tes messages à droite en vert, les siens à gauche, avec le jour et l’heure. Quand un échange porte sur une séance, une étiquette au-dessus l’indique : touche-la pour ouvrir la séance. Les messages pas encore lus sont signalés par « Nouveau ».</p>
     <p>Ses réponses arrivent dans Messages, avec une notification si les rappels sont activés. Les notes de « Mon carnet » restent privées : pour être sûr que Benoît lise, passe par « Besoin de Benoît ? » ou Messages.</p>` },
   { id: 'renfo', ico: 'renfo', t: 'Renfo, récup et vélo', h: `
     <p><b>Renfo et récup</b> (gainage, mobilité, yoga…) : « Ouvrir la séance dans l’appli Ethik’Coach » lance la séance guidée en vidéo. Pas besoin d’abonnement à l’appli Ethik’Coach : la séance s’ouvre directement.</p>
