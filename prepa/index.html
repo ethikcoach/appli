@@ -89,12 +89,18 @@
   .auj .auj-lien { display: block; text-align: center; margin: 10px 0 -4px; border: 0; background: none; color: var(--vert-fonce); font: 600 14px inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; width: 100%; }
   .entete-course .muted { color: rgba(255,255,255,.78); }
   .entete-course svg.profil { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50px; }
-  .apercu { position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 2; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .apercu::-webkit-scrollbar { display: none; }
-  .apercu:empty { display: none; }
-  .apercu .ch { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(15,22,10,.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #fff; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(255,255,255,.14); white-space: nowrap; cursor: pointer; font-family: inherit; }
-  .apercu .ch i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .apercu .ch span { font-weight: 400; opacity: .8; }
+  .entete-course { flex-wrap: wrap; }
+  .hx-ring { position: relative; width: 86px; height: 86px; min-width: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .hx-ring svg { position: absolute; inset: 0; width: 86px; height: 86px; }
+  .hx-ring b { font-size: 36px !important; position: relative; } .hx-ring span { position: relative; font-size: 10px !important; letter-spacing: .08em; }
+  .hx-course { position: relative; z-index: 1; flex: 1 1 100%; display: flex; gap: 6px; margin-top: 2px; } .hx-course:empty { display: none; }
+  .hx-course > * { flex: 1 1 auto; min-width: 0; background: rgba(255,255,255,.1); border-radius: 12px; padding: 6px 9px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.72); white-space: nowrap; text-align: left; border: 0; font-family: inherit; }
+  .hx-course b { display: block; font-family: var(--titre); font-size: 16px; color: #fff; letter-spacing: 0; text-transform: none; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+  .hx-course button { cursor: pointer; } .hx-course i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .hx-sem { position: relative; z-index: 1; flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 -42px; background: rgba(15,22,10,.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 0; border-radius: 12px; padding: 7px 10px; text-align: left; color: #fff; font: inherit; cursor: pointer; }
+  .hx-sem:empty { display: none; } .hx-sem .hs-t { grid-column: 1 / -1; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.65); margin-bottom: -10px; }
+  .hx-sem .hs { display: block; font-size: 12px; color: rgba(255,255,255,.85); } .hx-sem .hs > span { display: flex; justify-content: space-between; gap: 6px; } .hx-sem b { color: #fff; white-space: nowrap; }
+  .hx-sem u { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 4px; position: relative; text-decoration: none; overflow: hidden; } .hx-sem u em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
   .compte { text-align: center; min-width: 78px; flex: none; position: relative; z-index: 1; }
   .compte b { display: block; font-family: var(--titre); font-size: 46px; line-height: .95; color: var(--lime); }
   .compte span { font-size: 12px; text-transform: uppercase; color: rgba(255,255,255,.75); }
@@ -798,9 +804,10 @@
   <!-- 3. Plan -->
   <section id="s-plan">
     <div class="entete-course">
-      <div class="compte"><b id="pJ">–</b><span>jours</span></div>
-      <div style="position:relative;z-index:1;flex:1"><h1 id="pNom" style="font-size:25px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
-      <div class="apercu" id="pApercu"></div>
+      <div class="compte hx-ring"><svg viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6"/><circle id="pAnneau" cx="43" cy="43" r="38" fill="none" stroke="#b5ca2c" stroke-width="6" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" transform="rotate(-90 43 43)"/></svg><b id="pJ">–</b><span>jours</span></div>
+      <div style="position:relative;z-index:1;flex:1;min-width:0"><h1 id="pNom" style="font-size:24px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
+      <div class="hx-course" id="pCourseInfo"></div>
+      <button type="button" class="hx-sem" id="pSemHaut" aria-label="Volume et intensité de la semaine"></button>
       <svg class="profil" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 50 L0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30 L400 50Z" fill="#b5ca2c" fill-opacity=".18"/>
         <path d="M0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30" fill="none" stroke="#b5ca2c" stroke-width="2" stroke-linejoin="round"/>
@@ -3724,45 +3731,39 @@ function currentWeek(plan) {
   return i > -1 ? i : (t < plan.weeks[0].monday ? 0 : plan.weeks.length - 1);
 }
 
-// Aperçu de la forme dans l'encart du haut : forme (charge), forme du matin, semaine, prochaine séance clé (ligne qui défile, hauteur fixe)
-function apercuForme(P, t) {
-  const el = $('pApercu'); if (!el) return;
-  if (t > S.race.date || t < P.weeks[0].monday) { el.innerHTML = ''; return; }
-  const ch = [];
-  try { const pf = PC.picForme(P, S.feedbacks || {}, t); const E = pf && PC.ETATS_FORME[pf.etat];
-    if (E && pf.nbRetours >= 3) ch.push(`<button type="button" class="ch" data-ap="forme" title="${esc(E.txt)}"><i style="background:${E.c}"></i>Forme <span>${esc(E.nom.toLowerCase())}</span></button>`); } catch (e) {}
-  const m = (P.matin || {})[t];
-  if (m) { const mo = PC.MATIN_L.reduce((a, [k]) => a + (+m[k] || 0), 0) / 4, lib = mo < 2 ? ['en forme', '#3fa34d'] : mo < 2.8 ? ['correct', '#8bbd3c'] : mo < 3.5 ? ['moyen', '#d9b43a'] : ['difficile', '#e0322b'];
-    ch.push(`<button type="button" class="ch" data-ap="matin"><i style="background:${lib[1]}"></i>Ce matin <span>${lib[0]}</span></button>`); }
-  else if (S.matinPasse !== t) ch.push(`<button type="button" class="ch" data-ap="matin"><i style="background:rgba(255,255,255,.5)"></i>Ce matin <span>à remplir</span></button>`);
-  const sw = PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t);
-  if (sw && sw.prevu) { const c = sw.volume === 'haut' || sw.intensite === 'haut' ? '#e0322b' : sw.volume === 'vigilance' || sw.intensite === 'vigilance' ? '#f28c18' : '#b5ca2c';
-    const h = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
-    ch.push(`<button type="button" class="ch" data-ap="semaine"><i style="background:${c}"></i>Semaine <span>${h(sw.fait)} / ${h(sw.prevu)}</span></button>`); }
-  const cle = P.weeks.flatMap(w => w.sessions).filter(x => x.date > t && x.key && x.type !== 'course' && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1)[0];
-  if (cle) ch.push(`<button type="button" class="ch" data-ap="${cle.id}"><i style="background:#fff"></i>${esc(fmt(cle.date, { weekday: 'short' }).replace('.', ''))} <span>${esc(cle.title)}</span></button>`);
-  el.innerHTML = ch.join('');
-  el.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => {
-    const k = b.dataset.ap;
-    if (k === 'forme') { S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
-    else if (k === 'matin') { if (S.matinPasse === t) { S.matinPasse = null; save(); renderMatin(P); } const z = $('pMatin'); if (z && z.innerHTML.trim()) z.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    else if (k === 'semaine') { const z = document.querySelector('#pAuj .sw'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    else renderSession(k);
-  });
+// Encart du haut : la course (distance, D+, objectif), la forme, et la semaine (volume, intensité)
+function enteteInfos(P, t) {
+  const L = P.race.goalLoops, hh = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`;
+  const km = L ? L * PC.loopKm(S.race) : +S.race.km || (PC.DIST && PC.DIST[S.race.type]) || null, dp = +S.race.dplus || null;
+  const obj = L ? `${L} boucles` : P.objectif ? P.objectif.label.replace(' (finir)', '').replace(/^Finir$/i, 'finir').replace(/(\d+) h (\d\d)/g, '$1h$2').replace(/ à /, '-') : '';
+  const fin = t > S.race.date, avant = t < P.weeks[0].monday;
+  let pf = null; try { pf = !fin && !avant ? PC.picForme(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
+  const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '',
+    E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
+  $('pCourseInfo').innerHTML = st.join('');
+  const bf = $('pForme'); if (bf) bf.onclick = () => { S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  const sw = !fin && !avant ? PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t) : null;
+  const col = e => e === 'haut' ? '#ff6b5e' : e === 'vigilance' ? '#f5a142' : '#b5ca2c';
+  $('pSemHaut').innerHTML = sw && sw.prevu ? `<span class="hs-t">Cette semaine</span><span class="hs"><span>Volume <b>${hh(sw.fait)} / ${hh(sw.prevu)}</b></span><u><em style="width:${Math.min(100, sw.fait / Math.max(sw.prevu, 1) * 100).toFixed(0)}%;background:${col(sw.volume)}"></em></u></span>
+    <span class="hs"><span>Intensité <b>${sw.intPrevu || sw.intFait ? `${sw.intFait} / ${sw.intPrevu} min` : 'aucune prévue'}</b></span><u><em style="width:${sw.intPrevu ? Math.min(100, sw.intFait / sw.intPrevu * 100).toFixed(0) : sw.intFait ? 100 : 0}%;background:${col(sw.intensite)}"></em></u></span>` : '';
+  $('pSemHaut').onclick = () => { allerOnglet('accueil'); setTimeout(() => { const z = document.querySelector('#pAuj .sw'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); };
 }
 function renderPlan() {
   const P = S.plan, t = today();
   if (S.mode === 'demo') { PC.applyFeedback(P, S.feedbacks, t); save(); }
   $('pNom').textContent = S.race.name;
   const L = P.race.goalLoops;
-  $('pDate').textContent = `${fmt(S.race.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${PC.RACES[S.race.type].label}${P.objectif && S.race.type !== 'backyard' ? ` · objectif ${P.objectif.label.replace(' (finir)', '')}` : ''}${P.niveauTrail ? ` · niveau ${P.niveauTrail.toLowerCase()}` : ''}${L ? ` · objectif ${L} boucle${L > 1 ? 's' : ''} (${(L * PC.loopKm(S.race)).toFixed(1).replace('.', ',')} km)` : ''}`;
+  $('pDate').textContent = `${fmt(S.race.date, { weekday: 'short', day: 'numeric', month: 'long' })} · ${PC.RACES[S.race.type].label.replace(/ \(.*\)$/, '')}`;
   const jr = PC.daysBetween(t, S.race.date);
   $('pJ').innerHTML = jr > 0 ? jr : jr === 0 ? 'J' : sym('drapeau'); $('pJ').nextElementSibling.textContent = jr > 1 ? 'jours' : jr === 1 ? 'jour' : jr === 0 ? 'jour J' : 'terminé';
   // Progression de la prépa (les semaines d'entretien ne comptent pas)
   { const prepa = P.weeks.filter(w => w.phase !== 'gen'), cwi = currentWeek(P), cur = P.weeks[cwi], k = prepa.indexOf(cur) + 1;
     $('pProg').innerHTML = t > S.race.date ? '' : cur && cur.phase === 'gen' ? `Entretien avant la prépa · elle démarre le ${fmt(prepa[0].monday, { day: 'numeric', month: 'long' })}`
-      : k ? `Semaine ${k} sur ${prepa.length}<i><b style="width:${Math.round(k / prepa.length * 100)}%"></b></i>` : ''; }
-  apercuForme(P, t);
+      : k ? `Semaine ${k} sur ${prepa.length} de ta prépa` : '';
+    // anneau autour du compte à rebours : avancée de la prépa
+    const an = $('pAnneau'); if (an) an.setAttribute('stroke-dashoffset', (238.8 * (1 - (t > S.race.date ? 1 : k ? k / prepa.length : 0))).toFixed(1)); }
+  enteteInfos(P, t);
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);
   if (P.short) b.push(['alerte', `La course est dans moins de ${P.minWeeks} semaines : ce plan t’aide à arriver en forme, sans viser une grosse progression.`]);
@@ -5168,7 +5169,7 @@ const AIDE = [
     <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : la veille de chaque séance vers 19 h, et quand Benoît te répond.</p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
     <p>C’est ton écran de chaque jour. Tu y trouves, de haut en bas :</p>
-    <ul><li><b>L’encart du haut</b> : le compte à rebours, ta semaine de prépa et, en bas, une ligne d’aperçu qui défile : <b>ta forme</b> (en construction, équilibre, pic de forme…), <b>ta forme de ce matin</b>, <b>le temps fait cette semaine</b> par rapport au prévu, et ta <b>prochaine séance clé</b>. Touche une pastille pour aller au détail.</li>
+    <ul><li><b>L’encart du haut</b> : le compte à rebours jusqu’à ta course (l’anneau autour montre l’avancée de ta prépa), la distance, le dénivelé et ton objectif, <b>ta forme</b> (en travail, équilibre, pic de forme, surcharge… touche-la pour voir la courbe), et <b>cette semaine</b> : le temps fait sur le temps prévu et les minutes d’intensité (Z4-Z5) faites sur celles prévues. Vert = dans le plan, orange = en avance, rouge = au-dessus.</li>
     <li><b>Une alerte rouge</b> si une séance ou ta semaine a nettement dépassé ce qui était prévu (voir « Montre connectée et séances faites »). Touche « Compris » pour la fermer.</li>
     <li><b>Ta forme du matin</b> (voir la rubrique dédiée).</li>
     <li><b>La séance du jour</b> : touche-la pour la voir en détail, « J’ai fait ma séance » pour la noter, « Un imprévu ? Déplacer cette séance » pour la changer de jour. Une fois faite, « Séance notée · voir l’analyse » ouvre directement son analyse.</li>
