@@ -807,6 +807,7 @@
       <div class="compte hx-ring"><svg viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6"/><circle id="pAnneau" cx="43" cy="43" r="38" fill="none" stroke="#b5ca2c" stroke-width="6" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" transform="rotate(-90 43 43)"/></svg><b id="pJ">–</b><span>jours</span></div>
       <div style="position:relative;z-index:1;flex:1;min-width:0"><h1 id="pNom" style="font-size:24px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
       <div class="hx-course" id="pCourseInfo"></div>
+      <button type="button" class="hx-sem" id="pSemHaut" aria-label="Volume et intensité de la semaine"></button>
       <svg class="profil" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 50 L0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30 L400 50Z" fill="#b5ca2c" fill-opacity=".18"/>
         <path d="M0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30" fill="none" stroke="#b5ca2c" stroke-width="2" stroke-linejoin="round"/>
@@ -3739,14 +3740,20 @@ function enteteInfos(P, t) {
   let pf = null; try { pf = !fin && !avant ? PC.picForme(P, S.feedbacks || {}, t) : null; } catch (e) {}
   const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
   const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '',
-    E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
+    E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme ›<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
   $('pCourseInfo').innerHTML = st.join('');
-  const bf = $('pForme'); if (bf) bf.onclick = () => { S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  const bf = $('pForme'); if (bf) bf.onclick = e => { e.stopPropagation(); S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  const sw = !fin && !avant ? PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t) : null;
+  const col = e => e === 'haut' ? '#ff6b5e' : e === 'vigilance' ? '#f5a142' : '#b5ca2c';
+  $('pSemHaut').innerHTML = sw && sw.prevu ? `<span class="hs-t">Cette semaine ›</span><span class="hs"><span>Volume <b>${hh(sw.fait)} / ${hh(sw.prevu)}</b></span><u><em style="width:${Math.min(100, sw.fait / Math.max(sw.prevu, 1) * 100).toFixed(0)}%;background:${col(sw.volume)}"></em></u></span>
+    <span class="hs"><span>Intensité <b>${sw.intPrevu || sw.intFait ? `${sw.intFait} / ${sw.intPrevu} min` : 'aucune prévue'}</b></span><u><em style="width:${sw.intPrevu ? Math.min(100, sw.intFait / sw.intPrevu * 100).toFixed(0) : sw.intFait ? 100 : 0}%;background:${col(sw.intensite)}"></em></u></span>` : '';
+  const stats = cible => { S.view = 'stats'; allerOnglet('plan'); if (cible) setTimeout(() => { const z = $(cible); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  $('pSemHaut').onclick = e => { e.stopPropagation(); stats('cSemaine'); };
   // tout l'encart ouvre Mon plan › Stats (forme, volume et intensité de la semaine)
   const ec = document.querySelector('#s-plan .entete-course');
   if (ec && !ec.dataset.lie) { ec.dataset.lie = 1; ec.setAttribute('role', 'button'); ec.setAttribute('tabindex', '0'); ec.setAttribute('aria-label', 'Voir mes stats : forme, volume et intensité');
     const go = () => { S.view = 'stats'; allerOnglet('plan'); };
-    ec.addEventListener('click', e => { if (!e.target.closest('#pForme')) go(); }); ec.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
+    ec.addEventListener('click', e => { if (!e.target.closest('#pForme, #pSemHaut')) go(); }); ec.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
 }
 function renderPlan() {
   const P = S.plan, t = today();
@@ -5167,7 +5174,7 @@ const AIDE = [
     <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : la veille de chaque séance vers 19 h, et quand Benoît te répond.</p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
     <p>C’est ton écran de chaque jour. Tu y trouves, de haut en bas :</p>
-    <ul><li><b>L’encart du haut</b> : le compte à rebours jusqu’à ta course (l’anneau autour montre l’avancée de ta prépa), la distance, le dénivelé et ton objectif, <b>ta forme</b> (en travail, équilibre, pic de forme, surcharge… touche-la pour voir la courbe), Touche l’encart pour ouvrir tes stats.</li>
+    <ul><li><b>L’encart du haut</b> : le compte à rebours jusqu’à ta course (l’anneau autour montre l’avancée de ta prépa), la distance, le dénivelé et ton objectif, <b>ta forme</b> (en travail, équilibre, pic de forme, surcharge… touche-la pour voir la courbe), et <b>cette semaine</b> : le temps fait sur le temps prévu et les minutes d’intensité (Z4-Z5) faites sur celles prévues (vert = dans le plan, orange = en avance, rouge = au-dessus). Touche la forme ou la semaine pour voir le détail dans tes stats ; le reste de l’encart ouvre aussi tes stats.</li>
     <li><b>Une alerte rouge</b> si une séance ou ta semaine a nettement dépassé ce qui était prévu (voir « Montre connectée et séances faites »). Touche « Compris » pour la fermer.</li>
     <li><b>Ta forme du matin</b> (voir la rubrique dédiée).</li>
     <li><b>La séance du jour</b> : touche-la pour la voir en détail, « J’ai fait ma séance » pour la noter, « Un imprévu ? Déplacer cette séance » pour la changer de jour. Une fois faite, « Séance notée · voir l’analyse » ouvre directement son analyse.</li>
