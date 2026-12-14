@@ -2332,18 +2332,58 @@ const PC = (() => {
       if (Z && fcmax && intense >= 10) out.push({ k: 'intensite', txt: `Séance en plus avec ${Math.round(intense)} min en Z4-Z5 : c’est de l’intensité qui s’ajoute à ton plan.` });
       else if (faites >= 60) out.push({ k: 'volume', txt: `Séance en plus de ${faites} min, qui s’ajoute à ton plan.` });
     }
-    // semaine : temps réalisé (toutes séances faites, hors plan compris) par rapport au temps prévu
-    const w = plan.weeks.find(x => x.monday <= s.date && s.date < addDays(x.monday, 7));
-    if (w) {
-      const prevuSem = w.sessions.filter(x => !x.extra && !x.absent && x.type !== 'course' && x.type !== 'repos').reduce((t, x) => t + (x.durationMin || 0), 0);
-      const ids = new Set(w.sessions.map(x => x.id)); let fait = faites, intSem = intense;
-      for (const [id, r] of Object.entries(acts || {})) if (ids.has(id) && id !== s.id) { fait += Math.round((r.duree || 0) / 60); if (r.zones) intSem += ((r.zones[3] || 0) + (r.zones[4] || 0)) / 60; }
-      const intPrevu = w.sessions.filter(x => !x.extra && !x.absent).reduce((t, x) => t + (x.blocks || []).reduce((u, b) => u + (b.rep ? b.rep.n * ((b.rep.work.zone >= 4 ? b.rep.work.sec : 0)) / 60 : b.zone >= 4 ? b.min || 0 : 0), 0), 0);
-      if (prevuSem && fait > prevuSem * 1.2 && fait - prevuSem >= 30) out.push({ k: 'semaine', cle: 'sem:' + w.monday, txt: `Semaine déjà à ${Math.floor(fait / 60)} h ${String(fait % 60).padStart(2, '0')} pour ${Math.floor(prevuSem / 60)} h ${String(prevuSem % 60).padStart(2, '0')} prévues (+${Math.round((fait / prevuSem - 1) * 100)} %).` });
-      if (fcmax && intSem > intPrevu * 1.5 + 15) out.push({ k: 'semaine_int', cle: 'semi:' + w.monday, txt: `Cette semaine : ${Math.round(intSem)} min en Z4-Z5 pour environ ${Math.round(intPrevu)} min prévues.` });
-    }
     return out.length ? out : null;
   }
+
+  // ---------- Regard sur la semaine : volume et intensité faits / prévus (toutes séances, hors plan compris) ----------
+  // fbs = retours (feedbacks), acts = analyses. Intensité = minutes en Z4-Z5 (FC de la montre ; sinon, pour une séance faite sans fichier, ce qui était prévu).
+  function semaine(plan, fbs, acts, lundi, today) {
+    const w = plan.weeks.find(x => x.monday === lundi); if (!w) return null;
+    const minZ45 = x => (x.blocks || []).reduce((u, b) => u + (b.rep ? b.rep.n * ((b.rep.work.zone >= 4 ? b.rep.work.sec : 0) + (b.rep.rec && b.rep.rec.zone >= 4 ? b.rep.rec.sec : 0)) / 60 : b.zone >= 4 ? b.min || 0 : 0), 0);
+    const prevues = w.sessions.filter(x => !x.extra && !x.absent && x.type !== 'course' && x.type !== 'repos');
+    const aDate = prevues.filter(x => x.date <= today);
+    const r = { lundi, index: w.index, prevu: 0, prevuADate: 0, intPrevu: 0, intPrevuADate: 0, fait: 0, intFait: 0, facile: 0, mesure: 0, horsPlan: 0, horsPlanMin: 0, nbFaites: 0, nbPrevues: prevues.length };
+    for (const x of prevues) { r.prevu += x.durationMin || 0; r.intPrevu += minZ45(x); }
+    for (const x of aDate) { r.prevuADate += x.durationMin || 0; r.intPrevuADate += minZ45(x); }
+    for (const x of w.sessions) {
+      if (x.type === 'course') continue;
+      const f = fbs[x.id], a = acts[x.id];
+      if (!(a || (f && f.done))) continue;
+      const mn = a ? Math.round((a.duree || 0) / 60) : +f.minutes || x.durationMin || 0;
+      r.fait += mn; if (!x.extra) r.nbFaites++;
+      if (x.horsPlan) { r.horsPlan++; r.horsPlanMin += mn; }
+      if (a && a.zones) { const tot = a.zones.reduce((t, v) => t + v, 0) / 60; r.intFait += ((a.zones[3] || 0) + (a.zones[4] || 0)) / 60; r.facile += ((a.zones[0] || 0) + (a.zones[1] || 0)) / 60; r.mesure += tot; }
+      else r.intFait += minZ45(x);
+    }
+    ['fait', 'intFait', 'intPrevu', 'intPrevuADate'].forEach(k => r[k] = Math.round(r[k]));
+    r.partFacile = r.mesure >= 30 ? Math.round(r.facile / r.mesure * 100) : null;
+    // état : comparé à ce qui était prévu jusqu'à aujourd'hui (milieu de semaine) et à toute la semaine
+    r.volume = r.fait > Math.max(r.prevuADate * 1.25 + 30, r.prevu * 1.1) ? 'haut' : r.fait > r.prevuADate * 1.1 + 15 ? 'vigilance' : 'ok';
+    r.intensite = r.intFait > Math.max(r.intPrevuADate * 1.5 + 15, r.intPrevu + 10) ? 'haut' : r.intFait > r.intPrevuADate * 1.25 + 8 ? 'vigilance' : 'ok';
+    if (r.partFacile != null && r.partFacile < 65 && r.mesure >= 90 && r.intensite === 'ok') r.intensite = 'vigilance';
+    return r;
+  }
+  const hmn = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
+  function semaineAlertes(r, tu = true) {
+    if (!r) return [];
+    const out = [];
+    if (r.volume === 'haut') out.push({ k: 'semaine_vol', cle: 'semv:' + r.lundi, txt: `Volume de la semaine : ${hmn(r.fait)} fait pour ${hmn(r.prevu)} prévues sur toute la semaine${r.horsPlan ? ` (dont ${hmn(r.horsPlanMin)} hors plan)` : ''}.` });
+    if (r.intensite === 'haut') out.push({ k: 'semaine_int', cle: 'semi:' + r.lundi, txt: `Intensité de la semaine : ${r.intFait} min en Z4-Z5 pour environ ${r.intPrevu} min prévues sur toute la semaine.` });
+    return out;
+  }
+  function semaineHTML(r, tu = true) {
+    if (!r) return '';
+    const cl = e => e === 'haut' ? 'sw-haut' : e === 'vigilance' ? 'sw-vig' : 'sw-ok';
+    const barre = (fait, prevu, aDate, etat) => { const max = Math.max(prevu, fait, 1) * 1.08, p = x => Math.min(100, x / max * 100).toFixed(1);
+      return `<div class="sw-b ${cl(etat)}"><i style="width:${p(fait)}%"></i>${aDate < prevu ? `<u style="left:${p(aDate)}%" title="prévu jusqu’à aujourd’hui"></u>` : ''}<s style="left:${p(prevu)}%" title="prévu sur la semaine"></s></div>`; };
+    const mot = e => e === 'haut' ? 'au-dessus du prévu' : e === 'vigilance' ? 'en avance sur le prévu à ce jour' : 'dans le plan';
+    return `<div class="sw"><div class="sw-t"><b>${tu ? 'Ta' : 'Sa'} semaine ${r.index || ''}</b><span>${r.nbFaites}/${r.nbPrevues} séance${r.nbPrevues > 1 ? 's' : ''}${r.horsPlan ? ` · ${r.horsPlan} hors plan` : ''}</span></div>
+      <div class="sw-l"><span>Volume</span><em class="${cl(r.volume)}">${hmn(r.fait)} / ${hmn(r.prevu)} · ${mot(r.volume)}</em></div>${barre(r.fait, r.prevu, r.prevuADate, r.volume)}
+      <div class="sw-l"><span>Intensité (Z4-Z5)</span><em class="${cl(r.intensite)}">${r.intFait} / ${r.intPrevu} min · ${mot(r.intensite)}</em></div>${barre(r.intFait, r.intPrevu, r.intPrevuADate, r.intensite)}
+      ${r.partFacile != null ? `<p class="sw-n">${r.partFacile} % du temps en Z1-Z2 (facile)${r.partFacile >= 75 ? ', bonne base' : ', vise plutôt 80 %'}.</p>` : ''}
+      <p class="sw-n">Trait plein : prévu sur la semaine${r.prevuADate < r.prevu ? ' · trait fin : prévu jusqu’à aujourd’hui' : ''}.</p></div>`;
+  }
+  const SW_CSS = `.sw{background:var(--carte,#fff);border:1px solid rgba(125,133,144,.25);border-radius:18px;padding:14px 16px;margin:0 0 14px}.sw-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.sw-t span{font-size:13px;opacity:.7}.sw-l{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}.sw-l em{font-style:normal;font-weight:600}.sw-b{position:relative;height:10px;border-radius:999px;background:rgba(125,133,144,.18);margin-top:5px}.sw-b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}.sw-b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor;opacity:.35}.sw-b s{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:currentColor;opacity:.75}.sw-ok i{background:#3fa34d}.sw-vig i{background:#f28c18}.sw-haut i{background:#e0322b}em.sw-ok{color:#2f7d3a}em.sw-vig{color:#b8650a}em.sw-haut{color:#c0281f}.sw-n{margin:8px 0 0;font-size:13px;opacity:.75}`;
 
   function ajouterCoursePrep(plan, { date, name, km, dplus }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Date manquante';
@@ -3196,7 +3236,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -4908,7 +4948,9 @@ function renderAujourdhui(P) {
   const imp = `<div class="imp-l"><label class="auj-lien" style="cursor:pointer"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip" style="display:none">${sym('montre')} Ajouter une séance faite (fichier de ta montre), même hors plan</label><div class="erreur" id="errImp"></div></div>`;
   const dep = (S.plan.depassements || []).filter(d => d.date >= PC.addDays(t, -3) && !(S.depVus || []).includes(d.sid + d.at));
   const depH = dep.map(d => `<div class="bandeau-dep"><b>Attention : ${esc(d.titre)} (${fmt(d.date)}) était au-dessus du prévu.</b> ${esc(d.txt.join(' '))} Récupère bien avant ta prochaine séance intense. <button class="lien" type="button" data-depvu="${esc(d.sid + d.at)}">Compris</button></div>`).join('');
-  $('pAuj').innerHTML = renderBilan(P) + depH + h + imp + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
+  if (!document.getElementById('swCss')) { const st = document.createElement('style'); st.id = 'swCss'; st.textContent = PC.SW_CSS; document.head.appendChild(st); }
+  const semH = t >= P.weeks[0].monday ? PC.semaineHTML(PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t)) : '';
+  $('pAuj').innerHTML = renderBilan(P) + depH + h + semH + imp + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
   $('pAuj').querySelectorAll('[data-depvu]').forEach(b => b.onclick = () => { S.depVus = (S.depVus || []).concat([b.dataset.depvu]).slice(-30); save(); renderPlan(); });
   $('impFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; importerSeance(f); };
   if (meteoOk && meteoPos()) remplirMeteo($('aujMeteo'), t, principale);
