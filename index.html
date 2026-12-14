@@ -26852,27 +26852,46 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     unlock(true); keepOn(); KA = true; awake(true);
     var el = document.createElement('div'); el.className = 'tmd-run'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Chrono du dé');
     document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
-    X = {el:el, i:i, f:f, ph:ph, k:0, state:'pret', left:0, endAt:0, sw:0, el2:0, lastS:99, photo:dePhoto(f.n)};
+    X = {el:el, i:i, f:f, ph:ph, k:0, state:'pret', left:0, endAt:0, sw:0, el2:0, cnt:0, lastS:99, photo:dePhoto(f.n)};
     X.left = (ph[0].d || 0) * 1000;
     drawDe();
     X.iv = setInterval(tickDe, 50);
-    el.addEventListener('click', function(e){ unlock(true); var b = e.target.closest('[data-q]'); if(!b || !X) return; var a = b.getAttribute('data-q');
+    el.addEventListener('click', function(e){ unlock(true); var b = e.target.closest('[data-q]'); if(!b || !X || X.state === 'fin') return; var a = b.getAttribute('data-q');
       if(a === 'x'){ closeDe(); return; }
       if(a === 'pp'){ ppDe(); return; }
       if(a === 'zero'){ zeroDe(); return; }
+      if(a === 'rep'){ repDe(1); return; }
+      if(a === 'unrep'){ repDe(-1); return; }
       if(a === 'done'){ nextDe(); return; }
-      if(a === 'again'){ var ii = X.i; closeDe(); runDe(ii); return; }
-      if(a === 'reroll'){ closeDe(); window.scrollTo(0, 0); setTimeout(function(){ roll(); }, 120); return; }
+      if(a === 'reroll'){ backToDie(true); return; }
     });
-    if(D.c3 !== false) go321(startDe, false, f.n);
+    if(D.c3 !== false && f.m !== 'r') go321(startDe, false, f.n);
   }
   function curP(){ return X.ph[X.k]; }
-  function startDe(){ if(!X) return; var p = curP(); if(p.r){ X.sw = Date.now() - (X.el2 || 0); } else { if(X.left <= 0) X.left = p.d * 1000; X.endAt = Date.now() + X.left; } X.state = 'run'; X.lastS = 99; drawDe(); }
-  function ppDe(){ if(X.state === 'run'){ var p = curP(); if(p.r) X.el2 = Date.now() - X.sw; else X.left = Math.max(0, X.endAt - Date.now()); X.state = 'pause'; drawDe(); } else if(X.state === 'pret' && D.c3 !== false){ go321(startDe, false, (curP().lab ? curP().lab + ' · ' : '') + X.f.n); } else if(X.state === 'pause' || X.state === 'pret') startDe(); }
-  function zeroDe(){ var p = curP(); X.lastS = 99; if(p.r){ X.el2 = 0; X.sw = Date.now(); } else { X.left = p.d * 1000; X.endAt = Date.now() + X.left; } if(X.state !== 'run') X.state = 'pret'; drawDe(); }
+  function startDe(){ if(!X || X.state === 'fin') return; var p = curP(); if(p.r){ X.sw = Date.now() - (X.el2 || 0); } else { if(X.left <= 0) X.left = p.d * 1000; X.endAt = Date.now() + X.left; } X.state = 'run'; X.lastS = 99; drawDe(); }
+  function ppDe(){ if(X.state === 'run'){ var p = curP(); if(p.r) X.el2 = Date.now() - X.sw; else X.left = Math.max(0, X.endAt - Date.now()); X.state = 'pause'; drawDe(); } else if(X.state === 'pret' && D.c3 !== false && !curP().r){ go321(startDe, false, (curP().lab ? curP().lab + ' · ' : '') + X.f.n); } else if(X.state === 'pause' || X.state === 'pret') startDe(); }
+  function zeroDe(){ var p = curP(); X.lastS = 99; X.el.classList.remove('hot'); if(p.r){ X.el2 = 0; X.cnt = 0; X.state = 'pret'; } else { X.left = p.d * 1000; X.endAt = Date.now() + X.left; if(X.state !== 'run') X.state = 'pret'; } drawDe(); }
+  // Répétitions : chaque toucher sur l'anneau compte une répétition (comme les séances Coaching)
+  function repDe(d){
+    var p = curP(); if(!p.r || X.lock) return;
+    if(d < 0){ if(X.cnt > 0){ X.cnt--; drawDe(); } return; }
+    if(X.state !== 'run') startDe();
+    X.cnt++; vib(15); beep(660 + X.cnt * 8, .05, .1);
+    if(X.cnt >= p.r){ X.lock = true; drawDe(); beep(1046, .14, .22); setTimeout(function(){ beep(1318, .3, .24); }, 170); vib([120, 60, 220]); setTimeout(function(){ if(!X) return; X.lock = false; nextDe(); }, 700); return; }
+    drawDe();
+  }
   function nextDe(){
-    if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.left = (curP().d || 0) * 1000; X.lastS = 99; X.el.classList.remove('hot'); beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; drawDe(); return; }
+    if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.cnt = 0; X.left = (curP().d || 0) * 1000; X.lastS = 99; X.el.classList.remove('hot'); beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; drawDe(); return; }
+    // Fini : petit ✓ puis retour au dé pour relancer
     X.state = 'fin'; beep(660, .25); setTimeout(function(){ beep(880, .25); }, 260); setTimeout(function(){ beep(1175, .5); }, 520); vib([200, 100, 200]); drawDe();
+    setTimeout(function(){ backToDie(false); }, 1300);
+  }
+  function backToDie(rollNow){
+    closeDe();
+    var sc = pane.querySelector('.tmd-stage'); if(sc){ try{ sc.scrollIntoView({block:'center'}); }catch(e){} }
+    var r = pane.querySelector('#tmdRes'); if(r && D.last && !rollNow){ var f = D.f[D.last - 1]; r.innerHTML = '<div class="tmd-res-in done"><b class="tmd-num">✓</b><div><strong>' + esc(f.n) + '</strong><span>Terminé · touche le dé pour relancer</span></div></div>'; }
+    var s = pane.querySelector('.tmd-scene'); if(s){ s.classList.remove('ready'); void s.offsetWidth; s.classList.add('ready'); }
+    if(rollNow) setTimeout(function(){ roll(); }, 150);
   }
   function tickDe(){
     if(!X || X.state !== 'run') return; keepLoud();
@@ -26888,13 +26907,13 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     var p = curP(), f = X.f, fin = X.state === 'fin', run = X.state === 'run';
     X.el.className = 'tmd-run ' + (fin ? 'fin' : (p.r ? 'reps' : 'time')) + (run ? ' run' : '');
     var steps2 = X.ph.length > 1 ? '<div class="tmd-sides">' + X.ph.map(function(q, j){ return '<span class="' + (j < X.k || fin ? 'ok' : j === X.k ? 'on' : '') + '">' + q.lab + '</span>'; }).join('') + '</div>' : '';
-    var mid;
-    if(fin) mid = '<div class="tmd-fin"><b>✓</b><strong>Bravo !</strong><span>' + esc(f.n) + ' terminé</span></div>';
-    else if(p.r) mid = '<div class="tmd-reps"><b>' + p.r + '</b><span>répétition' + (p.r > 1 ? 's' : '') + (p.lab ? ' · ' + p.lab.toLowerCase() : '') + '</span><small id="tmdT">' + fmt(X.el2 || 0, false) + '</small></div>';
-    else { var L = X.state === 'run' ? X.endAt - Date.now() : X.left, frac = 1 - L / (p.d * 1000);
-      mid = '<div class="tmd-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110" class="bg"/><circle cx="120" cy="120" r="110" class="fg" id="tmdRing" style="stroke-dashoffset:' + (691 * frac).toFixed(1) + '"/></svg><div><b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause' : X.state === 'pret' ? (p.lab ? p.lab + ' · touche ▶' : 'Touche ▶ pour démarrer') : (p.lab || 'C’est parti !')) + '</span></div></div>'; }
-    var ctl = fin ? '<div class="tmd-ctl fin"><button type="button" class="big gold" data-q="reroll">' + IC('dice') + 'Relancer le dé</button><button type="button" data-q="again">' + IC('reset') + 'Refaire</button><button type="button" data-q="x">Fermer</button></div>'
-      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button>' + (X.state === 'pret' ? '<button type="button" class="big" data-q="pp">' + IC('play') + 'Démarrer</button>' : '<button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button>') + '<button type="button" data-q="pp" aria-label="Pause">' + (run ? IC('pause') : IC('play')) + '<small>' + (run ? 'Pause' : X.state === 'pret' ? 'Go' : 'Reprendre') + '</small></button></div>'
+    var mid, ring = function(frac, inner, q, lab){ return '<button type="button" class="tmd-ring" data-q="' + q + '" aria-label="' + lab + '"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110" class="bg"/><circle cx="120" cy="120" r="110" class="fg" id="tmdRing" style="stroke-dashoffset:' + (691 * frac).toFixed(1) + '"/></svg><div>' + inner + '</div></button>'; };
+    if(fin) mid = '<div class="tmd-fin"><b>✓</b><strong>Bravo !</strong><span>Retour au dé…</span></div>';
+    else if(p.r) mid = ring(1 - Math.min(1, X.cnt / p.r), '<b class="cnt">' + X.cnt + '<small>/' + p.r + '</small></b><span>' + (X.state === 'pret' && !X.cnt ? 'Touche à chaque répétition' : (p.lab ? p.lab + ' · ' : '') + 'rép.') + '</span><em id="tmdT">' + fmt(X.state === 'run' ? Date.now() - X.sw : (X.el2 || 0), false) + '</em>', 'rep', 'Compter une répétition');
+    else { var L = X.state === 'run' ? X.endAt - Date.now() : X.left;
+      mid = ring(1 - L / (p.d * 1000), '<b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause · touche pour reprendre' : X.state === 'pret' ? (p.lab ? p.lab + ' · touche pour lancer' : 'Touche pour lancer') : (p.lab || 'C’est parti !')) + '</span>', 'pp', run ? 'Mettre en pause' : 'Démarrer'); }
+    var ctl = fin ? ''
+      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" data-q="unrep" aria-label="Enlever une répétition"' + (X.cnt ? '' : ' disabled') + '><b class="m1">−1</b><small>Erreur</small></button><button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button></div>'
       : '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big pp" data-q="pp" aria-label="' + (run ? 'Pause' : 'Démarrer') + '">' + (run ? IC('pause') : IC('play')) + '</button><button type="button" data-q="reroll" aria-label="Relancer le dé">' + IC('dice') + '<small>Dé</small></button></div>';
     X.el.innerHTML = '<div class="tmd-top"><span class="tmd-face">' + mini(X.i + 1) + '<b>Face ' + (X.i + 1) + '</b></span><span class="stx-sp" style="flex:1"></span><button type="button" class="tmd-x" data-q="x" aria-label="Fermer">' + IC('x') + '</button></div>'
       + '<div class="tmd-body">' + (X.photo && !fin ? '<img class="tmd-rph" src="' + X.photo + '" alt="">' : '') + '<h2>' + esc(f.n) + '</h2><p class="tmd-sub">' + valTxt(f) + '</p>' + steps2 + mid + '</div>' + ctl;
@@ -28499,6 +28518,20 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 :root[data-theme="dark"] .tmd-res-in span{color:#7EE0A6;}
 :root[data-theme="dark"] .tmd-row{background:rgba(255,255,255,.05);}
 @media (prefers-reduced-motion: reduce){ .tmd-scene.bounce{animation:none;} }
+
+.tmd-ring{display:block; padding:0; border:none; background:none; color:#fff; cursor:pointer; -webkit-tap-highlight-color:transparent; border-radius:50%; transition:transform .1s;}
+.tmd-ring:active{transform:scale(.97);}
+.tmd-ring b.cnt{font-size:clamp(4rem, 20vw, 6.4rem); color:#F5C451;}
+.tmd-ring b.cnt small{font-size:.4em; opacity:.7; color:#fff;}
+.tmd-ring em{font:700 .9rem/1 Inter, sans-serif; font-style:normal; font-variant-numeric:tabular-nums; color:rgba(255,255,255,.7); margin-top:4px;}
+.tmd-run.reps .tmd-ring{width:min(72vw, 300px, 40vh);}
+.tmd-ctl button[disabled]{opacity:.35;}
+.tmd-ctl b.m1{font:800 1.2rem/1 Inter, sans-serif;}
+.tmd-res-in.done{background:rgba(245,196,81,.14); box-shadow:inset 0 0 0 1.5px rgba(231,169,47,.55);}
+.tmd-res-in.done span{color:#B37B12;}
+:root[data-theme="dark"] .tmd-res-in.done span{color:#F5C451;}
+.tmd-scene.ready{animation:tmdR 1.2s ease-in-out 3;}
+@keyframes tmdR{0%,100%{transform:scale(1) rotate(0)} 30%{transform:scale(1.08) rotate(-6deg)} 60%{transform:scale(1.04) rotate(5deg)}}
 </style>
 </body>
 </html>
