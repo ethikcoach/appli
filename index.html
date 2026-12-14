@@ -26462,8 +26462,8 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
   function saveM(){ lsSet(CUR_K, M); } function saveI(){ lsSet(INT_K, I); }
   // Chronos enregistrés : gardés avec les séances Coaching (synchro iPad ↔ iPhone, marche sans réseau) ; copie locale en secours
   function store(){ var S = window.ecTimerStore; return S && S.ready() ? S : null; }
-  function saved(){ var S = store(), a = S ? JSON.parse(JSON.stringify(S.list())) : lsGet(SAV_K, []); return a.sort(function(x, y){ var ox = x.o == null ? 1e9 : x.o, oy = y.o == null ? 1e9 : y.o; return ox - oy || (y.c || y.u || 0) - (x.c || x.u || 0); }); }
-  function setSaved(a){ a.forEach(function(x, i){ x.o = i; x.c = x.c || x.u || Date.now(); }); lsSet(SAV_K, a); var S = store(); if(S) S.set(a); }
+  function saved(){ var S = store(), a = (S ? JSON.parse(JSON.stringify(S.list())) : lsGet(SAV_K, [])).filter(function(x){ return x.type !== 'de'; }); return a.sort(function(x, y){ var ox = x.o == null ? 1e9 : x.o, oy = y.o == null ? 1e9 : y.o; return ox - oy || (y.c || y.u || 0) - (x.c || x.u || 0); }); }
+  function setSaved(a){ a = a.filter(function(x){ return x.type !== 'de'; }); a.forEach(function(x, i){ x.o = i; x.c = x.c || x.u || Date.now(); }); var S = store(), de = S ? S.list().filter(function(x){ return x.type === 'de'; }) : lsGet(SAV_K, []).filter(function(x){ return x.type === 'de'; }); lsSet(SAV_K, a.concat(de)); if(S) S.set(a.concat(de)); }
   function migrate(){ var S = store(); if(!S) return; var cur = S.list(), ids = {}; cur.forEach(function(x){ ids[x.id] = 1; }); var loc = lsGet(SAV_K, []), add = loc.filter(function(x){ return !ids[x.id]; });
     if(add.length){ S.set(cur.concat(add.map(function(x){ x.c = x.c || x.u || Date.now(); return x; }))); } lsSet(SAV_K, S.list()); if(mode === 'sav') render(); }
   window.addEventListener('ec-timers-ready', migrate);
@@ -26745,7 +26745,20 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
   var DE_DEF = [['Planche ventrale', 0], ['Équilibre skieur', 1], ['Bear tape', 0], ['Équilibre skater', 1], ['Planche en T', 1], ['Équilibre danse', 1]];
   function deDef(){ return {f:DE_DEF.map(function(x){ return {n:x[0], m:'t', v:30, gd:!!x[1]}; }), last:0, nr:false, c3:true, auto:false, hist:[], pool:[]}; }
   var D = lsGet(DE_K, null); if(!D || !D.f || D.f.length !== 6) D = deDef();
-  function saveD(){ lsSet(DE_K, D); }
+  // Fiche du dé partagée iPad ↔ iPhone : gardée avec les timers enregistrés (synchro chiffrée des séances Coaching). Tirages et dernière face restent sur l'appareil.
+  var DE_ID = 'ec-de-fiche';
+  function deShared(){ return {f:D.f, nr:!!D.nr, c3:D.c3 !== false}; }
+  function dePush(){ var S = store(); if(!S){ D.dirty = 1; lsSet(DE_K, D); return; } if(D.dirty){ delete D.dirty; lsSet(DE_K, D); } var L = S.list().slice(), i = -1, nd = JSON.parse(JSON.stringify(deShared()));
+    L.forEach(function(x, j){ if(x.id === DE_ID) i = j; });
+    if(i >= 0){ if(JSON.stringify(L[i].data) === JSON.stringify(nd)) return; L[i] = Object.assign({}, L[i], {data:nd}); } else L.push({id:DE_ID, type:'de', name:'Dé des exercices', data:nd, c:Date.now()});
+    S.set(L); }
+  function dePull(){ var S = store(); if(!S) return false; var x = S.list().filter(function(y){ return y.id === DE_ID; })[0]; if(!x || !x.data || !x.data.f || x.data.f.length !== 6) return false;
+    if(JSON.stringify(x.data) === JSON.stringify(deShared())) return false;
+    D.f = JSON.parse(JSON.stringify(x.data.f)); D.nr = !!x.data.nr; D.c3 = x.data.c3 !== false; D.pool = []; lsSet(DE_K, D); return true; }
+  function saveD(){ lsSet(DE_K, D); dePush(); }
+  // Au démarrage : on reprend la fiche de l'autre appareil si elle existe, sinon on partage celle-ci
+  window.addEventListener('ec-timers-ready', function(){ if(D.dirty){ dePush(); return; } if(dePull() && mode === 'de' && !pane.hidden && !rolling) render(); });
+  window.addEventListener('ec-timers-sync', function(){ if(dePull() && mode === 'de' && !pane.hidden && !rolling && !document.querySelector('.tm-dlg')) render(); });
   var PIPS = {1:[5], 2:[3, 7], 3:[3, 5, 7], 4:[1, 3, 7, 9], 5:[1, 3, 5, 7, 9], 6:[1, 3, 4, 6, 7, 9]};
   function pips(n){ var h = ''; for(var i = 1; i <= 9; i++) h += '<i' + (PIPS[n].indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return '<span class="tmd-pips p' + n + '">' + h + '</span>'; }
   function mini(n){ return '<span class="tmd-mini">' + pips(n) + '</span>'; }
@@ -26775,8 +26788,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
       + '<div class="tmd-res" id="tmdRes" aria-live="polite">' + resHtml() + '</div>'
       + '<div class="tm-row tmd-acts"><button type="button" class="tm-btn gold" data-dz="roll">' + IC('dice') + 'Lancer le dé</button><button type="button" class="tm-btn go" data-dz="go" id="tmdGo"' + (D.last ? '' : ' disabled') + '>' + IC('play') + 'Lancer le chrono</button></div>'
       + '<div class="tmd-opts"><label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdNr"' + (D.nr ? ' checked' : '') + '> Sans répétition (les 6 faces avant de revenir)</label>'
-      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdAuto"' + (D.auto ? ' checked' : '') + '> Lancer le chrono dès que le dé s’arrête</label>'
-      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdC3"' + (D.c3 !== false ? ' checked' : '') + '> 3, 2, 1 avant le départ</label></div>'
+      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdC3"' + (D.c3 !== false ? ' checked' : '') + '> 3, 2, 1 puis départ automatique</label><small class="tmd-hint">' + (D.c3 !== false ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶.') + '</small></div>'
       + (hist.length ? '<div class="tmd-hist"><small>Tirages</small>' + hist.map(function(n){ return mini(n); }).join('') + '<button type="button" class="tmd-hclr" data-dz="hclr" aria-label="Effacer les tirages">' + IC('reset') + '</button></div>' : '')
       + '</div>'
       + '<div class="tm-card"><h3>🎲 Fiche du dé</h3><p>Touche une ligne pour changer l’exercice, le temps ou les répétitions.</p><div class="tmd-list">' + rows + '</div>'
@@ -26798,9 +26810,9 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     var res = pane.querySelector('#tmdRes'); if(res) res.innerHTML = '<div class="tmd-res-0 rl">Le dé roule…</div>';
     // Petits clacs qui ralentissent, comme un dé sur la table
     if(!red){ var tks = [0, 110, 230, 360, 510, 680, 880, 1120]; tks.forEach(function(ms, j){ setTimeout(function(){ beep(260 + rnd(160), .03, .07 - j * .006); }, ms); }); }
-    setTimeout(function(){ rolling = false; D.last = n; D.hist = (D.hist || []).concat(n).slice(-30); saveD(); deRefresh(); vib(25); beep(784, .1, .12);
+    setTimeout(function(){ rolling = false; D.last = n; D.hist = (D.hist || []).concat(n).slice(-30); lsSet(DE_K, D); deRefresh(); vib(25); beep(784, .1, .12);
       var hw = pane.querySelector('.tmd-hist'); if(hw || D.hist.length === 1){ var tmp = document.createElement('div'); tmp.innerHTML = deHtml(); var nh = tmp.querySelector('.tmd-hist'), card = pane.querySelector('.tmd'); if(nh){ if(hw) hw.replaceWith(nh); else if(card) card.appendChild(nh); } }
-      if(after) after(); else if(D.auto) runDe(n - 1);
+      setTimeout(function(){ if(after) after(); else runDe(n - 1); }, 550);
     }, dur + 60);
   }
   function editFace(i){
@@ -26850,16 +26862,16 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
       if(a === 'zero'){ zeroDe(); return; }
       if(a === 'done'){ nextDe(); return; }
       if(a === 'again'){ var ii = X.i; closeDe(); runDe(ii); return; }
-      if(a === 'reroll'){ closeDe(); window.scrollTo(0, 0); setTimeout(function(){ roll(function(){ runDe(D.last - 1); }); }, 120); return; }
+      if(a === 'reroll'){ closeDe(); window.scrollTo(0, 0); setTimeout(function(){ roll(); }, 120); return; }
     });
-    if(D.c3 !== false) go321(startDe, false, f.n); else startDe();
+    if(D.c3 !== false) go321(startDe, false, f.n);
   }
   function curP(){ return X.ph[X.k]; }
   function startDe(){ if(!X) return; var p = curP(); if(p.r){ X.sw = Date.now() - (X.el2 || 0); } else { if(X.left <= 0) X.left = p.d * 1000; X.endAt = Date.now() + X.left; } X.state = 'run'; X.lastS = 99; drawDe(); }
-  function ppDe(){ if(X.state === 'run'){ var p = curP(); if(p.r) X.el2 = Date.now() - X.sw; else X.left = Math.max(0, X.endAt - Date.now()); X.state = 'pause'; drawDe(); } else if(X.state === 'pause' || X.state === 'pret') startDe(); }
+  function ppDe(){ if(X.state === 'run'){ var p = curP(); if(p.r) X.el2 = Date.now() - X.sw; else X.left = Math.max(0, X.endAt - Date.now()); X.state = 'pause'; drawDe(); } else if(X.state === 'pret' && D.c3 !== false){ go321(startDe, false, (curP().lab ? curP().lab + ' · ' : '') + X.f.n); } else if(X.state === 'pause' || X.state === 'pret') startDe(); }
   function zeroDe(){ var p = curP(); X.lastS = 99; if(p.r){ X.el2 = 0; X.sw = Date.now(); } else { X.left = p.d * 1000; X.endAt = Date.now() + X.left; } if(X.state !== 'run') X.state = 'pret'; drawDe(); }
   function nextDe(){
-    if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.left = (curP().d || 0) * 1000; beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; startDe(); return; }
+    if(X.k + 1 < X.ph.length){ X.k++; X.el2 = 0; X.left = (curP().d || 0) * 1000; X.lastS = 99; X.el.classList.remove('hot'); beep(1046, .12, .22); setTimeout(function(){ beep(1318, .2, .22); }, 170); vib([80, 60, 80]); X.state = 'pret'; drawDe(); return; }
     X.state = 'fin'; beep(660, .25); setTimeout(function(){ beep(880, .25); }, 260); setTimeout(function(){ beep(1175, .5); }, 520); vib([200, 100, 200]); drawDe();
   }
   function tickDe(){
@@ -26880,9 +26892,9 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     if(fin) mid = '<div class="tmd-fin"><b>✓</b><strong>Bravo !</strong><span>' + esc(f.n) + ' terminé</span></div>';
     else if(p.r) mid = '<div class="tmd-reps"><b>' + p.r + '</b><span>répétition' + (p.r > 1 ? 's' : '') + (p.lab ? ' · ' + p.lab.toLowerCase() : '') + '</span><small id="tmdT">' + fmt(X.el2 || 0, false) + '</small></div>';
     else { var L = X.state === 'run' ? X.endAt - Date.now() : X.left, frac = 1 - L / (p.d * 1000);
-      mid = '<div class="tmd-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110" class="bg"/><circle cx="120" cy="120" r="110" class="fg" id="tmdRing" style="stroke-dashoffset:' + (691 * frac).toFixed(1) + '"/></svg><div><b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause' : X.state === 'pret' ? 'Touche ▶ pour démarrer' : (p.lab || 'C’est parti !')) + '</span></div></div>'; }
+      mid = '<div class="tmd-ring"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="110" class="bg"/><circle cx="120" cy="120" r="110" class="fg" id="tmdRing" style="stroke-dashoffset:' + (691 * frac).toFixed(1) + '"/></svg><div><b id="tmdT">' + fmt(L, true) + '</b><span>' + (X.state === 'pause' ? 'En pause' : X.state === 'pret' ? (p.lab ? p.lab + ' · touche ▶' : 'Touche ▶ pour démarrer') : (p.lab || 'C’est parti !')) + '</span></div></div>'; }
     var ctl = fin ? '<div class="tmd-ctl fin"><button type="button" class="big gold" data-q="reroll">' + IC('dice') + 'Relancer le dé</button><button type="button" data-q="again">' + IC('reset') + 'Refaire</button><button type="button" data-q="x">Fermer</button></div>'
-      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button><button type="button" data-q="pp" aria-label="Pause">' + (run ? IC('pause') : IC('play')) + '<small>' + (run ? 'Pause' : 'Reprendre') + '</small></button></div>'
+      : p.r ? '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button>' + (X.state === 'pret' ? '<button type="button" class="big" data-q="pp">' + IC('play') + 'Démarrer</button>' : '<button type="button" class="big" data-q="done">✓ ' + (X.k + 1 < X.ph.length ? 'Côté suivant' : 'Fait') + '</button>') + '<button type="button" data-q="pp" aria-label="Pause">' + (run ? IC('pause') : IC('play')) + '<small>' + (run ? 'Pause' : X.state === 'pret' ? 'Go' : 'Reprendre') + '</small></button></div>'
       : '<div class="tmd-ctl"><button type="button" data-q="zero" aria-label="Remettre à zéro">' + IC('reset') + '<small>Zéro</small></button><button type="button" class="big pp" data-q="pp" aria-label="' + (run ? 'Pause' : 'Démarrer') + '">' + (run ? IC('pause') : IC('play')) + '</button><button type="button" data-q="reroll" aria-label="Relancer le dé">' + IC('dice') + '<small>Dé</small></button></div>';
     X.el.innerHTML = '<div class="tmd-top"><span class="tmd-face">' + mini(X.i + 1) + '<b>Face ' + (X.i + 1) + '</b></span><span class="stx-sp" style="flex:1"></span><button type="button" class="tmd-x" data-q="x" aria-label="Fermer">' + IC('x') + '</button></div>'
       + '<div class="tmd-body">' + (X.photo && !fin ? '<img class="tmd-rph" src="' + X.photo + '" alt="">' : '') + '<h2>' + esc(f.n) + '</h2><p class="tmd-sub">' + valTxt(f) + '</p>' + steps2 + mid + '</div>' + ctl;
@@ -26895,14 +26907,14 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     if(a === 'ed'){ editFace(+b.getAttribute('data-i')); return; }
     if(a === 'all'){ var v = +b.getAttribute('data-v'); D.f.forEach(function(f){ f.m = 't'; f.v = f.gd ? v : v; }); saveD(); render(); toast('Les 6 faces à ' + fmtS(v)); return; }
     if(a === 'allr'){ D.f.forEach(function(f){ f.m = 'r'; f.v = 10; }); saveD(); render(); toast('Les 6 faces à 10 répétitions'); return; }
-    if(a === 'hclr'){ D.hist = []; D.pool = []; saveD(); render(); return; }
+    if(a === 'hclr'){ D.hist = []; D.pool = []; lsSet(DE_K, D); render(); return; }
     if(a === 'def'){ sheet('<h4>Revenir à la fiche de départ ?</h4><p>Les 6 faces reprennent les exercices de départ, à 30" chacun.</p><button type="button" class="tm-btn go" data-k="ok">Revenir à la fiche de départ</button><button type="button" class="tm-btn" data-k="x">Annuler</button>', function(k){ if(k === 'ok'){ var h = D.hist; D = deDef(); D.hist = h; saveD(); render(); } }); return; }
   });
-  pane.addEventListener('change', function(e){ var t = e.target; if(t.id === 'tmdNr'){ D.nr = t.checked; D.pool = []; saveD(); } else if(t.id === 'tmdAuto'){ D.auto = t.checked; saveD(); } else if(t.id === 'tmdC3'){ D.c3 = t.checked; saveD(); } });
+  pane.addEventListener('change', function(e){ var t = e.target; if(t.id === 'tmdNr'){ D.nr = t.checked; D.pool = []; saveD(); } else if(t.id === 'tmdC3'){ D.c3 = t.checked; saveD(); var hn = pane.querySelector('.tmd-hint'); if(hn) hn.textContent = t.checked ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶.'; } });
   window.ecDiceTest = {roll:function(){ roll(); }, run:function(i){ runDe(i); }, data:function(){ return D; }};
 
   function render(){
-    var sub = mode === 'de' ? 'Lance le dé : il tire l’exercice, puis lance son chrono.' : mode === 'multi' ? 'Plusieurs chronos nommés, lancés ensemble ou un par un.' : mode === 'int' ? 'Travail, récup, répétitions et séries, avec le nom de chaque exercice.' : 'Tes timers préparés, sur l’iPad comme sur l’iPhone.';
+    var sub = mode === 'de' ? 'Lance le dé : il tire l’exercice et ouvre son compte à rebours.' : mode === 'multi' ? 'Plusieurs chronos nommés, lancés ensemble ou un par un.' : mode === 'int' ? 'Travail, récup, répétitions et séries, avec le nom de chaque exercice.' : 'Tes timers préparés, sur l’iPad comme sur l’iPhone.';
     pane.innerHTML = '<div class="tm-hero"><div class="tm-hero-t"><small>Espace coach · Ethik’Coach</small><h3>Timers</h3><p>' + sub + '</p></div><div class="tm-seg" role="tablist"><button type="button" data-m="multi" aria-pressed="' + (mode === 'multi') + '"><span>' + IC('watch') + '</span>Multi-chronos</button><button type="button" data-m="int" aria-pressed="' + (mode === 'int') + '"><span>' + IC('repeat') + '</span>Interval</button><button type="button" data-m="sav" aria-pressed="' + (mode === 'sav') + '"><span>' + IC('folder') + '</span>Enregistrés</button><button type="button" data-m="de" aria-pressed="' + (mode === 'de') + '"><span>' + IC('dice') + '</span>Dé</button></div></div>'
       + (mode === 'de' ? deHtml() : mode === 'multi' ? multiHtml() : mode === 'int' ? intHtml() : savedHtml());
     if(mode === 'int'){ var sm = pane.querySelector('#tmSum'); if(sm) sm.textContent = sumTxt(); drawTl(); }
@@ -28418,7 +28430,8 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 .tmd-num{display:inline-grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px; background:linear-gradient(160deg, #3CC377, #1F6B43); color:#fff; font:800 1.05rem/1 'Bricolage Grotesque', sans-serif;}
 .tmd-acts .tm-btn{flex:1 1 140px; min-height:52px;}
 .tmd-acts .tm-btn[disabled]{opacity:.45; box-shadow:none;}
-.tmd-opts{margin-top:4px;}
+.tmd-opts{margin-top:4px;} .tmd-hint{display:block; margin:4px 0 0 28px; font:600 .76rem/1.3 Inter, sans-serif; color:var(--stone);}
+.tmd-ctl button.big{flex-direction:row; gap:8px;} .tmd-ctl button.big .tmi{width:22px; height:22px;}
 .tmd-hist{display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:12px; padding-top:10px; border-top:1px solid var(--tm-b, rgba(127,127,127,.18));}
 .tmd-hist small{font:800 .7rem/1 Inter, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--stone); margin-right:4px;}
 .tmd-hist .tmd-mini{width:24px; height:24px; border-radius:6px;}
