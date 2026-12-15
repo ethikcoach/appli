@@ -3411,6 +3411,7 @@ async function garminEnvoyer(seance) {
     const R = r.resultats || [], ok = R.filter(x => x.ok).length, deja = R.filter(x => x.deja).length, err = R.find(x => x.erreur);
     if (err) toast(ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''}, puis Garmin a refusé : ${err.erreur}` : 'Garmin a refusé : ' + err.erreur);
     else toast(seance ? 'Séance envoyée dans Garmin Connect : synchronise ta montre.' : ok ? `${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''} dans Garmin Connect : synchronise ta montre.` : deja ? 'Tout est déjà dans Garmin Connect.' : 'Pas de séance de course à envoyer sur les 7 prochains jours.');
+    const dbl = R.find(x => x.doublons); if (dbl) setTimeout(() => toast(`${dbl.doublons} séance${dbl.doublons > 1 ? 's' : ''} en double retirée${dbl.doublons > 1 ? 's' : ''} de Garmin Connect.`), 2500);
     await garminEtat(); if (seance && !err) $('sGarminEtat').textContent = 'Envoyée sur ta montre.';
   } catch (e) { toast(e.offline ? 'Pas de réseau : réessaie plus tard.' : e.message); }
   b.disabled = false;
@@ -3842,7 +3843,7 @@ function renderPlan() {
     return `<button type="button" ${cap ? `style="--zc:var(--z${s.mainZone || 2})"` : ''} class="seance${cap ? ' cap' : ''}${s.key ? ' cle' : ''}${s.absent && !f ? ' absente' : ''}${s.date === t ? ' aujourdhui' : ''}${f ? ' fait' : ''}${rz ? ' r-' + rz.k : ''}" data-id="${s.id}">
       <div class="jour">${JOURS[PC.weekday(s.date)]}<b>${d.getDate()}</b></div>
       ${icone(s)}
-      <div class="quoi"><b>${esc(s.title)}</b>${s.absent && !f ? `<span class="muted">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[s.absent] || s.absent)}) · </span>` : ''}${s.moved === 'absence' && s.deplaceDe && !f ? `<span class="det">↔ Décalée à cause de ton absence du ${fmt(s.deplaceDe)}</span>` : ''}<span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${detailSeance(s) ? `<span class="det">${esc(detailSeance(s))}</span>` : ''}${S.activites && S.activites[s.id] ? '<span class="det">' + sym('stats') + ' Analyse disponible</span>' : ''}${friseHTML(s, false)}</div>
+      <div class="quoi"><b>${esc(s.title)}</b>${s.absent && !f ? `<span class="muted">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[s.absent] || s.absent)}) · </span>` : ''}${s.moved === 'absence' && s.deplaceDe && !f ? `<span class="det">↔ Décalée à cause de ton absence du ${fmt(s.deplaceDe)}</span>` : ''}<span class="muted">${s.durationMin ? hm(s.durationMin) : ''}${s.durationMin && s.mainZone ? ' · ' : ''}</span>${s.horsPlan ? `<span class="zone z${hpZone(s).z}">${hpZone(s).txt}</span>` : s.mainZone ? `<span class="zone z${s.mainZone}">${PC.ZONES[s.mainZone].nom}</span>` : ''}${detailSeance(s) ? `<span class="det">${esc(detailSeance(s))}</span>` : ''}${S.activites && S.activites[s.id] ? '<span class="det">' + sym('stats') + ' Analyse disponible</span>' : ''}${friseHTML(s, false)}</div>
       <div class="etat">${etat}</div></button>`;
   }).join('');
   if (P.restDay != null) {
@@ -4142,6 +4143,15 @@ function bip(f = 880, d = 0.12) { try { audioCtx = audioCtx || new (window.Audio
 function dire(t) { if (!PL.voix || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; u.rate = 1; const v = speechSynthesis.getVoices().find(x => /^fr/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
 async function veille(on) { try { if (on && 'wakeLock' in navigator) PL.wake = await navigator.wakeLock.request('screen'); else if (!on && PL.wake) { await PL.wake.release(); PL.wake = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!$('player').hidden && document.visibilityState === 'visible') veille(true); });
+// Séance hors plan : pas de zone « prévue », on résume ce qui a été fait d'après la FC (temps en Z4-Z5, sinon part facile)
+function hpZone(s) {
+  const a = (S.activites || {})[s.id], Z = a && a.zones;
+  if (!Z) return { z: s.mainZone || 2, txt: 'séance libre' };
+  const tot = Z.reduce((t, v) => t + v, 0) / 60, int = ((Z[3] || 0) + (Z[4] || 0)) / 60, z3 = (Z[2] || 0) / 60, fac = ((Z[0] || 0) + (Z[1] || 0)) / 60;
+  if (int >= 5) return { z: (Z[4] || 0) > (Z[3] || 0) ? 5 : 4, txt: `${Math.round(int)} min en Z4-Z5` };
+  if (z3 >= 10 && z3 / tot > .2) return { z: 3, txt: `${Math.round(z3)} min en Z3` };
+  return { z: tot && fac / tot > .7 ? 2 : 3, txt: tot ? `${Math.round(fac / tot * 100)} % facile` : 'séance libre' };
+}
 const cibleTxt = z => { if (!z) return 'Sans cible'; const fc = S.plan.fcmax, al = allureTxt(z, false); return (fc ? `${PC.ZONES[z].nom} · ${PC.bpm(fc, z, S.plan.fcrepos)}` : `${PC.ZONES[z].nom} · RPE ${PC.ZONES[z].rpeTxt}`) + (al ? ` · ${al}` : ''); };
 const dureeDite = sec => sec >= 60 ? `${Math.round(sec / 60)} minute${Math.round(sec / 60) > 1 ? 's' : ''}` : `${sec} secondes`;
 function plAffiche(annonce) {
@@ -5016,7 +5026,7 @@ function renderAujourdhui(P) {
   if (t === S.race.date) h = `<div class="auj"><div class="auj-tete">Aujourd’hui · ${date}</div><h2>C’est le jour J ! ${sym('drapeau')}</h2><p style="margin:4px 0 0">Pars prudemment, mange et bois tôt, et profite. Benoît pense à toi.</p></div>`;
   else if (principale) {
     const f = S.feedbacks[principale.id], absent = principale.absent && !f;
-    const sous = [principale.durationMin ? hm(principale.durationMin) : '', principale.mainZone ? PC.ZONES[principale.mainZone].nom : ''].filter(Boolean).join(' · ');
+    const sous = [principale.durationMin ? hm(principale.durationMin) : '', principale.horsPlan ? hpZone(principale).txt : principale.mainZone ? PC.ZONES[principale.mainZone].nom : ''].filter(Boolean).join(' · ');
     h = `<div class="auj"><div class="auj-tete">Aujourd’hui · ${date}</div>
       <div class="auj-corps" data-voir="${principale.id}" style="cursor:pointer">${icone(principale)}<div style="flex:1"><h2>${esc(principale.title)}</h2><span class="muted">${absent ? 'Absent aujourd’hui : séance mise de côté' : sous}</span>${detailSeance(principale) ? `<span class="det">${esc(detailSeance(principale))}</span>` : ''}</div></div>
       ${extras.map(x => `<button type="button" class="extra" data-id="${x.id}">+ ${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</button>`).join('')}

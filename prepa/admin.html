@@ -397,6 +397,7 @@
     <h1 id="regTitre">Réglages</h1>
     <div id="notifCoach"></div>
     <div class="carte" id="regReps" hidden><h2>Mes réponses toutes prêtes</h2><p class="muted" style="margin-top:0">Sous chaque message : 9 thèmes et 68 réponses prêtes en pastilles, avec le prénom de l’athlète. Ajoute les tiennes avec « ＋ Ma pastille » sous un message, ou ici.</p><button class="btn second" type="button" data-gerer-rep>Gérer mes pastilles</button></div>
+    <div class="carte" id="regCron" hidden><h2>Envois automatiques</h2><div id="regCronC"></div></div>
     <div class="carte" id="regCoros" hidden><h2>Montres connectées</h2><div id="regCorosC"><p class="muted">Chargement…</p></div></div>
     <h2 style="margin-top:22px">Connexion</h2>
     <p class="sous">À faire une seule fois sur cet appareil : l’adresse et la clé restent enregistrées ici.</p>
@@ -3279,6 +3280,11 @@ async function brancherReponses(racine) {
 // Diagnostic COROS : athlètes reliés, format des séances reçu de COROS, dernière erreur
 async function majCoros() {
   let d; try { d = await call('/api/admin/coros'); } catch (e) { $('regCorosC').innerHTML = `<p class="muted">${/inconnue|404/i.test(e.message) ? 'Le serveur n’est pas à jour : mets en ligne le nouveau worker.' : esc(e.message)}</p>`; return; }
+  { const q = x => x ? `${esc(new Date(x.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}${x.erreur ? ` · <b style="color:#c0281f">erreur : ${esc(x.erreur)}</b>` : x.envoyes != null ? ` · ${x.envoyes} rappel${x.envoyes > 1 ? 's' : ''} envoyé${x.envoyes > 1 ? 's' : ''}` : ''}` : '<b style="color:#c0281f">jamais lancé</b>';
+    const vieux = x => !x || Date.now() - new Date(x.at) > 26 * 3600e3;
+    $('regCron').hidden = false;
+    $('regCronC').innerHTML = `<p style="margin-top:0"><b>Rappel de la veille</b> (vers 19 h) : ${q(d.cronVeille)}<br><b>Ajustements de la nuit</b> (vers 5 h) : ${q(d.cronNuit)}</p>
+      ${vieux(d.cronVeille) || vieux(d.cronNuit) ? `<div class="bandeau orange">Un envoi automatique n’a pas tourné depuis plus d’un jour. Dans Cloudflare › Workers › <b>prepa-api</b> › Settings › <b>Triggers</b> › Cron Triggers, il faut <b>deux</b> déclencheurs : <code>0 4 * * *</code> (nuit) et <code>0 18 * * *</code> (rappel de la veille, 19 h l’hiver, 20 h l’été).</div>` : ''}`; }
   $('regCorosC').innerHTML = `<p style="margin-top:0"><b>${d.relies}</b> athlète${d.relies > 1 ? 's ont' : ' a'} relié sa montre COROS (Profil › Connecter ma montre dans leur appli).</p>
     ${d.erreur ? `<div class="bandeau orange"><b>Dernier refus de COROS</b> (${esc(fmt(String(d.erreur.at).slice(0, 10)))}${d.erreur.seance ? ' · ' + esc(d.erreur.seance) : ''}) : ${esc(d.erreur.detail || '')}</div>` : ''}
     ${d.schema || d.erreur || d.corosRetour || (d.garmin && (d.garmin.retour || d.garmin.erreur)) ? `<details><summary class="muted" style="cursor:pointer">Détails techniques à transmettre à Claude</summary><textarea readonly rows="8" style="font-family:monospace;font-size:12px;width:100%">${esc(JSON.stringify(d, null, 1).slice(0, 20000))}</textarea><button class="btn second petit" type="button" id="btnCorosCopier">Copier</button></details>` : '<p class="muted">Le format des séances COROS sera enregistré ici à la première connexion d’un athlète.</p>'}`;
