@@ -2246,15 +2246,46 @@ const PC = (() => {
     { let acc = { d: 0, t: 0, h: 0 }; for (const g of segs) { acc.d += g.dd; acc.t += g.dt; acc.h += (g.alt != null && g.alt0 != null ? g.alt - g.alt0 : 0); if (acc.d >= 50) { const pente = acc.h / acc.d; gapD += acc.d * coutPente(pente) / 3.6; gapT += acc.t; acc = { d: 0, t: 0, h: 0 }; } } if (acc.d > 0) { gapD += acc.d; gapT += acc.t; } }
     const allureGap = gapD > 50 ? gapT / (gapD / 1000) : null;
     // découpage par kilomètre
-    const kms = []; { let k = 1, t0 = 0, cumT = 0, hT = 0, hN = 0, dp = 0, startD = P[0].d ?? 0;
-      for (const g of segs) { cumT += g.dt; if (g.hr) { hT += g.hr * g.dt; hN += g.dt; } if (g.alt != null && g.alt0 != null && g.alt > g.alt0) dp += g.alt - g.alt0;
-        if ((g.d ?? 0) - startD >= k * 1000) { kms.push({ km: k, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp) }); t0 = cumT; hT = 0; hN = 0; dp = 0; k++; if (k > 120) break; } }
-      const reste = dist - (k - 1) * 1000; if (reste > 150 && cumT - t0 > 0) kms.push({ km: Math.round(((k - 1) * 1000 + reste) / 100) / 10, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp), partiel: Math.round(reste) }); }
+    const kms = []; { let k = 1, t0 = 0, cumT = 0, hT = 0, hN = 0, dp = 0, startD = P[0].d ?? 0, r0 = null, rN = null;
+      for (const g of segs) { if (r0 == null) r0 = g.t - g.dt; rN = g.t; cumT += g.dt; if (g.hr) { hT += g.hr * g.dt; hN += g.dt; } if (g.alt != null && g.alt0 != null && g.alt > g.alt0) dp += g.alt - g.alt0;
+        if ((g.d ?? 0) - startD >= k * 1000) { kms.push({ km: k, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp), _m: [t0, cumT], _r: [r0, g.t] }); t0 = cumT; r0 = null; hT = 0; hN = 0; dp = 0; k++; if (k > 120) break; } }
+      const reste = dist - (k - 1) * 1000; if (reste > 150 && cumT - t0 > 0) kms.push({ km: Math.round(((k - 1) * 1000 + reste) / 100) / 10, sec: Math.round(cumT - t0), hr: hN ? Math.round(hT / hN) : null, dp: Math.round(dp), partiel: Math.round(reste), _m: [t0, cumT], _r: [r0 ?? rN, rN] }); }
+    // vitesse ascensionnelle du kilomètre (seulement s'il monte vraiment)
+    kms.forEach(k => { if (k.dp >= 10 && k.sec > 0) k.vam = Math.round(k.dp / k.sec * 3600); });
     // tours (touche Lap) et répétitions
     const hrSur = (t0, t1) => { let h = 0, n = 0, mx = 0; for (const g of segs) if (g.t > t0 && g.t <= t1 && g.hr) { h += g.hr * g.dt; n += g.dt; mx = Math.max(mx, g.hr); } return { moy: n ? Math.round(h / n) : null, max: mx || null }; };
     const distSur = (t0, t1) => { const a = P.find(p => p.t >= t0), b = [...P].reverse().find(p => p.t <= t1); return a && b ? Math.max(0, (b.d ?? 0) - (a.d ?? 0)) : null; };
     const tours = (tr.laps || []).slice(0, 80).map((l, i) => { const du = l.t1 - l.t0, d = l.d ?? distSur(l.t0, l.t1), h = hrSur(l.t0, l.t1); return { n: i + 1, sec: Math.round(du), d: d != null ? Math.round(d) : null, allure: d > 20 ? du / (d / 1000) : null, hr: l.hr || h.moy, hrMax: l.hrMax || h.max }; });
     const rep = (s.blocks || []).map(b => b.rep).find(Boolean);
+    // correspondance kilomètre ↔ étapes de la séance prévue (tours de la montre si une étape = un tour, sinon temps écoulé)
+    let kmsMode = null;
+    { const et = []; (s && s.blocks || []).forEach((b, bi) => {
+        if (b.rep && b.rep.n && b.rep.work && b.rep.work.sec) for (let r = 1; r <= b.rep.n; r++) { et.push({ bi, r, n: b.rep.n, w: 1, z: b.rep.work.zone ?? b.zone, sec: b.rep.work.sec }); if (b.rep.rec && b.rep.rec.sec) et.push({ bi, r, n: b.rep.n, w: 0, z: b.rep.rec.zone ?? 1, sec: b.rep.rec.sec }); }
+        else if (b.min) et.push({ bi, lab: String(b.label || 'Étape').replace(/\s*[(+:,].*$/, '').trim() || 'Étape', z: b.zone, sec: b.min * 60 });
+      });
+      const laps = tr.laps || [];
+      if (et.length >= 2 && kms.length) {
+        const parTours = laps.length >= 3 && Math.abs(laps.length - et.length) <= 1;
+        let acc = 0; et.forEach((e, i) => { if (parTours) { const l = laps[i]; e.a = l ? l.t0 : Infinity; e.b = l ? (i === et.length - 1 ? Infinity : l.t1) : Infinity; } else { e.a = acc; acc += e.sec; e.b = i === et.length - 1 ? acc + Math.max(300, acc * 0.1) : acc; } });
+        kmsMode = parTours ? 'tours' : 'temps';
+        const court = x => x.length > 22 ? x.slice(0, 21).trim() + '…' : x;
+        kms.forEach(k => {
+          const [a, b] = parTours ? k._r : k._m, du = Math.max(1, b - a);
+          const ov = et.map(e => ({ e, o: Math.max(0, Math.min(b, e.b) - Math.max(a, e.a)) })).filter(x => x.o > 0);
+          if (!ov.length) { if (!parTours && a >= et[et.length - 1].b - 1) k.prevu = { txt: 'Au-delà du prévu', z: 0 }; return; }
+          const dom = ov.reduce((x, y) => y.o > x.o ? y : x), sig = ov.filter(x => x.o >= Math.min(20, du * 0.2));
+          const liste = sig.length ? sig : [dom], parts = [];
+          liste.forEach(({ e }) => {
+            const prev = parts[parts.length - 1];
+            if (e.n) { if (prev && prev.bi === e.bi) { if (e.w) { prev.w1 = prev.w1 ?? e.r; prev.w2 = e.r; } else prev.rec = e.r; } else parts.push({ bi: e.bi, n: e.n, w1: e.w ? e.r : null, w2: e.w ? e.r : null, rec: e.w ? null : e.r }); }
+            else if (!prev || prev.bi !== e.bi) parts.push({ bi: e.bi, lab: court(e.lab) });
+          });
+          const txt = parts.map(p => p.lab || (p.w1 != null ? `Effort ${p.w1}${p.w2 > p.w1 ? '→' + p.w2 : ''}/${p.n}${p.rec != null ? ' + récup' : ''}` : `Récup ${p.rec}/${p.n}`));
+          k.prevu = { txt: txt.slice(0, 2).join(' → ') + (txt.length > 2 ? ' …' : ''), z: Math.max(...liste.map(x => x.e.z || 0)) };
+        });
+      }
+      kms.forEach(k => { delete k._m; delete k._r; });
+    }
     let reps = null;
     if (tours.length >= 3) {
       const vit = tours.filter(t => t.allure).map(t => 1000 / t.allure), med = vit.slice().sort((a, b) => a - b)[Math.floor(vit.length / 2)] || 0;
@@ -2326,12 +2357,14 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG interactif + fond de carte Plan IGN / OpenStreetMap) ----------
   let anSeq = 0;
   function graphiquesHTML(R, serie) {
+    let mins = []; try { mins = JSON.parse(localStorage.getItem('anMin') || '[]'); } catch (e) { }
+    const bMin = cle => `<button type="button" class="an-mn" aria-label="Réduire ou afficher ce graphique" aria-expanded="${mins.includes(cle) ? 'false' : 'true'}"></button>`;
     const W = 640, G = 54, D = 38, N = serie.length, uid = 'an' + (++anSeq) + Math.random().toString(36).slice(2, 6);
     const parDist = serie.some(r => r[6] != null) && (serie[N - 1][6] || 0) > 300;
     const t0 = serie[0][0] || 0, xv = r => parDist ? (r[6] || 0) : r[0] - t0, XM = Math.max(1, xv(serie[N - 1]));
@@ -2344,10 +2377,12 @@ const PC = (() => {
     // graduations horizontales : pas « rond » choisi pour 3 à 5 lignes
     const pasRond = (ec, pas) => pas.find(p => ec / p <= 4) || pas[pas.length - 1];
     const axeY = (lo, hi, Y, pas, fmt, coul) => { const p = pasRond(hi - lo, pas); let o = ''; for (let v = Math.ceil(lo / p) * p; v <= hi + 1e-9; v += p) { const y = Y(v); if (y < 8 || y > 10000) continue; o += `<line x1="${G}" x2="${W - D}" y1="${f1(y)}" y2="${f1(y)}" stroke="rgba(125,133,144,.16)"/><text x="${G - 6}" y="${f1(y + 5)}" class="an-ax" text-anchor="end"${coul ? ` fill="${coul}"` : ''}>${fmt(v)}</text>`; } return o; };
+    const courbe = (vals, Y) => { let o = '', seg = []; const fin = () => { if (seg.length > 1) { o += `M${f1(seg[0][0])} ${f1(seg[0][1])}`; for (let i = 0; i < seg.length - 1; i++) { const p0 = seg[Math.max(0, i - 1)], p1 = seg[i], p2 = seg[i + 1], p3 = seg[Math.min(seg.length - 1, i + 2)];
+        o += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`; } } seg = []; };
+      serie.forEach((r, i) => { const v = vals[i]; if (v == null) return fin(); seg.push([X(xv(r)), Y(v)]); }); fin(); return o; };
     const chemin = (vals, Y) => { let d = '', on = false; serie.forEach((r, i) => { const v = vals[i]; if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${f1(X(xv(r)))} ${f1(Y(v))}`; on = true; }); return d; };
     // surface sous la courbe, morceau par morceau (les trous restent des trous)
-    const surface = (vals, Y, base) => { let o = '', seg = []; const fin = () => { if (seg.length > 1) o += `M${seg[0][0]} ${base}L${seg.map(p => p.join(' ')).join('L')}L${seg[seg.length - 1][0]} ${base}Z`; seg = []; };
-      serie.forEach((r, i) => { const v = vals[i]; if (v == null) return fin(); seg.push([f1(X(xv(r))), f1(Y(v))]); }); fin(); return o; };
+    const surface = (vals, Y, base) => { let o = ''; courbe(vals, Y).split('M').filter(Boolean).forEach(s => { const debut = s.split('C')[0].trim().split(' '), fin = s.trim().split(' ').slice(-2); o += `M${debut[0]} ${base}L${debut[0]} ${debut[1]}${s.slice(s.indexOf('C'))}L${fin[0]} ${base}Z`; }); return o; };
     const zoneDe = i => { const v = serie[i][1]; if (!R.fcmax || !v) return 0; const q = v / R.fcmax; return q < 0.68 ? 1 : q < 0.78 ? 2 : q < 0.84 ? 3 : q < 0.90 ? 4 : 5; };
     const avecZones = !!R.fcmax && serie.filter(r => r[1]).length > N * 0.5;
     const ligneZ = (vals, Y, defaut, ep) => {
@@ -2362,9 +2397,9 @@ const PC = (() => {
     };
     const degrade = (id, c, a) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="${a}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`;
     // curseur (ligne verticale + points), déplacé par anInteractif()
-    const curseur = (H, pts) => `<g class="an-cur" style="display:none"><line class="an-cl" x1="0" x2="0" y1="10" y2="${H - 22}"/>${pts.map(([k, c]) => `<circle data-k="${k}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('')}</g>`;
+    const curseur = (H, pts) => `<g class="an-cur" style="display:none"><line class="an-cl" x1="0" x2="0" y1="10" y2="${H - 22}"/>${pts.map(([k, c]) => `<circle data-k="${k}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`).join('')}<rect class="an-cxr" x="0" y="${H - 21}" width="60" height="21" rx="6" fill="#1d2420"/><text class="an-cxt" x="0" y="${H - 5.5}" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="inherit"></text></g>`;
     const legZ = avecZones ? [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('') : '';
-    const bloc = (titre, legende, H, svg, pied) => `<div class="an-bloc an-gr"><div class="an-t">${titre}<span>${legende || ''}</span></div><svg viewBox="0 0 ${W} ${H}" class="an-svg an-int" role="img" aria-label="${titre}">${svg}</svg><div class="an-tip" hidden></div>${pied ? `<p class="an-note">${pied}</p>` : ''}</div>`;
+    const bloc = (titre, legende, H, svg, pied, cle) => `<div class="an-bloc an-gr${mins.includes(cle) ? ' an-min' : ''}" data-cle="${cle}"><div class="an-t"><span class="an-ti">${titre}</span><span class="an-leg">${legende || ''}</span><span class="an-v" data-v="${cle}" hidden></span>${bMin(cle)}</div><svg viewBox="0 0 ${W} ${H}" class="an-svg an-int" role="img" aria-label="${titre}">${svg}</svg>${pied ? `<p class="an-note">${pied}</p>` : ''}</div>`;
     // données du curseur, point par point : x, temps, distance, altitude, allure (s/km), FC, VAM, zone, puis les y de chaque courbe et la position sur la carte
     const P = serie.map((r, i) => ({ x: +f1(X(xv(r))), t: r[0] - t0, d: r[6], a: r[3], z: zoneDe(i) }));
     let h = '';
@@ -2410,7 +2445,7 @@ const PC = (() => {
         svg += `<text x="10" y="${MH - 10}" font-size="11" fill="#333" opacity=".75" font-family="inherit">${enFrance ? '© IGN – Plan IGN' : '© contributeurs OpenStreetMap'}</text></g>`;
         svg += `<circle class="an-mk" r="8" fill="#fff" stroke="#111" stroke-width="3.5" style="display:none"/>`;
         pts.forEach((p, k) => { P[p.i].mx = +PX(k); P[p.i].my = +PY(k); });
-        h += `<div class="an-bloc an-gr"><div class="an-t">Parcours<span>${fcm && serie.some(r => r[1]) ? legZ || [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('') : ''}</span></div><svg viewBox="0 0 ${MW} ${MH}" class="an-svg an-int an-carte" data-carte="1" role="img" aria-label="Tracé du parcours">${svg}</svg><div class="an-tip" hidden></div><p class="an-note"><i class="an-pt" style="background:#3fa34d"></i>départ · <i class="an-pt" style="background:#222"></i>arrivée · les 200 premiers et derniers mètres sont masqués. Fais glisser ton doigt sur le tracé ou sur les courbes.</p></div>`;
+        h += `<div class="an-bloc an-gr${mins.includes('carte') ? ' an-min' : ''}" data-cle="carte"><div class="an-t"><span class="an-ti">Parcours</span><span class="an-leg">${fcm && serie.some(r => r[1]) ? legZ || [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('') : ''}</span><span class="an-v" data-v="carte" hidden></span>${bMin('carte')}</div><svg viewBox="0 0 ${MW} ${MH}" class="an-svg an-int an-carte" data-carte="1" role="img" aria-label="Tracé du parcours">${svg}</svg><p class="an-note"><i class="an-pt" style="background:#3fa34d"></i>départ · <i class="an-pt" style="background:#222"></i>arrivée · les 200 premiers et derniers mètres sont masqués. Fais glisser ton doigt sur le tracé ou sur les courbes.</p></div>`;
       }
     }
     // 2. Altitude et vitesse ascensionnelle (m/h)
@@ -2420,23 +2455,25 @@ const PC = (() => {
       if (hi - lo < 20) { const c = (hi + lo) / 2; lo = c - 10; hi = c + 10; }
       const pasA = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000], pA = pasRond(hi - lo, pasA); lo = Math.floor(lo / pA) * pA; hi = Math.ceil(hi / pA) * pA;
       const Ya = v => base - (v - lo) / (hi - lo || 1) * (H - 46);
-      const vam = lisse(serie.map((r, i) => { const a = serie[Math.max(0, i - 3)], b = serie[Math.min(N - 1, i + 3)]; return a[3] != null && b[3] != null && b[0] > a[0] ? (b[3] - a[3]) / (b[0] - a[0]) * 3600 : null; }), 2);
+      const altL = lisse(lisse(alt, 2), 2);   // altitude adoucie (les altimètres donnent des « marches » de 1 m)
+      const kv = Math.max(4, Math.round(N / 60)), vam = lisse(lisse(serie.map((r, i) => { const a = serie[Math.max(0, i - kv)], b = serie[Math.min(N - 1, i + kv)]; return altL[Math.max(0, i - kv)] != null && altL[Math.min(N - 1, i + kv)] != null && b[0] > a[0] ? (altL[Math.min(N - 1, i + kv)] - altL[Math.max(0, i - kv)]) / (b[0] - a[0]) * 3600 : null; }), 3), 2);
       const avecVam = (R.dplus || 0) >= 30;
       let svg = degrade(uid + 'a', '#7a6a4f', 0.45) + axeY(lo, hi, Ya, pasA, v => Math.round(v) + ' m') + axeX(H);
-      svg += `<path d="${surface(alt, Ya, base)}" fill="url(#${uid}a)"/><path d="${chemin(alt, Ya)}" fill="none" stroke="#6f5f45" stroke-width="2.2" stroke-linejoin="round"/>`;
+      let vamSvg = '';
       let pied = '', vh = 0;
       if (avecVam) {
         vh = Math.max(300, Math.ceil((quant(vam.map(v => v != null && v > 0 ? v : null), 0.97) || 300) / 100) * 100);
         const Yv = v => base - Math.max(0, Math.min(v, vh)) / vh * (H - 46), vp = vam.map(v => v != null && v > 0 ? v : 0);
-        svg += `<path d="${chemin(vp, Yv)}" fill="none" stroke="#8a4fd8" stroke-width="1.8" stroke-linejoin="round" opacity=".85"/><text x="${W - 2}" y="20" class="an-ax" text-anchor="end" fill="#8a4fd8">${vh} m/h</text>`;
+        vamSvg = degrade(uid + 'v', '#8a4fd8', 0.35) + `<path d="${surface(vp, Yv, base)}" fill="url(#${uid}v)"/><path d="${courbe(vp, Yv)}" fill="none" stroke="#8a4fd8" stroke-width="1.8" opacity=".9"/><text x="${W - 2}" y="20" class="an-ax" text-anchor="end" fill="#8a4fd8">${vh} m/h</text>`;
         P.forEach((p, i) => { p.v = vam[i] != null ? Math.round(vam[i]) : null; p.yV = vp[i] > 0 ? +f1(Yv(vp[i])) : null; });
         let tM = 0, dM = 0; serie.forEach((r, i) => { if (i && vam[i] != null && vam[i] > 150) { const dt = r[0] - serie[i - 1][0]; tM += dt; dM += vam[i] * dt / 3600; } });
         const vmax = quant(vam, 0.98);
         pied = `D+ ${R.dplus} m · D− ${R.dmoins || 0} m${tM > 120 ? ` · vitesse ascensionnelle moyenne en montée : <b>${Math.round(dM / tM * 3600)} m/h</b>` : ''}${vmax > 200 ? ` · pointe : ${Math.round(vmax)} m/h` : ''}`;
       }
-      P.forEach((p, i) => { p.yA = alt[i] != null ? +f1(Ya(alt[i])) : null; });
+      svg += `<path d="${surface(altL, Ya, base)}" fill="url(#${uid}a)"/>` + vamSvg + `<path d="${courbe(altL, Ya)}" fill="none" stroke="#6f5f45" stroke-width="2.4"/>`;
+      P.forEach((p, i) => { p.a = altL[i] != null ? Math.round(altL[i]) : p.a; p.yA = altL[i] != null ? +f1(Ya(altL[i])) : null; });
       svg += curseur(H, [['yA', '#6f5f45']].concat(avecVam ? [['yV', '#8a4fd8']] : []));
-      h += bloc('Altitude' + (avecVam ? ' et vitesse ascensionnelle' : ''), `<i style="background:#6f5f45"></i>altitude${avecVam ? '<i style="background:#8a4fd8"></i>m/h en montée' : ''}`, H, svg, pied);
+      h += bloc('Altitude' + (avecVam ? ' et vitesse ascensionnelle' : ''), `<i style="background:#6f5f45"></i>altitude${avecVam ? '<i style="background:#8a4fd8"></i>m/h en montée' : ''}`, H, svg, pied, 'alt');
     }
     // 3. Allure (course) ou vitesse (vélo)
     const pa = lisse(serie.map(r => r[2] != null && r[2] < 1200 && r[2] > 100 ? r[2] : null), 2);
@@ -2449,7 +2486,7 @@ const PC = (() => {
         if (R.vitesse) svg += `<line x1="${G}" x2="${W - D}" y1="${f1(Y(R.vitesse))}" y2="${f1(Y(R.vitesse))}" stroke="currentColor" stroke-dasharray="5 5" opacity=".45"/>`, pied = `Vitesse moyenne ${String(R.vitesse).replace('.', ',')} km/h (pointillés).`;
         P.forEach((p, i) => { p.s = v[i] != null ? Math.round(v[i] * 10) / 10 : null; p.yP = v[i] != null ? +f1(Y(v[i])) : null; });
         svg += curseur(H, [['yP', '#2f80c9']]);
-        h += bloc('Vitesse', avecZones ? legZ : '<i style="background:#2f80c9"></i>km/h', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''));
+        h += bloc('Vitesse', avecZones ? legZ : '<i style="background:#2f80c9"></i>km/h', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''), 'vit');
       } else {
         const pasP = [10, 15, 30, 60, 120, 300];
         let rapide = quant(pa, 0.03), lent = quant(pa, 0.97); if (lent - rapide < 30) { rapide -= 15; lent += 15; }
@@ -2460,7 +2497,7 @@ const PC = (() => {
         P.forEach((p, i) => { p.p = pa[i] != null ? Math.round(pa[i]) : null; p.yP = pa[i] != null ? +f1(Y(pa[i])) : null; });
         svg += curseur(H, [['yP', '#2f80c9']]);
         pied = R.allure ? `Allure moyenne ${fmtAllure(R.allure)}/km (pointillés)${R.allureGap ? `, ${fmtAllure(R.allureGap)}/km ajustée à la pente` : ''}. Plus la courbe est haute, plus tu vas vite.` : '';
-        h += bloc('Allure', avecZones ? legZ : '<i style="background:#2f80c9"></i>min/km', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''));
+        h += bloc('Allure', avecZones ? legZ : '<i style="background:#2f80c9"></i>min/km', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''), 'all');
       }
     }
     // 4. Fréquence cardiaque, avec les bandes de zones
@@ -2472,7 +2509,7 @@ const PC = (() => {
       svg += axeY(lo, hi, Y, [10, 20, 30, 50], v => v) + axeX(H) + ligneZ(hr, Y, '#e0322b', 2.6);
       P.forEach((p, i) => { p.h = hr[i] != null ? Math.round(hr[i]) : null; p.yH = hr[i] != null ? +f1(Y(hr[i])) : null; });
       svg += curseur(H, [['yH', '#e0322b']]);
-      h += bloc('Fréquence cardiaque', avecZones ? legZ : '<i style="background:#e0322b"></i>bpm', H, svg, R.hrMoy ? `Moyenne ${R.hrMoy} bpm · max ${R.hrMax} bpm.` : '');
+      h += bloc('Fréquence cardiaque', avecZones ? legZ : '<i style="background:#e0322b"></i>bpm', H, svg, R.hrMoy ? `Moyenne ${R.hrMoy} bpm · max ${R.hrMax} bpm.` : '', 'fc');
     }
     if (!h) return '';
     const donnees = { W, velo: !!R.velo, parDist, p: P.map(p => { const o = {}; for (const k in p) if (p[k] != null) o[k] = p[k]; return o; }) };
@@ -2484,29 +2521,28 @@ const PC = (() => {
     const donnees = g => { if (!g.__d) { try { g.__d = JSON.parse(g.querySelector('.an-data').textContent); } catch (e) { g.__d = null; } } return g.__d; };
     const fmtT = s => s >= 3600 ? Math.floor(s / 3600) + 'h' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + "'" + String(Math.round(s % 60)).padStart(2, '0') : Math.floor(s / 60) + "'" + String(Math.round(s % 60)).padStart(2, '0') + '"';
     const fmtD = d => d >= 1000 ? String(Math.round(d / 10) / 100).replace('.', ',') + ' km' : Math.round(d) + ' m';
-    const cacher = g => { g.querySelectorAll('.an-cur,.an-mk').forEach(el => el.style.display = 'none'); g.querySelectorAll('.an-tip').forEach(el => el.hidden = true); };
-    const montrer = (g, i, src) => {
+    const cacher = g => { g.querySelectorAll('.an-cur,.an-mk').forEach(el => el.style.display = 'none'); g.querySelectorAll('.an-v').forEach(el => el.hidden = true); g.querySelectorAll('.an-leg').forEach(el => el.hidden = false); };
+    const montrer = (g, i) => {
       const D = donnees(g); if (!D) return; const p = D.p[i]; if (!p) return;
+      const pos = p.d != null && D.parDist ? fmtD(p.d) : fmtT(p.t);
       g.querySelectorAll('svg.an-int').forEach(svg => {
         if (svg.dataset.carte) { const mk = svg.querySelector('.an-mk'); if (mk) { if (p.mx != null) { mk.setAttribute('cx', p.mx); mk.setAttribute('cy', p.my); mk.style.display = ''; } else mk.style.display = 'none'; } return; }
         const c = svg.querySelector('.an-cur'); if (!c) return; c.style.display = '';
         const l = c.querySelector('.an-cl'); l.setAttribute('x1', p.x); l.setAttribute('x2', p.x);
         c.querySelectorAll('circle').forEach(o => { const y = p[o.dataset.k]; if (y == null) o.style.display = 'none'; else { o.style.display = ''; o.setAttribute('cx', p.x); o.setAttribute('cy', y); } });
+        const w = pos.length * 8.4 + 14, x = Math.max(w / 2 + 2, Math.min(D.W - w / 2 - 2, p.x));
+        const r = c.querySelector('.an-cxr'), tx = c.querySelector('.an-cxt');
+        if (r && tx) { r.setAttribute('x', x - w / 2); r.setAttribute('width', w); tx.setAttribute('x', x); tx.textContent = pos; }
       });
-      g.querySelectorAll('.an-tip').forEach(t => { t.hidden = true; });
-      const bl = src.closest('.an-bloc'), tip = bl && bl.querySelector('.an-tip'); if (!tip) return;
-      const v = [];
-      if (p.a != null) v.push(`<span><em>Alt.</em>${Math.round(p.a)} m</span>`);
-      if (p.v != null && p.v > 30) v.push(`<span><em>Montée</em><b style="color:#8a4fd8">${p.v} m/h</b></span>`);
-      if (p.p != null) v.push(`<span><em>Allure</em>${fmtAllure(p.p)}/km</span>`);
-      if (p.s != null) v.push(`<span><em>Vitesse</em>${String(p.s).replace('.', ',')} km/h</span>`);
-      if (p.h != null) v.push(`<span><em>FC</em>${p.h} bpm${p.z ? ` <i class="an-zp" style="background:${ZC[p.z]}">Z${p.z}</i>` : ''}</span>`);
-      tip.innerHTML = `<strong>${p.d != null ? fmtD(p.d) + ' · ' : ''}${fmtT(p.t)}</strong>${v.join('')}`;
-      tip.hidden = false;
-      const svg = src, vb = svg.viewBox.baseVal, rs = svg.getBoundingClientRect(), rb = bl.getBoundingClientRect(), k = rs.width / vb.width;
-      const x = rs.left - rb.left + (svg.dataset.carte ? (p.mx ?? vb.width / 2) : p.x) * k, w = tip.offsetWidth;
-      tip.style.left = Math.max(2, Math.min(bl.clientWidth - w - 2, x - w / 2)) + 'px';
-      tip.style.top = Math.max(2, rs.top - rb.top - tip.offsetHeight - 4) + 'px';
+      const zp = p.z ? ` <i class="an-zp" style="background:${ZC[p.z]}">Z${p.z}</i>` : '';
+      const val = {
+        carte: [p.d != null ? fmtD(p.d) : '', fmtT(p.t), p.h != null ? `<b>${p.h}</b> bpm${zp}` : ''],
+        alt: [p.a != null ? `<b>${Math.round(p.a)} m</b>` : '', p.v != null && p.v > 30 ? `<b style="color:#8a4fd8">${p.v} m/h</b>` : ''],
+        all: [p.p != null ? `<b>${fmtAllure(p.p)}</b>/km` : '', D.parDist ? fmtT(p.t) : (p.d != null ? fmtD(p.d) : '')],
+        vit: [p.s != null ? `<b>${String(p.s).replace('.', ',')}</b> km/h` : '', D.parDist ? fmtT(p.t) : ''],
+        fc: [p.h != null ? `<b>${p.h}</b> bpm${zp}` : '']
+      };
+      g.querySelectorAll('.an-v').forEach(el => { const h = (val[el.dataset.v] || []).filter(Boolean).join(' · '); el.innerHTML = h || '—'; el.hidden = false; const lg = el.parentNode.querySelector('.an-leg'); if (lg) lg.hidden = true; });
     };
     const sur = ev => {
       const svg = ev.target && ev.target.closest && ev.target.closest('svg.an-int'); if (!svg) return;
@@ -2515,11 +2551,18 @@ const PC = (() => {
       let i = -1;
       if (svg.dataset.carte) { let best = 1e9; D.p.forEach((p, k) => { if (p.mx == null) return; const d2 = (p.mx - x) ** 2 + (p.my - y) ** 2; if (d2 < best) { best = d2; i = k; } }); if (best > 40 * 40) { cacher(g); return; } }
       else { let a = 0, b = D.p.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (D.p[m].x < x) a = m; else b = m; } i = Math.abs(D.p[a].x - x) <= Math.abs(D.p[b].x - x) ? a : b; }
-      if (i >= 0) montrer(g, i, svg);
+      if (i >= 0) montrer(g, i);
     };
     document.addEventListener('pointermove', sur, { passive: true });
     document.addEventListener('pointerdown', sur, { passive: true });
     document.addEventListener('pointerout', ev => { if (ev.pointerType !== 'mouse') return; const svg = ev.target.closest && ev.target.closest('svg.an-int'); if (!svg || (ev.relatedTarget && svg.contains(ev.relatedTarget))) return; const g = svg.closest('.an-graphs'); if (g) cacher(g); });
+    document.addEventListener('click', ev => {
+      const t = ev.target.closest && ev.target.closest('.an-gr > .an-t'); if (!t) return;
+      const bl = t.parentNode, cle = bl.dataset.cle, min = bl.classList.toggle('an-min');
+      const b = t.querySelector('.an-mn'); if (b) b.setAttribute('aria-expanded', min ? 'false' : 'true');
+      const g = bl.closest('.an-graphs'); if (g) cacher(g);
+      try { const m = new Set(JSON.parse(localStorage.getItem('anMin') || '[]')); min ? m.add(cle) : m.delete(cle); localStorage.setItem('anMin', JSON.stringify([...m])); } catch (e) { }
+    });
     // toucher ailleurs que sur un graphique : on retire le curseur
     document.addEventListener('pointerdown', ev => { if (ev.target.closest && ev.target.closest('svg.an-int')) return; document.querySelectorAll('.an-graphs').forEach(cacher); }, { passive: true });
   }
@@ -2552,8 +2595,9 @@ const PC = (() => {
     }
     // kilomètres
     if (R.kms && R.kms.length >= 2 && !R.velo) {
-      const mx = Math.max(...R.kms.map(k => k.sec / (k.partiel ? k.partiel / 1000 : 1)));
-      h += `<details class="an-bloc"><summary class="an-t">Kilomètre par kilomètre<span>›</span></summary><table class="an-tab"><thead><tr><th>Km</th><th>Allure</th><th></th><th>FC</th><th>D+</th></tr></thead><tbody>${R.kms.map(k => { const a = k.sec / (k.partiel ? k.partiel / 1000 : 1); return `<tr><td>${String(k.km).replace('.', ',')}</td><td>${fmtAllure(a)}</td><td style="width:40%"><i class="an-bar" style="width:${Math.round(a / mx * 100)}%"></i></td><td>${k.hr || '—'}</td><td>${k.dp ? k.dp + ' m' : ''}</td></tr>`; }).join('')}</tbody></table></details>`;
+      const mx = Math.max(...R.kms.map(k => k.sec / (k.partiel ? k.partiel / 1000 : 1))), avecP = R.kms.some(k => k.prevu), avecV = R.kms.some(k => k.vam);
+      h += `<details class="an-bloc an-km"><summary class="an-t">Kilomètre par kilomètre<span>›</span></summary><table class="an-tab"><thead><tr><th>Km</th><th>Allure</th><th class="an-kb"></th><th>FC</th><th>D+</th>${avecV ? '<th>m/h</th>' : ''}${avecP ? '<th class="an-kp">Séance prévue</th>' : ''}</tr></thead><tbody>${R.kms.map(k => { const a = k.sec / (k.partiel ? k.partiel / 1000 : 1);
+        return `<tr><td>${String(k.km).replace('.', ',')}</td><td>${fmtAllure(a)}</td><td class="an-kb" style="width:28%"><i class="an-bar" style="width:${Math.round(a / mx * 100)}%"></i></td><td>${k.hr || '—'}</td><td>${k.dp ? k.dp + ' m' : ''}</td>${avecV ? `<td>${k.vam ? `<b style="color:#8a4fd8">${k.vam}</b>` : ''}</td>` : ''}${avecP ? `<td class="an-kp">${k.prevu ? `<i class="an-pt" style="background:${ZC[k.prevu.z] || '#9e9e9e'}"></i>${e(k.prevu.txt)}` : ''}</td>` : ''}</tr>`; }).join('')}</tbody></table>${avecV || avecP ? `<p class="an-note">${avecV ? 'm/h : vitesse ascensionnelle moyenne du kilomètre (quand il monte d’au moins 10 m). ' : ''}${avecP ? (R.kmsMode === 'tours' ? 'Séance prévue : étape correspondante, d’après les tours enregistrés par ta montre ; la pastille donne la zone prévue.' : 'Séance prévue : étape correspondante, estimée d’après le temps écoulé (approximatif si tu as fait des pauses) ; la pastille donne la zone prévue.') : ''}</p>` : ''}</details>`;
     }
     const lignes = [];
     if (R.derive != null) lignes.push(`<b>Dérive cardiaque :</b> ${String(R.derive).replace('.', ',')} % ${R.derive <= 0 ? '(aucune dérive, très bien)' : R.derive < 5 ? '(faible, très bien)' : R.derive < 10 ? '(modérée)' : '(importante)'}`);
@@ -2570,9 +2614,9 @@ const PC = (() => {
 .an-bloc{border:1px solid rgba(125,133,144,.25);border-radius:14px;padding:12px 14px;margin:0 0 12px}.an-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;cursor:default;list-style:none}.an-t::-webkit-details-marker{display:none}details.an-bloc .an-t{cursor:pointer;margin:0}details.an-bloc[open] .an-t{margin-bottom:10px}.an-t span{font-weight:500;letter-spacing:0;text-transform:none;opacity:.7;font-size:12px}.an-t span i{display:inline-block;width:10px;height:3px;border-radius:2px;margin:0 3px 2px 8px}
 .an-fc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.an-fc div{background:rgba(125,133,144,.09);border-radius:12px;padding:9px 10px}.an-fc span{display:block;font-size:12px;opacity:.7}.an-fc b{font-size:17px}
 .an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
-.an-svg{width:100%;height:auto;display:block}.an-gr{position:relative}.an-int{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.an-carte{border-radius:12px}.an-cl{stroke:currentColor;stroke-width:1.3;opacity:.55;stroke-dasharray:3 3}.an-tip{position:absolute;z-index:3;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;max-width:calc(100% - 8px);box-sizing:border-box;background:#1d2420;color:#fff;border-radius:10px;padding:7px 11px;font-size:13.5px;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}.an-tip[hidden]{display:none}.an-tip strong{font-weight:700}.an-tip em{font-style:normal;opacity:.65;margin-right:4px;font-size:12px}.an-zp{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;margin-left:3px}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
+.an-svg{width:100%;height:auto;display:block}.an-gr{position:relative}.an-int{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.an-carte{border-radius:12px}.an-cl{stroke:currentColor;stroke-width:1.3;opacity:.55;stroke-dasharray:3 3}.an-leg[hidden],.an-v[hidden]{display:none!important}.an-gr>.an-t{cursor:pointer;-webkit-tap-highlight-color:transparent}.an-t .an-ti{flex:1;min-width:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:1;font-size:13px}.an-mn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(125,133,144,.35);background:transparent;color:inherit;padding:0;margin:-4px -4px -4px 2px;cursor:pointer;position:relative}.an-mn::before{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(-50%,-30%) rotate(-135deg);transition:transform .2s}.an-min .an-mn::before{transform:translate(-50%,-70%) rotate(45deg)}.an-min>.an-t{margin-bottom:0}.an-min>svg,.an-min>.an-note,.an-min .an-leg,.an-min .an-v{display:none!important}.an-t .an-v{opacity:1;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-v b{font-size:15.5px}.an-t .an-v i.an-zp{display:inline-block;width:auto;height:auto;margin:0 0 0 5px;padding:1px 6px;border-radius:5px;vertical-align:1px;color:#fff;font-style:normal;font-size:11.5px;font-weight:700}.an-zp{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;margin-left:3px}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
 .an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
-.an-l p{margin:4px 0;font-size:14px}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
+.an-l p{margin:4px 0;font-size:14px}.an-km .an-tab td,.an-km .an-tab th{white-space:nowrap}.an-km .an-tab td.an-kp,.an-km .an-tab th.an-kp{white-space:normal;font-size:12.5px;line-height:1.3;min-width:96px}@media (max-width:520px){.an-km .an-kb{display:none}}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
 
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
