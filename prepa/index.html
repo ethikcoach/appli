@@ -293,6 +293,16 @@
   @keyframes battre { to { transform: scale(1.06); } }
   .pl-cible { font-size: 18px; font-weight: 700; background: rgba(0,0,0,.18); border-radius: 999px; padding: 6px 14px; }
   .pl-ress { font-size: 15px; opacity: .92; max-width: 32ch; font-style: italic; }
+  .pl-fc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; background: rgba(0,0,0,.22); border-radius: 999px; padding: 6px 8px 6px 14px; }
+  .pl-fc[hidden], .pl-fcb[hidden] { display: none !important; }
+  .pl-fcv { font-size: 20px; display: inline-flex; align-items: center; gap: 6px; } .pl-fcv b { font-size: 26px; font-variant-numeric: tabular-nums; } .pl-fcv svg { width: 20px; height: 20px; color: #ff6b6b; }
+  .pl-fc.perdu .pl-fcv { opacity: .5; }
+  .pl-fct { font-size: 14px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: rgba(255,255,255,.2); }
+  .pl-fct.haut { background: #e0322b; } .pl-fct.bas { background: #2a7fd4; } .pl-fct.ok { background: #3fa34d; }
+  .pl-fcb { display: inline-flex; align-items: center; gap: 6px; } .pl-fcb svg { width: 16px; height: 16px; }
+  .hrm-l { margin: 0 0 14px; } .hrm-l .lien { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; } .hrm-l .lien svg { width: 17px; height: 17px; color: #e0322b; }
+  .hrm-l.ok .lien { color: #2c7a3a; }
+  .mt-cardio { display: flex; gap: 8px; background: rgba(224,50,43,.07); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; margin: 10px 0 0; } .mt-cardio > b { color: #e0322b; } .hrm-info { font-size: 13px; margin: 4px 0 0; }
   .pl-suite { text-align: center; font-size: 14px; opacity: .9; margin: 8px 0 12px; min-height: 20px; }
   .pl-cmd { display: flex; justify-content: center; align-items: center; gap: 22px; }
   .pl-btn { width: 60px; height: 60px; border-radius: 50%; border: 0; background: rgba(255,255,255,.2); color: #fff; font-size: 18px; font-weight: 700; }
@@ -888,7 +898,11 @@
     <div id="sMeteo"></div>
     <div id="sNutri"></div>
     <div id="sRenfo"></div>
-    <button class="btn" id="btnGo" type="button" style="margin:4px 0 14px"><i data-s="lecture"></i> Démarrer la séance guidée</button>
+    <button class="btn" id="btnGo" type="button" style="margin:4px 0 8px"><i data-s="lecture"></i> Démarrer la séance guidée</button>
+    <div class="hrm-l" id="hrmL">
+      <button class="lien" id="hrmBtn" type="button"><i data-s="coeur"></i> <span id="hrmTxt">Connecter ma ceinture ou mon brassard cardio</span></button>
+      <p class="muted hrm-info">Pour des données cardio fiables, il faut une <b>ceinture ou un brassard cardio</b> : le cardio au poignet de la montre n’est pas fiable. Si tu suis la séance guidée sur ton téléphone, connecte-le ici avant de démarrer : ta FC s’affiche en direct et la séance est analysée à la fin.</p>
+    </div>
     <div id="sDeplacer" style="margin:-4px 0 12px">
       <button class="lien" id="btnMove" type="button">Déplacer cette séance à un autre jour</button>
       <div class="jours" id="moveJours" hidden></div>
@@ -1079,6 +1093,7 @@
         <div class="mt-ligne"><div class="mt-tete"><b>Suunto</b><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Suunto : la connexion arrive dès qu’elle est validée.</p></div>
       </div>
       <p class="muted" id="crInfo" style="margin-bottom:0">En attendant, ou avec une autre montre (Polar…), chaque séance donne les étapes à créer dans l’appli de ta montre.</p>
+      <p class="mt-cardio"><b>♥</b> <span><b>Cardio fiable = ceinture ou brassard.</b> Le cardio au poignet de la montre n’est pas fiable (il décroche en fractionné, par temps froid, en montée). Relie une ceinture ou un brassard cardio à ta montre ; ou, si tu suis la séance guidée sur ton téléphone, connecte-le dans la séance (« Connecter ma ceinture ou mon brassard cardio »).</span></p>
     </div>
     <div class="carte" data-pr="agenda">
       <h2 style="margin-top:0">Mon plan dans mon agenda</h2>
@@ -1174,6 +1189,8 @@
     </div>
     <div class="pl-cible" id="plCible"></div>
     <div class="pl-ress" id="plRess"></div>
+    <div class="pl-fc" id="plFc" hidden><span class="pl-fcv"><i data-s="coeur"></i> <b id="plFcV">--</b> bpm</span><span class="pl-fct" id="plFcT"></span></div>
+    <button type="button" id="plFcBtn" class="pl-mini pl-fcb"><i data-s="coeur"></i> Connecter ma ceinture cardio</button>
   </div>
   <div class="pl-suite" id="plSuite"></div>
   <div class="pl-cmd">
@@ -1186,6 +1203,7 @@
   <div class="pl-fin" id="plFin" hidden>
     <div class="pl-nom">Séance terminée</div>
     <div class="pl-temps" id="plTotal"></div>
+    <p id="plFcRes" hidden></p>
     <p>Bravo ! Note maintenant ton ressenti.</p>
     <button type="button" class="btn" id="plRetour">Faire mon retour</button>
   </div>
@@ -2549,7 +2567,7 @@ const PC = (() => {
   function lireFIT(u8) {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     const hs = u8[0], fin = Math.min(u8.length, hs + dv.getUint32(4, true));
-    const defs = {}, recs = [], laps = [], sess = [];
+    const defs = {}, recs = [], laps = [], sess = [], devs = [];
     let p = hs, lastTs = 0;
     const TAILLE = { 0: 1, 1: 1, 2: 1, 0x83: 2, 0x84: 2, 0x85: 4, 0x86: 4, 7: 1, 0x88: 4, 0x89: 8, 0x0a: 1, 0x8b: 2, 0x8c: 4, 0x0d: 1, 0x8e: 8, 0x8f: 8, 0x90: 8 };
     const lire = (o, bt, sz, le) => {
@@ -2592,7 +2610,7 @@ const PC = (() => {
         const m = {}; let o = p;
         for (const f of d.f) { m[f.n] = lire(o, f.t, f.s, d.le); o += f.s; } p = o + d.dev;
         if (m[253] != null) lastTs = m[253];
-        if (d.g === 20) recs.push(m); else if (d.g === 19) laps.push(m); else if (d.g === 18) sess.push(m);
+        if (d.g === 20) recs.push(m); else if (d.g === 19) laps.push(m); else if (d.g === 18) sess.push(m); else if (d.g === 23) devs.push(m);
       }
     }
     if (!recs.length) throw new Error('Ce fichier ne contient pas de données de course.');
@@ -2603,7 +2621,10 @@ const PC = (() => {
       return { t: r[253] - t0, hr: r[3] || null, d: r[5] != null ? r[5] / 100 : null, alt, lat: r[0] != null ? r[0] * sc : null, lon: r[1] != null ? r[1] * sc : null };
     });
     const s0 = sess[0] || {};
-    return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
+    // capteur de FC : ceinture/brassard (ANT+ type 120 ou Bluetooth type 1) ou capteur optique de la montre
+    const ext = devs.some(dd => ((dd[25] === 0 || dd[25] === 1) && dd[1] === 120) || ((dd[25] === 2 || dd[25] === 3) && dd[1] === 1));
+    const capteurFc = ext ? 'ceinture' : devs.length && recs.some(r => r[3]) ? 'poignet' : null;
+    return finirTrace({ capteurFc, points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
       debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), rpeMontre: s0[193] > 0 && s0[193] <= 100 ? Math.max(1, Math.round(s0[193] / 10)) : null, ressentiMontre: s0[192] != null && s0[192] <= 100 ? s0[192] : null, dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
   }
   const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
@@ -2812,7 +2833,7 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, capteurFc: tr.capteurFc || null, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG interactif + fond de carte Plan IGN / OpenStreetMap) ----------
@@ -3023,6 +3044,10 @@ const PC = (() => {
   }
   // ---------- Affichage de l'analyse (appli athlète et espace coach) ----------
   const ZC = ['', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];   // couleurs des zones Garmin : gris, bleu, vert, orange, rouge
+  // fiabilité de la FC : ceinture ou brassard conseillés, le capteur au poignet décroche souvent
+  const noteFc = R => R.capteurFc === 'ceinture' ? `<p class="an-cap ok">${sym('coeur')}<span>FC mesurée avec une ceinture ou un brassard cardio : données fiables.</span></p>`
+    : R.capteurFc === 'poignet' ? `<p class="an-cap">${sym('coeur')}<span><b>FC mesurée au poignet</b> : elle peut décrocher (fractionné, froid, montées, bras qui bougent) et fausser tes zones. Pour des données fiables, utilise une <b>ceinture ou un brassard cardio</b>.</span></p>`
+    : `<p class="an-cap neutre">${sym('coeur')}<span>Pour des zones fiables, utilise une <b>ceinture ou un brassard cardio</b> : le capteur au poignet de la montre n’est pas fiable, surtout en fractionné.</span></p>`;
   function activiteHTML(R, serie, opt) {
     opt = opt || {};
     const e = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3038,8 +3063,8 @@ const PC = (() => {
       const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
       h += `<div class="an-bloc"><div class="an-t">Zones cardiaques <span>FC max ${R.fcmax} bpm${R.velo ? ' (à vélo)' : ''}</span></div>
         <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
-        ${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
-    } else if (R.hrMoy) h += `<div class="an-bloc"><div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
+        ${noteFc(R)}${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
+    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
     // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
     if (serie && serie.length > 5) h += graphiquesHTML(R, serie);
     // répétitions / tours
@@ -3071,7 +3096,7 @@ const PC = (() => {
 .an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
 .an-svg{width:100%;height:auto;display:block}.an-gr{position:relative}.an-int{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.an-carte{border-radius:12px}.an-cl{stroke:currentColor;stroke-width:1.3;opacity:.55;stroke-dasharray:3 3}.an-leg[hidden],.an-v[hidden]{display:none!important}.an-gr>.an-t{cursor:pointer;-webkit-tap-highlight-color:transparent}.an-t .an-ti{flex:1;min-width:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:1;font-size:13px}.an-mn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(125,133,144,.35);background:transparent;color:inherit;padding:0;margin:-4px -4px -4px 2px;cursor:pointer;position:relative}.an-mn::before{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(-50%,-30%) rotate(-135deg);transition:transform .2s}.an-min .an-mn::before{transform:translate(-50%,-70%) rotate(45deg)}.an-min>.an-t{margin-bottom:0}.an-min>svg,.an-min>.an-note,.an-min .an-leg,.an-min .an-v{display:none!important}.an-t .an-v{opacity:1;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-v b{font-size:15.5px}.an-t .an-v i.an-zp{display:inline-block;width:auto;height:auto;margin:0 0 0 5px;padding:1px 6px;border-radius:5px;vertical-align:1px;color:#fff;font-style:normal;font-size:11.5px;font-weight:700}.an-zp{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;margin-left:3px}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
 .an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
-.an-l p{margin:4px 0;font-size:14px}.an-km .an-tab td,.an-km .an-tab th{white-space:nowrap}.an-km .an-tab td.an-kp,.an-km .an-tab th.an-kp{white-space:normal;font-size:12.5px;line-height:1.3;min-width:96px}@media (max-width:520px){.an-km .an-kb{display:none}}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
+.an-l p{margin:4px 0;font-size:14px}.an-cap{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:8px 11px;border-radius:10px;font-size:13.5px;line-height:1.4;background:rgba(242,140,24,.12)}.an-cap.ok{background:rgba(63,163,77,.12)}.an-cap.neutre{background:rgba(125,133,144,.1)}.an-cap svg{flex:none;width:17px;height:17px;margin-top:1px;color:#e0322b}.an-km .an-tab td,.an-km .an-tab th{white-space:nowrap}.an-km .an-tab td.an-kp,.an-km .an-tab th.an-kp{white-space:normal;font-size:12.5px;line-height:1.3;min-width:96px}@media (max-width:520px){.an-km .an-kb{display:none}}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
 
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
@@ -4285,8 +4310,77 @@ function friseHTML(s, grand) {
     <div class="fz-zones">${zones}${lap ? '<span><i style="background:repeating-linear-gradient(45deg,#9e9e9e 0 3px,#ddd 3px 6px)"></i>au tour (durée estimée)</span>' : ''}</div>`;
 }
 
+// ===== Ceinture ou brassard cardio en Bluetooth (service standard « Heart Rate ») =====
+// Chrome sur Android, ordinateur, ou l'appli Bluefy sur iPhone/iPad (Safari ne donne pas accès au Bluetooth)
+const HRM = { dev: null, ok: false, bpm: null, at: 0, essais: 0 };
+const hrmDispo = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+const iOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function hrmPasDispo() {
+  alert(iOS() ? 'Sur iPhone et iPad, Safari ne permet pas de connecter une ceinture cardio à une page web.\n\nSolutions :\n• ouvre l’appli dans le navigateur gratuit « Bluefy » (App Store), qui gère le Bluetooth ;\n• ou relie ta ceinture à ta montre et enregistre la séance avec la montre.'
+    : 'Ce navigateur ne gère pas le Bluetooth. Ouvre l’appli avec Chrome (Android ou ordinateur), ou relie ta ceinture à ta montre.');
+}
+async function hrmConnecter() {
+  if (HRM.ok) return;
+  if (!hrmDispo()) return hrmPasDispo();
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+    if (HRM.dev && HRM.dev !== dev) try { HRM.dev.gatt.disconnect(); } catch (e) {}
+    HRM.dev = dev; dev.addEventListener('gattserverdisconnected', hrmPerdu);
+    await hrmBrancher(); toast(`${dev.name || 'Ceinture'} connectée`);
+  } catch (e) { if (e && e.name !== 'NotFoundError') toast('Connexion impossible. Mouille les électrodes de la ceinture, vérifie qu’elle n’est pas déjà reliée à une autre appli, puis réessaie.'); }
+}
+async function hrmBrancher() {
+  const srv = await HRM.dev.gatt.connect(), sv = await srv.getPrimaryService('heart_rate'), c = await sv.getCharacteristic('heart_rate_measurement');
+  c.addEventListener('characteristicvaluechanged', hrmMesure); await c.startNotifications();
+  HRM.ok = true; HRM.essais = 0; hrmAffiche();
+}
+function hrmMesure(ev) {
+  const v = ev.target.value, f = v.getUint8(0), bpm = f & 1 ? v.getUint16(1, true) : v.getUint8(1);
+  if (!bpm || bpm < 25 || bpm > 250) return;
+  HRM.bpm = bpm; HRM.at = Date.now();
+  if (!$('player').hidden && PL.debut && !PL.paused && $('plFin').hidden) PL.fc.push([Math.round((Date.now() - PL.debut) / 1000), bpm]);
+  plFcMaj();
+}
+function hrmPerdu() {
+  HRM.ok = false; hrmAffiche();
+  const essai = () => { if (!HRM.dev || HRM.ok || HRM.essais++ > 8) return; hrmBrancher().catch(() => setTimeout(essai, 3000)); };
+  setTimeout(essai, 1000);
+}
+function hrmAffiche() {
+  const l = $('hrmL'); if (l) { l.classList.toggle('ok', HRM.ok); $('hrmTxt').textContent = HRM.ok ? `${HRM.dev && HRM.dev.name || 'Ceinture'} connectée${HRM.bpm ? ' · ' + HRM.bpm + ' bpm' : ''}` : HRM.dev ? 'Ceinture déconnectée : toucher pour la reconnecter' : 'Connecter ma ceinture ou mon brassard cardio'; }
+  $('plFcBtn').hidden = HRM.ok; $('plFc').hidden = !HRM.ok && !HRM.bpm; plFcMaj();
+}
+// FC en direct dans le lecteur : zone actuelle comparée à la zone prévue, avec un rappel vocal si elle reste trop haute
+function plFcMaj() {
+  if (!HRM.bpm) return;
+  const fresh = Date.now() - HRM.at < 6000; $('plFc').classList.toggle('perdu', !fresh || !HRM.ok); $('plFc').hidden = false;
+  $('plFcV').textContent = fresh ? HRM.bpm : '--';
+  if (!$('hrmL').hidden && HRM.ok) $('hrmTxt').textContent = `${HRM.dev && HRM.dev.name || 'Ceinture'} connectée · ${HRM.bpm} bpm`;
+  const st = PL.steps[PL.i], z = st && st.zone, fc = S.plan && S.plan.fcmax, t = $('plFcT');
+  if (!fresh || !fc) { t.textContent = ''; t.className = 'pl-fct'; t.hidden = true; return; }
+  const q = HRM.bpm / fc, za = q < .68 ? 1 : q < .78 ? 2 : q < .84 ? 3 : q < .90 ? 4 : 5;
+  t.hidden = false;
+  if (!z || $('player').hidden) { t.textContent = 'Z' + za; t.className = 'pl-fct'; return; }
+  const e = plEcoule(), etat = za > z ? 'haut' : za < z ? 'bas' : 'ok';
+  t.textContent = `Z${za} · ${etat === 'ok' ? 'dans la cible' : etat === 'haut' ? 'trop haut' : 'un peu bas'}`; t.className = 'pl-fct ' + etat;
+  // rappel vocal : FC au-dessus de la zone depuis 20 s (pas au début d'une étape, la FC met du temps à descendre)
+  if (etat === 'haut' && e > 45 && !PL.paused) { PL.hautDepuis = PL.hautDepuis || Date.now(); if (Date.now() - PL.hautDepuis > 20000 && Date.now() - (PL.ditHaut || 0) > 90000) { PL.ditHaut = Date.now(); dire('Fréquence cardiaque trop haute, ralentis un peu.'); } }
+  else PL.hautDepuis = 0;
+}
+$('hrmBtn').onclick = hrmConnecter; $('plFcBtn').onclick = hrmConnecter;
+// Séance suivie au téléphone avec la ceinture : fichier TCX (FC + une étape = un tour), analysé comme un fichier de montre
+function plTCX() {
+  const iso = sec => new Date(PL.debut + sec * 1000).toISOString(), fin = PL.fc.length ? PL.fc[PL.fc.length - 1][0] : 0;
+  const bornes = PL.tours.concat([fin + 1]), laps = [];
+  for (let k = 0; k < PL.tours.length; k++) { const a = bornes[k], b = Math.max(a + 1, bornes[k + 1]); const pts = PL.fc.filter(([t]) => t >= a && t < b); if (pts.length) laps.push({ a, b, pts }); }
+  const sport = PL.ses && PL.ses.velo ? 'Biking' : 'Running';
+  return `<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="${sport}"><Id>${iso(0)}</Id>`
+    + laps.map(l => `<Lap StartTime="${iso(l.a)}"><TotalTimeSeconds>${l.b - l.a}</TotalTimeSeconds><Track>${l.pts.map(([t, h]) => `<Trackpoint><Time>${iso(t)}</Time><HeartRateBpm><Value>${h}</Value></HeartRateBpm></Trackpoint>`).join('')}</Track></Lap>`).join('')
+    + `</Activity></Activities></TrainingCenterDatabase>`;
+}
+
 // ===== Lecteur de séance guidée (chrono, voix, bips) =====
-const PL = { steps: [], i: 0, t0: 0, acc: 0, paused: false, timer: null, voix: true, debut: 0, ann: {}, wake: null, ses: null };
+const PL = { steps: [], i: 0, t0: 0, acc: 0, paused: false, timer: null, voix: true, debut: 0, ann: {}, wake: null, ses: null, fc: [], tours: [] };
 function plSteps(s) {
   const raw = PC.watchSteps(s) || [], out = [];
   raw.forEach((st, k) => {
@@ -4354,12 +4448,13 @@ function plTick() {
 }
 function plAller(i) {
   if (i >= PL.steps.length) return plFinir();
-  PL.i = Math.max(0, i); PL.acc = 0; PL.t0 = Date.now();
-  plAffiche(true); plTick();
+  PL.i = Math.max(0, i); PL.acc = 0; PL.t0 = Date.now(); PL.hautDepuis = 0;
+  if (PL.debut) { const t = Math.round((Date.now() - PL.debut) / 1000); if (PL.tours.length && t - PL.tours[PL.tours.length - 1] < 3) PL.tours[PL.tours.length - 1] = t; else PL.tours.push(t); }
+  plAffiche(true); plTick(); plFcMaj();
 }
 function plDemarrer(s) {
   PL.ses = s; PL.steps = plSteps(s); if (!PL.steps.length) return;
-  PL.debut = Date.now(); PL.paused = false; $('plPause').innerHTML = sym('pauseB');
+  PL.debut = Date.now(); PL.paused = false; PL.fc = []; PL.tours = []; PL.ditHaut = 0; hrmAffiche(); $('plPause').innerHTML = sym('pauseB');
   // profil de la séance : un segment par étape, largeur = durée, hauteur = zone
   const tot = PL.steps.reduce((a, x) => a + (x.sec || 90), 0);
   $('plSegs').innerHTML = PL.steps.map(x => `<i style="flex:${(x.sec || 90) / tot};height:${30 + (x.zone || 1) * 14}%;background:${x.zone ? 'color-mix(in srgb, var(--z' + x.zone + ') 55%, #fff)' : '#fff'}"></i>`).join('');
@@ -4374,6 +4469,9 @@ function plFinir() {
   $('plTotal').textContent = `${min} min`; $('plFin').hidden = false;
   bip(1180, .3); dire('Séance terminée. Bravo !');
   PL.dureeReelle = min;
+  const v = PL.fc.map(x => x[1]), r = $('plFcRes');
+  r.hidden = v.length < 30;
+  if (v.length >= 30) r.innerHTML = `${sym('coeur')} FC moyenne <b>${Math.round(v.reduce((a, b) => a + b, 0) / v.length)} bpm</b> · max <b>${Math.max(...v)} bpm</b>. Ta séance sera analysée avec ces données.`;
 }
 function plFermer() { clearInterval(PL.timer); veille(false); try { speechSynthesis.cancel(); } catch (e) {} $('player').hidden = true; }
 $('btnGo').onclick = () => { bip(1, .01); plDemarrer(curSession); };
@@ -4387,8 +4485,14 @@ $('plPrec').onclick = () => plAller(PL.i - (plEcoule() < 5 ? 1 : 0));
 let quitPl = false;
 $('plQuit').onclick = () => { if (!quitPl) { quitPl = true; $('plQuit').textContent = 'Sûr ?'; setTimeout(() => { quitPl = false; $('plQuit').textContent = 'Quitter'; }, 2500); return; } quitPl = false; $('plQuit').textContent = 'Quitter'; plFermer(); };
 $('plVoix').onclick = () => { PL.voix = !PL.voix; $('plVoix').textContent = `Voix : ${PL.voix ? 'oui' : 'non'}`; $('plVoix').setAttribute('aria-pressed', PL.voix); if (!PL.voix) try { speechSynthesis.cancel(); } catch (e) {} };
-$('plRetour').onclick = () => {
+$('plRetour').onclick = async () => {
   plFermer();
+  // FC enregistrée avec la ceinture : analyse de la séance (zones, courbe, étapes), sauf si la montre l'a déjà envoyée
+  if (PL.fc.length >= 30 && PL.ses && !(S.activites || {})[PL.ses.id]) {
+    try { const txt = plTCX(), b = new TextEncoder().encode(txt), tr = await PC.lireActivite(b.buffer, 'seance-telephone.tcx'); tr.capteurFc = 'ceinture'; await deposerFichier(PL.ses, { size: b.length, name: 'seance-telephone.tcx' }, tr); }
+    catch (e) { toast('FC enregistrée mais analyse impossible : ' + (e.message || 'erreur')); }
+    PL.fc = [];
+  }
   document.querySelector('input[name=fait][value="1"]').checked = true; toggleDetails();
   if (PL.dureeReelle) $('sMin').value = PL.dureeReelle;
   $('sAvance').hidden = true; $('sRetour').style.display = '';
@@ -5421,6 +5525,7 @@ const AIDE = [
     <ul><li><b>${sym('montre')} Montre connectée</b> (Garmin, COROS ; Suunto bientôt) : tes séances arrivent toutes seules sur ta montre. Voir « Montre connectée et séances faites ».</li>
     <li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
     <li><b>Démarrer la séance guidée</b> : l’appli te guide bloc par bloc : minuteur, voix et bips à chaque changement de bloc. Laisse l’écran allumé. À la fin, tu notes ta séance.</li>
+    <li><b>Ceinture ou brassard cardio sur le téléphone</b> : touche « Connecter ma ceinture ou mon brassard cardio » sous le bouton de la séance guidée. Ta FC s’affiche en direct avec ta zone (« dans la cible », « trop haut », « un peu bas »), la voix te prévient si elle reste trop haute, et la séance est analysée à la fin (zones, courbe, étapes). Fonctionne avec Chrome sur Android ; sur iPhone et iPad, Safari ne le permet pas : ouvre l’appli dans le navigateur gratuit <b>Bluefy</b>. La ceinture ne doit pas être reliée en même temps à une autre appli.</li>
     <li><b>Une séance de côtes ou de trail</b> précise le dénivelé à chercher : adapte avec le terrain que tu as près de chez toi.</li></ul>
     <p>L’<b>effort perçu</b> (RPE) va de 1 (très facile) à 10 (maximal) : il compte autant que la montre.</p>` },
   { id: 'noter', ico: 'ok', t: 'Noter ma séance', h: `
@@ -5447,7 +5552,8 @@ const AIDE = [
     <ul><li><b>Vers la montre</b> : tes séances de course, trail et vélo partent dans l’appli de ta montre (les 3 prochains jours chaque nuit, ou « Envoyer mes 7 prochains jours »), avec les étapes, les répétitions et tes fourchettes de FC. Avec Garmin, une séance modifiée ou déplacée est mise à jour sur ta montre.</li>
     <li><b>Depuis la montre</b> : <b>toutes les séances</b> que tu enregistres remontent dans l’appli, quelques minutes après la synchronisation (Garmin), ou à l’ouverture de l’appli et chaque nuit (COROS). Elles sont analysées et la séance prévue est cochée.</li>
     <li><b>Séance hors plan</b> : une séance qui ne correspond à rien de prévu (une 2e sortie, de la natation, du vélo…) s’ajoute au jour concerné comme « séance hors plan ». Elle compte dans ta charge et dans ta semaine, sans changer ton plan.</li>
-    <li><b>Effort perçu et ressenti</b> : note-les sur ta montre en fin de séance, ils remontent avec la séance.</li></ul>
+    <li><b>Effort perçu et ressenti</b> : note-les sur ta montre en fin de séance, ils remontent avec la séance.</li>
+    <li><b>Cardio fiable</b> : le cardio au poignet n’est pas fiable (fractionné, froid, montées). Pour des zones justes, relie une <b>ceinture ou un brassard cardio</b> à ta montre. L’analyse indique si ta FC vient du poignet ou d’une ceinture.</li></ul>
     <p><b>Alertes</b> : si une séance dépasse nettement ce qui était prévu (bien plus longue, ou beaucoup plus de temps en Z3-Z5 qu’une séance facile ne le permet), ou si ta semaine dépasse le volume ou l’intensité prévus, tu reçois une alerte et Benoît aussi. Ce n’est pas un reproche : c’est le signal de garder la séance suivante facile et de bien récupérer.</p>` },
   { id: 'zones', ico: 'coeur', t: 'Zones et intensité', h: `
     <table class="aide-t"><thead><tr><th>Zone</th><th>% FC max</th><th>Effort</th><th>Ressenti</th></tr></thead><tbody>

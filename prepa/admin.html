@@ -2094,7 +2094,7 @@ const PC = (() => {
   function lireFIT(u8) {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     const hs = u8[0], fin = Math.min(u8.length, hs + dv.getUint32(4, true));
-    const defs = {}, recs = [], laps = [], sess = [];
+    const defs = {}, recs = [], laps = [], sess = [], devs = [];
     let p = hs, lastTs = 0;
     const TAILLE = { 0: 1, 1: 1, 2: 1, 0x83: 2, 0x84: 2, 0x85: 4, 0x86: 4, 7: 1, 0x88: 4, 0x89: 8, 0x0a: 1, 0x8b: 2, 0x8c: 4, 0x0d: 1, 0x8e: 8, 0x8f: 8, 0x90: 8 };
     const lire = (o, bt, sz, le) => {
@@ -2137,7 +2137,7 @@ const PC = (() => {
         const m = {}; let o = p;
         for (const f of d.f) { m[f.n] = lire(o, f.t, f.s, d.le); o += f.s; } p = o + d.dev;
         if (m[253] != null) lastTs = m[253];
-        if (d.g === 20) recs.push(m); else if (d.g === 19) laps.push(m); else if (d.g === 18) sess.push(m);
+        if (d.g === 20) recs.push(m); else if (d.g === 19) laps.push(m); else if (d.g === 18) sess.push(m); else if (d.g === 23) devs.push(m);
       }
     }
     if (!recs.length) throw new Error('Ce fichier ne contient pas de données de course.');
@@ -2148,7 +2148,10 @@ const PC = (() => {
       return { t: r[253] - t0, hr: r[3] || null, d: r[5] != null ? r[5] / 100 : null, alt, lat: r[0] != null ? r[0] * sc : null, lon: r[1] != null ? r[1] * sc : null };
     });
     const s0 = sess[0] || {};
-    return finirTrace({ points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
+    // capteur de FC : ceinture/brassard (ANT+ type 120 ou Bluetooth type 1) ou capteur optique de la montre
+    const ext = devs.some(dd => ((dd[25] === 0 || dd[25] === 1) && dd[1] === 120) || ((dd[25] === 2 || dd[25] === 3) && dd[1] === 1));
+    const capteurFc = ext ? 'ceinture' : devs.length && recs.some(r => r[3]) ? 'poignet' : null;
+    return finirTrace({ capteurFc, points, laps: laps.map(l => { const st = (l[2] != null ? l[2] : l[253]) - t0, du = (l[7] != null ? l[7] : l[8]) / 1000; return { t0: st, t1: st + (du || 0), d: l[9] != null ? l[9] / 100 : null, hr: l[15] || null, hrMax: l[16] || null }; }).filter(l => l.t1 > l.t0),
       debut: new Date((t0 + 631065600) * 1000).toISOString(), sport: s0[5] === 1 ? 'course' : s0[5] != null ? 'autre' : 'course', famille: familleFIT(s0[5], s0[6]), sportNom: nomSportFIT(s0[5], s0[6]), rpeMontre: s0[193] > 0 && s0[193] <= 100 ? Math.max(1, Math.round(s0[193] / 10)) : null, ressentiMontre: s0[192] != null && s0[192] <= 100 ? s0[192] : null, dplus: s0[22] ?? null, dmoins: s0[23] ?? null });
   }
   const tag = (s, n) => { const m = new RegExp(`<(?:\\w+:)?${n}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${n}>`, 'i').exec(s); return m ? m[1].trim() : null; };
@@ -2357,7 +2360,7 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, capteurFc: tr.capteurFc || null, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG interactif + fond de carte Plan IGN / OpenStreetMap) ----------
@@ -2568,6 +2571,10 @@ const PC = (() => {
   }
   // ---------- Affichage de l'analyse (appli athlète et espace coach) ----------
   const ZC = ['', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];   // couleurs des zones Garmin : gris, bleu, vert, orange, rouge
+  // fiabilité de la FC : ceinture ou brassard conseillés, le capteur au poignet décroche souvent
+  const noteFc = R => R.capteurFc === 'ceinture' ? `<p class="an-cap ok">${sym('coeur')}<span>FC mesurée avec une ceinture ou un brassard cardio : données fiables.</span></p>`
+    : R.capteurFc === 'poignet' ? `<p class="an-cap">${sym('coeur')}<span><b>FC mesurée au poignet</b> : elle peut décrocher (fractionné, froid, montées, bras qui bougent) et fausser tes zones. Pour des données fiables, utilise une <b>ceinture ou un brassard cardio</b>.</span></p>`
+    : `<p class="an-cap neutre">${sym('coeur')}<span>Pour des zones fiables, utilise une <b>ceinture ou un brassard cardio</b> : le capteur au poignet de la montre n’est pas fiable, surtout en fractionné.</span></p>`;
   function activiteHTML(R, serie, opt) {
     opt = opt || {};
     const e = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2583,8 +2590,8 @@ const PC = (() => {
       const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
       h += `<div class="an-bloc"><div class="an-t">Zones cardiaques <span>FC max ${R.fcmax} bpm${R.velo ? ' (à vélo)' : ''}</span></div>
         <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
-        ${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
-    } else if (R.hrMoy) h += `<div class="an-bloc"><div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
+        ${noteFc(R)}${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
+    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
     // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
     if (serie && serie.length > 5) h += graphiquesHTML(R, serie);
     // répétitions / tours
@@ -2616,7 +2623,7 @@ const PC = (() => {
 .an-z{display:grid;grid-template-columns:28px 1fr 64px 44px;gap:8px;align-items:center;margin:7px 0;font-size:14px}.an-z i{height:12px;border-radius:6px;background:rgba(125,133,144,.18);overflow:hidden}.an-z i b{display:block;height:100%;border-radius:6px}.an-z em{font-style:normal;text-align:right}.an-z strong{text-align:right;font-weight:600}
 .an-svg{width:100%;height:auto;display:block}.an-gr{position:relative}.an-int{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.an-carte{border-radius:12px}.an-cl{stroke:currentColor;stroke-width:1.3;opacity:.55;stroke-dasharray:3 3}.an-leg[hidden],.an-v[hidden]{display:none!important}.an-gr>.an-t{cursor:pointer;-webkit-tap-highlight-color:transparent}.an-t .an-ti{flex:1;min-width:0;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:1;font-size:13px}.an-mn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(125,133,144,.35);background:transparent;color:inherit;padding:0;margin:-4px -4px -4px 2px;cursor:pointer;position:relative}.an-mn::before{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translate(-50%,-30%) rotate(-135deg);transition:transform .2s}.an-min .an-mn::before{transform:translate(-50%,-70%) rotate(45deg)}.an-min>.an-t{margin-bottom:0}.an-min>svg,.an-min>.an-note,.an-min .an-leg,.an-min .an-v{display:none!important}.an-t .an-v{opacity:1;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.an-v b{font-size:15.5px}.an-t .an-v i.an-zp{display:inline-block;width:auto;height:auto;margin:0 0 0 5px;padding:1px 6px;border-radius:5px;vertical-align:1px;color:#fff;font-style:normal;font-size:11.5px;font-weight:700}.an-zp{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:0 5px;margin-left:3px}.an-ax{font-size:15px;fill:currentColor;opacity:.6;font-family:inherit}
 .an-tab{width:100%;border-collapse:collapse;font-size:13.5px}.an-tab th{text-align:left;font-weight:600;opacity:.65;font-size:12px;padding:4px}.an-tab td{padding:5px 4px;border-top:1px solid rgba(125,133,144,.18)}.an-tab tr.eff td{background:rgba(106,154,31,.12)}.an-bar{display:block;height:8px;border-radius:4px;background:#2f80c9;opacity:.7}.an-note{font-size:12px;opacity:.7;margin:6px 0 0}
-.an-l p{margin:4px 0;font-size:14px}.an-km .an-tab td,.an-km .an-tab th{white-space:nowrap}.an-km .an-tab td.an-kp,.an-km .an-tab th.an-kp{white-space:normal;font-size:12.5px;line-height:1.3;min-width:96px}@media (max-width:520px){.an-km .an-kb{display:none}}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
+.an-l p{margin:4px 0;font-size:14px}.an-cap{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:8px 11px;border-radius:10px;font-size:13.5px;line-height:1.4;background:rgba(242,140,24,.12)}.an-cap.ok{background:rgba(63,163,77,.12)}.an-cap.neutre{background:rgba(125,133,144,.1)}.an-cap svg{flex:none;width:17px;height:17px;margin-top:1px;color:#e0322b}.an-km .an-tab td,.an-km .an-tab th{white-space:nowrap}.an-km .an-tab td.an-kp,.an-km .an-tab th.an-kp{white-space:normal;font-size:12.5px;line-height:1.3;min-width:96px}@media (max-width:520px){.an-km .an-kb{display:none}}.an-alerte{border:1.5px solid #e0322b;background:rgba(224,50,43,.08);border-radius:14px;padding:12px 14px;margin:12px 0}.an-alerte b{color:#c0281f}.an-alerte p{margin:6px 0 0;font-size:15px}.an-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle}`;
 
   // Réalisation d'une séance (façon « compliance ») : ok = faite comme prévu (vert), moins = plus courte ou plus dure (orange), manquee (rouge)
   function realisation(plan, feedbacks, s, today) {
