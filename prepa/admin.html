@@ -77,7 +77,7 @@
   .tuile.bleu b { color: #2f80c9; }
   .ico.bleu { background: #e6f0fa; color: #2f80c9; font-size: 16px; }
   .pil { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
-  .pil.vert { background: #e3f0d3; color: #3d6b10; } .pil.orange { background: #fbecd6; color: #96560f; }
+  .pil.vert { background: #e3f0d3; color: #3d6b10; } .pil.orange { background: #fbecd6; color: #96560f; } .pil.gris { background: #eceee8; color: #6b7366; }
   .tout-vu { display: flex; flex-direction: column; gap: 4px; text-align: center; padding: 22px 18px; }
   .tout-vu b { font-size: 18px; }
   .carte[hidden] { display: none !important; }
@@ -431,7 +431,7 @@
       <div class="liste" id="lForme"></div>
     </div>
     <div class="carte af info">
-      <h2><i data-s="stats"></i> Séances analysées <span class="n" id="nAnalyses"></span><span class="aide">un commentaire le prévient</span></h2>
+      <h2><i data-s="stats"></i> Séances à regarder <span class="n" id="nAnalyses"></span><span class="aide">seulement en cas de douleur, question, effort très dur ou gros dépassement</span></h2>
       <div class="liste" id="lAnalyses"></div>
     </div>
     <div class="carte af calme">
@@ -1984,6 +1984,24 @@ const PC = (() => {
   }
   const SW_CSS = `.sw{background:var(--carte,#fff);border:1px solid rgba(125,133,144,.25);border-radius:18px;padding:14px 16px;margin:0 0 14px}.sw-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.sw-t span{font-size:13px;opacity:.7}.sw-l{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}.sw-l em{font-style:normal;font-weight:600}.sw-b{position:relative;height:10px;border-radius:999px;background:rgba(125,133,144,.18);margin-top:5px}.sw-b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}.sw-b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor;opacity:.35}.sw-b s{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:currentColor;opacity:.75}.sw-ok i{background:#3fa34d}.sw-vig i{background:#f28c18}.sw-haut i{background:#e0322b}em.sw-ok{color:#2f7d3a}em.sw-vig{color:#b8650a}em.sw-haut{color:#c0281f}.sw-n{margin:8px 0 0;font-size:13px;opacity:.75}`;
 
+  // Faut-il que le coach regarde cette séance ? Seulement s'il y a un souci ou une question (sinon : rien à signaler).
+  // s = séance, R = analyse (ou null), f = retour de l'athlète, nbMsg = messages de l'athlète sur cette séance
+  function aRegarder(s, R, f, nbMsg) {
+    const out = [], Z = R && R.zones, intense = Z ? ((Z[3] || 0) + (Z[4] || 0)) / 60 : 0, faites = R ? Math.round((R.duree || 0) / 60) : 0;
+    if (f && f.pain) out.push({ k: 'douleur', txt: 'Douleur signalée' + (f.painZone ? ` (${f.painZone})` : '') });
+    if (nbMsg) out.push({ k: 'message', txt: nbMsg > 1 ? `${nbMsg} messages sur cette séance` : 'Une question ou un problème sur cette séance' });
+    if (f && +f.rpe >= 9) out.push({ k: 'rpe', txt: `Effort ressenti très dur (${f.rpe}/10)` });
+    else if (f && +f.rpe >= 8 && s && (s.mainZone || 2) <= 2 && !s.key) out.push({ k: 'rpe', txt: `Séance facile ressentie dure (${f.rpe}/10)` });
+    if (f && +f.feeling === 5) out.push({ k: 'ressenti', txt: 'Ressenti très faible' });
+    if (R && R.alerte) for (const a of R.alerte) {
+      if (s && s.horsPlan && intense < 20 && faites < 90) continue;   // une séance en plus modérée : l'athlète est prévenu, pas besoin de toi
+      if (a.k === 'volume' && s && s.durationMin && faites < s.durationMin * 1.5) continue;
+      out.push({ k: 'depassement', txt: a.txt });
+    }
+    if (s && s.key && !s.horsPlan && R && R.verdict && R.verdict.k === 'moins') out.push({ k: 'cle', txt: 'Séance clé pas réalisée comme prévue' });
+    return out;
+  }
+
   function ajouterCoursePrep(plan, { date, name, km, dplus }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Date manquante';
     if (date < today) return 'Cette date est passée';
@@ -2836,7 +2854,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -3042,7 +3060,7 @@ function afficherAccueil() {
   $('lAnalyses').innerHTML = (su.analyses || []).map((x, i) => `<div class="ligne-w"><button class="ligne" type="button" data-an-ouvrir="${i}"><span class="ico bleu">${sym('stats')}</span><span class="corps">
       <span class="titre">${esc(x.athlete)} · ${esc(x.titre)}</span> <span class="muted">· ${x.date ? fmt(x.date) : ilya(x.at)}</span><br>
       <span class="muted">${[duree(x.duree), x.dist ? String(Math.round(x.dist / 100) / 10).replace('.', ',') + ' km' : '', x.dplus > 30 ? x.dplus + ' m D+' : '', x.hrMoy ? 'FC ' + x.hrMoy : '', allure(x), x.derive != null && x.derive >= 5 ? 'dérive ' + String(x.derive).replace('.', ',') + ' %' : ''].filter(Boolean).join(' · ')}</span>
-      ${x.verdict && VK[x.verdict.k] ? `<span class="pil ${VK[x.verdict.k][0]}">${VK[x.verdict.k][1]}</span>` : ''}</span><span class="fl">›</span></button>
+      ${(x.raisons || []).map(r => `<span class="pil orange">${esc(r.txt)}</span>`).join(' ')}</span><span class="fl">›</span></button>
       <button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}">✓ Vu</button></div>`).join('')
     || '<div class="vide">Aucune analyse en attente.</div>';
   $('lAnalyses').querySelectorAll('[data-an-ouvrir]').forEach(b => b.onclick = () => { const x = su.analyses[+b.dataset.anOuvrir];
@@ -3643,7 +3661,7 @@ async function afficherAthlete(id) {
       : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
       : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Week-end, indispo' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
       : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
-    + (P.depassements || []).filter(d => d.date >= addJ(t, -7)).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
+    + (P.depassements || []).filter(d => d.date >= addJ(t, -7) && d.coach !== false).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
@@ -3702,20 +3720,22 @@ async function afficherAthlete(id) {
   document.querySelectorAll('#aPlan [data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an));
   // Ses analyses : les plus récentes d'abord, celles sans ton commentaire signalées
   const ACT = r.activites || {}, ids = Object.keys(ACT).sort((x, y) => String(ACT[y].date || '').localeCompare(String(ACT[x].date || '')));
+  const nbMsgS = sid => (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === sid).length;
+  const RAIS = {}; ids.forEach(id => { const x = all.find(z => z.id === id); RAIS[id] = PC.aRegarder(x, ACT[id], F[id], nbMsgS(id)); });
   $('aAnalyses').innerHTML = ids.length ? `<div class="carte"><h2>${sym('stats')} Ses séances analysées <span class="muted" style="font-weight:400;font-size:13px">(${ids.length})</span></h2>${ids.slice(0, 8).map(id => { const R = ACT[id], m = Math.round((R.duree || 0) / 60);
       return `<button class="an-l" type="button" data-an="${esc(id)}"><span class="ico bleu">${sym('stats')}</span><span class="corps"><b>${esc(R.titre || 'Séance')}</b> <span class="muted">· ${R.date ? fmt(R.date) : ''}</span><br>
         <span class="muted">${[m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min', R.dist ? String(Math.round(R.dist / 100) / 10).replace('.', ',') + ' km' : '', R.hrMoy ? 'FC ' + R.hrMoy : ''].filter(Boolean).join(' · ')}</span>
-        ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil orange">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : ' <span class="pil orange">À commenter</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
+        ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil gris">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : RAIS[id].length ? ` <span class="pil orange" title="${esc(RAIS[id].map(x => x.txt).join(' · '))}">À regarder · ${esc(RAIS[id][0].txt)}${RAIS[id].length > 1 ? ' +' + (RAIS[id].length - 1) : ''}</span>` : ' <span class="pil gris">Rien à signaler</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
   $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { apres: () => afficherAthlete(id) }));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { D.ouvrirFilVu = true; const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
   afficherMsgsAthlete();
-  const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.values(r.activites || {}).filter(R => !R.coach).length;
+  const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.entries(r.activites || {}).filter(([id, R]) => !R.coach && PC.aRegarder((P.weeks || []).flatMap(w => w.sessions).find(z => z.id === id), R, F[id], (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === id).length).length).length;
   if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="messages">Lire</button></div>`);
   $('aoNbMsg').hidden = !nonLus; $('aoNbMsg').textContent = nonLus;
-  $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à commenter' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
+  $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à regarder' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
   if (!nbAn) $('aAnalyses').innerHTML = '<div class="carte"><div class="vide">Pas encore de séance analysée : elles arrivent quand il importe le fichier de sa montre.</div></div>';
   $('aSuiviVide').innerHTML = !$('aMatin').innerHTML.trim() && !$('aSemaine').innerHTML.trim() ? '<div class="carte"><div class="vide">Pas encore de forme du matin : elle s’affiche dès qu’il la remplit le matin dans son appli.</div></div>' : '';
   if (!$('aMsgs').innerHTML.trim()) $('aMsgs').innerHTML = '<div class="carte"><div class="vide">Pas encore de message échangé. « Écrire un mot » affiche un message en haut de son plan.</div></div>';

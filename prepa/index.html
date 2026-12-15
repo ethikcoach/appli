@@ -2439,6 +2439,24 @@ const PC = (() => {
   }
   const SW_CSS = `.sw{background:var(--carte,#fff);border:1px solid rgba(125,133,144,.25);border-radius:18px;padding:14px 16px;margin:0 0 14px}.sw-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.sw-t span{font-size:13px;opacity:.7}.sw-l{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px}.sw-l em{font-style:normal;font-weight:600}.sw-b{position:relative;height:10px;border-radius:999px;background:rgba(125,133,144,.18);margin-top:5px}.sw-b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}.sw-b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:currentColor;opacity:.35}.sw-b s{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:currentColor;opacity:.75}.sw-ok i{background:#3fa34d}.sw-vig i{background:#f28c18}.sw-haut i{background:#e0322b}em.sw-ok{color:#2f7d3a}em.sw-vig{color:#b8650a}em.sw-haut{color:#c0281f}.sw-n{margin:8px 0 0;font-size:13px;opacity:.75}`;
 
+  // Faut-il que le coach regarde cette séance ? Seulement s'il y a un souci ou une question (sinon : rien à signaler).
+  // s = séance, R = analyse (ou null), f = retour de l'athlète, nbMsg = messages de l'athlète sur cette séance
+  function aRegarder(s, R, f, nbMsg) {
+    const out = [], Z = R && R.zones, intense = Z ? ((Z[3] || 0) + (Z[4] || 0)) / 60 : 0, faites = R ? Math.round((R.duree || 0) / 60) : 0;
+    if (f && f.pain) out.push({ k: 'douleur', txt: 'Douleur signalée' + (f.painZone ? ` (${f.painZone})` : '') });
+    if (nbMsg) out.push({ k: 'message', txt: nbMsg > 1 ? `${nbMsg} messages sur cette séance` : 'Une question ou un problème sur cette séance' });
+    if (f && +f.rpe >= 9) out.push({ k: 'rpe', txt: `Effort ressenti très dur (${f.rpe}/10)` });
+    else if (f && +f.rpe >= 8 && s && (s.mainZone || 2) <= 2 && !s.key) out.push({ k: 'rpe', txt: `Séance facile ressentie dure (${f.rpe}/10)` });
+    if (f && +f.feeling === 5) out.push({ k: 'ressenti', txt: 'Ressenti très faible' });
+    if (R && R.alerte) for (const a of R.alerte) {
+      if (s && s.horsPlan && intense < 20 && faites < 90) continue;   // une séance en plus modérée : l'athlète est prévenu, pas besoin de toi
+      if (a.k === 'volume' && s && s.durationMin && faites < s.durationMin * 1.5) continue;
+      out.push({ k: 'depassement', txt: a.txt });
+    }
+    if (s && s.key && !s.horsPlan && R && R.verdict && R.verdict.k === 'moins') out.push({ k: 'cle', txt: 'Séance clé pas réalisée comme prévue' });
+    return out;
+  }
+
   function ajouterCoursePrep(plan, { date, name, km, dplus }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'Date manquante';
     if (date < today) return 'Cette date est passée';
@@ -3291,7 +3309,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
