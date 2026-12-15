@@ -2615,7 +2615,9 @@ const PC = (() => {
     const nbRetours = Object.keys(reel).filter(d => d <= today).length;
     const r3 = [0, 1, 2].map(k => ratio(jours[Math.max(0, iAuj - k)])).reduce((a, b) => a + b, 0) / 3;   // moyenne 3 jours : évite que l'état saute d'un jour à l'autre
     const etatR = r => r < -0.5 ? 'surcharge' : r < -0.1 ? 'construction' : r < 0.1 ? 'equilibre' : r < 0.55 ? 'pic' : 'repos';
-    return { jours, iAuj, auj, avant, jourJ: jj, etat: etatR(r3), etatJourJ: etat(jj), ratio: r3, ratioJourJ: ratio(jj), nbRetours };
+    // les 10 premiers jours, un ou deux jours de repos suffisent à faire « monter » la forme : pas de pic ou de repos annoncé avant d'avoir du recul
+    let etatAuj = etatR(r3); if ((iAuj < 10 || nbRetours < 4) && (etatAuj === 'pic' || etatAuj === 'repos')) etatAuj = 'equilibre';
+    return { jours, iAuj, auj, avant, jourJ: jj, etat: etatAuj, etatJourJ: etat(jj), ratio: r3, ratioJourJ: ratio(jj), nbRetours };
   }
   const ETATS_FORME = {
     surcharge: { nom: 'Surcharge', txt: 'La fatigue dépasse nettement ton niveau : attention au surentraînement, le plan doit s’alléger.', tc: 'La fatigue dépasse nettement son niveau : risque de surentraînement, allège son plan.', c: '#c0392b' },
@@ -2664,7 +2666,7 @@ const PC = (() => {
     const fin = pf.jours[pf.jours.length - 1];
     const svg = picFormeSVG(pf, 700);
     // jauge
-    const E = ETATS_FORME, r = Math.max(-0.7, Math.min(0.75, pf.ratio)), ang = Math.PI * (1 - (r + 0.7) / 1.45);
+    const E = ETATS_FORME, r = Math.max(-0.7, Math.min(pf.etat === 'equilibre' ? 0.05 : 0.75, pf.ratio)), ang = Math.PI * (1 - (r + 0.7) / 1.45);
     const arc = (a0, a1, col) => { const p = a => [100 + 78 * Math.cos(a), 92 - 78 * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A78 78 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="14" fill="none"/>`; };
     const A = v => Math.PI * (1 - (v + 0.7) / 1.45);
     const jauge = `<svg class="pf-jauge" viewBox="-6 -10 220 124" aria-hidden="true">${arc(A(-0.7), A(-0.5), E.surcharge.c)}${arc(A(-0.5), A(-0.1), E.construction.c)}${arc(A(-0.1), A(0.1), E.equilibre.c)}${arc(A(0.1), A(0.55), E.pic.c)}${arc(A(0.55), A(0.75), E.repos.c)}
