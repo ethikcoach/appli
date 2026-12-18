@@ -478,7 +478,80 @@
   .aide-c p { margin: 0 0 10px; } .aide-c ul { margin: 0 0 10px; padding-left: 20px; } .aide-c li { margin: 4px 0; }
   .aide-t { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0 12px; } .aide-t th, .aide-t td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--bord); } .aide-t th { color: var(--gris); font-weight: 600; } .aide-t td:nth-child(2), .aide-t td:nth-child(3) { white-space: nowrap; }
   .aide-pied { text-align: center; margin-top: 18px; }
-  .titre-sec { font-size: 17px; margin: 22px 2px 6px; }
+  .titre-sec { font-size: 17px; margin: 22px 2px 8px; }
+  /* Accueil : en-tête compact, puis la journée, la semaine, la suite */
+  #pDate .dt-x { opacity: .9; }
+  .entete-course.compact .prog { display: block !important; font-size: 12.5px; margin-top: 2px; color: rgba(255,255,255,.75); }
+  .sem7 { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 18px; padding: 12px 12px 10px; margin: 12px 0; }
+  .sem7-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 10px; }
+  .sem7-tete b { font-size: 16px; } .sem7-tete .muted { font-size: 13px; }
+  .sem7-forme { border: 1px solid var(--bord); background: none; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; font-weight: 600; color: inherit; cursor: pointer; white-space: nowrap; }
+  .sem7-forme i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .sem7-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .s7j { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0 6px; border-radius: 12px; font: inherit; color: inherit; cursor: pointer; position: relative; }
+  .s7j:disabled { cursor: default; }
+  .s7j .l { font-size: 11.5px; text-transform: uppercase; color: var(--gris); font-weight: 600; }
+  .s7j .n { font-size: 12px; color: var(--gris); }
+  .s7j .ico { width: 34px; height: 34px; border-radius: 11px; } .s7j .ico svg { width: 18px; height: 18px; }
+  .s7j .vide { width: 34px; height: 34px; border-radius: 11px; border: 1.5px dashed rgba(125,133,144,.35); }
+  .s7j.auj { background: rgba(106,154,31,.14); } .s7j.auj .l, .s7j.auj .n { color: var(--vert-fonce); font-weight: 800; }
+  .s7j .et { position: absolute; top: 18px; right: 2px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #fff; border: 2px solid var(--carte); }
+  .s7j .et.ok { background: #3fa34d; } .s7j .et.ko { background: #d9442f; } .s7j .et.mi { background: #e0912a; }
+  .s7j.absent .ico { opacity: .35; } .s7j .plus { font-size: 10px; color: var(--gris); line-height: 1; margin-top: -2px; }
+  .sem7-barres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 2px 0; padding-top: 10px; border-top: 1px solid rgba(125,133,144,.18); background: none; border-left: 0; border-right: 0; border-bottom: 0; width: calc(100% - 4px); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .sem7-barres span { font-size: 12.5px; color: var(--gris); display: block; } .sem7-barres b { font-size: 13.5px; color: var(--texte); }
+  .sem7-barres u { display: block; height: 6px; border-radius: 99px; background: rgba(125,133,144,.2); margin-top: 5px; overflow: hidden; } .sem7-barres em { display: block; height: 100%; border-radius: 99px; }
+  .demain { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1.5px solid var(--bord); border-radius: 16px; padding: 10px 12px; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; margin: 0 0 8px; }
+  .demain .q { flex: 1; min-width: 0; } .demain .q small { display: block; color: var(--gris); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; } .demain .q b { display: block; } .demain .q span { color: var(--gris); font-size: 14px; }
+  .demain .fl { color: var(--gris); font-size: 22px; }
+  .tout-plan { display: block; text-align: center; margin: 2px 0 4px; }
+  .matin-ferme { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--carte); border: 1.5px dashed var(--vert); border-radius: 16px; padding: 12px 14px; margin: 12px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .matin-ferme .soleil { font-size: 22px; color: var(--vert-fonce); } .matin-ferme b { display: block; } .matin-ferme span { color: var(--gris); font-size: 13.5px; } .matin-ferme .fl { margin-left: auto; color: var(--gris); font-size: 22px; }
+  .matin-ok { display: flex; align-items: center; gap: 8px; color: var(--gris); font-size: 14px; margin: 10px 4px 2px; }
+  .imprevu { margin-top: 8px; }
+  .imp-grille { display: grid; gap: 8px; }
+  .imp-b { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1.5px solid var(--bord); border-radius: 14px; padding: 10px 12px; font: inherit; color: inherit; text-align: left; cursor: pointer; margin: 0; font-weight: 400; }
+  .imp-b b { display: block; font-size: 15px; } .imp-b small { display: block; color: var(--gris); font-size: 13px; }
+  .imp-i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert-fonce); flex: none; }
+  html[data-theme=dark] .sem7, html[data-theme=dark] .demain, html[data-theme=dark] .imp-b, html[data-theme=dark] .matin-ferme { background: #1c2416; border-color: #2c3a22; }
+  html[data-theme=dark] .s7j .et { border-color: #1c2416; } html[data-theme=dark] .imp-i { background: #26331f; color: var(--lime); }
+  /* v2 : la semaine dans l'en-tête (accueil seulement) */
+  .entete-course:not(.sur-accueil) #pSemaine { display: none; }
+  .entete-course.compact.sur-accueil { flex-wrap: wrap !important; padding-bottom: 10px; row-gap: 8px; }
+  .entete-course #pSemaine { flex: 0 0 100%; width: 100%; position: relative; z-index: 1; order: 9; }
+  .entete-course .sem7 { background: rgba(0,0,0,.18); border: 0; margin: 4px 0 0; padding: 8px 6px 6px; border-radius: 14px; }
+  .entete-course .sem7-tete { display: none; }
+  .entete-course .s7j .l { color: rgba(255,255,255,.7); } .entete-course .s7j .n { color: rgba(255,255,255,.85); }
+  .entete-course .s7j.auj { background: rgba(181,202,44,.22); } .entete-course .s7j.auj .l, .entete-course .s7j.auj .n { color: var(--lime); }
+  .entete-course .s7j .vide { border-color: rgba(255,255,255,.25); }
+  .entete-course .s7j .et { border-color: #2c3a22; }
+  .entete-course .sem7-barres { border-top-color: rgba(255,255,255,.15); margin-top: 6px; padding-top: 8px; grid-template-columns: 1fr 1fr auto; align-items: end; }
+  .entete-course .sem7-barres span { color: rgba(255,255,255,.7); font-size: 11.5px; } .entete-course .sem7-barres b { color: #fff; display: block; white-space: nowrap; font-size: 13.5px; } .entete-course .sem7-barres u { background: rgba(255,255,255,.18); }
+  .entete-course .sem7-barres .fo { font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; } .entete-course .sem7-barres .fo i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  /* v2 : ma journée en un seul bloc */
+  .journee { background: var(--carte); border: 1.5px solid var(--lime); border-radius: 20px; margin: 12px 0; overflow: hidden; box-shadow: 0 2px 10px rgba(38,51,31,.08); }
+  .journee .jr-tete { padding: 12px 16px 0; font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--vert-fonce); }
+  .journee .auj { border: 0; box-shadow: none; margin: 0; border-radius: 0; padding: 12px 16px 14px; background: none; }
+  .journee .auj .auj-tete { display: none; }
+  .journee > div:empty { display: none; }
+  .journee #pMatin > *, .journee #pAvenir .demain { margin: 0; border-radius: 0; border: 0; border-top: 1px solid rgba(125,133,144,.18); background: none; }
+  .journee #pMatin .matin-ferme { padding: 10px 16px; } .journee #pMatin .carte { border-radius: 0; margin: 0; box-shadow: none; }
+  .journee #pMatin { border-bottom: 0; }
+  .journee .matin-ok { margin: 0; padding: 10px 16px; border-top: 1px solid rgba(125,133,144,.18); }
+  .journee #pAvenir .demain { padding: 10px 16px; }
+  .journee #pAvenir .demain .ico { width: 30px; height: 30px; border-radius: 9px; } .journee #pAvenir .demain .q b { font-size: 15px; }
+  .journee .tout-plan { display: none; }
+  .journee .meteo-ask { margin: 10px 0 0; padding: 8px 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+  .journee .meteo-ask b { flex: 1; font-weight: 600; } .journee .meteo-ask .btn { width: auto; margin: 0; padding: 6px 12px; min-height: 0; font-size: 13px; }
+  html[data-theme=dark] .journee { background: #1c2416; }
+  /* v2 : pour bien démarrer, replié sur une ligne */
+  .demarrer.replie { padding: 10px 14px; } .demarrer.replie ul, .demarrer.replie .barre, .demarrer.replie .lien, .demarrer.replie > .muted { display: none; }
+  .demarrer h2 button.dm-t { background: none; border: 0; font: inherit; color: inherit; padding: 0; cursor: pointer; text-align: left; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .demarrer .dm-n { font-size: 12.5px; font-weight: 700; background: var(--vert); color: #fff; border-radius: 999px; padding: 2px 8px; }
+  /* v2 : imprévus en 3 raccourcis */
+  .imprevu { margin-top: 14px; }
+  .imprevu .imp-grille { grid-template-columns: repeat(3, 1fr); }
+  .imprevu .imp-b { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; font-size: 12.5px; font-weight: 600; line-height: 1.2; justify-content: flex-start; }
   /* Mon plan et Messages : en-tête compact (le détail reste sur l'accueil) */
   .entete-course.compact { padding: 12px 16px; gap: 12px; flex-wrap: nowrap; }
   .entete-course.compact .hx-course, .entete-course.compact .hx-sem, .entete-course.compact svg.profil, .entete-course.compact .prog { display: none; }
@@ -896,6 +969,7 @@
       <div style="position:relative;z-index:1;flex:1;min-width:0"><h1 id="pNom" style="font-size:24px;margin:0"></h1><div class="muted" id="pDate"></div><div class="prog" id="pProg"></div></div>
       <div class="hx-course" id="pCourseInfo"></div>
       <button type="button" class="hx-sem" id="pSemHaut" aria-label="Volume et intensité de la semaine"></button>
+      <div id="pSemaine"></div>
       <svg class="profil" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 50 L0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30 L400 50Z" fill="#b5ca2c" fill-opacity=".18"/>
         <path d="M0 40 L30 34 L55 38 L90 22 L120 30 L150 12 L185 26 L215 20 L250 34 L280 16 L315 28 L345 24 L375 36 L400 30" fill="none" stroke="#b5ca2c" stroke-width="2" stroke-linejoin="round"/>
@@ -904,17 +978,23 @@
     </div>
     <div id="vAccueil">
     <div id="pFil"></div>
-    <div id="pAuj"></div>
-    <div id="pDemarrer"></div>
     <div id="pBandeaux"></div>
-    <div id="pMatin"></div>
     <div id="pCourse"></div>
+    <div class="journee" id="pJournee">
+      <div class="jr-tete" id="pJTete"></div>
+      <div id="pMatin"></div>
+      <div id="pAuj"></div>
+      <div id="pAvenir"></div>
+    </div>
+    <div id="pDemarrer"></div>
     <div id="pMots"></div>
-    <div id="pAvenir"></div>
-    <h2 class="titre-sec">Un imprévu ?</h2>
-    <div class="liens-plan">
-      <button class="action-plan" type="button" id="btnAbsence"><span class="ap-ico"><i data-s="thermo"></i></span><span>Je ne peux pas m’entraîner</span></button>
-      <button class="action-plan" type="button" id="btnPrepLien"><span class="ap-ico"><i data-s="drapeau"></i></span><span>Course préparatoire</span></button>
+    <div class="imprevu">
+      <div class="imp-grille">
+        <button class="imp-b" type="button" id="btnAbsence"><span class="imp-i"><i data-s="thermo"></i></span><span>Je ne peux pas m’entraîner</span></button>
+        <button class="imp-b" type="button" id="btnPrepLien"><span class="imp-i"><i data-s="drapeau"></i></span><span>Course prépa&shy;ratoire</span></button>
+        <label class="imp-b" style="cursor:pointer"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip" style="display:none"><span class="imp-i"><i data-s="montre"></i></span><span>Ajouter une séance faite</span></label>
+      </div>
+      <div class="erreur" id="errImp"></div>
     </div>
     </div>
     <div id="vPlan" hidden>
@@ -4094,6 +4174,7 @@ function currentWeek(plan) {
 }
 
 // Encart du haut : la course (distance, D+, objectif), la forme, et la semaine (volume, intensité)
+let ENT = {};
 function enteteInfos(P, t) {
   const L = P.race.goalLoops, hh = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`;
   const km = L ? L * PC.loopKm(S.race) : +S.race.km || (PC.DIST && PC.DIST[S.race.type]) || null, dp = +S.race.dplus || null;
@@ -4104,18 +4185,20 @@ function enteteInfos(P, t) {
   const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '',
     E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme ›<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
   $('pCourseInfo').innerHTML = st.join('');
+  $('pDate').innerHTML = `${esc(fmt(S.race.date, { weekday: 'short', day: 'numeric', month: 'long' }))}<span class="dt-x">${km ? ' · ' + String(Math.round(km * 10) / 10).replace('.', ',') + ' km' : ''}${dp ? ' · ' + dp.toLocaleString('fr-FR') + ' m D+' : ''}${obj ? ' · ' + esc(obj) : ''}</span>`;
   const bf = $('pForme'); if (bf) bf.onclick = e => { e.stopPropagation(); S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
   const sw = !fin && !avant ? PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t) : null;
   const col = e => e === 'haut' ? '#ff6b5e' : e === 'vigilance' ? '#f5a142' : '#b5ca2c';
   $('pSemHaut').innerHTML = sw && sw.prevu ? `<span class="hs-t">Cette semaine ›</span><span class="hs"><span>Volume <b>${hh(sw.fait)} / ${hh(sw.prevu)}</b></span><u><em style="width:${Math.min(100, sw.fait / Math.max(sw.prevu, 1) * 100).toFixed(0)}%;background:${col(sw.volume)}"></em></u></span>
     <span class="hs"><span>Intensité <b>${sw.intPrevu || sw.intFait ? `${sw.intFait} / ${sw.intPrevu} min` : 'aucune prévue'}</b></span><u><em style="width:${sw.intPrevu ? Math.min(100, sw.intFait / sw.intPrevu * 100).toFixed(0) : sw.intFait ? 100 : 0}%;background:${col(sw.intensite)}"></em></u></span>` : '';
+  ENT = { km, dp, obj, E, sw, fin, avant };
   const stats = cible => { S.view = 'stats'; allerOnglet('plan'); if (cible) setTimeout(() => { const z = $(cible); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
   $('pSemHaut').onclick = e => { e.stopPropagation(); stats('cSemaine'); };
   // tout l'encart ouvre Mon plan › Stats (forme, volume et intensité de la semaine)
   const ec = document.querySelector('#s-plan .entete-course');
   if (ec && !ec.dataset.lie) { ec.dataset.lie = 1; ec.setAttribute('role', 'button'); ec.setAttribute('tabindex', '0'); ec.setAttribute('aria-label', 'Voir mes stats : forme, volume et intensité');
     const go = () => { S.view = 'stats'; allerOnglet('plan'); };
-    ec.addEventListener('click', e => { if (!e.target.closest('#pForme, #pSemHaut')) go(); }); ec.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
+    ec.addEventListener('click', e => { if (!e.target.closest('#pForme, #pSemHaut, #pSemaine')) go(); }); ec.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
 }
 function renderPlan() {
   const P = S.plan, t = today();
@@ -4196,11 +4279,11 @@ function renderPlan() {
   const vue = S.view || 'semaine';
   $('vSemaine').hidden = vue !== 'semaine'; $('vEnsemble').hidden = vue !== 'ensemble'; $('vStats').hidden = vue !== 'stats';
   if (vue === 'stats') renderStats(P);
-  renderMots(); renderCourse(P); renderMatin(P); renderFilAlerte(); renderAujourdhui(P); renderAvenir(P);
+  renderMots(); renderCourse(P); renderMatin(P); renderFilAlerte(); renderAujourdhui(P); renderAvenir(P); renderSemaine7(P);
   const ong = S.onglet || 'accueil';
   $('vAccueil').hidden = ong !== 'accueil'; $('vPlan').hidden = ong !== 'plan'; $('vMessages').hidden = ong !== 'messages';
   $('pLegende').hidden = true;
-  { const ec = document.querySelector('#s-plan .entete-course'); if (ec) { ec.style.display = ong === 'messages' ? 'none' : ''; ec.classList.toggle('compact', ong === 'plan'); } }   // la messagerie prend toute la place ; Mon plan : en-tête compact
+  { const ec = document.querySelector('#s-plan .entete-course'); if (ec) { ec.style.display = ong === 'messages' ? 'none' : ''; ec.classList.toggle('compact', ong === 'plan' || ong === 'accueil'); ec.classList.toggle('sur-accueil', ong === 'accueil'); } }   // la messagerie prend toute la place ; Mon plan : en-tête compact
   document.querySelectorAll('.onglets').forEach(o => o.classList.add('compact'));
   renderDemarrer();
   if (ong === 'accueil') lancerVisiteSiPremiereFois();
@@ -5106,10 +5189,15 @@ function renderMatin(P) {
   if (t > S.race.date || t < P.weeks[0].monday) return ($('pMatin').innerHTML = '');
   if (m) {
     const adapt = (P.alerts || []).find(a => a.type === 'forme_matin');
-    $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : '';
+    $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2;color:#3a2a10"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : `<div class="matin-ok">${sym('soleil')} Forme du matin notée, merci !</div>`;
     return;
   }
   if (S.matinPasse === t) return ($('pMatin').innerHTML = '');
+  if (S.matinOuvert !== t) {
+    $('pMatin').innerHTML = `<button type="button" class="matin-ferme" id="btnMatinOuvrir"><span class="soleil">${sym('soleil') || '☀'}</span><span><b>Ta forme ce matin</b><span>10 secondes : ton plan s’adapte si ça ne va pas</span></span><span class="fl">›</span></button>`;
+    $('btnMatinOuvrir').onclick = () => { S.matinOuvert = t; save(); renderMatin(P); };
+    return;
+  }
   matinRep = {};
   // Les 4 lignes, toujours : on peut bien se sentir et avoir des courbatures, chaque ligne compte
   $('pMatin').innerHTML = `<div class="carte matin"><div class="matin-c"><b>Ta forme ce matin</b><button class="fermer-m" type="button" id="btnMatinPasse" aria-label="Pas aujourd’hui">×</button></div>
@@ -5479,21 +5567,22 @@ function renderDemarrer() {
   if (!S.plan || lsGet('pc_demarrer_off') === '1' || S.plan.race.date < today()) { box.innerHTML = ''; return; }
   const E = etapesDemarrer(), faits = E.filter(e => e.ok).length;
   if (faits === E.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="demarrer"><h2>Pour bien démarrer <button class="x" type="button" id="dmOff" aria-label="Masquer">×</button></h2>
+  const ouvert = lsGet('pc_demarrer_ouvert') === '1';
+  box.innerHTML = `<div class="demarrer${ouvert ? '' : ' replie'}"><h2><button type="button" class="dm-t" id="dmT" aria-expanded="${ouvert}">Pour bien démarrer <span class="dm-n">${faits}/${E.length}</span><span class="muted" style="margin-left:auto;font-size:20px">${ouvert ? '⌃' : '›'}</span></button>${ouvert ? '<button class="x" type="button" id="dmOff" aria-label="Masquer">×</button>' : ''}</h2>
     <span class="muted">${faits} sur ${E.length} · touche une étape pour la faire</span><div class="barre"><i style="width:${Math.round(faits / E.length * 100)}%"></i></div>
     <ul>${E.map((e, k) => e.ok ? '' : `<li><button type="button" data-dm="${k}"><span class="ck">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b>${e.d && !e.ok ? `<small>${esc(e.d)}</small>` : ''}</span>${e.ok ? '' : '<span class="fl">›</span>'}</button></li>`).join('')}</ul>
     ${!E[2].ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin ou COROS</button>' : ''}</div>`;
   box.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => E[+b.dataset.dm].go());
-  $('dmOff').onclick = () => { if (confirm('Masquer « Pour bien démarrer » ? Tu retrouves tout dans le Profil et l’aide (?).')) { lsSet('pc_demarrer_off', '1'); renderDemarrer(); } };
+  $('dmT').onclick = () => { lsSet('pc_demarrer_ouvert', ouvert ? '' : '1'); renderDemarrer(); };
+  if ($('dmOff')) $('dmOff').onclick = () => { if (confirm('Masquer « Pour bien démarrer » ? Tu retrouves tout dans le Profil et l’aide (?).')) { lsSet('pc_demarrer_off', '1'); renderDemarrer(); } };
   const sm = $('dmSansMontre'); if (sm) sm.onclick = () => { lsSet('pc_sansmontre', '1'); toast('Pas de souci : tu notes tes séances à la main, ou tu ajoutes le fichier de ta montre.'); renderDemarrer(); };
 }
 
 // ===== Visite guidée : quelques bulles sur les endroits importants =====
 const VISITE = [
-  { sel: '#s-plan .entete-course', onglet: 'accueil', t: 'Ta course', p: 'Le compte à rebours, la distance, ton objectif, ta forme et ta semaine (volume, intensité). Touche une tuile pour le détail.' },
-  { sel: '#pAuj', onglet: 'accueil', t: 'Ta séance du jour', p: 'Ouvre-la pour voir le détail, lance la séance guidée, puis touche « J’ai fait ma séance » pour donner ton ressenti.' },
-  { sel: '#pMatin', onglet: 'accueil', t: 'Ta forme du matin', p: 'Quelques secondes chaque matin (sommeil, fatigue, courbatures, stress) : ton plan s’allège tout seul si tu es à plat.' },
-  { sel: '#btnAbsence', onglet: 'accueil', t: 'Un imprévu ?', p: 'Malade, vacances, week-end pris : dis-le ici, ton plan se réorganise (ta sortie longue est déplacée si possible).' },
+  { sel: '#s-plan .entete-course', onglet: 'accueil', t: 'Ta course et ta semaine', p: 'Le compte à rebours, puis tes 7 jours d’un coup d’œil : ✓ séance faite, ! séance pas encore notée. Touche un jour pour ouvrir sa séance, ou les barres pour tes stats.' },
+  { sel: '#pJournee', onglet: 'accueil', t: 'Ta journée', p: 'Tout ce qu’il y a à faire aujourd’hui : ta forme du matin (10 secondes), ta séance, puis « J’ai fait ma séance » pour donner ton ressenti. En bas : ce qui t’attend demain.' },
+  { sel: '.imprevu', onglet: 'accueil', t: 'Un imprévu ?', p: 'Malade, vacances, week-end pris, course préparatoire, séance faite en dehors du plan : c’est ici. Ton plan se réorganise tout seul.' },
   { sel: '#barreBas [data-o="plan"]', onglet: 'accueil', t: 'Mon plan', p: 'Toutes tes semaines, la vue d’ensemble de la prépa et tes stats (courbe de forme).', bas: true },
   { sel: '#barreBas [data-o="messages"]', onglet: 'accueil', t: 'Messages', p: 'Écris à Benoît quand tu veux. Ses réponses arrivent ici, et en notification si tu as activé les rappels.', bas: true },
   { sel: '#barreBas [data-o="profil"]', onglet: 'accueil', t: 'Profil', p: 'Relie ta montre, active les rappels, modifie tes jours et ton temps disponible, ta FC max…', bas: true },
@@ -5527,6 +5616,7 @@ function etapeVisite() {
 
 function renderAujourdhui(P) {
   const t = today();
+  $('pJTete').textContent = t > S.race.date ? '' : 'Ma journée · ' + fmt(t, { weekday: 'long', day: 'numeric', month: 'long' });
   if (t > S.race.date) return ($('pAuj').innerHTML = '');
   const toutes = P.weeks.flatMap(w => w.sessions);
   const duJour = toutes.filter(x => x.date === t);
@@ -5553,9 +5643,9 @@ function renderAujourdhui(P) {
   const dep = (S.plan.depassements || []).filter(d => d.date >= PC.addDays(t, -3) && !(S.depVus || []).includes(d.sid + d.at));
   const depH = dep.map(d => `<div class="bandeau-dep"><b>Attention : ${esc(d.titre)} (${fmt(d.date)}) était au-dessus du prévu.</b> ${esc(d.txt.join(' '))} Récupère bien avant ta prochaine séance intense. <button class="lien" type="button" data-depvu="${esc(d.sid + d.at)}">Compris</button></div>`).join('');
   if (!document.getElementById('swCss')) { const st = document.createElement('style'); st.id = 'swCss'; st.textContent = PC.SW_CSS; document.head.appendChild(st); }
-  $('pAuj').innerHTML = renderBilan(P) + depH + h + imp + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
+  $('pAuj').innerHTML = renderBilan(P) + depH + h + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
   $('pAuj').querySelectorAll('[data-depvu]').forEach(b => b.onclick = () => { S.depVus = (S.depVus || []).concat([b.dataset.depvu]).slice(-30); save(); renderPlan(); });
-  $('impFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; importerSeance(f); };
+  if ($('impFichier') && !$('impFichier').dataset.lie) { $('impFichier').dataset.lie = 1; $('impFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; importerSeance(f); }; }
   if (meteoOk && meteoPos()) remplirMeteo($('aujMeteo'), t, principale);
   const ma = $('mtAskOui'); if (ma) { ma.onclick = () => activerPosition(() => renderAujourdhui(P)); $('mtAskNon').onclick = () => { lsJ('pc_meteo_non', 1); $('mtAsk').remove(); }; }
   const bv = $('btnBilanVu'); if (bv) bv.onclick = () => { const j = PC.weekday(today()); S.bilanVu = j === 6 ? PC.monday(today()) : PC.addDays(PC.monday(today()), -7); save(); renderAujourdhui(P); };
@@ -5564,13 +5654,46 @@ function renderAujourdhui(P) {
   $('pAuj').querySelectorAll('[data-deplacer]').forEach(b => b.onclick = () => { renderSession(b.dataset.deplacer); setTimeout(() => { $('btnMove').click(); $('sDeplacer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
   $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); $('sAvance').hidden = true; $('sRetour').style.display = ''; setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 }
-// Les 3 prochaines séances, puis un lien vers le plan complet
+// Demain (ou la prochaine séance), puis un lien vers le plan complet
 function renderAvenir(P) {
-  const t = today();
-  const pro = P.weeks.flatMap(w => w.sessions).filter(x => x.date > t && x.date <= S.race.date && !x.absent).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 3);
-  $('pAvenir').innerHTML = pro.length ? `<div class="avenir"><h2>À venir</h2>${pro.map(ligneSeance).join('')}</div>` : '';
-  $('pAvenir').querySelectorAll('.seance[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
-  const bt = $('btnToutPlan'); if (bt) bt.onclick = () => allerOnglet('plan');
+  const t = today(), dm = PC.addDays(t, 1);
+  if (t >= S.race.date) return ($('pAvenir').innerHTML = '');
+  const toutes = P.weeks.flatMap(w => w.sessions);
+  const dem = toutes.filter(x => x.date === dm && !(x.absent && !S.feedbacks[x.id]));
+  const main = dem.find(x => !x.extra) || dem[0];
+  const pro = main ? null : toutes.filter(x => x.date > dm && !x.extra && !x.absent && x.date <= S.race.date).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const sous = x => [x.durationMin ? hm(x.durationMin) : '', x.mainZone ? PC.ZONES[x.mainZone].nom : ''].filter(Boolean).join(' · ');
+  const carte = (x, lib) => `<button type="button" class="demain" data-id="${x.id}">${icone(x)}<span class="q"><small>${lib}</small><b>${esc(x.title)}</b><span>${esc(sous(x))}${dem.length > 1 && x === main ? ' + ' + dem.filter(y => y !== main).map(y => y.renfo ? 'renfo' : y.recup ? 'récup' : y.title).join(', ') : ''}</span></span><span class="fl">›</span></button>`;
+  $('pAvenir').innerHTML = (main ? carte(main, 'Demain') : `<div class="demain" style="cursor:default"><div class="ico repos">${ICO.repos}</div><span class="q"><small>Demain</small><b>Repos</b></span></div>${pro ? carte(pro, 'Ensuite · ' + fmt(pro.date, { weekday: 'long', day: 'numeric' })) : ''}`)
+    + `<button class="lien tout-plan" type="button" id="btnToutPlan">Voir tout mon plan ›</button>`;
+  $('pAvenir').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
+  $('btnToutPlan').onclick = () => allerOnglet('plan');
+}
+// Ma semaine : les 7 jours d'un coup d'œil (fait, manqué, aujourd'hui), la forme, le volume et l'intensité
+function renderSemaine7(P) {
+  const t = today(), lundi = PC.monday(t);
+  if (t > S.race.date || t < PC.addDays(P.weeks[0].monday, 0)) return ($('pSemaine').innerHTML = '');
+  const w = P.weeks.find(x => x.monday === lundi); if (!w) return ($('pSemaine').innerHTML = '');
+  const L = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+  const jours = [...Array(7)].map((_, k) => {
+    const d = PC.addDays(lundi, k), ses = w.sessions.filter(x => x.date === d);
+    const m = ses.find(x => !x.extra && !x.renfo && !x.recup) || ses.find(x => !x.extra) || ses[0];
+    if (!m) return `<button class="s7j${d === t ? ' auj' : ''}" type="button" disabled><span class="l">${L[k]}</span><span class="vide"></span><span class="n">${+d.slice(8)}</span></button>`;
+    const f = S.feedbacks[m.id], abs = m.absent && !f;
+    const et = f ? (f.done ? '<i class="et ok">✓</i>' : '<i class="et ko">✕</i>') : !abs && d < t && m.type !== 'course' ? '<i class="et ko">!</i>' : '';
+    return `<button class="s7j${d === t ? ' auj' : ''}${abs ? ' absent' : ''}" type="button" data-id="${m.id}" aria-label="${esc(fmt(d, { weekday: 'long' }) + ' : ' + m.title)}"><span class="l">${L[k]}</span>${icone(m)}${et}<span class="n">${+d.slice(8)}</span>${ses.length > 1 ? '<span class="plus">+' + (ses.length - 1) + '</span>' : ''}</button>`;
+  }).join('');
+  const hh = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`;
+  const sw = ENT.sw, col = e => e === 'haut' ? '#ff6b5e' : e === 'vigilance' ? '#f5a142' : '#6a9a1f', E = ENT.E;
+  const ph = w.phase === 'gen' ? 'Entretien' : w.phaseLabel;
+  $('pSemaine').innerHTML = `<div class="sem7"><div class="sem7-tete"><span><b>Ma semaine</b><span class="muted" style="display:block;font-size:12.5px">${esc(ph)}${w.recovery ? ' · semaine allégée' : ''}</span></span>${E ? `<button type="button" class="sem7-forme" id="s7Forme"><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))} ›</button>` : ''}</div>
+    <div class="sem7-jours">${jours}</div>
+    ${sw && sw.prevu ? `<button type="button" class="sem7-barres" id="s7Barres"><span>Volume <b>${hh(sw.fait)} / ${hh(sw.prevu)}</b><u><em style="width:${Math.min(100, sw.fait / Math.max(sw.prevu, 1) * 100).toFixed(0)}%;background:${col(sw.volume)}"></em></u></span>
+      <span>Intensité <b>${sw.intPrevu || sw.intFait ? `${sw.intFait} / ${sw.intPrevu} min` : 'aucune prévue'}</b><u><em style="width:${sw.intPrevu ? Math.min(100, sw.intFait / sw.intPrevu * 100).toFixed(0) : sw.intFait ? 100 : 0}%;background:${col(sw.intensite)}"></em></u></span>${E ? `<span class="fo"><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))} ›</span>` : ''}</button>` : ''}</div>`;
+  $('pSemaine').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
+  const vers = cible => { S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $(cible); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
+  const fb = $('s7Forme'); if (fb) fb.onclick = () => vers('cPicForme');
+  const bb = $('s7Barres'); if (bb) bb.onclick = () => vers('cSemaine');
 }
 // Messages : tous les échanges avec Benoît, du plus récent au plus ancien, et un message libre
 const nonLus = () => (S.fil || []).filter(m => m.auteur === 'coach' && !m.lu).length;
@@ -5918,7 +6041,7 @@ function renderCourse(P) {
   const j = PC.daysBetween(t, S.race.date);
   const enSemaine = t <= S.race.date && j <= 7;
   // en semaine de course et après, la carte passe au-dessus de la séance du jour
-  if (enSemaine || t > S.race.date) $('vAccueil').insertBefore($('pCourse'), $('pAuj')); else $('vAccueil').insertBefore($('pCourse'), $('pMatin').nextSibling);
+  $('vAccueil').insertBefore($('pCourse'), $('pJournee'));
   if (enSemaine) {
     const fam = famCourse(), cle = S.race.type === 'backyard' ? 'backyard' : PC.RACES[S.race.type].trail ? 'trail' : 'route';
     const G = CHECK[cle]; S.check = S.check || {};
