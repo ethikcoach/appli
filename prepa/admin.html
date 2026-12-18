@@ -1162,11 +1162,14 @@ const PC = (() => {
   }
 
   // Ordonne les jours : sortie longue le dernier jour, séance clé le plus loin d'elle
-  function placeDays(days, n) {
-    const sorted = [...days].sort((a, b) => a - b).slice(-Math.max(n, 1));
-    const slDay = sorted[sorted.length - 1];
+  // capJour(d) = minutes disponibles ce jour-là (Infinity = pas de limite) : la sortie longue va sur le jour le plus long
+  function placeDays(days, n, capJour) {
+    const cap = capJour || (() => Infinity);
+    const tous = [...days].sort((a, b) => a - b);
+    const slDay = tous.reduce((m, d) => (cap(d) > cap(m) || (cap(d) === cap(m) && d > m)) ? d : m, tous[tous.length - 1]);
+    const sorted = tous.filter(d => d !== slDay).slice(-Math.max(n - 1, 0)).concat([slDay]).sort((a, b) => a - b);
     const circ = a => Math.min(Math.abs(a - slDay), 7 - Math.abs(a - slDay));   // distance sur la semaine (le lundi suit le dimanche)
-    const rest = sorted.slice(0, -1).sort((a, b) => circ(b) - circ(a) || a - b);
+    const rest = sorted.filter(d => d !== slDay).sort((a, b) => circ(b) - circ(a) || a - b);
     return [slDay, ...rest];
   }
 
@@ -1193,6 +1196,31 @@ const PC = (() => {
     return out;
   }
 
+  // Temps disponible par jour (questionnaire) : { 0: 60, 5: 120 … } en minutes, 0 ou absent = pas de limite
+  const capDe = answers => d => { const v = answers && answers.dayMax && +answers.dayMax[d]; return v > 0 ? v : Infinity; };
+  // Raccourcit une séance qui dépasse le temps disponible ce jour-là
+  function ajusterAuJour(x, cap, race, ctx) {
+    if (!x || x.extra || x.renfo || x.recup || x.type === 'course' || !isFinite(cap) || x.durationMin <= cap + 2) return;
+    const avant = x.durationMin;
+    if (['ef', 'ef_court', 'sl'].includes(x.type)) scaleEasy(x, cap / x.durationMin, race);
+    else {
+      let m = cap, nx = null;
+      for (let k = 0; k < 6; k++) { nx = makeSession(x.id, x.date, x.type, m, race, ctx || (x.engin ? { engin: x.engin } : undefined)); if (nx.durationMin <= cap + 2) break; m *= 0.88; }
+      const garde = { title: x.title };
+      for (const k of Object.keys(x)) if (!(k in nx)) garde[k] = x[k];   // déplacement, absence, consigne… restent
+      Object.keys(x).forEach(k => delete x[k]); Object.assign(x, nx, garde);
+      // séance dont la durée vient de son contenu : moins de répétitions, puis échauffement et retour au calme plus courts
+      for (let k = 0; k < 20 && x.durationMin > cap + 2; k++) {
+        const b = x.blocks.find(b => b.rep && b.rep.n > 2 && !(b.rep.series > 1));
+        if (b) { const n = b.rep.n; b.min = Math.round(b.min * (n - 1) / n); b.rep.n = n - 1; b.label = b.label.replace(new RegExp('^' + n + ' ×'), (n - 1) + ' ×'); finalize(x); continue; }
+        const ech = x.blocks.find(b => /^Échauffement/.test(b.label) && b.min > 15), rc = x.blocks.find(b => /^Retour au calme/.test(b.label) && b.min > 5);
+        if (ech) ech.min = 15; else if (rc) rc.min = 5; else break;
+        finalize(x);
+      }
+    }
+    if (x.durationMin < avant) x.capJour = cap;
+  }
+
   // ---------- génération ----------
   function generatePlan({ race, answers, startDate }) {
     if (!RACES[race.type]) throw new Error('Type de course inconnu');
@@ -1204,7 +1232,8 @@ const PC = (() => {
     const fixedRest = answers.restDay === null || answers.restDay === undefined || answers.restDay === '' ? null : clamp(+answers.restDay, 0, 6);
     let days = (answers.days || []).map(Number).filter(d => d >= 0 && d <= 6 && d !== fixedRest);
     if (days.length < n) days = days.concat([1, 3, 5, 6, 2, 4, 0].filter(d => d !== fixedRest && !days.includes(d))).slice(0, Math.max(n, days.length));
-    const runDays = placeDays(days, n);
+    const capJ = capDe(answers);
+    const runDays = placeDays(days, n, capJ);
     let restDay = fixedRest;
     if (restDay === null) {
       const libres = [0, 1, 2, 3, 4, 5, 6].filter(d => !runDays.includes(d));
@@ -1343,12 +1372,13 @@ const PC = (() => {
       if (BY && phase === 'taper') plan_.forEach(x => { if (x.t === 'specifique' && daysBetween(x.date, race.date) < 10) x.t = 'sl'; });
       // séances clés d'abord (leur durée vient de leur contenu), puis les footings se partagent le reste du volume
       let usedMin = 0;
-      const built = {};
+      const built = {}, CTX = {};
       plan_.forEach(x => {
         if (x.t === 'ef' || x.t === 'ef_court') return;
         let m = x.t === 'sl' ? slMin : x.t === 'nuit' ? 50 : x.t === 'rando' ? clamp(volume * 0.22, 50, 120) : (x.t === 'specifique' && race.type === 'backyard') ? volume * 0.45 : volume * 0.2;
         if (i === total - 1) m = Math.min(m, addDays(x.date, 1) === race.date ? 20 : 40);
-        const sx = makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, m, race, ctxOf(x.t));
+        const cx = ctxOf(x.t), sx = makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, m, race, cx);
+        CTX[sx.id] = cx; ajusterAuJour(sx, capJ(order[x.k]), race, cx);
         built[x.k] = sx; usedMin += sx.durationMin;
       });
       const nEasy = plan_.filter(x => x.t === 'ef' || x.t === 'ef_court').length;
@@ -1363,7 +1393,7 @@ const PC = (() => {
         if (built[x.k]) { sessions.push(built[x.k]); return; }
         let m = x.t === 'ef_court' ? Math.min(easyEach, 30) : easyEach;
         if (i === total - 1) m = Math.min(m, addDays(x.date, 1) === race.date ? 20 : 40);
-        sessions.push(makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, m, race, ctxOf(x.t)));
+        sessions.push(makeSession(`w${i + 1}s${x.k + 1}`, x.date, x.t, Math.min(m, capJ(order[x.k])), race, ctxOf(x.t)));
       });
       // entraînement croisé : quand il y a déjà beaucoup de course, un footing facile de la semaine devient du vélo
       let veloNote = false;
@@ -1391,6 +1421,7 @@ const PC = (() => {
           }
         }
       }
+      sessions.forEach(x => ajusterAuJour(x, capJ(weekday(x.date)), race, CTX[x.id]));
       const notes = [];
       if (BY && phase !== 'gen') notes.push(MENTAL[phase][(i - phStart[phase]) % 2]);
       if (BY && nNuit && i === G + base + dev) notes.push(`Le jour J, ${nNuit} boucle${nNuit > 1 ? 's' : ''} de nuit pour ton objectif (à partir de la boucle ${NUIT.boucles[0]}, coucher du soleil vers ${hTxt(NUIT.coucher)}) : ton plan prévoit de l’entraînement de nuit.`);
@@ -1807,21 +1838,44 @@ const PC = (() => {
       let bouge = false;
       const jourSem = d => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7;   // 0 = lundi
       const dispo = (plan.answers && plan.answers.days) || [];
+      const cap = capDe(plan.answers);
+      // préférence : le jour le plus tardif AVANT l'absence (la sortie longue reste en fin de semaine), puis le plus proche
+      const meilleur = (L, K, dateDe) => L.slice().sort((a, b) => {
+        const da = dateDe(a), db = dateDe(b), ava = da < K.date, avb = db < K.date;
+        const tient = d => cap(jourSem(d)) + 2 >= K.durationMin;
+        if (tient(da) !== tient(db)) return tient(da) ? -1 : 1;
+        if (ava !== avb) return ava ? -1 : 1;
+        return ava ? (da < db ? 1 : -1) : Math.abs(daysBetween(da, K.date)) - Math.abs(daysBetween(db, K.date));
+      })[0];
+      const longue = K => K.type === 'sl' || K.type === 'specifique';
       for (const K of cles) {
-        const proche = L => L.sort((a, b) => Math.abs(daysBetween(a.date || a, K.date)) - Math.abs(daysBetween(b.date || b, K.date)))[0];
         // 1. un jour où l'athlète est disponible et qui n'a pas de séance de course
         const jours = [...Array(7)].map((_, k) => addDays(w.monday, k)).filter(d => d >= today && !dedans(d) && dispo.includes(jourSem(d)) && d !== plan.race.date
           && !w.sessions.some(x => x.date === d && !x.extra && !x.renfo && !x.recup) && !dureAutour(d, [K]));
-        const J = proche(jours);
-        if (J) { K.deplaceDe = K.date; K.date = J; K.moved = 'absence'; bouge = true; continue; }
-        // 2. échange avec un footing de la semaine
-        let E = proche(w.sessions.filter(e => libre(e) && ['ef', 'ef_court'].includes(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K])));
+        const J = meilleur(jours, K, d => d);
+        if (J) { K.deplaceDe = K.date; K.date = J; K.moved = 'absence'; ajusterAuJour(K, cap(jourSem(J)), plan.race); bouge = true; continue; }
+        const efs = w.sessions.filter(e => libre(e) && ['ef', 'ef_court'].includes(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K]));
+        let E = meilleur(efs, K, e => e.date);
+        // 2. sortie longue : elle prend la place de la séance de qualité la plus tardive, qui recule sur le footing (rotation à trois)
+        if (longue(K)) {
+          const Qs = w.sessions.filter(q => libre(q) && (INTENSE.includes(q.type) || /^test/.test(q.type)) && !dedans(q.date) && (!E || q.date > E.date));
+          const Q = meilleur(Qs, K, q => q.date);
+          const F = Q && meilleur(w.sessions.filter(e => libre(e) && ['ef', 'ef_court'].includes(e.type) && !dedans(e.date) && Math.abs(daysBetween(e.date, Q.date)) >= 2 && !dureAutour(e.date, [e, K, Q])), Q, e => e.date);
+          if (Q && F && !dureAutour(Q.date, [Q, K, F])) {
+            const dK = K.date, dQ = Q.date, dF = F.date;
+            K.date = dQ; K.deplaceDe = dK; K.moved = 'absence';
+            Q.date = dF; Q.deplaceDe = dQ; Q.moved = 'absence';
+            F.date = dK; F.moved = 'absence'; F.echange = { titre: K.title.replace(/ \(.*\)$/, ''), date: dQ };
+            ajusterAuJour(K, cap(jourSem(K.date)), plan.race); ajusterAuJour(Q, cap(jourSem(Q.date)), plan.race);
+            bouge = true; continue;
+          }
+        }
         // 3. la sortie longue passe avant une séance de qualité (sauf 10 km, où la qualité compte autant)
-        if (!E && K.type === 'sl' && plan.race.type !== '10k')
-          E = proche(w.sessions.filter(e => libre(e) && INTENSE.includes(e.type) && !/^test/.test(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K])));
+        if (!E && longue(K) && plan.race.type !== '10k')
+          E = meilleur(w.sessions.filter(e => libre(e) && INTENSE.includes(e.type) && !/^test/.test(e.type) && !dedans(e.date) && !dureAutour(e.date, [e, K])), K, e => e.date);
         if (!E) continue;
         const d = K.date; K.date = E.date; E.date = d;
-        K.moved = 'absence'; K.deplaceDe = d; E.moved = 'absence'; bouge = true;
+        K.moved = 'absence'; K.deplaceDe = d; E.moved = 'absence'; E.echange = { titre: K.title.replace(/ \(.*\)$/, ''), date: K.date }; bouge = true; ajusterAuJour(K, cap(jourSem(K.date)), plan.race);
       }
       if (bouge) w.sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
     }
@@ -2217,7 +2271,7 @@ const PC = (() => {
   const fmtDuree = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}'${String(x).padStart(2, '0')}`; };
   const coutPente = g => { g = Math.max(-0.45, Math.min(0.45, g)); return 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6; };   // coût énergétique de la course selon la pente (Minetti)
   function analyserActivite(tr, ctx) {
-    const s = ctx.s || {}, plan = ctx.plan || {}, velo = s.type === 'velo', fcmax = plan.fcmax ? plan.fcmax - (velo ? 10 : 0) : null;   // à vélo, la FC est environ 10 bpm plus basse
+    const s = ctx.s || {}, plan = ctx.plan || {}, velo = s.type === 'velo', vmaPlan = (() => { try { return vmaDe((plan.answers || {}).paceRef) || null; } catch (e) { return null; } })(), fcmax = plan.fcmax ? plan.fcmax - (velo ? 10 : 0) : null;   // à vélo, la FC est environ 10 bpm plus basse
     const P = tr.points; if (P.length < 10) throw new Error('Trace trop courte pour être analysée.');
     const trail = !velo && (/^trail_/.test((plan.race || {}).type || '') || s.type === 'rando');
     // altitude lissée (moyenne glissante) puis D+ / D- avec un seuil de 3 m
@@ -2360,12 +2414,12 @@ const PC = (() => {
     }
     const resume = { v: 1, date: (tr.debut || '').slice(0, 10) || s.date, titre: s.title || '', type: s.type || '', debut: tr.debut, duree: Math.round(mouv), dist: Math.round(dist), dplus: Math.round(dplus), dmoins: Math.round(dmoins),
       velo, vitesse: mouv && dist ? Math.round(dist / mouv * 36) / 10 : null, allure, allureGap: velo ? null : trail || dplus / Math.max(1, dist / 1000) > 15 ? allureGap : null, hrMoy, hrMin: hrN ? hrMin : null, hrMax: hrN ? hrMax : null, fcmax,
-      zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, capteurFc: tr.capteurFc || null, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
+      vma: !velo && vmaPlan ? Math.round(vmaPlan * 10) / 10 : null, zones: hrN && fcmax ? zoneT.slice(1).map(x => Math.round(x)) : null, kms, kmsMode, tours, reps, derive, charge, rpeEst, capteurFc: tr.capteurFc || null, rpeMontre: tr.rpeMontre || null, ressentiMontre: tr.ressentiMontre ?? null, minPrevues, minFaites, ecartDuree, verdict, comp, commentaire: c.join(' ') };
     return { resume, serie };
   }
   // ---------- Graphiques de l'analyse (SVG interactif + fond de carte Plan IGN / OpenStreetMap) ----------
   let anSeq = 0;
-  function graphiquesHTML(R, serie) {
+  function graphiquesHTML(R, serie, vmaOpt) {
     let mins = []; try { mins = JSON.parse(localStorage.getItem('anMin') || '[]'); } catch (e) { }
     const bMin = cle => `<button type="button" class="an-mn" aria-label="Réduire ou afficher ce graphique" aria-expanded="${mins.includes(cle) ? 'false' : 'true'}"></button>`;
     const W = 640, G = 54, D = 38, N = serie.length, uid = 'an' + (++anSeq) + Math.random().toString(36).slice(2, 6);
@@ -2388,6 +2442,18 @@ const PC = (() => {
     const surface = (vals, Y, base) => { let o = ''; courbe(vals, Y).split('M').filter(Boolean).forEach(s => { const debut = s.split('C')[0].trim().split(' '), fin = s.trim().split(' ').slice(-2); o += `M${debut[0]} ${base}L${debut[0]} ${debut[1]}${s.slice(s.indexOf('C'))}L${fin[0]} ${base}Z`; }); return o; };
     const zoneDe = i => { const v = serie[i][1]; if (!R.fcmax || !v) return 0; const q = v / R.fcmax; return q < 0.68 ? 1 : q < 0.78 ? 2 : q < 0.84 ? 3 : q < 0.90 ? 4 : 5; };
     const avecZones = !!R.fcmax && serie.filter(r => r[1]).length > N * 0.5;
+    // Zones d'allure en % VMA (grille Ethik'Coach : Z1 60-65, Z2 68-75, Z3 78-84, Z4 85-90, Z5 95-100 ; limites au milieu des écarts)
+    const VMA = +vmaOpt || +R.vma || null;
+    const zoneVma = secKm => { if (!VMA || !secKm) return 0; const q = 3600 / secKm / VMA; return q < 0.665 ? 1 : q < 0.765 ? 2 : q < 0.845 ? 3 : q < 0.925 ? 4 : 5; };
+    const ligneZf = (vals, Y, ep, zf) => {
+      let o = '', d = '', cur = null, prec = null;
+      const fin = () => { if (d && cur != null) o += `<path d="${d}" fill="none" stroke="${ZC[cur] || '#2f80c9'}" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+      serie.forEach((r, i) => { const v = vals[i]; if (v == null) { fin(); d = ''; prec = null; return; }
+        const z = zf(i), pt = `${f1(X(xv(r)))} ${f1(Y(v))}`;
+        if (z !== cur) { fin(); cur = z; d = prec ? `M${prec}L${pt}` : `M${pt}`; } else d += (d ? 'L' : 'M') + pt;
+        prec = pt; });
+      fin(); return o;
+    };
     const ligneZ = (vals, Y, defaut, ep) => {
       if (!avecZones) return `<path d="${chemin(vals, Y)}" fill="none" stroke="${defaut}" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round"/>`;
       let o = '', d = '', cur = null, prec = null;
@@ -2495,12 +2561,15 @@ const PC = (() => {
         let rapide = quant(pa, 0.03), lent = quant(pa, 0.97); if (lent - rapide < 30) { rapide -= 15; lent += 15; }
         const pP = pasRond(lent - rapide, pasP); rapide = Math.floor(rapide / pP) * pP; lent = Math.ceil(lent / pP) * pP;
         const Y = x => 14 + (Math.min(Math.max(x, rapide), lent) - rapide) / ((lent - rapide) || 1) * (H - 50);
-        svg += degrade(uid + 'p', '#2f80c9', 0.2) + axeY(rapide, lent, Y, pasP, fmtAllure) + axeX(H) + `<path d="${surface(pa, Y, base)}" fill="url(#${uid}p)"/>` + ligneZ(pa, Y, '#2f80c9', 2.6);
+        // couleur : zones de VMA si la VMA est connue, sinon zones cardiaques, sinon bleu
+        const parVma = !!VMA;
+        svg += degrade(uid + 'p', '#2f80c9', 0.2) + axeY(rapide, lent, Y, pasP, fmtAllure) + axeX(H) + `<path d="${surface(pa, Y, base)}" fill="url(#${uid}p)"/>` + (parVma ? ligneZf(pa, Y, 2.6, i => zoneVma(pa[i])) : ligneZ(pa, Y, '#2f80c9', 2.6));
         if (R.allure && R.allure >= rapide && R.allure <= lent) svg += `<line x1="${G}" x2="${W - D}" y1="${f1(Y(R.allure))}" y2="${f1(Y(R.allure))}" stroke="currentColor" stroke-dasharray="5 5" opacity=".45"/>`;
         P.forEach((p, i) => { p.p = pa[i] != null ? Math.round(pa[i]) : null; p.yP = pa[i] != null ? +f1(Y(pa[i])) : null; });
         svg += curseur(H, [['yP', '#2f80c9']]);
         pied = R.allure ? `Allure moyenne ${fmtAllure(R.allure)}/km (pointillés)${R.allureGap ? `, ${fmtAllure(R.allureGap)}/km ajustée à la pente` : ''}. Plus la courbe est haute, plus tu vas vite.` : '';
-        h += bloc('Allure', avecZones ? legZ : '<i style="background:#2f80c9"></i>min/km', H, svg, pied + (avecZones ? ' Couleur : zone cardiaque du moment.' : ''), 'all');
+        const legV = [1, 2, 3, 4, 5].map(z => `<i style="background:${ZC[z]}"></i>Z${z}`).join('');
+        h += bloc('Allure', parVma ? legV : avecZones ? legZ : '<i style="background:#2f80c9"></i>min/km', H, svg, pied + (parVma ? ` Couleur : zone d’allure (% de ta VMA, ${String(Math.round(VMA * 10) / 10).replace('.', ',')} km/h)${R.dplus > 150 ? ', sans tenir compte de la pente' : ''}.` : avecZones ? ' Couleur : zone cardiaque du moment.' : ''), 'all');
       }
     }
     // 4. Fréquence cardiaque, avec les bandes de zones
@@ -2593,7 +2662,7 @@ const PC = (() => {
         ${noteFc(R)}${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
     } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
     // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
-    if (serie && serie.length > 5) h += graphiquesHTML(R, serie);
+    if (serie && serie.length > 5) h += graphiquesHTML(R, serie, opt.vma);
     // répétitions / tours
     if (R.tours && R.tours.length >= 2) {
       const ids = new Set((R.reps && R.reps.ids) || []);
@@ -3243,7 +3312,8 @@ async function ouvrirAnalyse(sid, o) {
   $('dAn').showModal(); brancherReponses($('dAn'));
   try {
     const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
-    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie); $('dAnNote').value = r.coach || ''; $('dAnSup').hidden = !r.coach;
+    let vma = null; try { vma = !o.aid && A.plan && A.plan.answers ? PC.vmaDe(A.plan.answers.paceRef) : null; } catch (e) {}
+    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie, { vma }); $('dAnNote').value = r.coach || ''; $('dAnSup').hidden = !r.coach;
     $('dAnSup').onclick = () => { if (!confirm('Effacer ton commentaire sur cette séance ?')) return; $('dAnNote').value = ''; $('dAnSup').hidden = true; $('dAnOk').click(); };
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   $('dAnOk').onclick = async () => {
