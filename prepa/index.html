@@ -1256,7 +1256,7 @@
     </div>
     <div class="carte" data-pr="rappels">
       <h2 style="margin-top:0">Rappels</h2>
-      <p class="muted">Une notification la veille de chaque séance, vers 19 h, avec le programme du lendemain.</p>
+      <p class="muted">Une notification chaque soir vers 19 h avec le programme du lendemain : séance, jour de repos ou absence.</p>
       <button class="btn second" id="btnNotif" type="button">Activer les notifications</button>
       <p class="muted" id="notifEtat"></p>
     </div>
@@ -5153,7 +5153,7 @@ function majResumesProfil() {
   const pr = A.paceRef; set('allures', pr ? (pr.dist === 'cooper' ? 'Test demi-Cooper' : 'Chrono ' + pr.dist) + ' enregistré' : 'Aucun chrono enregistré');
   const ab = (S.plan.absences || []).filter(a => a.to >= today()); set('absence', ab.length ? `${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Indisponible' }[ab[0].motif] || 'Absence'} jusqu’au ${fmt(ab[0].to)}` : 'Week-end, vacances, maladie');
   const cp = (S.plan.coursesPrep || []).filter(c => c.date >= today()); set('prep', cp.length ? `${cp.length} prévue${cp.length > 1 ? 's' : ''} · ${cp[0].name || cp[0].nom || ''}` : 'Une course avant ton objectif ?');
-  set('rappels', ($('notifEtat').textContent || '').trim().slice(0, 60) || 'La veille de chaque séance, vers 19 h');
+  set('rappels', ($('notifEtat').textContent || '').trim().slice(0, 60) || 'Chaque soir vers 19 h');
   set('contact', A.phone ? 'WhatsApp : ' + A.phone : 'Aucun numéro donné');
   set('cycle', A.cycle ? 'Activé' : 'Désactivé');
   set('affichage', { auto: 'Automatique', clair: 'Clair', dark: 'Sombre' }[(() => { try { return localStorage.getItem('pc_theme') || 'auto'; } catch (e) { return 'auto'; } })()] || 'Automatique');
@@ -5638,7 +5638,7 @@ function etapesDemarrer() {
   const P = S.plan || {}, ios = estIOS(), relie = (S.garmin && S.garmin.relie) || (S.coros && S.coros.relie);
   return [
     { id: 'install', t: 'Installe l’appli sur ton écran d’accueil', d: ios ? 'Indispensable sur iPhone pour recevoir les rappels.' : 'Pour l’ouvrir en un geste, comme une vraie appli.', ok: estInstallee(), go: () => ouvrirProfil('install') },
-    { id: 'notif', t: 'Active les rappels', d: 'La veille de chaque séance vers 19 h, et quand Benoît te répond.', ok: typeof Notification !== 'undefined' && Notification.permission === 'granted', go: () => ouvrirProfil('rappels') },
+    { id: 'notif', t: 'Active les rappels', d: 'Chaque soir vers 19 h le programme du lendemain, et quand Benoît te répond.', ok: typeof Notification !== 'undefined' && Notification.permission === 'granted', go: () => ouvrirProfil('rappels') },
     { id: 'montre', t: 'Relie ta montre', d: 'Garmin ou COROS : tes séances partent sur la montre et reviennent analysées toutes seules.', ok: !!relie || lsGet('pc_sansmontre') === '1', go: () => ouvrirProfil('montre') },
     { id: 'fc', t: P.fcmax ? 'Ta FC max est renseignée' : 'Indique ta FC max (si tu la connais)', d: P.fcmax ? '' : 'Sinon, ton plan prévoit un test : tes zones seront calculées avec.', ok: !!P.fcmax, go: () => ouvrirProfil('fc') },
     { id: 'visite', t: 'Fais la visite guidée', d: '1 minute pour savoir où tout se trouve.', ok: lsGet('pc_visite') === '1', go: () => lancerVisite() },
@@ -5945,7 +5945,7 @@ const AIDE = [
     <p><b>3. Installe l’appli sur ton écran d’accueil</b> : c’est indispensable pour les rappels sur iPhone.</p>
     <ul><li><b>iPhone / iPad</b> : dans Safari, touche Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».</li>
     <li><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ul>
-    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : la veille de chaque séance vers 19 h, et quand Benoît te répond.</p>
+    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : chaque soir vers 19 h le programme du lendemain (séance, repos ou absence), et quand Benoît te répond.</p>
     <p><button class="btn second" type="button" data-visite>Faire la visite guidée</button></p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
     <p>C’est ton écran de chaque jour. Tu y trouves, de haut en bas :</p>
@@ -6043,7 +6043,7 @@ const AIDE = [
     <ul><li><b>Mon plan dans mon agenda</b> (Profil) : toutes tes séances dans le calendrier de ton iPhone, Google Agenda ou Outlook. L’agenda se met à jour tout seul quand ton plan change (parfois avec quelques heures de décalage).</li>
     <li><b>Conseils météo</b> (Profil, ou la proposition sur Aujourd’hui) : avec ta position ou ta ville, la météo de tes séances des 15 prochains jours et des conseils (chaleur, froid, pluie, vent, meilleur créneau). Ta position reste sur ton téléphone ; seule une position arrondie est envoyée au service météo.</li>
     <li><b>Affichage</b> : clair, sombre, ou automatique selon ton téléphone.</li>
-    <li><b>Rappels (notifications)</b> : la veille de chaque séance et les réponses de Benoît.</li></ul>` },
+    <li><b>Rappels (notifications)</b> : chaque soir le programme du lendemain, et les réponses de Benoît.</li></ul>` },
   { id: 'partage', ico: 'cadeau', t: 'Parrainer ou offrir', h: `
     <ul><li><b>Ton code de parrainage</b> (Profil › Parrainer ou offrir) : ton ami a -20 % sur son plan, et tu reçois un bon de réduction pour le tien. Au 3e parrainage dans l’année, ton prochain plan est offert.</li>
     <li><b>Offrir un plan</b> : sur la page d’achat, choisis « À offrir ». La personne reçoit une carte cadeau avec un code, valable un an.</li>
