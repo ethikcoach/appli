@@ -23823,11 +23823,11 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
   }
   // Fiche client : records (meilleur résultat par exercice, chrono ou répétitions)
   function recsHtml(c){
-    if(!c.recs || !c.recs.length) return '';
+    if(!c.recs || !c.recs.length) return '<div class="cl-card cl-recs cl-recs0"><h4>' + IC('trophy') + 'Records<span class="cl-rech"><button type="button" class="cl-reca" data-a="recadd">' + IC('plus') + 'Ajouter</button></span></h4><p class="cl-recs-e">Aucun record pour l’instant. Ils s’ajoutent pendant la séance (« record rép. » ou « record temps ») ou à la main.</p></div>';
     var g = {}, o = [];
     c.recs.forEach(function(r, i){ var k = r.m + '|' + nz(r.n); if(!g[k]){ g[k] = {n:r.n, m:r.m, best:r, last:r, nb:0, k:k}; o.push(g[k]); } var x = g[k]; x.nb++; if(r.v > x.best.v) x.best = r; if(r.d >= x.last.d) x.last = r; });
     o.sort(function(a, b){ return b.last.d - a.last.d; });
-    return '<div class="cl-card cl-recs"><h4>' + IC('trophy') + 'Records<button type="button" class="cl-recv" data-a="recvis">' + IC('share') + 'Visuel</button></h4>' + o.map(function(x){
+    return '<div class="cl-card cl-recs"><h4>' + IC('trophy') + 'Records<span class="cl-rech"><button type="button" class="cl-reca" data-a="recadd">' + IC('plus') + 'Ajouter</button><button type="button" class="cl-recv" data-a="recvis">' + IC('share') + 'Visuel</button></span></h4>' + o.map(function(x){
       return '<div class="cl-rec"><i class="' + x.m + '">' + IC(x.m === 't' ? 'clock' : 'hash') + '</i><span><b>' + esc(x.n) + '</b><small>' + (x.m === 't' ? 'Temps max' : 'Répétitions max') + ' · ' + recD(x.best.d) + (x.nb > 1 ? ' · ' + x.nb + ' essais' + (x.last !== x.best ? ', dernier ' + recFmt(x.last.v, x.m) : '') : '') + '</small></span><em>' + recFmt(x.best.v, x.m) + '</em><button type="button" class="cl-recx" data-a="recdel" data-rk="' + esc(x.k) + '" aria-label="Supprimer le dernier résultat de ' + esc(x.n) + '">' + IC('x') + '</button></div>';
     }).join('') + '</div>';
   }
@@ -23878,6 +23878,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
     if(a === 'export') return doExport();
     if(a === 'scan') return scanQR();
     if(a === 'sync'){ SY.run(); return; }
+    if(a === 'recadd' && c){ recAddSheet(c); return; }
     if(a === 'recvis' && c){ var rld = recLastDay(c); if(rld) recVisOpen(recVisObj(c, rld[0], rld[1])); return; }
     if(a === 'recdel' && c && c.recs){
       // Deux appuis : le premier demande confirmation, le second supprime le dernier résultat de cet exercice
@@ -24740,6 +24741,52 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
   function recBest(c, n, m){ var b = null; ((c && c.recs) || []).forEach(function(r){ if(r.m === m && nz(r.n) === nz(n) && (!b || r.v > b.v)) b = r; }); return b; }
   function recT(v){ v = Math.max(0, v || 0); var sc = Math.floor(v + 1e-6), cs = Math.min(99, Math.round((v - sc) * 100)); return Math.floor(sc / 60) + ':' + ('0' + sc % 60).slice(-2) + ',' + ('0' + cs).slice(-2); }
   function recFmt(v, m){ return m === 't' ? recT(v) : v + ' rép.'; }
+
+  // Mode record : un résultat affiché mais pas enregistré est gardé automatiquement quand on change d'exercice
+  function recAuto(){
+    if(!CT || CT.state === 'fin') return; var sv = cur(), rcl = ctClient(); if(!rcl || !sv || !sv.rm) return;
+    var vv = recVal(sv); if(!(vv > 0)) return;
+    var old = recBest(rcl, sv.name, sv.rm);
+    rcl.recs = rcl.recs || []; rcl.recs.push({n:sv.name, m:sv.rm, v:vv, d:Date.now()}); save(true);
+    var nw = !old || vv > old.v;
+    if(nw){ ding(); vib([200, 80, 200]); try{ if(window.ecConfetti) window.ecConfetti(); }catch(x){} }
+    CT.el2 = 0; CT.cnt = 0;
+    toast(nw ? '🏆 Nouveau record enregistré : ' + recFmt(vv, sv.rm) : 'Résultat enregistré ✓ · record : ' + recFmt(old.v, sv.rm));
+  }
+  // Ajout d'un record à la main (résultat oublié pendant la séance, ou fait ailleurs)
+  function recAddSheet(c){
+    var names = {}, list = [];
+    function addN(n, m){ n = String(n || '').trim(); if(!n) return; var k = nz(n); if(!names[k]){ names[k] = {n:n, m:m || ''}; list.push(names[k]); } else if(m && !names[k].m) names[k].m = m; }
+    (c.recs || []).slice().sort(function(a, b){ return b.d - a.d; }).forEach(function(r){ addN(r.n, r.m); });
+    (c.s || []).forEach(function(x){ (x.ex || []).forEach(function(l){ var q = parseVal(l[1]); if(q.rm) addN(l[0], q.rm); }); });
+    (c.s || []).forEach(function(x){ (x.ex || []).forEach(function(l){ addN(l[0], ''); }); });
+    var M = (list[0] && list[0].m) || 'r', today = todayIso();
+    var d = sheet('<h4>' + IC('trophy') + ' Ajouter un record · ' + esc(c.nom) + '</h4><p>Pour un résultat qui n’a pas été enregistré pendant la séance.</p>'
+      + '<label class="cl-ra-l">Exercice<input class="cl-in" id="raN" list="raL" autocomplete="off" placeholder="Ex. : Pompes" value="' + esc(list[0] ? list[0].n : '') + '"></label>'
+      + '<datalist id="raL">' + list.slice(0, 80).map(function(x){ return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist>'
+      + '<span class="cl-chips cl-ra-m"><button type="button" class="cl-chip" data-k="mr" aria-pressed="' + (M === 'r') + '">Répétitions max</button><button type="button" class="cl-chip" data-k="mt" aria-pressed="' + (M === 't') + '">Temps max</button></span>'
+      + '<div class="cl-ra-v cl-ra-r"' + (M === 'r' ? '' : ' hidden') + '><label class="cl-ra-l">Répétitions<input class="cl-in" id="raR" type="number" inputmode="numeric" min="1" step="1" placeholder="0"></label></div>'
+      + '<div class="cl-ra-v cl-ra-t cl-row2"' + (M === 't' ? '' : ' hidden') + '><label class="cl-ra-l">Minutes<input class="cl-in" id="raMi" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label><label class="cl-ra-l">Secondes<input class="cl-in" id="raSe" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></label></div>'
+      + '<label class="cl-ra-l">Date<input class="cl-in" id="raD" type="date" value="' + today + '" max="' + today + '"></label>'
+      + '<button type="button" class="cl-btn go" data-k="ok">' + IC('trophy') + 'Enregistrer le record</button>'
+      + '<button type="button" class="cl-btn ghost" data-k="x">Annuler</button>', function(k, dd){
+        function setM(m){ M = m; dd.querySelectorAll('.cl-ra-m .cl-chip').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === 'm' + m)); }); dd.querySelector('.cl-ra-r').hidden = m !== 'r'; dd.querySelector('.cl-ra-t').hidden = m !== 't'; }
+        if(k === 'mr' || k === 'mt'){ setM(k.slice(1)); return false; }
+        if(k !== 'ok') return;
+        var n = dd.querySelector('#raN').value.trim(); if(!n){ toast('Indique l’exercice'); return false; }
+        var v = M === 'r' ? Math.round(+dd.querySelector('#raR').value || 0) : Math.round(((+dd.querySelector('#raMi').value || 0) * 60 + (parseFloat(String(dd.querySelector('#raSe').value).replace(',', '.').replace(/[^0-9.]/g, '')) || 0)) * 100) / 100;
+        if(!(v > 0)){ toast(M === 'r' ? 'Indique le nombre de répétitions' : 'Indique le temps'); return false; }
+        var di = dd.querySelector('#raD').value || today, t = di === today ? Date.now() : new Date(di + 'T12:00:00').getTime();
+        if(!(t > 0)) t = Date.now();
+        var old = recBest(c, n, M);
+        c.recs = c.recs || []; c.recs.push({n:n, m:M, v:v, d:t}); save(true); render();
+        var nw = !old || v > old.v; if(nw){ try{ if(window.ecConfetti) window.ecConfetti(); }catch(x){} }
+        toast(nw ? '🏆 Record ajouté : ' + recFmt(v, M) : 'Résultat ajouté ✓ · record : ' + recFmt(old.v, M));
+      });
+    var inp = d.querySelector('#raN');
+    if(inp) inp.addEventListener('change', function(){ var x = names[nz(inp.value)]; if(x && x.m){ var b = d.querySelector('.cl-ra-m [data-k="m' + x.m + '"]'); if(b) b.click(); } });
+    return d;
+  }
   // Visuel des records : records d'une période (séance en cours, ou dernier jour de records) + évolution sur tout l'historique
   function recNum(v, m){ if(m !== 't') return {t:String(v), u:'rép.', ul:v > 1 ? 'répétitions' : 'répétition'}; if(v < 60) return {t:(Math.round(v * 10) / 10).toFixed(1).replace('.', ','), u:'s', ul:'secondes'}; var s = Math.round(v); return {t:Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2), u:'min', ul:'min'}; }
   function recDelta(d, m){ var r = recNum(d, m); return '+' + r.t + ' ' + r.u; }
@@ -24984,7 +25031,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
     }
     if(a === 'show'){ present(CT.nom, CT.s, null).style.zIndex = '1600'; return; }
     if(a === 'toggle'){ if(CT.state === 'fin') return; if(CT.state === 'chrono'){ if(cur().sec) CT.left = Math.max(0, (CT.endAt - Date.now()) / 1000); else CT.el2 = (Date.now() - CT.sw) / 1000; window.ecCdStop(CT); CT.state = 'pause'; } else startT(); tickT(true); liveSend(); return; }
-    if(a === 'next'){ goT(1); return; }
+    if(a === 'next'){ recAuto(); goT(1); return; }
     if(a === 'reset'){ if(cur().rm === 'r'){ CT.cnt = 0; tickT(true); liveSend(); return; }
       // Compte à rebours : retour au temps de départ (s'il tourne, il repart du début ; sinon il attend « Démarrer »)
       if(cur().sec > 0){ var zs = cur().sec; window.ecCdStop(CT); if(CT.state === 'chrono'){ CT.left = zs; CT.endAt = Date.now() + zs * 1000; } else { CT.left = zs; CT.state = 'pret'; } tickT(true); liveSend(); return; }
@@ -25009,7 +25056,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
       toast(nw ? '🏆 Nouveau record enregistré : ' + recFmt(vv, sv.rm) : 'Résultat enregistré ✓ · record : ' + recFmt(old.v, sv.rm));
       CT.el2 = 0; CT.cnt = 0; CT.state = 'pret'; renderT(); liveSend(); return;
     }
-    if(a === 'prev'){ goT(-1); return; }
+    if(a === 'prev'){ recAuto(); goT(-1); return; }
     if(a === 'restart'){ CT.k = 0; CT.state = 'pret'; CT.left = CT.steps[0].sec || 0; CT.el2 = 0; CT.t0 = 0; CT.cnt = 0; CT.repLock = false; renderT(); liveSend(); return; }
     if(a === 'rep'){
       var sr = cur(); if(!isRep(sr) || CT.repLock || CT.state === 'fin') return;
@@ -28713,7 +28760,15 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 .stx.clt .clt-rv-t small{font:800 .72rem/1.2 Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase; opacity:.8;}
 .stx.clt .clt-rv-t b{font:800 1.12rem/1.15 'Bricolage Grotesque', Inter, sans-serif;}
 .stx.clt .clt-rv-t em{font:600 .8rem/1.25 Inter, sans-serif; font-style:normal; opacity:.78;}
-.cl-recs h4 .cl-recv{margin-left:auto; display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border:0; border-radius:999px; background:linear-gradient(135deg, #FCE29A, #F2B53C); color:#3A2A00; font:800 .78rem/1 Inter, sans-serif; cursor:pointer;}
+.cl-recs h4 .cl-rech{margin-left:auto; display:inline-flex; gap:6px;}
+.cl-recs h4 .cl-reca{display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border:1px solid rgba(201,151,30,.45); border-radius:999px; background:transparent; color:#8A6410; font:800 .78rem/1 Inter, sans-serif; cursor:pointer;}
+.cl-recs h4 .cl-reca svg{width:14px !important; height:14px !important; color:#8A6410 !important;}
+.cl-recs0 h4{margin-bottom:4px;}
+.cl-recs-e{margin:0; font:500 .85rem/1.4 Inter, sans-serif; opacity:.7;}
+.cl-dlg .cl-ra-l{display:flex; flex-direction:column; gap:5px; margin:0 0 10px; font:700 .8rem/1.2 Inter, sans-serif;}
+.cl-dlg .cl-ra-m{display:flex; gap:6px; margin:2px 0 12px;}
+.cl-dlg .cl-ra-v[hidden]{display:none !important;}
+.cl-recs h4 .cl-recv{display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border:0; border-radius:999px; background:linear-gradient(135deg, #FCE29A, #F2B53C); color:#3A2A00; font:800 .78rem/1 Inter, sans-serif; cursor:pointer;}
 .cl-recs h4 .cl-recv svg{width:14px !important; height:14px !important; color:#3A2A00 !important;}
 .sh-nom{display:flex; align-items:center; justify-content:center; gap:8px; margin:12px 0 0; font:600 .9rem/1.2 Inter, sans-serif; color:var(--ink, #1c2833); cursor:pointer;}
 .sh-nom input{width:18px; height:18px; accent-color:#E8B44A;}
