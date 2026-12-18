@@ -515,6 +515,58 @@
   .imp-i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--vert-clair); color: var(--vert-fonce); flex: none; }
   html[data-theme=dark] .sem7, html[data-theme=dark] .demain, html[data-theme=dark] .imp-b, html[data-theme=dark] .matin-ferme { background: #1c2416; border-color: #2c3a22; }
   html[data-theme=dark] .s7j .et { border-color: #1c2416; } html[data-theme=dark] .imp-i { background: #26331f; color: var(--lime); }
+  /* Mon plan v2 */
+  #vPlan .semaines { padding: 8px 2px 4px; gap: 6px; }
+  #vPlan .sem { min-width: 44px; padding: 5px 6px 7px; font-size: 0; border-radius: 12px; position: relative; }
+  #vPlan .sem b { font-size: 15px; }
+  #vPlan .sem.actuelle::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--lime); }
+  .nav-sem { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
+  .nav-sem .ns-c { flex: 1; text-align: center; min-width: 0; }
+  .nav-sem h2 { margin: 0; font-size: 19px; } .nav-sem .ns-c span { display: block; color: var(--gris); font-size: 13.5px; margin-top: 2px; }
+  .nav-sem .ns-c .pill { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: rgba(125,133,144,.18); color: var(--texte); margin-left: 4px; vertical-align: 1px; }
+  .nav-sem .ns-c .pill.cette { background: var(--lime); color: #26331f; }
+  .ns-f { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--bord); background: var(--carte); font-size: 24px; line-height: 1; color: inherit; cursor: pointer; flex: none; }
+  .ns-f:disabled { opacity: .3; cursor: default; }
+  .ns-prog { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 14px; padding: 10px 12px; margin: 4px 0 8px; font-size: 13.5px; }
+  .ns-prog .l { display: flex; justify-content: space-between; gap: 8px; } .ns-prog .l b { font-size: 14.5px; }
+  .ns-prog u { display: block; height: 7px; border-radius: 99px; background: rgba(125,133,144,.2); margin-top: 7px; overflow: hidden; } .ns-prog u em { display: block; height: 100%; background: var(--vert); border-radius: 99px; }
+  .ns-prog .retour { margin-top: 6px; display: inline-block; }
+  #pNotes details { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 14px; padding: 9px 12px; margin: 0 0 8px; }
+  #pNotes summary { cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; display: flex; align-items: center; gap: 6px; } #pNotes summary::-webkit-details-marker { display: none; }
+  #pNotes summary::after { content: '›'; margin-left: auto; color: var(--gris); font-size: 20px; transition: transform .2s; } #pNotes details[open] summary::after { transform: rotate(90deg); }
+  #pNotes details .bandeau { margin: 8px 0 0; }
+  #pSeances .seance { padding: 10px 12px; margin: 7px 0; }
+  #pSeances .seance.repos { padding: 7px 12px; } #pSeances .seance.repos .ico { width: 30px; height: 30px; } #pSeances .seance.repos .muted { display: none; } #pSeances .seance.repos .jour b { font-size: 18px; }
+  .leg-bas { justify-content: center; margin: 10px 0 4px; font-size: 12px; }
+  #vStats .carte.pliable > h2 { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  #vStats .carte.pliable > h2::after { content: '›'; margin-left: auto; color: var(--gris); font-size: 24px; font-weight: 400; transform: rotate(90deg); transition: transform .2s; }
+  #vStats .carte.pliable.ferme > h2::after { transform: none; }
+  #vStats .carte.pliable.ferme > h2 { margin-bottom: 0 !important; }
+  #vStats .carte.pliable.ferme > :not(h2) { display: none !important; }
+  #vStats .carte.pliable > h2 .res { font-size: 13.5px; font-weight: 600; color: var(--gris); font-family: inherit; }
+  #vStats .tuiles { margin-top: 0; }
+  /* Mon plan v3 */
+  .sem-bloc { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 18px; padding: 4px 10px 10px; margin: 10px 0 8px; }
+  .sem-bloc .ns-prog { border: 0; background: none; padding: 2px 4px 0; margin: 0; }
+  .sem-bloc .nav-sem { margin: 6px 0 6px; }
+  .sem-bloc .ns-f { width: 36px; height: 36px; font-size: 22px; background: none; }
+  .sem-bloc #pNotes:empty { display: none; }
+  .sem-bloc #pNotes { margin-top: 8px; }
+  .sem-bloc #pNotes .cs-b { display: flex; width: 100%; align-items: center; gap: 8px; background: rgba(181,202,44,.12); border: 0; border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
+  .sem-bloc #pNotes .cs-b .fl { margin-left: auto; color: var(--gris); transition: transform .2s; } .sem-bloc #pNotes .cs-b[aria-expanded=true] .fl { transform: rotate(90deg); }
+  .sem-bloc #pNotes .cs-t { font-size: 14px; padding: 8px 10px 2px; line-height: 1.45; } .sem-bloc #pNotes .cs-t p { margin: 0 0 6px; }
+  html[data-theme=dark] .sem-bloc { background: #1c2416; border-color: #2c3a22; }
+  #pSeances .jour-libre { display: flex; align-items: center; gap: 12px; padding: 4px 12px; color: var(--gris); font-size: 13.5px; }
+  #pSeances .jour-libre .jour { width: 40px; text-align: center; font-size: 11px; text-transform: uppercase; } #pSeances .jour-libre .jour b { font-size: 15px; display: inline; margin-left: 3px; color: var(--gris); font-family: var(--titre); }
+  #pSeances .jour-libre i { flex: 1; height: 1px; background: rgba(125,133,144,.25); }
+  #pSeances .tag-auj { position: absolute; top: 0; right: 0; background: var(--lime); color: #26331f; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-bottom-left-radius: 10px; }
+  .st-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .st-res button { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 14px; padding: 10px 6px; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+  .tuiles2 { grid-template-columns: 1fr 1fr !important; }
+  .st-res b { display: block; font-size: 15.5px; line-height: 1.2; font-family: var(--titre); } .st-res span { display: block; font-size: 12px; color: var(--gris); margin-top: 2px; }
+  .st-res b i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 2px; }
+  html[data-theme=dark] .st-res button { background: #1c2416; border-color: #2c3a22; }
+  .frise-ici { position: relative; height: 18px; margin-top: 2px; } .frise-ici span { position: absolute; transform: translateX(-50%); font-size: 11.5px; font-weight: 800; color: var(--vert-fonce); white-space: nowrap; } .frise-ici span::before { content: '▲ '; }
   /* v2 : la semaine dans l'en-tête (accueil seulement) */
   .entete-course:not(.sur-accueil) #pSemaine { display: none; }
   .entete-course.compact.sur-accueil { flex-wrap: wrap !important; padding-bottom: 10px; row-gap: 8px; }
@@ -998,16 +1050,19 @@
     </div>
     </div>
     <div id="vPlan" hidden>
-    <div class="onglets" role="tablist"><button type="button" data-v="semaine" role="tab"><i data-s="agenda"></i><span>Semaine</span></button><button type="button" data-v="ensemble" role="tab"><i data-s="progres"></i><span>Vue d’ensemble</span></button><button type="button" data-v="stats" role="tab"><i data-s="stats"></i><span>Stats</span></button></div>
+    <div class="onglets" role="tablist"><button type="button" data-v="semaine" role="tab"><i data-s="agenda"></i><span>Semaine</span></button><button type="button" data-v="ensemble" role="tab"><i data-s="progres"></i><span>Ensemble</span></button><button type="button" data-v="stats" role="tab"><i data-s="stats"></i><span>Stats</span></button></div>
     <div class="legende" id="pLegende"><span class="leg-gen" hidden><i style="background:var(--ph-gen)"></i>Entretien</span><span><i style="background:var(--ph-base)"></i>Fondations</span><span><i style="background:var(--ph-dev)"></i>Développement</span><span><i style="background:var(--ph-spec)"></i>Spécifique</span><span><i style="background:var(--ph-taper)"></i>Affûtage</span><span><i style="background:var(--ph-allege)"></i>Semaine allégée</span></div>
     <div id="vEnsemble"></div>
     <div id="vStats"></div>
     <div id="vSemaine">
+    <div class="sem-bloc">
     <div class="semaines" id="pSemaines"></div>
-    <div class="resume"><h2 id="pSemTitre" style="margin:8px 0"></h2><span class="muted" id="pSemVol"></span></div>
-    <div class="leg-rz"><span><i style="background:#3fa34d"></i>Faite comme prévu</span><span><i style="background:#e0912a"></i>Plus courte ou plus dure</span><span><i style="background:#d9442f"></i>Manquée</span></div>
+    <div class="nav-sem" id="pSemNav"><button type="button" class="ns-f" id="nsPrec" aria-label="Semaine précédente">‹</button><div class="ns-c"><h2 id="pSemTitre"></h2><span id="pSemSous"></span></div><button type="button" class="ns-f" id="nsSuiv" aria-label="Semaine suivante">›</button></div>
+    <div class="ns-prog" id="pSemVol"></div>
     <div id="pNotes"></div>
+    </div>
     <div id="pSeances"></div>
+    <div class="leg-rz leg-bas"><span><i style="background:#3fa34d"></i>Faite comme prévu</span><span><i style="background:#e0912a"></i>Plus courte ou plus dure</span><span><i style="background:#d9442f"></i>Manquée</span></div>
     </div>
     </div>
     <div id="vMessages" hidden>
@@ -4244,14 +4299,30 @@ function renderPlan() {
 
   const cw = currentWeek(P);
   const sel = S.selWeek ?? cw;
-  $('pSemaines').innerHTML = P.weeks.map((w, i) => `<button type="button" class="sem ${w.phase}${w.recovery ? ' allegee' : ''}${i === cw ? ' actuelle' : ''}${i === sel ? ' sel' : ''}" data-w="${i}"><b>S${w.index}</b>${fmt(w.monday, { day: 'numeric', month: 'short' })}</button>`).join('');
+  const numSem = w => { const g = P.weeks.filter(x => x.phase === 'gen'); return w.phase === 'gen' ? 'E' + (g.indexOf(w) + 1) : 'S' + (P.weeks.filter(x => x.phase !== 'gen').indexOf(w) + 1); };
+  $('pSemaines').innerHTML = P.weeks.map((w, i) => `<button type="button" class="sem ${w.phase}${w.recovery ? ' allegee' : ''}${i === cw ? ' actuelle' : ''}${i === sel ? ' sel' : ''}" data-w="${i}"><b>${numSem(w)}</b>${fmt(w.monday, { day: 'numeric', month: 'short' })}</button>`).join('');
   $('pSemaines').querySelectorAll('.sem').forEach(el => el.onclick = () => { S.selWeek = +el.dataset.w; save(); renderPlan(); });
   const selEl = $('pSemaines').querySelector('.sel'); if (selEl) selEl.scrollIntoView({ inline: 'center', block: 'nearest' });
 
   const W = P.weeks[sel];
-  $('pSemTitre').textContent = `Semaine ${W.index} · ${W.phaseLabel}${W.recovery ? ' (allégée)' : ''}`;
-  $('pSemVol').textContent = `≈ ${hm(W.sessions.filter(s => !s.extra).reduce((x, s) => x + s.durationMin, 0))} de course`;
-  $('pNotes').innerHTML = (W.notes || []).map(n => `<div class="bandeau info">${esc(n)}</div>`).join('');
+  { const prepa = P.weeks.filter(w => w.phase !== 'gen'), k = prepa.indexOf(W) + 1;
+    $('pSemTitre').innerHTML = `${W.phase === 'gen' ? 'Entretien · semaine ' + numSem(W).slice(1) : `Semaine ${k} sur ${prepa.length}`}${sel === cw ? '<span class="pill cette">cette semaine</span>' : ''}`;
+    $('pSemSous').innerHTML = `${esc(fmt(W.monday, { day: 'numeric', month: 'short' }))} – ${esc(fmt(PC.addDays(W.monday, 6), { day: 'numeric', month: 'short' }))} · ${esc(W.phase === 'gen' ? 'Entretien' : W.phaseLabel)}${W.recovery ? '<span class="pill">allégée</span>' : ''}`;
+    $('nsPrec').disabled = sel <= 0; $('nsSuiv').disabled = sel >= P.weeks.length - 1;
+    $('nsPrec').onclick = () => { S.selWeek = Math.max(0, sel - 1); save(); renderPlan(); };
+    $('nsSuiv').onclick = () => { S.selWeek = Math.min(P.weeks.length - 1, sel + 1); save(); renderPlan(); };
+    const course = W.sessions.filter(s => !s.extra && s.type !== 'course' && !s.renfo && !s.recup && !(s.absent && !S.feedbacks[s.id]));
+    const prevu = course.reduce((x, s) => x + s.durationMin, 0), faites = course.filter(s => S.feedbacks[s.id] && S.feedbacks[s.id].done);
+    const fait = faites.reduce((x, s) => x + ((S.feedbacks[s.id].minutes) || s.durationMin), 0);
+    const avenir = W.monday > t;
+    $('pSemVol').innerHTML = avenir ? `<div class="l"><span>${course.length} séance${course.length > 1 ? 's' : ''} de course prévue${course.length > 1 ? 's' : ''}</span><b>≈ ${hm(prevu)}</b></div>`
+      : `<div class="l"><span><b>${faites.length}/${course.length}</b> séance${course.length > 1 ? 's' : ''} de course faite${course.length > 1 ? 's' : ''}</span><span><b>${hm(fait)}</b> / ${hm(prevu)}</span></div><u><em style="width:${Math.min(100, fait / Math.max(prevu, 1) * 100).toFixed(0)}%"></em></u>`;
+    if (sel !== cw) $('pSemVol').innerHTML += `<button class="lien retour" type="button" id="nsRetour">← Revenir à cette semaine</button>`;
+    const rt = $('nsRetour'); if (rt) rt.onclick = () => { S.selWeek = null; save(); renderPlan(); };
+  }
+  { const N = W.notes || [], ouvert = N.length && sel === cw && !lsGet('pc_notes_vu_' + W.monday);
+    $('pNotes').innerHTML = N.length ? `<button type="button" class="cs-b" id="csB" aria-expanded="${!!ouvert}">${sym('eclair')} Conseil${N.length > 1 ? 's' : ''} de la semaine<span class="fl">›</span></button><div class="cs-t" id="csT"${ouvert ? '' : ' hidden'}>${N.map(n => `<p>${esc(n)}</p>`).join('')}</div>` : '';
+    const b = $('csB'); if (b) b.onclick = () => { const o = $('csT').hidden; $('csT').hidden = !o; b.setAttribute('aria-expanded', o); if (!o) lsSet('pc_notes_vu_' + W.monday, '1'); }; }
   $('pSeances').innerHTML = W.sessions.map(s => {
     const f = S.feedbacks[s.id];
     const rz = PC.realisation(P, S.feedbacks, s, t);
@@ -4274,6 +4345,16 @@ function renderPlan() {
       $('pSeances').insertBefore(card, after || null);
     }
   }
+  // jours sans rien : une ligne fine, pour voir la semaine en entier
+  for (let k = 0; k < 7; k++) {
+    const d = PC.addDays(W.monday, k);
+    if (d < P.createdAt || d > S.race.date || W.sessions.some(x => x.date === d) || (P.restDay != null && k === P.restDay)) continue;
+    const el = document.createElement('div'); el.className = 'jour-libre'; el.dataset.date = d;
+    el.innerHTML = `<span class="jour">${JOURS[k]}<b>${+d.slice(8)}</b></span><i></i><span>libre</span><i></i>`;
+    const after = [...$('pSeances').children].find(x => { const ss = x.dataset.id ? findSession(x.dataset.id) : null; const dd = ss ? ss.date : x.dataset.date || (x.classList.contains('repos') ? PC.addDays(W.monday, P.restDay) : null); return dd && dd > d; });
+    $('pSeances').insertBefore(el, after || null);
+  }
+  { const a = $('pSeances').querySelector('.seance.aujourdhui'); if (a) a.insertAdjacentHTML('beforeend', '<span class="tag-auj">Aujourd’hui</span>'); }
   $('pSeances').querySelectorAll('.seance[data-id]').forEach(el => el.onclick = () => renderSession(el.dataset.id));
   renderEnsemble(P, cw);
   const vue = S.view || 'semaine';
@@ -4295,6 +4376,7 @@ function renderPlan() {
   if (!$('s-tableau').classList.contains('on')) show('plan');   // ne pas quitter le tableau en cours de saisie
 }
 
+const numSemP = (P, w) => { const g = P.weeks.filter(x => x.phase === 'gen'); return w.phase === 'gen' ? 'E' + (g.indexOf(w) + 1) : 'S' + (P.weeks.filter(x => x.phase !== 'gen').indexOf(w) + 1); };
 // ===== Vue d'ensemble du plan =====
 const PH_COL = { gen: 'var(--ph-gen)', base: 'var(--ph-base)', dev: 'var(--ph-dev)', spec: 'var(--ph-spec)', taper: 'var(--ph-taper)' };
 function renderEnsemble(P, cw) {
@@ -4332,7 +4414,7 @@ function renderEnsemble(P, cw) {
         ? `<button type="button" class="${cls}" data-id="${ses[0].id}" aria-label="${esc(ses.map(x => x.title).join(', '))}, ${fmt(date)}"><small>${+date.slice(8)}</small><span class="pts">${ses.map(pt).join('')}</span></button>`
         : `<span class="${cls}"><small>${+date.slice(8)}</small>${off ? '<em>OFF</em>' : ''}</span>`;
     }
-    cal += `<div class="cal-sem${i === cw ? ' actuelle' : ''}" style="--phc:${col}"><button type="button" class="cal-num" data-w="${i}" aria-label="Semaine ${w.index}">S${w.index}</button>${cells}<span class="cal-tot">${hm(vols[i])}</span></div>`;
+    cal += `<div class="cal-sem${i === cw ? ' actuelle' : ''}" style="--phc:${col}"><button type="button" class="cal-num" data-w="${i}" aria-label="Semaine ${numSemP(P, w)}">${numSemP(P, w)}</button>${cells}<span class="cal-tot">${hm(vols[i])}</span></div>`;
   });
   $('vEnsemble').innerHTML = `
     <div class="chiffres">
@@ -4343,7 +4425,7 @@ function renderEnsemble(P, cw) {
     <p class="muted">${nRenfo ? `${nRenfo} renfo` : 'Pas de renfo'} · ${nRecup ? `${nRecup} récup` : 'pas de récup'}${plannedPast ? ` · ${done} séance${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${plannedPast} prévue${plannedPast > 1 ? 's' : ''} à ce jour` : ''}</p>
     <svg class='relief-sep' viewBox='0 0 400 22' preserveAspectRatio='none' aria-hidden='true'><path d='M0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9' fill='none' stroke='#b5ca2c' stroke-width='2' stroke-linejoin='round'/><path d='M0 22 L0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9 L400 22Z' fill='#b5ca2c' fill-opacity='.14'/></svg>
     <h2 style="margin:4px 0 4px">Les phases</h2>
-    <div class="frise">${frise}</div>
+    <div class="frise">${frise}</div>${(() => { const k = P.weeks.findIndex(w => t0 >= w.monday && t0 < PC.addDays(w.monday, 7)); return k < 0 ? '' : `<div class="frise-ici"><span style="left:${Math.min(92, Math.max(8, (k + .5) / P.weeks.length * 100))}%">tu es ici</span></div>`; })()}
     <div class="legende">${S.plan && S.plan.weeks.some(w => w.phase === 'gen') ? '<span><i style="background:var(--ph-gen)"></i>Entretien</span>' : ''}<span><i style="background:var(--ph-base)"></i>Fondations</span><span><i style="background:var(--ph-dev)"></i>Développement</span><span><i style="background:var(--ph-spec)"></i>Spécifique</span><span><i style="background:var(--ph-taper)"></i>Affûtage</span><span><i style="background:var(--ph-allege)"></i>Semaine allégée</span></div>
     <svg class='relief-sep' viewBox='0 0 400 22' preserveAspectRatio='none' aria-hidden='true'><path d='M0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9' fill='none' stroke='#b5ca2c' stroke-width='2' stroke-linejoin='round'/><path d='M0 22 L0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9 L400 22Z' fill='#b5ca2c' fill-opacity='.14'/></svg>
     <h2 style="margin:4px 0 2px">Calendrier</h2>
@@ -5885,7 +5967,7 @@ const AIDE = [
   { id: 'plan', ico: 'agenda', t: 'Mon plan', h: `
     <p>Trois vues, en haut de l’écran :</p>
     <ul><li><b>Semaine</b> : les séances de la semaine, jour par jour. Glisse vers la gauche ou la droite pour changer de semaine. La barre « Semaine x sur y » montre où tu en es.</li>
-    <li><b>Vue d’ensemble</b> : tout ton plan en calendrier, avec les <b>phases</b> (Fondations, Développement, Spécifique, Affûtage) et les semaines allégées.</li>
+    <li><b>Ensemble</b> : tout ton plan en calendrier, avec les <b>phases</b> (Fondations, Développement, Spécifique, Affûtage) et les semaines allégées.</li>
     <li><b>Stats</b> : le <b>volume et l’intensité</b> de cette semaine et de la semaine dernière (temps fait / prévu, minutes en Z4-Z5 faites / prévues, part du temps en Z1-Z2 ; vert = dans le plan, orange = en avance sur le prévu à ce jour, rouge = au-dessus), séances faites, temps d’entraînement, ta forme jusqu’au jour J, ta VMA, ta forme du matin.</li></ul>
     <p><b>Les couleurs d’une séance passée</b> : vert = faite comme prévu ; orange = plus courte ou plus dure que prévu ; rouge = manquée. Une analyse disponible est signalée par ${sym('stats')}.</p>
     <p>Une <b>semaine allégée</b> revient régulièrement : moins de volume pour assimiler le travail. Ne la « rattrape » pas, elle est faite pour ça.</p>` },
@@ -6135,16 +6217,21 @@ function renderStats(P) {
   const totF = formes.reduce((a, b) => a + b, 0);
   if (!document.getElementById('swCss')) { const st = document.createElement('style'); st.id = 'swCss'; st.textContent = PC.SW_CSS; document.head.appendChild(st); }
   const lu = PC.monday(t), semS = t >= P.weeks[0].monday && t <= S.race.date ? [lu, PC.addDays(lu, -7)].map((l, i) => { const r = PC.semaine(P, S.feedbacks || {}, S.activites || {}, l, t); return r ? PC.semaineHTML(r).replace(/<b>Ta semaine [^<]*<\/b>/, `<b>${i ? 'Semaine dernière' : 'Cette semaine'}</b>`) : ''; }).join('') : '';
-  $('vStats').innerHTML = `
-    ${semS ? `<div class="carte" id="cSemaine"><h2 style="margin-top:0">Volume et intensité</h2>${semS}</div>` : ''}
-    <div class="tuiles"><div><b>${taux}%</b><span>séances faites</span></div><div><b>${hm(minFaites)}</b><span>de course</span></div><div><b>${completes}</b><span>semaine${completes > 1 ? 's' : ''} complète${completes > 1 ? 's' : ''}</span></div></div>
-    <div class="carte"><h2 style="margin-top:0">Temps de course par semaine</h2><p class="muted">Vert : réalisé · clair : prévu.</p><div class="barres-sem">${barres || '<p class="muted">Les stats apparaîtront après ta première semaine.</p>'}</div></div>
+  const pfR = (() => { try { return PC.picForme(P, S.feedbacks, t); } catch (e) { return null; } })(), EF = pfR && pfR.nbRetours >= 3 && PC.ETATS_FORME[pfR.etat];
+  const swR = t >= P.weeks[0].monday && t <= S.race.date ? PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t) : null;
+  const resume = `<div class="st-res"><button type="button" data-aller="cPicForme"><b>${EF ? `<i style="background:${EF.c}"></i>${esc(EF.nom.replace('En construction', 'En travail'))}` : '—'}</b><span>ma forme</span></button>
+    <button type="button" data-aller="cSemaine"><b>${swR && swR.prevu ? Math.round(swR.fait / swR.prevu * 100) + ' %' : '—'}</b><span>de ma semaine</span></button>
+    <button type="button" data-aller="cTemps"><b>${taux} %</b><span>séances faites</span></button></div>`;
+  $('vStats').innerHTML = resume + `
+    <div class="carte pliable" id="cPicForme" data-cle="forme"><h2 style="margin-top:0">Ta forme jusqu’au jour J</h2>${PC.picFormeHTML(PC.picForme(P, S.feedbacks, t))}</div>
+    ${semS ? `<div class="carte pliable" id="cSemaine" data-cle="semaine"><h2 style="margin-top:0">Volume et intensité</h2>${semS}</div>` : ''}
+    <div class="tuiles tuiles2"><div><b>${hm(minFaites)}</b><span>de course</span></div><div><b>${completes}</b><span>semaine${completes > 1 ? 's' : ''} complète${completes > 1 ? 's' : ''}</span></div></div>
+    <div class="carte" id="cTemps" data-cle="temps"><h2 style="margin-top:0">Temps de course par semaine</h2><p class="muted">Vert : réalisé · clair : prévu.</p><div class="barres-sem">${barres || '<p class="muted">Les stats apparaîtront après ta première semaine.</p>'}</div></div>
     <div class="carte"><h2 style="margin-top:0">Tes ressentis</h2>
       ${an.length ? `<div class="repart">${[['conforme', 'var(--vert)'], ['plus_facile', 'var(--z2)'], ['plus_dur', 'var(--z4)']].map(([k, c]) => nb(k) ? `<i style="flex:${nb(k)};background:${c}"></i>` : '').join('')}</div>
       <div class="legende"><span><i style="background:var(--vert)"></i>Conforme ${nb('conforme')}</span><span><i style="background:var(--z2)"></i>Plus facile ${nb('plus_facile')}</span><span><i style="background:var(--z4)"></i>Plus dur ${nb('plus_dur')}</span></div>` : '<p class="muted">Note tes séances pour voir tes ressentis ici.</p>'}
       ${totF ? `<div class="smileys" style="margin-top:14px">${[1, 2, 3, 4, 5].map(v => `<div style="text-align:center;width:44px;opacity:${formes[v - 1] ? 1 : .35}"><span style="display:block;width:40px;height:40px;margin:0 auto">${visage(FORME[v])}</span><div class="muted" style="font-size:12px">${formes[v - 1]}</div></div>`).join('')}</div>` : ''}
     </div>
-    <div class="carte" id="cPicForme"><h2 style="margin-top:0">Ta forme jusqu’au jour J</h2>${PC.picFormeHTML(PC.picForme(P, S.feedbacks, t))}</div>
     ${chargeHTML(P)}
     ${(() => { const H = (P.answers.vmaHist || []).slice().sort((a, b) => a.date < b.date ? -1 : 1); if (!H.length) return '';
       const f = v => String(v).replace('.', ','), d = H.length > 1 ? Math.round((H[H.length - 1].vma - H[0].vma) * 10) / 10 : null;
@@ -6153,6 +6240,18 @@ function renderStats(P) {
     <div class="carte"><h2 style="margin-top:0">Mes badges</h2><div class="badges">${badges(P).map(b => `<div class="badge${b.ok ? ' ok' : ''}"><div class="med">${b.ico}</div>${esc(b.nom)}</div>`).join('')}</div></div>`;
   if (!document.getElementById('pfCss')) { const st = document.createElement('style'); st.id = 'pfCss'; st.textContent = PC.PF_CSS; document.head.appendChild(st); }
   PC.picFormeBind($('cPicForme'), PC.picForme(P, S.feedbacks, t));
+  // cartes repliables (choix mémorisé) : forme et semaine ouvertes par défaut, le reste replié
+  const OUV = ['forme'];
+  $('vStats').querySelectorAll('[data-aller]').forEach(b => b.onclick = () => { const c = $(b.dataset.aller); if (!c) return; if (c.classList.contains('ferme')) c.querySelector(':scope > h2').click(); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  let etat = {}; try { etat = JSON.parse(localStorage.getItem('pc_stats_plis') || '{}'); } catch (e) {}
+  $('vStats').querySelectorAll(':scope > .carte').forEach((c, i) => {
+    const h = c.querySelector(':scope > h2'); if (!h) return;
+    const cle = c.dataset.cle || h.textContent.trim().slice(0, 30); c.classList.add('pliable');
+    const ouvert = cle in etat ? etat[cle] : OUV.includes(cle);
+    c.classList.toggle('ferme', !ouvert);
+    h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', ouvert);
+    h.onclick = () => { const o = c.classList.toggle('ferme') === false; etat[cle] = o; h.setAttribute('aria-expanded', o); try { localStorage.setItem('pc_stats_plis', JSON.stringify(etat)); } catch (e) {} };
+  });
 }
 
 // ===== Charge d'entraînement =====
