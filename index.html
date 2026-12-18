@@ -28898,6 +28898,11 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 :root[data-theme="dark"] #ctPayPane .py-kpi > div:not(.net), :root[data-theme="dark"] #ctPayPane .py-mois, :root[data-theme="dark"] #ctPayPane .py-foot button{background:rgba(255,255,255,.07);}
 :root[data-theme="dark"] #ctPayPane .py-f button.on{background:#E8B44A; border-color:#E8B44A; color:#1A1405;}
 :root[data-theme="dark"] #ctPayPane .py-t th, :root[data-theme="dark"] #ctPayPane .py-t td{border-color:rgba(255,255,255,.1);}
+#ctStSub{display:grid; grid-template-columns:1fr 1fr; padding:4px; gap:4px; border-radius:16px; background:var(--card); box-shadow:0 2px 10px rgba(16,32,48,.06); border:1px solid rgba(38,63,88,.08);}
+#ctStSub[hidden]{display:none !important;}
+#ctStSub button{width:100%; padding:0 6px; border:0; background:transparent; border-radius:12px;}
+#coachTools .ct-nav-stick > #ctStSub{margin:6px 0 0 !important;}
+:root[data-theme="dark"] #ctStSub{border-color:rgba(255,255,255,.08);}
 </style>
 <script id="ec-pay-js">
 (function(){
@@ -28980,8 +28985,24 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
     var r = e.target.closest('tr[data-l]'); if(r){ var u = r.getAttribute('data-l'); if(/^https:\/\/dashboard\.stripe\.com\//.test(u)) window.open(u, '_blank', 'noopener'); }
   });
   window.ecPayRender = function(){ load(false); };
-  var sr = window.ecStatsRender;
-  window.ecStatsRender = function(){ try{ window.ecPayRender(); }catch(e){} if(typeof sr === 'function') return sr.apply(this, arguments); };
+  // Sous-onglets « Paiements | Utilisation de l'appli » (dans la barre collée en haut, comme Coaching)
+  var SUB = 'pay'; try{ SUB = localStorage.getItem('ec_coach_stsub') === 'use' ? 'use' : 'pay'; }catch(e){}
+  var sub = document.createElement('div'); sub.className = 'ct-sub'; sub.id = 'ctStSub'; sub.hidden = true; sub.setAttribute('role', 'group'); sub.setAttribute('aria-label', 'Stats');
+  sub.innerHTML = '<button type="button" data-stsub="pay">💶 Paiements</button><button type="button" data-stsub="use">📊 Utilisation de l’appli</button>';
+  var co = document.getElementById('ctCoSub'), host = (co && co.parentNode) || document.querySelector('#coachTools .ct-nav-stick') || stats.parentNode;
+  if(co && co.nextSibling) host.insertBefore(sub, co.nextSibling); else if(host === stats.parentNode) host.insertBefore(sub, pane); else host.appendChild(sub);
+  var ct = document.getElementById('coachTools'), sr = window.ecStatsRender;
+  function apply(){
+    var on = !!ct && ct.getAttribute('data-pane') === 'stats';
+    sub.hidden = !on;
+    sub.querySelectorAll('[data-stsub]').forEach(function(b){ var k = b.getAttribute('data-stsub') === SUB; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); });
+    if(on){ pane.hidden = SUB !== 'pay'; stats.hidden = SUB !== 'use'; }
+  }
+  function show(){ apply(); if(SUB === 'pay') window.ecPayRender(); else if(typeof sr === 'function') sr(); }
+  sub.addEventListener('click', function(e){ var b = e.target.closest('[data-stsub]'); if(!b) return; SUB = b.getAttribute('data-stsub'); try{ localStorage.setItem('ec_coach_stsub', SUB); }catch(x){} show(); });
+  window.ecStatsRender = function(){ apply(); if(SUB === 'pay'){ try{ window.ecPayRender(); }catch(e){} return; } if(typeof sr === 'function') return sr.apply(this, arguments); };
+  if(ct && window.MutationObserver) new MutationObserver(apply).observe(ct, {attributes:true, attributeFilter:['data-pane']});
+  apply();
   window.ecPayTest = {set:function(d){ d.at = Date.now(); CACHE[d.mois || M] = d; ERR = ''; LOAD = false; paint(); }, err:function(e){ ERR = e; paint(); }};
   if(!pane.hidden) load(false);
 })();
