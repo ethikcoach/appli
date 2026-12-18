@@ -410,7 +410,16 @@
   .cfg-note .sym { width: 16px; height: 16px; vertical-align: -3px; }
   #jTuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   #jTuiles .tuile { padding: 8px 6px; text-align: center; border-radius: 12px; } #jTuiles .tuile b { font-size: 22px; } #jTuiles .tuile span { font-size: 11.5px; line-height: 1.2; display: block; }
-  .a-actions { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .a-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 600px) { .a-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .a-actions > .btn, .a-actions > a.btn { width: 100%; text-align: center; justify-content: center; padding: 11px 8px !important; } .a-actions > [hidden] { display: none !important; } }
+  dialog.feuille { border: 0; padding: 14px 16px 18px; border-radius: 20px; width: min(420px, calc(100vw - 32px)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  dialog.feuille::backdrop { background: rgba(20,26,16,.45); }
+  dialog.feuille .plus-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; } dialog.feuille .plus-tete b { font-size: 17px; }
+  dialog.feuille .plus-x { border: 0; background: #eef0ea; width: 34px; height: 34px; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; color: inherit; }
+  dialog.feuille .plus-liste { display: grid; gap: 8px; } dialog.feuille .plus-liste .btn { width: 100%; margin: 0; padding: 13px 14px; font-size: 15.5px; text-align: left; }
+  dialog.feuille .plus-liste [hidden] { display: none !important; }
+  @media (max-width: 600px) { dialog.feuille[open] { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 20px 20px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); animation: monte .18s ease-out; } }
+  @keyframes monte { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
   .a-actions > .btn, .a-actions > a.btn, .a-actions > details > summary.btn { flex: none; padding: 9px 14px; font-size: 14px; min-height: 0; margin: 0; white-space: nowrap; }
   .a-tete h1 { font-size: 22px; }
   .a-onglets { overflow-x: auto; scrollbar-width: none; margin-top: 12px; } .a-onglets button { padding: 10px 11px; white-space: nowrap; }
@@ -640,13 +649,14 @@
       <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
-      <details class="plus-act"><summary class="btn second">⋯ Plus</summary><div class="plus-menu">
-        <button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
+      <button class="btn second" type="button" id="btnAPlus" aria-haspopup="dialog">⋯ Plus</button>
+      <dialog id="dPlus" class="feuille" aria-label="Plus d’actions"><div class="plus-tete"><b>Plus d’actions</b><button type="button" class="plus-x" aria-label="Fermer">×</button></div><div class="plus-liste">
+<button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
         <button class="btn second" type="button" id="btnAAbs">Absence</button>
         <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
         <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
         <button class="btn second" type="button" id="btnASuppr" style="color:#b4412f;border-color:#e7b8ae">Supprimer ses données</button>
-      </div></details>
+      </div></dialog>
     </div>
     </div>
     <div class="msg" id="mA"></div>
@@ -3146,7 +3156,10 @@ function toast(t, action, fn) {
 function msg(id, t, err) { $(id).textContent = t || ''; $(id).className = 'msg' + (err ? ' err' : ''); }
 
 $('api').value = ls.get('pc_api') || 'https://prepa-api.ethikcoach.workers.dev'; $('key').value = ls.get('pc_key');
-$('aTuilesPlace').appendChild($('aTuiles'));   // chiffres clés de l'athlète : dans l'onglet Suivi
+$('aTuilesPlace').appendChild($('aTuiles'));
+// « Plus » : une feuille par-dessus tout (iPhone : elle monte du bas ; iPad : au centre)
+$('btnAPlus').onclick = () => $('dPlus').showModal();
+$('dPlus').addEventListener('click', e => { if (e.target === $('dPlus') || e.target.closest('.plus-x, .plus-liste .btn')) $('dPlus').close(); });   // chiffres clés de l'athlète : dans l'onglet Suivi
 // Réglages : chaque carte se replie sur son titre (choix mémorisé)
 setTimeout(() => ['regReps', 'regCron', 'regCoros'].forEach(id => { const c = $(id), h = c && c.querySelector('h2'); if (!h) return;
   const plis = lsA.get('pc_regPlis', {}); c.classList.add('pliable'); c.classList.toggle('ferme', plis[id] !== false);
@@ -3244,7 +3257,7 @@ document.addEventListener('keydown', e => {
   const b = zone.querySelector('[data-envoi], #dFilOk, #dAnOk, #dMotOk, #dRepOk'); if (b && !b.disabled) { e.preventDefault(); b.click(); }
 });
 // Menu « ⋯ Plus » de la fiche athlète : se referme après un choix ou un toucher ailleurs
-document.addEventListener('click', e => { document.querySelectorAll('details.plus-act[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.plus-menu .btn')) d.open = false; }); });
+document.addEventListener('click', e => { document.querySelectorAll('details.plus-act[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.plus-menu .btn, .plus-fond, .plus-x')) d.open = false; }); });
 $('btnReg').onclick = () => { location.hash = 'connexion'; };
 
 // ---------- Connexion ----------
