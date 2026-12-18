@@ -28853,5 +28853,138 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
   if(document.documentElement.getAttribute('data-pg') === 'espace') toCoaching();
 })();
 </script>
+<style id="ec-pay-css">
+/* Espace coach › Stats : tableau des paiements Stripe */
+#ctPayPane .py-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;}
+#ctPayPane .py-head h3{margin:0;}
+#ctPayPane .py-head small{display:block; margin-top:3px; opacity:.7; font-size:.78rem;}
+#ctPayPane .py-mois{display:inline-flex; align-items:center; gap:2px; background:rgba(38,63,88,.07); border-radius:12px; padding:3px;}
+#ctPayPane .py-mois button{border:0; background:transparent; font:inherit; font-weight:800; color:inherit; min-width:34px; height:34px; border-radius:9px; cursor:pointer;}
+#ctPayPane .py-mois button:disabled{opacity:.3; cursor:default;}
+#ctPayPane .py-mois b{min-width:122px; text-align:center; font-size:.9rem; text-transform:capitalize;}
+#ctPayPane .py-kpi{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin:14px 0 4px;}
+@media (min-width:640px){ #ctPayPane .py-kpi{grid-template-columns:repeat(4, minmax(0,1fr));} }
+#ctPayPane .py-kpi > div{background:rgba(38,63,88,.06); border-radius:14px; padding:10px 12px; min-width:0;}
+#ctPayPane .py-kpi b{display:block; font:800 1.15rem/1.15 'Bricolage Grotesque', Inter, sans-serif; white-space:nowrap;}
+#ctPayPane .py-kpi small{display:block; margin-top:3px; font-size:.74rem; opacity:.72; line-height:1.25;}
+#ctPayPane .py-kpi .net{background:linear-gradient(135deg, #2E7D4F, #1F5A3A); color:#fff;}
+#ctPayPane .py-kpi .net small{opacity:.85;}
+#ctPayPane .py-kpi .bad b{color:#C0392B;}
+#ctPayPane .py-f{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 8px;}
+#ctPayPane .py-f button{border:1px solid rgba(38,63,88,.18); background:transparent; color:inherit; font:700 .8rem/1 Inter, sans-serif; padding:7px 11px; border-radius:999px; cursor:pointer;}
+#ctPayPane .py-f button.on{background:#263F58; border-color:#263F58; color:#fff;}
+#ctPayPane .py-t{width:100%; border-collapse:collapse; font-size:.86rem;}
+#ctPayPane .py-t th{text-align:left; font:800 .68rem/1.2 Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase; opacity:.6; padding:6px 6px 8px; border-bottom:1px solid rgba(38,63,88,.12);}
+#ctPayPane .py-t td{padding:9px 6px; border-bottom:1px solid rgba(38,63,88,.08); vertical-align:top;}
+#ctPayPane .py-t tr[data-l]{cursor:pointer;}
+#ctPayPane .py-t tr[data-l]:active td{background:rgba(38,63,88,.05);}
+#ctPayPane .py-t .d{white-space:nowrap; opacity:.8; width:1%;}
+#ctPayPane .py-t .n b{display:block; font-weight:700; word-break:break-word;}
+#ctPayPane .py-t .n small{display:block; opacity:.65; font-size:.74rem; margin-top:1px; word-break:break-word;}
+#ctPayPane .py-t .m{text-align:right; white-space:nowrap; font-weight:800; width:1%;}
+#ctPayPane .py-t .m small{display:block; font-weight:600; opacity:.6; font-size:.72rem;}
+#ctPayPane .py-t .m s{opacity:.55; font-weight:600;}
+#ctPayPane .py-t .s{width:1%; text-align:right;}
+#ctPayPane .py-st{display:inline-block; white-space:nowrap; font:800 .7rem/1 Inter, sans-serif; padding:5px 8px; border-radius:999px;}
+#ctPayPane .py-st.paye{background:#E3F4EA; color:#1F6B41;}
+#ctPayPane .py-st.echoue, #ctPayPane .py-st.litige{background:#FBE5E2; color:#A93226;}
+#ctPayPane .py-st.rembourse, #ctPayPane .py-st.partiel{background:#EEF0F3; color:#4A5866;}
+#ctPayPane .py-st.en_cours, #ctPayPane .py-st.avenir{background:#FFF3D6; color:#8A6410;}
+#ctPayPane .py-motif{display:block; color:#A93226; font-size:.74rem; margin-top:2px;}
+#ctPayPane .py-empty{padding:18px 4px; text-align:center; opacity:.7;}
+#ctPayPane .py-foot{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-top:12px; font-size:.76rem; opacity:.85;}
+#ctPayPane .py-foot button{border:0; background:rgba(38,63,88,.08); color:inherit; font:700 .8rem/1 Inter, sans-serif; padding:9px 13px; border-radius:11px; cursor:pointer;}
+#ctPayPane .py-note{margin:8px 0 0; padding:9px 11px; border-radius:11px; background:#FFF6E0; color:#7A5400; font-size:.78rem; line-height:1.4;}
+:root[data-theme="dark"] #ctPayPane .py-kpi > div:not(.net), :root[data-theme="dark"] #ctPayPane .py-mois, :root[data-theme="dark"] #ctPayPane .py-foot button{background:rgba(255,255,255,.07);}
+:root[data-theme="dark"] #ctPayPane .py-f button.on{background:#E8B44A; border-color:#E8B44A; color:#1A1405;}
+:root[data-theme="dark"] #ctPayPane .py-t th, :root[data-theme="dark"] #ctPayPane .py-t td{border-color:rgba(255,255,255,.1);}
+</style>
+<script id="ec-pay-js">
+(function(){
+  var stats = document.getElementById('ctStatsPane'); if(!stats) return;
+  var pane = document.createElement('div'); pane.className = 'ct-pane'; pane.setAttribute('data-pane', 'stats'); pane.id = 'ctPayPane';
+  pane.hidden = stats.hidden; stats.parentNode.insertBefore(pane, stats);
+  var API = (typeof EC_SUB_API !== 'undefined' && EC_SUB_API) || 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function code(){ try{ return localStorage.getItem('ec_coach_abo') || ''; }catch(e){ return ''; } }
+  function moisCourant(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function moisDecale(m, n){ var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + '-' + ('0' + (mo + 1)).slice(-2); }
+  function moisTxt(m){ return new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('fr-FR', {month:'long', year:'numeric'}); }
+  function eur(c){ if(c == null) return '—'; var v = c / 100; return v.toLocaleString('fr-FR', {minimumFractionDigits:v % 1 ? 2 : 0, maximumFractionDigits:2}) + ' €'; }
+  function jr(ms){ return new Date(ms).toLocaleDateString('fr-FR', {day:'numeric', month:'short'}); }
+  var ST = {paye:'Payé', echoue:'Échec', rembourse:'Remboursé', partiel:'Remb. partiel', litige:'Litige', en_cours:'En cours', avenir:'À venir'};
+  var TY = {abonnement:'Abonnement', cadeau:'Carte cadeau', prepa:'Prépa Course', autre:'Paiement'};
+  var M = moisCourant(), CACHE = {}, F = 'tous', LOAD = false, ERR = '';
+  function load(force){
+    var c = code(); if(!c){ ERR = 'code'; paint(); return; }
+    if(CACHE[M] && !force && Date.now() - CACHE[M].at < 120000){ ERR = ''; paint(); return; }
+    LOAD = true; ERR = ''; paint();
+    var m0 = M;
+    fetch(API + '/coach/paiements?mois=' + m0, {headers:{authorization:'Bearer ' + c}, cache:'no-store'})
+      .then(function(r){ return r.json().then(function(j){ return {st:r.status, j:j}; }); })
+      .then(function(x){ LOAD = false; if(x.j && x.j.ok){ x.j.at = Date.now(); CACHE[m0] = x.j; ERR = ''; } else ERR = x.st === 404 ? 'worker' : (x.j && x.j.raison) || 'erreur'; if(m0 === M) paint(); })
+      .catch(function(){ LOAD = false; ERR = 'reseau'; paint(); });
+  }
+  function head(D){
+    var futur = M >= moisCourant();
+    return '<div class="py-head"><div><h3>💶 Paiements Stripe</h3><small>Abonnements, cartes cadeaux et plans Prépa Course' + (D && D.at ? ' · à jour à ' + new Date(D.at).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '') + (LOAD ? ' · mise à jour…' : '') + '</small></div>'
+      + '<div class="py-mois" role="group" aria-label="Mois"><button type="button" data-py="prev" aria-label="Mois précédent">‹</button><b>' + esc(moisTxt(M)) + '</b><button type="button" data-py="next" aria-label="Mois suivant"' + (futur ? ' disabled' : '') + '>›</button></div></div>';
+  }
+  function msg(t, btn){ return '<div class="ct-card">' + head(null) + '<p class="py-empty">' + t + '</p>' + (btn ? '<p style="text-align:center;margin:0"><button type="button" class="cl-btn" data-py="reload">Réessayer</button></p>' : '') + '</div>'; }
+  function paint(){
+    if(ERR === 'code'){ pane.innerHTML = msg('Pour voir les paiements, saisis d’abord ton <b>code abonnés</b> dans Athlètes › Abonnés (le même que pour la liste des abonnés).'); return; }
+    if(ERR === 'worker'){ pane.innerHTML = msg('Le serveur d’abonnement n’a pas encore la route des paiements : déploie la nouvelle version du worker sur Cloudflare.', true); return; }
+    if(ERR === 'stripe-droits'){ pane.innerHTML = msg('Stripe refuse la lecture des paiements : dans Stripe › Développeurs › Clés API, donne à la clé restreinte du worker le droit <b>Lecture</b> sur « Charges » (et « Balance » pour les frais).', true); return; }
+    if(ERR === 'bloque'){ pane.innerHTML = msg('Trop d’essais de code : réessaie dans une heure.'); return; }
+    if(ERR && ERR !== ''){ pane.innerHTML = msg(ERR === 'reseau' ? 'Pas de connexion pour le moment.' : 'Les paiements ne répondent pas (' + esc(ERR) + ').', true); return; }
+    var D = CACHE[M];
+    if(!D){ pane.innerHTML = '<div class="ct-card">' + head(null) + '<p class="py-empty">Chargement…</p></div>'; return; }
+    var T = D.totaux || {}, P = D.paiements || [], V = D.aVenir || [], nOk = P.filter(function(p){ return p.statut !== 'echoue' && p.statut !== 'en_cours'; }).length;
+    var kpi = '<div class="py-kpi"><div><b>' + eur(T.encaisse) + '</b><small>encaissé (' + nOk + ' paiement' + (nOk > 1 ? 's' : '') + ')</small></div>'
+      + '<div class="net"><b>' + (D.frais ? eur(T.net) : eur(T.encaisse - T.rembourse)) + '</b><small>' + (D.frais ? 'net reçu (après frais Stripe ' + eur(T.frais) + ' et remboursements)' : 'après remboursements (frais Stripe non lus)') + '</small></div>'
+      + '<div class="' + (T.echecs ? 'bad' : '') + '"><b>' + (T.echecs || 0) + '</b><small>paiement' + (T.echecs > 1 ? 's refusés' : ' refusé') + (T.rembourse ? ' · ' + eur(T.rembourse) + ' remboursé' : '') + '</small></div>'
+      + '<div><b>' + eur(T.aVenir) + '</b><small>à venir ce mois-ci (' + V.length + ' prélèvement' + (V.length > 1 ? 's' : '') + ')</small></div></div>';
+    var n = {tous:P.length, paye:0, echoue:0, rembourse:0, avenir:V.length};
+    P.forEach(function(p){ if(p.statut === 'paye') n.paye++; else if(p.statut === 'echoue' || p.statut === 'litige') n.echoue++; else if(p.statut === 'rembourse' || p.statut === 'partiel') n.rembourse++; });
+    var fl = '<div class="py-f" role="group" aria-label="Filtrer">' + [['tous', 'Tous'], ['paye', 'Payés'], ['echoue', 'Échecs'], ['rembourse', 'Remboursés'], ['avenir', 'À venir']].map(function(f){ return '<button type="button" data-pyf="' + f[0] + '" class="' + (F === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + n[f[0]] + '</button>'; }).join('') + '</div>';
+    var rows;
+    if(F === 'avenir'){
+      rows = V.map(function(v){ return '<tr><td class="d">' + jr(v.d) + '</td><td class="n"><b>' + esc(v.nom || v.email || 'Abonné') + '</b><small>' + esc(v.formule ? 'Abonnement ' + v.formule : 'Abonnement') + (v.essai ? ' · 1er paiement après l’essai' : v.offert ? ' · après mois offert' : '') + (v.retard ? ' · en retard' : '') + '</small></td><td class="m">' + eur(v.montant) + '<small>prévu</small></td><td class="s"><span class="py-st avenir">À venir</span></td></tr>'; });
+    } else {
+      rows = P.filter(function(p){ return F === 'tous' || (F === 'paye' && p.statut === 'paye') || (F === 'echoue' && (p.statut === 'echoue' || p.statut === 'litige')) || (F === 'rembourse' && (p.statut === 'rembourse' || p.statut === 'partiel')); })
+        .map(function(p){ return '<tr data-l="' + esc(p.lien) + '" title="Ouvrir dans Stripe"><td class="d">' + jr(p.d) + '</td><td class="n"><b>' + esc(p.nom || p.email || 'Client') + '</b><small>' + esc(TY[p.type] || 'Paiement') + (p.formule ? ' · ' + esc(p.formule) : '') + (p.nom && p.email ? ' · ' + esc(p.email) : '') + '</small>' + (p.motif ? '<span class="py-motif">' + esc(p.motif) + '</span>' : '') + '</td>'
+          + '<td class="m">' + (p.statut === 'rembourse' ? '<s>' + eur(p.montant) + '</s>' : eur(p.montant)) + (p.rembourse && p.statut !== 'rembourse' ? '<small>−' + eur(p.rembourse) + ' remb.</small>' : p.frais != null && p.statut === 'paye' ? '<small>net ' + eur(p.net) + '</small>' : '') + '</td><td class="s"><span class="py-st ' + p.statut + '">' + (ST[p.statut] || p.statut) + '</span></td></tr>'; });
+    }
+    var tab = rows.length ? '<table class="py-t"><thead><tr><th>Date</th><th>Client</th><th style="text-align:right">Montant</th><th style="text-align:right">Statut</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      : '<p class="py-empty">' + (F === 'avenir' ? 'Aucun prélèvement prévu d’ici la fin du mois.' : F === 'tous' ? 'Aucun paiement ce mois-ci.' : 'Rien dans cette catégorie ce mois-ci.') + '</p>';
+    var notes = (D.plus ? '<p class="py-note">Plus de 500 paiements ce mois-ci : seuls les 500 plus récents sont affichés.</p>' : '') + (!D.frais ? '<p class="py-note">Frais Stripe non affichés : pour les voir, donne à la clé restreinte du worker le droit « Balance » en lecture dans Stripe.</p>' : '');
+    pane.innerHTML = '<div class="ct-card">' + head(D) + kpi + fl + tab + notes
+      + '<div class="py-foot"><span>Touche une ligne pour l’ouvrir dans Stripe.</span><span><button type="button" data-py="csv">⬇︎ Export CSV</button> <button type="button" data-py="reload">↻ Actualiser</button></span></div></div>';
+  }
+  function csv(){
+    var D = CACHE[M]; if(!D) return;
+    var L = [['Date', 'Client', 'E-mail', 'Type', 'Formule', 'Montant (€)', 'Remboursé (€)', 'Frais Stripe (€)', 'Net (€)', 'Statut', 'Motif']];
+    var n2 = function(c){ return c == null ? '' : (c / 100).toFixed(2).replace('.', ','); };
+    (D.paiements || []).forEach(function(p){ L.push([new Date(p.d).toLocaleDateString('fr-FR'), p.nom, p.email, TY[p.type] || '', p.formule, n2(p.montant), n2(p.rembourse), n2(p.frais), n2(p.net), ST[p.statut] || p.statut, p.motif]); });
+    var txt = '\ufeff' + L.map(function(r){ return r.map(function(v){ v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';'); }).join('\r\n');
+    var blob = new Blob([txt], {type:'text/csv;charset=utf-8'}), nom = 'paiements-ethikcoach-' + M + '.csv';
+    try{ var f = new File([blob], nom, {type:'text/csv'}); if(navigator.canShare && navigator.canShare({files:[f]}) && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document){ navigator.share({files:[f]}).catch(function(){}); return; } }catch(e){}
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  pane.addEventListener('click', function(e){
+    var b = e.target.closest('[data-py]');
+    if(b){ var k = b.getAttribute('data-py');
+      if(k === 'prev'){ M = moisDecale(M, -1); load(); } else if(k === 'next'){ if(M < moisCourant()){ M = moisDecale(M, 1); load(); } } else if(k === 'reload') load(true); else if(k === 'csv') csv();
+      return; }
+    var f = e.target.closest('[data-pyf]'); if(f){ F = f.getAttribute('data-pyf'); paint(); return; }
+    var r = e.target.closest('tr[data-l]'); if(r){ var u = r.getAttribute('data-l'); if(/^https:\/\/dashboard\.stripe\.com\//.test(u)) window.open(u, '_blank', 'noopener'); }
+  });
+  window.ecPayRender = function(){ load(false); };
+  var sr = window.ecStatsRender;
+  window.ecStatsRender = function(){ try{ window.ecPayRender(); }catch(e){} if(typeof sr === 'function') return sr.apply(this, arguments); };
+  window.ecPayTest = {set:function(d){ d.at = Date.now(); CACHE[d.mois || M] = d; ERR = ''; LOAD = false; paint(); }, err:function(e){ ERR = e; paint(); }};
+  if(!pane.hidden) load(false);
+})();
+</script>
 </body>
 </html>
