@@ -28536,5 +28536,85 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
 .tmd-f > .tmd-pips{position:relative; z-index:1;}
 .tmd-wm{position:absolute; left:50%; top:50%; width:88%; height:auto; transform:translate(-50%, -50%); opacity:.22; pointer-events:none;}
 </style>
+<style id="ec-coach-ergo">
+/* Espace coach ergonomique (18/12/2026) : en-tête compact sur une ligne + onglets collés en haut */
+#coachTools .ct-hero{flex-wrap:nowrap !important; align-items:center !important; gap:8px !important; padding:10px 12px 10px 16px !important; border-radius:18px !important; margin-bottom:8px !important; min-height:0 !important;}
+#coachTools .ct-hero .ct-hi, #coachTools .ct-hero > p{display:none !important;}
+#coachTools .ct-hero .ct-hero-h{flex:0 1 auto !important; min-width:0 !important; order:1 !important;}
+#coachTools .ct-hero h1{font-size:1.15rem !important; margin:0 !important; line-height:1.2 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#coachTools .ct-hero .ct-hero-stats, #coachTools[data-pane] .ct-hero-stats{display:flex !important; flex-wrap:nowrap !important; width:auto !important; flex:0 0 auto !important; order:2 !important; gap:5px !important; margin:0 0 0 auto !important; visibility:visible !important;}
+#coachTools .ct-hero-stats .ct-k{display:inline-flex !important; align-items:center !important; gap:4px !important; padding:4px 8px 4px 6px !important; border-radius:999px !important; flex:none !important; min-width:0 !important; box-shadow:none !important;}
+#coachTools .ct-hero-stats .ct-k i{width:18px !important; height:18px !important; border-radius:50% !important; display:inline-flex !important; align-items:center; justify-content:center;}
+#coachTools .ct-hero-stats .ct-k i svg{width:12px !important; height:12px !important;}
+#coachTools .ct-hero-stats .ct-k b{font-size:.82rem !important; line-height:1 !important;}
+#coachTools .ct-hero-stats .ct-k small{display:none !important;}
+#coachTools .ct-hero-stats .ct-sync{padding:0 !important; width:10px; height:10px; min-width:10px; flex:none !important; border-radius:50% !important; font-size:0 !important; overflow:hidden; border:none !important; background:#4CC38A !important; align-self:center !important;}
+#coachTools .ct-hero-stats .ct-sync i{display:none !important;}
+#coachTools .ct-hero-stats .ct-sync.busy{background:#E8B44A !important;}
+#coachTools .ct-hero-stats .ct-sync.todo{width:auto; height:auto; padding:4px 8px !important; border-radius:999px !important; font-size:.72rem !important; font-weight:700; background:rgba(232,180,74,.22) !important; color:#F5CF7A !important;}
+#coachTools .ct-hero .ct-prepa{order:3 !important; margin:0 !important; align-self:center !important; flex:none !important; padding:6px 9px !important;}
+@media (max-width:420px){
+  #coachTools .ct-hero .ct-prepa b{display:none !important;}
+  #coachTools .ct-hero .ct-prepa-fl{display:none !important;}
+  #coachTools .ct-hero .ct-prepa-ico{font-size:1rem !important;}
+}
+/* Barre d'onglets (et sous-onglets) collée sous l'en-tête de l'appli */
+#coachTools .ct-nav-stick{position:sticky; top:var(--ec-site-h, 0px); z-index:30; margin:0 -4px 10px; padding:4px 4px 6px; border-radius:0 0 18px 18px;
+  background:rgba(238,242,246,.93); -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px);}
+:root[data-theme="dark"] #coachTools .ct-nav-stick{background:rgba(14,22,30,.93);}
+#coachTools .ct-nav-stick > #ctTabs{margin-bottom:0 !important;}
+#coachTools .ct-nav-stick > .ct-sub{margin:6px 0 0 !important;}
+#coachTools .ct-nav-stick.stuck{box-shadow:0 8px 18px rgba(16,32,48,.10);}
+html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
+</style>
+<script id="ec-coach-ergo-js">
+(function(){
+  var ct = document.getElementById('coachTools'), tabs = document.getElementById('ctTabs');
+  if(!ct || !tabs) return;
+  // 1) Coaching passe en tête des onglets
+  var cl = tabs.querySelector('[data-pane="clients"]'); if(cl) tabs.insertBefore(cl, tabs.firstChild);
+  // 2) Onglets + sous-onglets regroupés dans une barre collée en haut
+  var wrap = document.createElement('div'); wrap.className = 'ct-nav-stick';
+  tabs.parentNode.insertBefore(wrap, tabs); wrap.appendChild(tabs);
+  ['ctPeople', 'ctCoSub'].forEach(function(id){ var s = document.getElementById(id); if(s) wrap.appendChild(s); });
+  function siteH(){
+    var h = document.querySelector('header.site'), v = 0;
+    if(h){ var cs = getComputedStyle(h); if(cs.position === 'sticky' || cs.position === 'fixed') v = h.offsetHeight; }
+    document.documentElement.style.setProperty('--ec-site-h', v + 'px');
+  }
+  siteH(); window.addEventListener('resize', siteH); window.addEventListener('orientationchange', function(){ setTimeout(siteH, 300); });
+  setTimeout(siteH, 1500);
+  // Ombre quand la barre est collée
+  function stuck(){ var top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ec-site-h')) || 0; wrap.classList.toggle('stuck', wrap.getBoundingClientRect().top <= top + 1 && window.scrollY > 40); }
+  window.addEventListener('scroll', stuck, {passive:true});
+  // En revenant sur un onglet, on remonte juste sous la barre (pas tout en haut de la page)
+  tabs.addEventListener('click', function(e){
+    if(!e.target.closest('[data-pane]')) return;
+    setTimeout(function(){
+      var top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ec-site-h')) || 0;
+      var y = wrap.parentNode.getBoundingClientRect().top + window.scrollY - top;
+      if(window.scrollY > y) window.scrollTo(0, Math.max(0, y));
+    }, 0);
+  });
+  // Libellés des compteurs (masqués visuellement dans l'en-tête compact)
+  var mini = document.getElementById('ctMini');
+  function lab(){ if(!mini) return; mini.querySelectorAll('.ct-k').forEach(function(k){ var n = k.querySelector('b'), s = k.querySelector('small'); if(n && s){ var t = n.textContent + ' ' + s.textContent; k.title = t; k.setAttribute('aria-label', t); } }); var sy = mini.querySelector('.ct-sync'); if(sy){ sy.title = sy.textContent; sy.setAttribute('aria-label', sy.textContent); } }
+  if(mini && window.MutationObserver) new MutationObserver(lab).observe(mini, {childList:true}); lab();
+  // 3) L'Espace coach s'ouvre toujours sur Coaching
+  function toCoaching(){ var b = tabs.querySelector('[data-pane="clients"]'); if(b) b.click(); }
+  var sv = window.ecShowView;
+  if(typeof sv === 'function'){
+    window.ecShowView = function(k){ var was = document.documentElement.getAttribute('data-pg'); var r = sv.apply(this, arguments); if(k === 'espace' && was !== 'espace') toCoaching(); return r; };
+  }
+  // Bouton « Coach » du menu du bas (il n'appelle pas toujours ecShowView)
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-bn="espace"]'); if(!b) return;
+    if(document.documentElement.getAttribute('data-pg') === 'espace') return;
+    setTimeout(function(){ if(document.documentElement.getAttribute('data-pg') === 'espace') toCoaching(); }, 0);
+  }, true);
+  try{ localStorage.setItem('ec_coach_pane', 'clients'); }catch(e){}
+  if(document.documentElement.getAttribute('data-pg') === 'espace') toCoaching();
+})();
+</script>
 </body>
 </html>
