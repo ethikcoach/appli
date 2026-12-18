@@ -379,6 +379,46 @@
   h2 > .sym, b > .sym { color: var(--vert-fonce); }
   .ico .sym { width: 20px; height: 20px; }
   #btnReg .sym { width: 20px; height: 20px; vertical-align: middle; }
+  .seg { display: flex; gap: 4px; background: #fff; border: 1.5px solid var(--bord); border-radius: 14px; padding: 4px; margin: 10px 0 14px; overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: none; border-radius: 10px; padding: 9px 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--gris); cursor: pointer; white-space: nowrap; }
+  .seg button.on { background: var(--vert); color: #fff; } .seg .sym { width: 17px; height: 17px; }
+  .puces button.on { border-color: var(--vert); background: #f1f7e6; box-shadow: inset 0 0 0 1px var(--vert); color: var(--vert-fonce); }
+  .puces button.tout { font-weight: 700; }
+  .carte.pliable > h2 { cursor: pointer; display: flex; align-items: center; } .carte.pliable > h2::after { content: '›'; margin-left: auto; color: var(--gris); font-size: 24px; font-weight: 400; transform: rotate(90deg); transition: transform .2s; }
+  .carte.pliable.ferme > h2::after { transform: none; } .carte.pliable.ferme > h2 { margin-bottom: 0; } .carte.pliable.ferme > :not(h2) { display: none !important; }
+  @media (max-width: 600px) {
+    .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .tuile { padding: 10px 12px; } .tuile b { font-size: 24px; } .tuile span { font-size: 12.5px; }
+    .ath-tuiles { display: flex; overflow-x: auto; scrollbar-width: none; gap: 6px; margin: 8px 0; } .ath-tuiles button { flex: none; flex-direction: row; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; }
+    .ath-tuiles button b { font-size: 15px; } .ath-tuiles button span { font-size: 13px; }
+    .ath-outils { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; } .ath-outils #athRech { flex: 1 1 100%; }
+  }
+  /* ===== Espace coach v2 : plus compact, plus lisible ===== */
+  .af h2 { font-size: 18px; margin-bottom: 4px; }
+  .af .liste .com { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ligne-w { flex-wrap: nowrap !important; }
+  .ligne-w > .ligne { flex-basis: auto !important; min-width: 0; }
+  .ligne-w > .vu { margin: 0 !important; width: 38px; height: 38px; padding: 0; font-size: 0; display: grid; place-items: center; border-radius: 50%; }
+  .ligne-w > .vu::before { content: '✓'; font-size: 17px; font-weight: 800; }
+  .ligne-w > .btn.petit { margin: 0 !important; padding: 7px 10px; font-size: 13px; }
+  .msg-act0 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 0 4px; }
+  .msg-act0 .vu.txt { font-size: 13px; }
+  .rep-zone { padding: 0 4px; } .rep-zone textarea { margin-top: 0; }
+  .reps-d { margin-top: 6px; } .reps-d > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--vert-fonce); list-style: none; padding: 4px 0; }
+  .reps-d > summary::before { content: '＋ '; } .reps-d[open] > summary::before { content: '− '; } .reps-d > summary::-webkit-details-marker { display: none; }
+  .cfg-note { background: #fff7e6; border: 1px solid #f0d8a8; border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: 13.5px; }
+  .cfg-note summary { cursor: pointer; font-weight: 600; color: #8a5a00; list-style: none; } .cfg-note summary::-webkit-details-marker { display: none; } .cfg-note p { margin: 6px 0 0; }
+  .cfg-note .sym { width: 16px; height: 16px; vertical-align: -3px; }
+  #jTuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #jTuiles .tuile { padding: 8px 6px; text-align: center; border-radius: 12px; } #jTuiles .tuile b { font-size: 22px; } #jTuiles .tuile span { font-size: 11.5px; line-height: 1.2; display: block; }
+  .a-actions { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .a-actions > .btn, .a-actions > a.btn, .a-actions > details > summary.btn { flex: none; padding: 9px 14px; font-size: 14px; min-height: 0; margin: 0; white-space: nowrap; }
+  .a-tete h1 { font-size: 22px; }
+  .a-onglets { overflow-x: auto; scrollbar-width: none; margin-top: 12px; } .a-onglets button { padding: 10px 11px; white-space: nowrap; }
+  #aTuilesPlace .a-tuiles { margin-top: 0; }
+  @media (max-width: 600px) { .puces button { padding: 5px 10px; font-size: 13px; } h1 { font-size: 24px; }
+    .af .ligne .fl { display: none; } .af .ligne .ico { width: 30px; height: 30px; min-width: 30px; font-size: 14px; } .af .ligne { gap: 10px; padding-left: 2px; padding-right: 2px; }
+    #lSilence .ligne-w { flex-wrap: wrap !important; } #lSilence .ligne-w > .ligne { flex-basis: 100% !important; } #lSilence .ligne-w > .btn.petit { margin: -6px 0 10px 42px !important; } #lSilence .ligne-w > .vu { margin: -6px 0 10px 0 !important; }
+    #lJour .ligne { gap: 8px; } }
 </style>
 </head>
 <body>
@@ -411,7 +451,7 @@
     </div>
   </section>
 
-  <!-- À faire -->
+  <!-- À faire (les réglages se replient : voir plierReglages) -->
   <section id="v-accueil" hidden>
     <div class="resume-af"><div><h1 id="afTitre">À faire</h1><p class="sous" id="afSous" style="margin:0">Ce qui mérite ton attention sur les 14 derniers jours.</p></div>
       <button class="lien-rep" type="button" data-gerer-rep style="float:none">Mes pastilles</button></div>
@@ -477,9 +517,10 @@
   <section id="v-ventes" hidden>
     <h1>Ventes</h1>
     <p class="sous">Les plans achetés en direct sur l’appli, tes codes promo et ton livre des recettes.</p>
-    <div class="sommaire" style="position:static;background:none"><button type="button" data-aller="lVentes"><i data-s="euro"></i> Ventes du mois</button><button type="button" data-aller="lPromos"><i data-s="etiquette"></i> Codes promo</button><button type="button" data-aller="livreR"><i data-s="livre"></i> Livre des recettes</button></div>
-    <div id="lVentes"></div>
-    <div id="lPromos"></div>
+    <div class="seg" id="vtSeg" role="tablist"><button type="button" data-vt="ventes" role="tab"><i data-s="euro"></i> Ventes</button><button type="button" data-vt="promos" role="tab"><i data-s="etiquette"></i> Codes promo</button><button type="button" data-vt="outils" role="tab"><i data-s="livre"></i> Recettes et lien</button></div>
+    <div id="lVentes" data-vtp="ventes"></div>
+    <div id="lPromos" data-vtp="promos"></div>
+    <div id="lOutils" data-vtp="outils"></div>
   </section>
 
   <!-- Nouvelle course -->
@@ -618,7 +659,7 @@
       <button type="button" data-ao="analyses" role="tab">Analyses<span class="nb gris" id="aoNbAn" hidden></span></button>
       <button type="button" data-ao="infos" role="tab">Infos</button>
     </div>
-    <div class="a-vue" data-vue="suivi"><div id="aSemaine"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
+    <div class="a-vue" data-vue="suivi"><div id="aTuilesPlace"></div><div id="aSemaine"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
     <div class="a-vue" data-vue="messages"><div id="aMsgs"></div></div>
     <div class="a-vue" data-vue="plan"><div class="carte" id="aPlanC"><h2>Son plan</h2><div id="aPlan"></div></div></div>
     <div class="a-vue" data-vue="analyses"><div id="aAnalyses"></div></div>
@@ -3105,6 +3146,11 @@ function toast(t, action, fn) {
 function msg(id, t, err) { $(id).textContent = t || ''; $(id).className = 'msg' + (err ? ' err' : ''); }
 
 $('api').value = ls.get('pc_api') || 'https://prepa-api.ethikcoach.workers.dev'; $('key').value = ls.get('pc_key');
+$('aTuilesPlace').appendChild($('aTuiles'));   // chiffres clés de l'athlète : dans l'onglet Suivi
+// Réglages : chaque carte se replie sur son titre (choix mémorisé)
+setTimeout(() => ['regReps', 'regCron', 'regCoros'].forEach(id => { const c = $(id), h = c && c.querySelector('h2'); if (!h) return;
+  const plis = lsA.get('pc_regPlis', {}); c.classList.add('pliable'); c.classList.toggle('ferme', plis[id] !== false);
+  h.setAttribute('role', 'button'); h.onclick = () => { const o = c.classList.toggle('ferme') === false; const p = lsA.get('pc_regPlis', {}); p[id] = !o; lsA.set('pc_regPlis', p); }; }));
 async function call(path, body) {
   let res;
   try {
@@ -3212,7 +3258,7 @@ $('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.h
 // ---------- À faire ----------
 function afficherAccueil() {
   const st = D.statut;
-  $('statut').innerHTML = st && !st.lien ? `<div class="bandeau orange"><b>Séances renfo et récup</b> · elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</div>` : '';
+  $('statut').innerHTML = st && !st.lien ? `<details class="cfg-note"><summary>${sym('alerte')} Réglage serveur à faire : liens des séances renfo et récup</summary><p>Elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</p></details>` : '';
   const aVenir = D.races.filter(r => r.date >= auj());
   const actifs = aVenir.reduce((n, r) => n + (r.activated || 0), 0);
   const su0 = D.suivi, nb = { lDouleurs: D.alerts.length, lMessages: new Set(su0.messages.map(m => m.athlete_id + '|' + m.session_id)).size, lForme: su0.forme.length + su0.charge.length, lAnalyses: (su0.analyses || []).length, lSilence: su0.silence.length, lRetours: D.retours.length };
@@ -3220,7 +3266,9 @@ function afficherAccueil() {
   $('afTitre').textContent = totalAf ? `${totalAf} chose${totalAf > 1 ? 's' : ''} à traiter` : 'Tout est à jour';
   $('afSous').textContent = `${actifs} athlète${actifs > 1 ? 's' : ''} en prépa · ${aVenir.length} course${aVenir.length > 1 ? 's' : ''} à venir`;
   const PU = [['lDouleurs', sym('soin') + ' Douleurs', 'rouge'], ['lMessages', sym('message') + ' Messages', 'orange'], ['lForme', sym('alerte') + ' Forme', 'orange'], ['lAnalyses', sym('stats') + ' Analyses', 'bleu'], ['lSilence', sym('pause') + ' Relances', ''], ['lRetours', sym('crayon') + ' Ressentis', '']];
-  $('tuiles').innerHTML = PU.filter(([k]) => nb[k]).map(([k, l, c]) => `<button type="button" class="${c}" data-go="${k}">${l} <b>${nb[k]}</b></button>`).join('');
+  const fi = D.afFiltre && nb[D.afFiltre] ? D.afFiltre : null;
+  $('tuiles').innerHTML = (PU.some(([k]) => nb[k]) ? `<button type="button" class="tout${fi ? '' : ' on'}" data-filtre="">Tout</button>` : '') + PU.filter(([k]) => nb[k]).map(([k, l, c]) => `<button type="button" class="${c}${fi === k ? ' on' : ''}" data-filtre="${k}">${l} <b>${nb[k]}</b></button>`).join('');
+  $('tuiles').querySelectorAll('[data-filtre]').forEach(b => b.onclick = () => { D.afFiltre = b.dataset.filtre || null; afficherAccueil(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   Object.entries(nb).forEach(([k, v]) => { const e = $('n' + k.slice(1)); if (e) e.textContent = v || ''; });
   const lien = x => x.athlete_id ? `href="#athlete=${encodeURIComponent(x.athlete_id)}" data-depuis="accueil"` : '';
   const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
@@ -3238,9 +3286,15 @@ function afficherAccueil() {
   su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(txtFil(m.text)); });
   $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">${sym('message')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
-      <textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div>
-      <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="vu" type="button" data-lu="${i}">✓ Traité sans répondre</button></div></div>`; }).join('')
+      <div class="msg-act0"><button class="btn petit" type="button" data-ouvrir-rep="${i}">Répondre</button><button class="vu txt" type="button" data-lu="${i}">✓ Traité sans répondre</button></div>
+      <div class="rep-zone" id="rz${i}" hidden><textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea>
+      <details class="reps-d"><summary>Réponses toutes prêtes</summary><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div></details>
+      <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="lien-rep" type="button" data-fermer-rep="${i}" style="float:none">Annuler</button></div></div></div>`; }).join('')
     || '<div class="vide">Aucun message en attente.</div>';
+  $('lMessages').querySelectorAll('[data-ouvrir-rep]').forEach(b => b.onclick = () => {
+    $('lMessages').querySelectorAll('.rep-zone').forEach(z => { z.hidden = true; }); $('lMessages').querySelectorAll('.msg-act0').forEach(z => { z.hidden = false; });
+    const i = b.dataset.ouvrirRep; $('rz' + i).hidden = false; b.parentElement.hidden = true; $('rep' + i).focus(); });
+  $('lMessages').querySelectorAll('[data-fermer-rep]').forEach(b => b.onclick = () => { const i = b.dataset.fermerRep; $('rz' + i).hidden = true; $('rz' + i).previousElementSibling.hidden = false; });
   $('lMessages').querySelectorAll('[data-envoi]').forEach(b => b.onclick = async () => {
     const f = fils[+b.dataset.envoi], t = $('rep' + b.dataset.envoi).value.trim();
     if (!t) return toast('Écris ta réponse.');
@@ -3287,7 +3341,7 @@ function afficherAccueil() {
     ouvrirAnalyse(x.session_id, { aid: x.athlete_id, nom: x.athlete, titre: x.titre, date: x.date, apres: async () => { await chargerBase(); afficherAccueil(); } }); });
   // Cartes vides repliées : on ne voit que ce qui demande une action
   let pleines = 0;
-  ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide; if (!vide && id !== 'lRetours') pleines++; });
+  ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide || (!!fi && fi !== id); if (fi === 'lRetours' && id === 'lRetours' && !vide) c.open = true; if (!vide && id !== 'lRetours') pleines++; });
   $('toutVu').hidden = pleines > 0;
   document.querySelectorAll('#lMessages [data-fil]').forEach(a => a.addEventListener('click', () => { D.ouvrirFil = a.dataset.fil; }));
   document.querySelectorAll('#v-accueil .vu[data-a]').forEach(b => b.onclick = () => marquerVu(b.dataset.a, b.dataset.s));
@@ -3521,8 +3575,8 @@ async function majCoros() {
   let d; try { d = await call('/api/admin/coros'); } catch (e) { $('regCorosC').innerHTML = `<p class="muted">${/inconnue|404/i.test(e.message) ? 'Le serveur n’est pas à jour : mets en ligne le nouveau worker.' : esc(e.message)}</p>`; return; }
   { const q = x => x ? `${esc(new Date(x.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}${x.erreur ? ` · <b style="color:#c0281f">erreur : ${esc(x.erreur)}</b>` : x.envoyes != null ? ` · ${x.envoyes} rappel${x.envoyes > 1 ? 's' : ''} envoyé${x.envoyes > 1 ? 's' : ''}` : ''}` : '<b style="color:#c0281f">jamais lancé</b>';
     const vieux = x => !x || Date.now() - new Date(x.at) > 26 * 3600e3;
-    $('regCron').hidden = false;
-    $('regCronC').innerHTML = `<p style="margin-top:0"><b>Rappel de la veille</b> (vers 19 h) : ${q(d.cronVeille)}<br><b>Ajustements de la nuit</b> (vers 5 h) : ${q(d.cronNuit)}</p>
+    $('regCron').hidden = false; if (vieux(d.cronVeille) || vieux(d.cronNuit)) $('regCron').classList.remove('ferme');   // problème : la carte s'ouvre
+    $('regCronC').innerHTML = `<p style="margin-top:0"><b>Rappel du soir</b> (vers 19 h, programme du lendemain) : ${q(d.cronVeille)}<br><b>Ajustements de la nuit</b> (vers 5 h) : ${q(d.cronNuit)}</p>
       ${vieux(d.cronVeille) || vieux(d.cronNuit) ? `<div class="bandeau orange">Un envoi automatique n’a pas tourné depuis plus d’un jour. Dans Cloudflare › Workers › <b>prepa-api</b> › Settings › <b>Triggers</b> › Cron Triggers, il faut <b>deux</b> déclencheurs : <code>0 4 * * *</code> (nuit) et <code>0 18 * * *</code> (rappel de la veille, 19 h l’hiver, 20 h l’été).</div>` : ''}`; }
   $('regCorosC').innerHTML = `<p style="margin-top:0"><b>${d.relies}</b> athlète${d.relies > 1 ? 's ont' : ' a'} relié sa montre COROS (Profil › Connecter ma montre dans leur appli).</p>
     ${d.erreur ? `<div class="bandeau orange"><b>Dernier refus de COROS</b> (${esc(fmt(String(d.erreur.at).slice(0, 10)))}${d.erreur.seance ? ' · ' + esc(d.erreur.seance) : ''}) : ${esc(d.erreur.detail || '')}</div>` : ''}
@@ -3599,7 +3653,7 @@ function afficherAthletes() {
   $('athSous').textContent = `${tous.length} athlète${tous.length > 1 ? 's' : ''} · ${tous.filter(FILTRES_A[1][2]).length} en prépa · ${new Set(tous.filter(a => a.statut !== 'fini').map(a => a.race)).size} course${new Set(tous.filter(a => a.statut !== 'fini').map(a => a.race)).size > 1 ? 's' : ''} à venir`;
   $('athFiltres').innerHTML = FILTRES_A.map(([k, l, f]) => { const n = tous.filter(f).length; return `<button type="button" data-f="${k}" class="${k === filtreA ? 'on' : ''}${k === 'regarder' && n ? ' alerte' : ''}"><b>${n}</b><span>${l}</span></button>`; }).join('');
   $('athFiltres').querySelectorAll('button').forEach(b => b.onclick = () => { filtreA = b.dataset.f; afficherAthletes(); });
-  const tri = $('athTri').value = lsA.get('pc_athTri', 'priorite'), groupe = $('athGroupe').checked = lsA.get('pc_athGroupe', true);
+  const tri = $('athTri').value = lsA.get('pc_athTri', 'priorite'), groupe = $('athGroupe').checked = lsA.get('pc_athGroupe2', false);
   let L = chercheA(tous.filter(FILTRES_A.find(x => x[0] === filtreA)[2]), $('athRech').value);
   const cmp = { priorite: (a, b) => ordreA[a.statut] - ordreA[b.statut] || String(a.nom).localeCompare(String(b.nom)),
     nom: (a, b) => String(a.nom).localeCompare(String(b.nom)),
@@ -3621,7 +3675,7 @@ function afficherAthletes() {
   marquerDepuis();
 }
 $('athTri').onchange = () => { lsA.set('pc_athTri', $('athTri').value); afficherAthletes(); };
-$('athGroupe').onchange = () => { lsA.set('pc_athGroupe', $('athGroupe').checked); afficherAthletes(); };
+$('athGroupe').onchange = () => { lsA.set('pc_athGroupe2', $('athGroupe').checked); afficherAthletes(); };
 $('athRech').oninput = () => afficherAthletes();
 // Grand écran (iPad à l'horizontale, ordinateur) : la liste des athlètes reste à gauche
 const grandEcran = () => window.innerWidth >= 1100;
@@ -3719,6 +3773,9 @@ async function afficherVentes() {
     </tbody></table></div>
     <div class="carte lien-vente"><b>Ton lien de vente</b><p class="muted" style="margin:4px 0 10px">À partager sur ton site et tes réseaux : l’acheteur choisit sa course et son objectif, paie, et arrive directement sur son plan. 10 km 29 € · semi 34 € · marathon et trail court 39 € · trail long et backyard 49 €.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lienAchat" readonly value="${LIEN}" style="flex:1;min-width:220px"><button class="btn" id="btnCopieAchat" type="button" style="margin:0">Copier le lien</button></div></div>`;
+  // les outils (livre des recettes, lien de vente) vont dans leur onglet
+  $('lOutils').innerHTML = ''; $('lOutils').appendChild($('livreR')); $('lOutils').appendChild($('lVentes').querySelector('.lien-vente'));
+  ongletVentes();
   $('btnExpV').onclick = () => exporterVentes(V, $('expPer').value);
   $('btnVerifRemb').onclick = async () => { $('btnVerifRemb').disabled = true; try { const r = await call('/api/admin/remboursements', {}); toast(r.coupes.length ? `Accès coupé : ${r.coupes.join(', ')}` : 'Aucun nouveau remboursement dans Stripe.'); if (r.coupes.length) afficherVentes(); } catch (e) { toast(e.message); } $('btnVerifRemb').disabled = false; };
   $('lVentes').querySelectorAll('[data-couper]').forEach(b => b.onclick = async e => { e.stopPropagation();
@@ -3728,6 +3785,11 @@ async function afficherVentes() {
   $('lVentes').querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = () => { D.depuis = 'courses'; D.depuisCourse = null; location.hash = tr.dataset.href.slice(1); });
 }
 
+function ongletVentes(v) {
+  if (v) lsA.set('pc_vt', v); const cur = lsA.get('pc_vt', 'ventes');
+  document.querySelectorAll('#vtSeg [data-vt]').forEach(b => { b.classList.toggle('on', b.dataset.vt === cur); b.setAttribute('aria-selected', b.dataset.vt === cur); b.onclick = () => ongletVentes(b.dataset.vt); });
+  document.querySelectorAll('#v-ventes [data-vtp]').forEach(p => { p.hidden = p.dataset.vtp !== cur; });
+}
 // ---------- Nouvelle course ----------
 // Les cases s'adaptent au type de course
 const FORM = {
