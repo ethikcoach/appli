@@ -3353,9 +3353,9 @@ const PC = (() => {
     if (R.zones) {
       const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
       h += `<div class="an-bloc"><div class="an-t">Zones cardiaques <span>FC max ${R.fcmax} bpm${R.velo ? ' (à vélo)' : ''}</span></div>
-        <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
+        <div class="an-fc"><div><span>FC min</span><b>${R.hrMin != null ? R.hrMin + ' bpm' : '—'}</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax != null ? R.hrMax + ' bpm' : '—'}</b></div></div>
         ${noteFc(R)}${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
-    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
+    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin != null ? R.hrMin + ' bpm' : '—'}</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax != null ? R.hrMax + ' bpm' : '—'}</b></div></div></div>`;
     // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
     if (serie && serie.length > 5) h += graphiquesHTML(R, serie, opt.vma);
     // répétitions / tours

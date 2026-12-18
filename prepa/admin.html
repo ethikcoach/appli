@@ -399,6 +399,9 @@
   .ligne-w > .ligne { flex-basis: auto !important; min-width: 0; }
   .ligne-w > .vu { margin: 0 !important; width: 38px; height: 38px; padding: 0; font-size: 0; display: grid; place-items: center; border-radius: 50%; }
   .ligne-w > .vu::before { content: '✓'; font-size: 17px; font-weight: 800; }
+  .ligne-w > .vu.valider-l { width: auto; height: auto; padding: 8px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; white-space: nowrap; } .ligne-w > .vu.valider-l::before { content: none; }
+  .btn.valider { background: #3fa34d; border-color: #3fa34d; color: #fff; }
+  @media (max-width: 600px) { #lAnalyses .ligne-w { flex-wrap: wrap !important; } #lAnalyses .ligne-w > .ligne { flex-basis: 100% !important; } #lAnalyses .ligne-w > .vu.valider-l { margin: -4px 0 10px 42px !important; } }
   .ligne-w > .btn.petit { margin: 0 !important; padding: 7px 10px; font-size: 13px; }
   .msg-act0 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 0 4px; }
   .msg-act0 .vu.txt { font-size: 13px; }
@@ -707,7 +710,7 @@
   <label for="dAnNote" style="font-weight:600;display:block;margin-top:6px">Ton commentaire sur cette séance <span class="muted" style="font-weight:400">(il le voit sous l’analyse)</span></label>
   <textarea id="dAnNote" placeholder="ex. Belles répétitions, la dérive en fin de sortie longue montre qu’il faut boire plus tôt."></textarea>
   <div class="reps" data-pour="dAnNote"></div>
-  <div class="actions"><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn second danger" id="dAnSup" type="button" hidden>Effacer mon commentaire</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+  <div class="actions"><button class="btn valider" id="dAnVal" type="button" hidden>✓ Valider, rien à signaler</button><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn second danger" id="dAnSup" type="button" hidden>Effacer mon commentaire</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <div class="msg" id="mDAn"></div>
 </div></dialog>
 <dialog id="dRep" class="large"><div class="in">
@@ -2714,9 +2717,9 @@ const PC = (() => {
     if (R.zones) {
       const tot = R.zones.reduce((a, b) => a + b, 0) || 1;
       h += `<div class="an-bloc"><div class="an-t">Zones cardiaques <span>FC max ${R.fcmax} bpm${R.velo ? ' (à vélo)' : ''}</span></div>
-        <div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div>
+        <div class="an-fc"><div><span>FC min</span><b>${R.hrMin != null ? R.hrMin + ' bpm' : '—'}</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax != null ? R.hrMax + ' bpm' : '—'}</b></div></div>
         ${noteFc(R)}${R.zones.map((sec, i) => { const z = i + 1, p = Math.round(sec / tot * 100); return `<div class="an-z"><span>Z${z}</span><i><b style="width:${p}%;background:${ZC[z]}"></b></i><em>${sec < 30 ? '–' : sec < 60 ? '<1 min' : sec >= 3600 ? Math.floor(sec / 3600) + ' h ' + String(Math.round(sec % 3600 / 60)).padStart(2, '0') : Math.round(sec / 60) + ' min'}</em><strong>${p} %</strong></div>`; }).join('')}</div>`;
-    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin} bpm</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax} bpm</b></div></div></div>`;
+    } else if (R.hrMoy) h += `<div class="an-bloc">${noteFc(R)}<div class="an-fc"><div><span>FC min</span><b>${R.hrMin != null ? R.hrMin + ' bpm' : '—'}</b></div><div><span>FC moyenne</span><b>${R.hrMoy} bpm</b></div><div><span>FC max</span><b>${R.hrMax != null ? R.hrMax + ' bpm' : '—'}</b></div></div></div>`;
     // graphiques : parcours, altitude et vitesse ascensionnelle, allure (ou vitesse), fréquence cardiaque
     if (serie && serie.length > 5) h += graphiquesHTML(R, serie, opt.vma);
     // répétitions / tours
@@ -3353,10 +3356,10 @@ function afficherAccueil() {
       <span class="titre">${esc(x.athlete)} · ${esc(x.titre)}</span> <span class="muted">· ${x.date ? fmt(x.date) : ilya(x.at)}</span><br>
       <span class="muted">${[duree(x.duree), x.dist ? String(Math.round(x.dist / 100) / 10).replace('.', ',') + ' km' : '', x.dplus > 30 ? x.dplus + ' m D+' : '', x.hrMoy ? 'FC ' + x.hrMoy : '', allure(x), x.derive != null && x.derive >= 5 ? 'dérive ' + String(x.derive).replace('.', ',') + ' %' : ''].filter(Boolean).join(' · ')}</span>
       ${(x.raisons || []).map(r => `<span class="pil orange">${esc(r.txt)}</span>`).join(' ')}</span><span class="fl">›</span></button>
-      <button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}">✓ Vu</button></div>`).join('')
+      <button class="vu valider-l" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.cle)}" title="Séance regardée : elle sort de la liste">✓ Valider</button></div>`).join('')
     || '<div class="vide">Aucune analyse en attente.</div>';
   $('lAnalyses').querySelectorAll('[data-an-ouvrir]').forEach(b => b.onclick = () => { const x = su.analyses[+b.dataset.anOuvrir];
-    ouvrirAnalyse(x.session_id, { aid: x.athlete_id, nom: x.athlete, titre: x.titre, date: x.date, apres: async () => { await chargerBase(); afficherAccueil(); } }); });
+    ouvrirAnalyse(x.session_id, { aid: x.athlete_id, nom: x.athlete, titre: x.titre, date: x.date, cle: x.cle, apres: async () => { await chargerBase(); afficherAccueil(); } }); });
   // Cartes vides repliées : on ne voit que ce qui demande une action
   let pleines = 0;
   ['lDouleurs', 'lMessages', 'lForme', 'lAnalyses', 'lSilence', 'lRetours'].forEach(id => { const c = $(id).closest('.carte'), vide = !$(id).querySelector('.ligne, .msg-bloc'); c.hidden = vide || (!!fi && fi !== id); if (fi === 'lRetours' && id === 'lRetours' && !vide) c.open = true; if (!vide && id !== 'lRetours') pleines++; });
@@ -3388,8 +3391,14 @@ async function ouvrirAnalyse(sid, o) {
     $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie, { vma }); $('dAnNote').value = r.coach || ''; $('dAnSup').hidden = !r.coach;
     $('dAnSup').onclick = () => { if (!confirm('Effacer ton commentaire sur cette séance ?')) return; $('dAnNote').value = ''; $('dAnSup').hidden = true; $('dAnOk').click(); };
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+  $('dAnVal').hidden = !o.cle;
+  $('dAnVal').onclick = async () => {
+    try { await call('/api/admin/vu', { athlete_id: A.athlete.id, session_id: o.cle }); $('dAn').close(); toast('Séance validée : elle sort de « Séances à regarder ».', 'Annuler', () => marquerVu(A.athlete.id, o.cle, true)); if (o.apres) o.apres(); }
+    catch (e) { msg('mDAn', e.message, true); }
+  };
   $('dAnOk').onclick = async () => {
-    try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value }); msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null;
+    try { await call('/api/admin/activite/coach', { athlete_id: A.athlete.id, session_id: sid, text: $('dAnNote').value });
+      if (o.cle && $('dAnNote').value.trim()) await call('/api/admin/vu', { athlete_id: A.athlete.id, session_id: o.cle }).catch(() => {});   // commentée = regardée msg('mDAn', $('dAnNote').value.trim() ? 'Enregistré : il est prévenu.' : 'Commentaire retiré.'); if (A.activites && A.activites[sid]) A.activites[sid].coach = $('dAnNote').value.trim() || null;
       if (o.apres) { setTimeout(() => { if ($('dAn').open) $('dAn').close(); o.apres(); }, 700); } }
     catch (e) { msg('mDAn', e.message, true); }
   };
