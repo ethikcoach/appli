@@ -3393,7 +3393,7 @@ async function ouvrirAnalyse(sid, o) {
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   $('dAnVal').hidden = !o.cle;
   $('dAnVal').onclick = async () => {
-    try { await call('/api/admin/vu', { athlete_id: A.athlete.id, session_id: o.cle }); $('dAn').close(); toast('Séance validée : elle sort de « Séances à regarder ».', 'Annuler', () => marquerVu(A.athlete.id, o.cle, true)); if (o.apres) o.apres(); }
+    try { await call('/api/admin/vu', { athlete_id: A.athlete.id, session_id: o.cle }); $('dAn').close(); toast('Séance validée : elle sort de « Séances à regarder ».', 'Annuler', () => marquerVu(A.athlete.id, o.cle, true)); if (o.apres) o.apres(); if (!o.aid) chargerBase().then(() => afficherAccueil()).catch(() => {}); }
     catch (e) { msg('mDAn', e.message, true); }
   };
   $('dAnOk').onclick = async () => {
@@ -3971,7 +3971,7 @@ async function afficherAthlete(id) {
       : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
       : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Week-end, indispo' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
       : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
-    + (P.depassements || []).filter(d => d.date >= addJ(t, -7) && d.coach !== false).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
+    + (P.depassements || []).filter(d => d.date >= addJ(t, -7) && d.coach !== false && !(r.vus || []).includes('an-' + d.sid) && !((r.activites || {})[d.sid] || {}).coach).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
     + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
@@ -4031,18 +4031,20 @@ async function afficherAthlete(id) {
   // Ses analyses : les plus récentes d'abord, celles sans ton commentaire signalées
   const ACT = r.activites || {}, ids = Object.keys(ACT).sort((x, y) => String(ACT[y].date || '').localeCompare(String(ACT[x].date || '')));
   const nbMsgS = sid => (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === sid).length;
-  const RAIS = {}; ids.forEach(id => { const x = all.find(z => z.id === id); RAIS[id] = PC.aRegarder(x, ACT[id], F[id], nbMsgS(id)); });
+  // séance validée (« ✓ Valider ») : plus à regarder
+  const VAL = new Set(r.vus || []), valide = id => VAL.has('an-' + id);
+  const RAIS = {}; ids.forEach(id => { const x = all.find(z => z.id === id); RAIS[id] = valide(id) ? [] : PC.aRegarder(x, ACT[id], F[id], nbMsgS(id)); });
   $('aAnalyses').innerHTML = ids.length ? `<div class="carte"><h2>${sym('stats')} Ses séances analysées <span class="muted" style="font-weight:400;font-size:13px">(${ids.length})</span></h2>${ids.slice(0, 8).map(id => { const R = ACT[id], m = Math.round((R.duree || 0) / 60);
       return `<button class="an-l" type="button" data-an="${esc(id)}"><span class="ico bleu">${sym('stats')}</span><span class="corps"><b>${esc(R.titre || 'Séance')}</b> <span class="muted">· ${R.date ? fmt(R.date) : ''}</span><br>
         <span class="muted">${[m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min', R.dist ? String(Math.round(R.dist / 100) / 10).replace('.', ',') + ' km' : '', R.hrMoy ? 'FC ' + R.hrMoy : ''].filter(Boolean).join(' · ')}</span>
-        ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil gris">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : RAIS[id].length ? ` <span class="pil orange" title="${esc(RAIS[id].map(x => x.txt).join(' · '))}">À regarder · ${esc(RAIS[id][0].txt)}${RAIS[id].length > 1 ? ' +' + (RAIS[id].length - 1) : ''}</span>` : ' <span class="pil gris">Rien à signaler</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
-  $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { apres: () => afficherAthlete(id) }));
+        ${R.verdict && R.verdict.k === 'moins' ? '<span class="pil gris">Hors zone / plus court</span>' : R.verdict && R.verdict.k === 'ok' ? '<span class="pil vert">Comme prévu</span>' : ''}${R.coach ? ' <span class="pil vert">Commenté ✓</span>' : valide(id) ? ' <span class="pil vert">Validé ✓</span>' : RAIS[id].length ? ` <span class="pil orange" title="${esc(RAIS[id].map(x => x.txt).join(' · '))}">À regarder · ${esc(RAIS[id][0].txt)}${RAIS[id].length > 1 ? ' +' + (RAIS[id].length - 1) : ''}</span>` : ' <span class="pil gris">Rien à signaler</span>'}</span><span class="fl">›</span></button>`; }).join('')}</div>` : '';
+  $('aAnalyses').querySelectorAll('[data-an]').forEach(b => b.onclick = () => ouvrirAnalyse(b.dataset.an, { cle: RAIS[b.dataset.an] && RAIS[b.dataset.an].length && !ACT[b.dataset.an].coach ? 'an-' + b.dataset.an : null, apres: () => afficherAthlete(id) }));
   document.querySelectorAll('#aPlan [data-edit]').forEach(b => b.onclick = () => ouvrirEdit(b.dataset.edit));
   $('dEditType').innerHTML = '<option value="">— garder le même type —</option>' + Object.entries(r.types || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
   if (D.ouvrirFil) { D.ouvrirFilVu = true; const sid = D.ouvrirFil; D.ouvrirFil = null; const sd = document.querySelector(`#aPlan [data-fil="${CSS.escape(sid)}"]`); if (sd) { sd.closest('details').open = true; sd.scrollIntoView({ block: 'center' }); } ouvrirFil(sid); }
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
   afficherMsgsAthlete();
-  const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.entries(r.activites || {}).filter(([id, R]) => !R.coach && PC.aRegarder((P.weeks || []).flatMap(w => w.sessions).find(z => z.id === id), R, F[id], (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === id).length).length).length;
+  const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.entries(r.activites || {}).filter(([id, R]) => !R.coach && !(r.vus || []).includes('an-' + id) && PC.aRegarder((P.weeks || []).flatMap(w => w.sessions).find(z => z.id === id), R, F[id], (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === id).length).length).length;
   if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="messages">Lire</button></div>`);
   $('aoNbMsg').hidden = !nonLus; $('aoNbMsg').textContent = nonLus;
   $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à regarder' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
