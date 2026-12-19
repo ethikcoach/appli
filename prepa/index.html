@@ -982,7 +982,7 @@
     </div>
     <div class="carte achat-cta">
       <b>Pas de code ?</b>
-      <p class="muted" style="margin:4px 0 10px">Achète ton plan pour la course de ton choix : 10 km, semi, marathon, trail ou backyard.</p>
+      <p class="muted" style="margin:4px 0 10px">Achète ton plan pour la course de ton choix : premier 5 km, 10 km, semi, marathon, trail, backyard ou HYROX.</p>
       <button class="btn second" id="btnVersAchat" type="button">Acheter mon plan</button>
     </div>
     <button class="lien" id="btnDemo" type="button" hidden>Tester en mode démo</button>
@@ -4510,8 +4510,17 @@ function majAchat(nouveau) {
   $('aCadeau').hidden = !cad; $('aCourse').hidden = cad; $('aTypeL').textContent = cad ? 'Le plan à offrir' : 'Ta course';
   $('aType').disabled = !!(REM && REM.type);
   $('aObjR').hidden = !OB; $('aObjT').hidden = !TN; $('aObjB').hidden = !by; $('aDepB').hidden = !by;
-  $('aDist').hidden = !TN && !by;
-  { const deb = t === 'debut5k'; document.querySelector('label[for=aNom]').textContent = deb ? 'Nom de ta course (ou « Mon premier 5 km »)' : 'Nom de la course'; document.querySelector('label[for=aDate]').textContent = deb ? 'Date de ton 5 km : une course, ou le jour que tu te fixes' : 'Date de la course'; if (deb && !$('aNom').value) $('aNom').value = 'Mon premier 5 km'; }
+  $('aDist').hidden = !TN && !by; $('aDist').style.display = !TN && !by ? 'none' : '';   // .grille2 en grille passe sinon outre « hidden »
+  { const deb = t === 'debut5k', hx = t === 'hyrox';
+    document.querySelector('label[for=aNom]').textContent = deb ? 'Nom de ta course (ou « Mon premier 5 km »)' : hx ? 'Ta compétition HYROX' : 'Nom de la course';
+    $('aNom').placeholder = deb ? 'Mon premier 5 km' : hx ? 'ex. HYROX Paris' : 'ex. Trail des Givrés';
+    document.querySelector('label[for=aDate]').textContent = deb ? 'Date de ton 5 km : une course, ou le jour que tu te fixes' : hx ? 'Date de la compétition' : 'Date de la course';
+    if (deb && !$('aNom').value) $('aNom').value = 'Mon premier 5 km';
+    if (!deb && $('aNom').value === 'Mon premier 5 km') $('aNom').value = '';
+    let ex = $('aTypeTxt'); if (!ex) { ex = document.createElement('p'); ex.id = 'aTypeTxt'; ex.className = 'muted'; ex.style.marginTop = '4px'; $('aType').insertAdjacentElement('afterend', ex); }
+    ex.textContent = hx ? 'Open (solo) ou Doubles, en salle équipée ou à la maison : tu choisis juste après le paiement, dans ton questionnaire. Plan de 8 à 14 semaines selon la date.'
+      : deb ? 'Pour commencer à courir : alternance course et marche, tout au ressenti. Ton point de départ (8, 10 ou 12 semaines) se choisit dans le questionnaire.' : '';
+    ex.hidden = !ex.textContent; }
   $('aKmL').textContent = by ? 'Longueur de la boucle (km)' : 'Distance (km)'; $('aDpL').textContent = by ? 'D+ par boucle (m)' : 'D+ (m)';
   if (nouveau || $('aObj').dataset.t !== t) {
     $('aObj').dataset.t = t;
@@ -6325,7 +6334,7 @@ function renderDemarrer() {
 // ===== Visite guidée : quelques bulles sur les endroits importants =====
 const VISITE = [
   { sel: '#pHello', onglet: 'accueil', t: 'Tes chiffres', p: 'Le compte à rebours, ta forme (et sa courbe) et ton chrono estimé. Touche un chiffre pour en voir le détail.' },
-  { sel: '#pJournee', onglet: 'accueil', t: 'Ta journée', p: 'Tout ce qu’il y a à faire aujourd’hui : ta forme du matin (10 secondes), ta séance, puis « J’ai fait ma séance » pour donner ton ressenti. En bas : ce qui t’attend demain.' },
+  { sel: '#pJournee', onglet: 'accueil', t: 'Ta journée', p: 'Tout ce qu’il y a à faire aujourd’hui : ta forme du matin (10 secondes), ta séance, puis « ✓ Je l’ai faite » pour donner ton ressenti. En bas : ce qui t’attend demain.' },
   { sel: '.imprevu', onglet: 'accueil', t: 'Un imprévu ?', p: 'Malade, vacances, week-end pris, course préparatoire, séance faite en dehors du plan : c’est ici. Ton plan se réorganise tout seul.' },
   { sel: '#barreBas [data-o="plan"]', onglet: 'accueil', t: 'Mon plan', p: 'Toutes tes semaines, la vue d’ensemble de la prépa et tes stats (courbe de forme).', bas: true },
   { sel: '#barreBas [data-o="messages"]', onglet: 'accueil', t: 'Messages', p: 'Écris à Benoît quand tu veux. Ses réponses arrivent ici, et en notification si tu as activé les rappels.', bas: true },
@@ -6796,20 +6805,20 @@ const AIDE = [
     <p><b>3. Installe l’appli sur ton écran d’accueil</b> : c’est indispensable pour les rappels sur iPhone.</p>
     <ul><li><b>iPhone / iPad</b> : dans Safari, touche Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».</li>
     <li><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ul>
-    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : chaque soir vers 19 h le programme du lendemain (séance, repos ou absence), et quand Benoît te répond.</p>
+    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : chaque soir vers 19 h le programme du lendemain (séance, repos ou absence), et quand Benoît te répond. Sans notifications, le rappel du soir arrive <b>par e-mail</b> (désactivable au même endroit).</p>
     <p><button class="btn second" type="button" data-visite>Faire la visite guidée</button></p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
-    <p>C’est ton écran de chaque jour. Tu y trouves, de haut en bas :</p>
-    <ul><li><b>L’encart du haut</b> : le compte à rebours jusqu’à ta course (l’anneau autour montre l’avancée de ta prépa), la distance, le dénivelé et ton objectif, <b>ta forme</b> (en travail, équilibre, pic de forme, surcharge… touche-la pour voir la courbe), et <b>cette semaine</b> : le temps fait sur le temps prévu et les minutes d’intensité (Z4-Z5) faites sur celles prévues (vert = dans le plan, orange = en avance, rouge = au-dessus). Touche la forme ou la semaine pour voir le détail dans tes stats ; le reste de l’encart ouvre aussi tes stats.</li>
-    <li><b>Une alerte rouge</b> si une séance ou ta semaine a nettement dépassé ce qui était prévu (voir « Montre connectée et séances faites »). Touche « Compris » pour la fermer.</li>
+    <p>C’est ton écran de chaque jour, centré sur <b>la journée</b>. De haut en bas :</p>
+    <ul><li><b>Tes trois chiffres</b> : le compte à rebours jusqu’à ta course, <b>ta forme</b> avec sa courbe des 3 dernières semaines (en travail, équilibre, au top…), et ton <b>chrono estimé</b> (ou, sans chrono, tes séances faites de la semaine). Touche un chiffre pour le détail.</li>
+    <li><b>Les alertes</b> quand il y en a : charge trop haute, douleur, séance au-dessus du prévu, bilan de la semaine (le dimanche et le lundi).</li>
     <li><b>Ta forme du matin</b> (voir la rubrique dédiée).</li>
-    <li><b>La séance du jour</b> : touche-la pour la voir en détail, « J’ai fait ma séance » pour la noter, « Un imprévu ? Déplacer cette séance » pour la changer de jour. Une fois faite, « Séance notée · voir l’analyse » ouvre directement son analyse.</li>
-    <li><b>Ajouter une séance faite</b> : importe le fichier d’une séance, même faite en dehors du plan.</li>
-    <li><b>La météo du jour</b>, avec une illustration du temps qu’il fera, et ses conseils, si tu les as activés.</li>
-    <li><b>À venir</b> : tes prochaines séances.</li>
-    <li><b>Le bilan de ta semaine</b>, le dimanche et le lundi.</li>
-    <li><b>Le mot de Benoît</b>, replié après la première lecture : touche-le pour le relire.</li></ul>
-    <p>Les jours de repos, l’écran te le dit : le repos fait partie du plan, c’est là que ton corps progresse.</p>` },
+    <li><b>La séance du jour, en grand</b> : son profil en barres colorées par zone, à quoi elle sert, « Détail » et « ✓ Je l’ai faite ». Dessous, <b>« Pas au top ? »</b> (voir « Douleur, maladie, imprévu ») et « Déplacer ».</li>
+    <li><b>Une séance reçue de ta montre</b> s’affiche en une ligne dans la carte : « C’était ça ? » la range sur la séance du jour ; sinon elle compte comme séance en plus du plan.</li>
+    <li><b>Une fois la séance faite</b>, la carte passe en vert : le prévu et le réalisé côte à côte, ton effort et ton ressenti. Pas encore noté ? Le bouton devient « Noter mon ressenti ».</li>
+    <li><b>Le mot de Benoît ou le conseil du jour</b> : quand Benoît t’écrit ou commente une séance, son mot s’affiche ici avec « Nouveau ». Sinon, un <b>conseil du jour automatique</b>, choisi selon ta séance, ta phase de prépa, ta forme et le lendemain.</li>
+    <li><b>La météo de la séance</b> et ses conseils, si tu les as activés. Par forte chaleur, tes allures sont recalculées (route) ou la consigne passe au cœur (trail).</li>
+    <li><b>Demain</b> : ta prochaine séance, en une ligne. Toute la semaine est dans Mon plan.</li></ul>
+    <p>Les jours de repos, la carte « On récupère » te le dit : le repos fait partie du plan, c’est là que ton corps progresse.</p>` },
   { id: 'matin', ico: 'soleil', t: 'Ta forme du matin', h: `
     <p>Chaque matin, 4 lignes : <b>sommeil, fatigue, courbatures, stress</b>. Pour chacune, touche le visage qui te correspond : du plus souriant (tout va bien) au plus triste (ça ne va pas du tout). 10 secondes suffisent.</p>
     <p><b>Chaque ligne compte</b> : tu peux très bien dormir et avoir de grosses courbatures. Si une ligne est au plus bas, si deux lignes sont mauvaises, ou si ça dure deux matins de suite, <b>ton plan s’adapte tout seul</b> : la séance intense du jour est remplacée par une séance facile, et Benoît est prévenu.</p>
@@ -6817,11 +6826,16 @@ const AIDE = [
     <p>Option : <b>Profil › Suivi du cycle</b> ajoute « Règles aujourd’hui ? », pour voir l’effet de ton cycle sur ta forme. Facultatif et visible seulement par toi et Benoît.</p>` },
   { id: 'plan', ico: 'agenda', t: 'Mon plan', h: `
     <p>Trois vues, en haut de l’écran :</p>
-    <ul><li><b>Semaine</b> : les séances de la semaine, jour par jour. Glisse vers la gauche ou la droite pour changer de semaine. La barre « Semaine x sur y » montre où tu en es.</li>
+    <ul><li><b>Semaine</b> : les séances de la semaine, <b>une ligne par jour</b>. Les flèches ‹ › ou les pastilles S1, S2… changent de semaine. En haut, quatre compteurs (<b>faites, à faire, manquées, en plus</b>) et un filtre « Tout / À faire / Faites / En plus ».</li>
     <li><b>Ensemble</b> : tout ton plan en calendrier, avec les <b>phases</b> (Fondations, Développement, Spécifique, Affûtage) et les semaines allégées.</li>
-    <li><b>Stats</b> : le <b>volume et l’intensité</b> de cette semaine et de la semaine dernière (temps fait / prévu, minutes en Z4-Z5 faites / prévues, part du temps en Z1-Z2 ; vert = dans le plan, orange = en avance sur le prévu à ce jour, rouge = au-dessus), séances faites, temps d’entraînement, ta forme jusqu’au jour J, ta VMA, ta forme du matin.</li></ul>
-    <p><b>Les couleurs d’une séance passée</b> : vert = faite comme prévu ; orange = plus courte ou plus dure que prévu ; rouge = manquée. Une analyse disponible est signalée par ${sym('stats')}.</p>
+    <li><b>Stats</b> : ton <b>chrono estimé</b> (d’après ton chrono récent ou ton test VMA en route, en km-effort en trail, avec une fourchette), ta <b>forme jusqu’au jour J</b> avec une phrase qui la replace dans ta prépa, le volume et l’intensité, tes ressentis, ta charge et tes badges.</li></ul>
+    <p><b>La pastille à droite de chaque séance</b> dit tout : <b>✓ vert</b> = faite ; <b>! orange</b> = plus courte ou plus dure que prévu ; <b>✕ rouge</b> = manquée ; <b>cercle lime</b> = à faire aujourd’hui ; <b>cercle gris</b> = à venir ; <b>+ turquoise</b> en pointillés = séance faite en plus du plan. Le renfo et la récup sont en lignes plus discrètes.</p>
     <p>Une <b>semaine allégée</b> revient régulièrement : moins de volume pour assimiler le travail. Ne la « rattrape » pas, elle est faite pour ça.</p>` },
+  { id: 'plans', ico: 'drapeau', t: 'Les plans : du premier 5 km au HYROX', h: `
+    <ul><li><b>10 km, semi, marathon</b> : un objectif de temps, des allures calculées depuis un chrono récent ou un test VMA.</li>
+    <li><b>Trail court, trail long, backyard</b> : finir dans de bonnes conditions, avec le dénivelé de ta course et, en backyard, ton nombre de boucles.</li>
+    <li><b>Premier 5 km</b> : pour commencer à courir. Ton point de départ (je ne cours pas, je marche régulièrement, je cours déjà un peu) fixe la durée : 12, 10 ou 8 semaines. 2 ou 3 séances par semaine en <b>alternance course et marche</b>, tout au ressenti : pendant la course, tu dois pouvoir parler (effort 3-4 sur 10). Les temps de course s’allongent chaque semaine jusqu’à 25-30 minutes sans t’arrêter. La séance guidée annonce chaque changement course / marche.</li>
+    <li><b>HYROX</b> : 8 × (1 km de course + 1 atelier). Tu choisis ta catégorie (Open ou Doubles) et ton lieu d’entraînement (salle équipée, ou maison avec des équivalents sans machine). Le plan mêle course au rythme HYROX, force, ateliers en technique, <b>courses compromises</b> (1 km juste après un atelier) et deux <b>simulations</b>. Vérifie les charges de ta catégorie dans le règlement de ta course.</li></ul>` },
   { id: 'seance', ico: 'course', t: 'Lire et faire une séance', h: `
     <p>Une séance est découpée en <b>blocs</b> (échauffement, corps de séance, retour au calme). Chaque bloc donne sa durée, sa <b>zone</b> (Z1 à Z5, voir « Zones et intensité ») et, si tu as renseigné ta FC max ou un chrono, ta fourchette de <b>fréquence cardiaque</b> et d’<b>allure</b>.</p>
     <ul><li><b>${sym('montre')} Montre connectée</b> (Garmin, COROS ; Suunto bientôt) : tes séances arrivent toutes seules sur ta montre. Voir « Montre connectée et séances faites ».</li>
@@ -6831,7 +6845,7 @@ const AIDE = [
     <li><b>Une séance de côtes ou de trail</b> précise le dénivelé à chercher : adapte avec le terrain que tu as près de chez toi.</li></ul>
     <p>L’<b>effort perçu</b> (RPE) va de 1 (très facile) à 10 (maximal) : il compte autant que la montre.</p>` },
   { id: 'noter', ico: 'ok', t: 'Noter ma séance', h: `
-    <p>Après chaque séance, dans <b>Noter ma séance</b> (ou « J’ai fait ma séance » sur Aujourd’hui) :</p>
+    <p>Après chaque séance, dans <b>Noter ma séance</b> (ou « ✓ Je l’ai faite » sur Aujourd’hui) :</p>
     <ul><li><b>Faite / Pas faite</b>, ta <b>durée réelle</b>, ton <b>effort perçu</b> et ton ressenti.</li>
     <li><b>Une douleur ?</b> Coche-la, indique où et à combien : ton plan s’allège tout seul et Benoît est prévenu (voir « Douleur, maladie, imprévu »).</li>
     <li><b>Mon carnet</b> : tes notes pour toi (sensations, parcours, météo…). Benoît n’est pas prévenu.</li>
@@ -6871,7 +6885,8 @@ const AIDE = [
     <ul><li><b>Douleur</b> : signale-la en notant ta séance. Le plan s’allège automatiquement quelques jours (séances raccourcies ou remplacées par du vélo si tu en fais) et Benoît est prévenu. Quand ça va mieux, touche « Ça va mieux : remettre le plan normal ». Une douleur forte ou qui dure : arrête et écris à Benoît.</li>
     <li><b>Week-end, vacances, déplacement</b> : <b>Profil › Je ne peux pas m’entraîner</b>, avec les dates (ou dès le questionnaire si tu les connais). Pour une absence de quelques jours, ta sortie longue ou ta séance clé prend la place d’un footing de la même semaine, sans coller deux séances dures ; c’est le footing qui saute. Si ce n’est pas possible, la séance est simplement mise de côté : ne cherche pas à la rattraper.</li>
     <li><b>Malade, blessé, longues vacances</b> : même endroit. Les séances sont mises de côté, puis la reprise se fait en douceur (quelques jours sans intensité).</li>
-    <li><b>Un jour qui ne va pas</b> : sur la séance, « Un imprévu ? Déplacer cette séance » propose les jours possibles de la semaine.</li>
+    <li><b>Pas au top aujourd’hui ?</b> Sous la séance du jour : « Je suis fatigué(e) » (la séance intense devient un footing, une séance facile est raccourcie), « J’ai mal quelque part » (repos ou marche, Benoît est prévenu) ou « Je n’ai pas le temps » (version courte, 20 à 60 min). Tu peux annuler.</li>
+    <li><b>Un jour qui ne va pas</b> : sous la séance du jour, « Déplacer » propose les jours possibles de la semaine.</li>
     <li><b>Une course avant ton objectif</b> : <b>Profil › Mes courses préparatoires</b>. Le plan prévoit un allègement avant et une récupération après.</li></ul>` },
   { id: 'benoit', ico: 'message', t: 'Écrire à Benoît', h: `
     <ul><li><b>Sur une séance</b> : « Besoin de Benoît ? » propose « Un problème » et « Un doute, une question ». Benoît reçoit ton message avec la séance concernée.</li>
@@ -6894,7 +6909,7 @@ const AIDE = [
     <ul><li><b>Mon plan dans mon agenda</b> (Profil) : toutes tes séances dans le calendrier de ton iPhone, Google Agenda ou Outlook. L’agenda se met à jour tout seul quand ton plan change (parfois avec quelques heures de décalage).</li>
     <li><b>Conseils météo</b> (Profil, ou la proposition sur Aujourd’hui) : avec ta position ou ta ville, la météo de tes séances des 15 prochains jours et des conseils (chaleur, froid, pluie, vent, meilleur créneau). Ta position reste sur ton téléphone ; seule une position arrondie est envoyée au service météo.</li>
     <li><b>Affichage</b> : clair, sombre, ou automatique selon ton téléphone.</li>
-    <li><b>Rappels (notifications)</b> : chaque soir le programme du lendemain, et les réponses de Benoît.</li></ul>` },
+    <li><b>Rappels (notifications)</b> : chaque soir le programme du lendemain, et les réponses de Benoît. Sans notifications, le même rappel par e-mail : décoche « Sinon, par mail » pour l’arrêter.</li></ul>` },
   { id: 'partage', ico: 'cadeau', t: 'Parrainer ou offrir', h: `
     <ul><li><b>Ton code de parrainage</b> (Profil › Parrainer ou offrir) : ton ami a -20 % sur son plan, et tu reçois un bon de réduction pour le tien. Au 3e parrainage dans l’année, ton prochain plan est offert.</li>
     <li><b>Offrir un plan</b> : sur la page d’achat, choisis « À offrir ». La personne reçoit une carte cadeau avec un code, valable un an.</li>
@@ -6909,6 +6924,7 @@ const AIDE = [
     <p><b>Une séance renfo ne s’ouvre pas.</b> Elle s’ouvre dans Safari ou Chrome. Si un ancien accès à l’appli Ethik’Coach bloque, essaie dans une fenêtre de navigation privée, puis écris à Benoît.</p>
     <p><b>Mon fichier de montre est refusé.</b> Il faut le fichier d’origine de la séance (.FIT de préférence, ou .GPX/.TCX), pas une capture d’écran. La date du fichier doit correspondre à la séance (à 2 jours près, sinon l’appli te demande confirmation).</p>
     <p><b>Mon agenda n’affiche pas les changements.</b> Les agendas se mettent à jour toutes les quelques heures. Sur iPhone : Réglages › Calendrier › Comptes › Calendriers abonnés pour régler la fréquence.</p>
+    <p><b>Je reçois le rappel par e-mail et je n’en veux pas.</b> Active les notifications (le rappel passe alors en notification), ou décoche « Sinon, par mail » dans Profil › Rappels, ou touche « ne plus recevoir ce mail » en bas de l’e-mail.</p>
     <p><b>Mon code ne marche pas.</b> Vérifie les tirets et les lettres (O et 0). Un code déjà activé sur un autre téléphone fonctionne toujours : c’est le même plan.</p>
     <p><b>L’appli semble bloquée ou pas à jour.</b> Ferme-la complètement et rouvre-la. Sans réseau, tes retours sont gardés et envoyés dès que la connexion revient.</p>
     <p>Toujours bloqué ? <b>Écris à Benoît</b> depuis l’onglet Messages, avec une capture d’écran si possible.</p>` },
