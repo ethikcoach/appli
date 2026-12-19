@@ -396,6 +396,22 @@
   .bulle small { display: block; font-size: 11.5px; opacity: .7; margin-top: 3px; }
   .bulle.athlete { background: #eef0ea; margin-left: auto; }
   .bulle.coach { background: #e6f1d4; }
+  .but-seance { display: flex; gap: 10px; align-items: flex-start; background: var(--vert-clair); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; line-height: 1.4; color: var(--texte); }
+  .but-seance b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--vert); margin-bottom: 2px; }
+  .pas-top { display: block; width: 100%; margin-top: 8px; background: none; border: 1.5px dashed var(--bord); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 14.5px; color: var(--texte); cursor: pointer; text-align: center; }
+  .pas-top.actif { border-style: solid; border-color: #f5a142; background: rgba(245,161,66,.12); text-align: left; }
+  .pas-top.actif u { float: right; }
+  .pt-choix { display: grid; gap: 8px; margin: 12px 0; }
+  .pt-choix button { display: flex; gap: 12px; align-items: center; text-align: left; background: var(--gris-clair); color: var(--texte); border: 1px solid var(--bord); border-radius: 14px; padding: 12px 14px; font: inherit; cursor: pointer; }
+  .pt-choix button b { color: var(--texte); }
+  .pt-choix button span { font-size: 13px; color: var(--gris); display: block; }
+  .pt-min { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pt-min button { flex: 1; min-width: 60px; padding: 10px; border-radius: 10px; border: 1px solid var(--bord); background: var(--gris-clair); color: var(--texte); font: inherit; font-weight: 700; cursor: pointer; }
+  .chrono-c .chr-v { font-size: 30px; font-weight: 800; }
+  #cChrono:not(.ferme) > h2 .res { display: none; }
+  .chrono-c .chr-f { color: var(--gris); font-size: 14px; }
+  .chrono-c .chr-j { margin-top: 8px; font-size: 14.5px; }
+  .pf-ctx { background: var(--vert-clair); color: var(--texte); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
   .consigne { background: #fff7e0; border-left: 4px solid var(--lime, #b5ca2c); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
   .benoit-seance { background: #e6f1d4; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; border-left: 4px solid var(--vert); }
   .benoit-seance h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 6px; }
@@ -1106,6 +1122,7 @@
       <h1 id="sTitre"></h1>
       <p class="muted" id="sSous"></p>
     </div>
+    <div id="sBut"></div>
     <div id="sPrevuReal"></div>
     <div id="sBenoit"></div>
     <div id="sConsigne"></div>
@@ -1285,6 +1302,7 @@
       <p class="muted">Une notification chaque soir vers 19 h avec le programme du lendemain : séance, jour de repos ou absence.</p>
       <button class="btn second" id="btnNotif" type="button">Activer les notifications</button>
       <p class="muted" id="notifEtat"></p>
+      <label class="ligne-coche" id="mailSoirL" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="mailSoir" style="margin-top:3px"><span><b>Sinon, par mail</b><br><span class="muted">Sans notifications activées, tu reçois le même rappel par mail chaque soir.</span></span></label>
     </div>
     <div class="carte" id="prInstall" data-pr="install">
       <h2 style="margin-top:0">Installer l’appli</h2>
@@ -2283,6 +2301,20 @@ const PC = (() => {
       alerts.push({ type: 'forme_matin', date: today, moyenne: Math.round(moy(mAuj) * 10) / 10, lignes: alM.lignes, changed: kk ? kk.date : null });
     }
 
+    // 1 quinquies. « pas au top aujourd'hui » (choix de l'athlète) : la séance du jour s'adapte, une seule fois
+    const PT = plan.pasAuTop;
+    if (PT && PT.date === today) {
+      const k = allSessions(plan).find(x => x.date === today && !feedbacks[x.id] && !x.extra && !x.renfo && !x.recup && x.type !== 'course' && !x.absent && !x.pasAuTop);
+      if (k) {
+        PT.orig = PT.orig || JSON.parse(JSON.stringify(k)); PT.sid = k.id;
+        const dur = k.durationMin;
+        if (PT.raison === 'douleur') { Object.assign(k, makeSession(k.id, k.date, 'ef', 20, race)); k.title = 'Repos ou marche tranquille (douleur)'; k.blocks = [{ label: 'Repos, ou 20 min de marche tranquille si ça ne fait pas mal', min: 20, zone: 1 }]; finalize(k); }
+        else if (PT.raison === 'fatigue') { if (INTENSE.includes(k.type) || k.type === 'specifique' || k.type === 'choc') { Object.assign(k, makeSession(k.id, k.date, 'ef', Math.max(25, dur * 0.6), race)); k.title = 'Footing (adapté : pas au top)'; } else { if (['ef', 'ef_court', 'sl'].includes(k.type)) scaleEasy(k, 0.65, race); else ajusterAuJour(k, Math.round(dur * 0.65), race); k.title = k.title.replace(/ \(.*\)$/, '') + ' (raccourci : pas au top)'; } }
+        else if (PT.raison === 'temps') { const cap = Math.min(dur, +PT.min || 35); ajusterAuJour(k, cap, race); k.title = k.title.replace(/ \(.*\)$/, '') + ' (version courte)'; }
+        k.pasAuTop = PT.raison;
+      }
+      if (PT.sid) alerts.push({ type: 'pas_au_top', date: today, raison: PT.raison, changed: PT.sid });
+    }
     // 1 quater. charge et forme sur plusieurs jours (pas pendant une douleur, déjà gérée plus haut)
     //    - forme : moyenne des matins des 5 derniers jours (au moins 3 réponses) ≥ 3,3/5 → allègement « forme »
     //    - charge : 7 derniers jours > 1,5 × l'habitude, ou > 1,3 × avec une forme moyenne ≥ 3/5 sur 3 jours → allègement « charge »
@@ -2958,7 +2990,7 @@ const PC = (() => {
   // ---------- Analyse d'une séance réalisée (à partir de la trace) ----------
   // ctx : { s (séance prévue), plan, prec (résumé de la dernière séance du même type) }
   const fmtAllure = sKm => { if (!sKm || !isFinite(sKm) || sKm > 1800) return '—'; const m = Math.floor(sKm / 60), x = Math.round(sKm % 60); return x === 60 ? `${m + 1}'00` : `${m}'${String(x).padStart(2, '0')}`; };
-  const fmtDuree = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}'${String(x).padStart(2, '0')}`; };
+  const fmtDuree = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return h ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${m}'${String(x).padStart(2, '0')}`; };
   const coutPente = g => { g = Math.max(-0.45, Math.min(0.45, g)); return 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6; };   // coût énergétique de la course selon la pente (Minetti)
   function analyserActivite(tr, ctx) {
     const s = ctx.s || {}, plan = ctx.plan || {}, velo = s.type === 'velo', vmaPlan = (() => { try { return vmaDe((plan.answers || {}).paceRef) || null; } catch (e) { return null; } })(), fcmax = plan.fcmax ? plan.fcmax - (velo ? 10 : 0) : null;   // à vélo, la FC est environ 10 bpm plus basse
@@ -3530,7 +3562,9 @@ const PC = (() => {
     const etatR = r => r < -0.5 ? 'surcharge' : r < -0.1 ? 'construction' : r < 0.1 ? 'equilibre' : r < 0.55 ? 'pic' : 'repos';
     // les 10 premiers jours, un ou deux jours de repos suffisent à faire « monter » la forme : pas de pic ou de repos annoncé avant d'avoir du recul
     let etatAuj = etatR(r3); if ((iAuj < 10 || nbRetours < 4) && (etatAuj === 'pic' || etatAuj === 'repos')) etatAuj = 'equilibre';
-    return { jours, iAuj, auj, avant, jourJ: jj, etat: etatAuj, etatJourJ: etat(jj), ratio: r3, ratioJourJ: ratio(jj), nbRetours };
+    const tap = plan.weeks.find(w => w.phase === 'taper');
+    return { jours, iAuj, auj, avant, jourJ: jj, etat: etatAuj, etatJourJ: etat(jj), ratio: r3, ratioJourJ: ratio(jj), nbRetours,
+      jRestant: daysBetween(today, plan.race.date), affutage: tap ? tap.monday : null, phase: (plan.weeks.find(w => today >= w.monday && today < addDays(w.monday, 7)) || {}).phase || null };
   }
   const ETATS_FORME = {
     surcharge: { nom: 'Surcharge', txt: 'La fatigue dépasse nettement ton niveau : attention au surentraînement, le plan doit s’alléger.', tc: 'La fatigue dépasse nettement son niveau : risque de surentraînement, allège son plan.', c: '#c0392b' },
@@ -3539,6 +3573,81 @@ const PC = (() => {
     pic: { nom: 'Pic de forme', txt: 'Tu es frais avec un bon niveau : c’est le moment idéal pour performer.', tc: 'Frais avec un bon niveau : moment idéal pour performer.', c: '#2f80c9' },
     repos: { nom: 'Très reposé', txt: 'Peu de fatigue mais le niveau baisse si ça dure : reprends l’entraînement.', tc: 'Peu de fatigue mais son niveau baisse si ça dure.', c: '#7d8590' },
   };
+  // À quoi sert chaque type de séance (affiché en haut de la séance)
+  const BUT_SEANCE = {
+    ef: 'Construire ton endurance de base : le moteur de tout le reste. Tu dois pouvoir parler en courant.',
+    ef_court: 'Récupérer en bougeant : faire circuler le sang sans ajouter de fatigue.',
+    sl: 'Habituer ton corps à durer : économie de course, gestion de l’énergie et de l’hydratation, solidité mentale.',
+    cotes: 'Renforcer tes jambes et ta foulée en montée : la puissance dont tu as besoin en trail, sans les chocs du plat rapide.',
+    fartlek: 'Changer de rythme au feeling : apprendre à relancer et à gérer ton effort, en restant ludique.',
+    seuil: 'Repousser ton seuil : tenir une allure soutenue plus longtemps avant que les jambes ne brûlent.',
+    vma: 'Développer ta vitesse maximale aérobie : agrandir ton moteur pour que toutes tes allures deviennent plus faciles.',
+    specifique: 'Courir à l’allure ou dans les conditions de ta course : ton corps et ta tête apprennent ce qui les attend le jour J.',
+    rando: 'Travailler la marche active en montée, avec ou sans bâtons : une compétence clé en trail, souvent négligée.',
+    rappel: 'Garder du tonus pendant l’affûtage : de courtes accélérations pour arriver vif le jour J, sans te fatiguer.',
+    chrono: 'Répéter ta boucle de backyard à la bonne allure : régularité, routine de pause et confiance.',
+    nuit: 'Apprivoiser la nuit : frontale, vigilance et gestion de la somnolence avant le jour J.',
+    choc: 'Un gros bloc d’entraînement pour provoquer une adaptation : bien récupérer les jours suivants compte autant que la séance.',
+    test_vma: 'Mesurer ta VMA : toutes tes allures de plan sont calculées à partir de ce résultat.',
+    test_fc: 'Trouver ta FC max réelle : tes zones cardiaques deviennent justes pour toutes les séances suivantes.',
+    velo: 'Travailler ton endurance en ménageant tes articulations : du volume sans les chocs de la course.',
+    renfo: 'Renforcer muscles et tendons : moins de blessures, une foulée plus solide en fin de course.',
+    recup: 'Récupérer activement : mobilité et souplesse pour encaisser la charge de la semaine.',
+    course: 'Le jour J : profite, gère ton allure et fais confiance à ta préparation.',
+  };
+  const butSeance = s => !s ? '' : s.horsPlan ? '' : s.renfo ? BUT_SEANCE.renfo : s.recup ? BUT_SEANCE.recup : BUT_SEANCE[s.type] || '';
+
+  // « Pas au top aujourd'hui » : poser (fatigue | douleur | temps, avec minutes) ou annuler ; applyFeedback fait l'adaptation
+  function poserPasAuTop(plan, today, raison, min) {
+    annulerPasAuTop(plan);
+    if (!['fatigue', 'douleur', 'temps'].includes(raison)) return plan;
+    plan.pasAuTop = { date: today, raison, min: raison === 'temps' ? Math.max(15, Math.min(90, Math.round(+min || 30))) : null };
+    return plan;
+  }
+  function annulerPasAuTop(plan) {
+    const PT = plan.pasAuTop; if (!PT) return plan;
+    if (PT.orig && PT.sid) { const k = allSessions(plan).find(x => x.id === PT.sid); if (k) { for (const key of Object.keys(k)) delete k[key]; Object.assign(k, PT.orig); } }
+    delete plan.pasAuTop; return plan;
+  }
+
+  // Chrono estimé : sur route d'après la VMA (chrono récent ou test), en trail en km-effort (km + D+/100) ; une fourchette, et la projection si le plan est suivi
+  function chronoEstime(plan, feedbacks, today) {
+    const r = plan && plan.race; if (!r || r.type === 'backyard') return null;
+    const A = plan.answers || {}, vma = vmaDe(A.paceRef), fait = Object.values(feedbacks || {}).filter(f => f && f.done).length;
+    const passees = allSessions(plan).filter(x => x.date < today && !x.extra && x.type !== 'course' && !x.absent).length;
+    const suivi = passees ? Math.min(1, fait / passees) : 1;
+    const resteSem = Math.max(0, daysBetween(today, r.date) / 7);
+    // gain possible d'ici la course : jusqu'à 2 % si le plan est bien suivi et qu'il reste du temps (au-delà, pas de promesse)
+    const gain = Math.min(0.02, 0.0025 * resteSem) * (suivi >= 0.8 ? 1 : suivi >= 0.6 ? 0.5 : 0);
+    let base, bas, haut, d;
+    if (DIST[r.type] && vma) {
+      base = DIST[r.type] / (vma * FRAC[r.type]) * 3600; bas = base * 0.97; haut = base * 1.04;
+      d = A.paceRef.dist === 'cooper' ? `ton test de VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h)` : `ton chrono récent (${{ '5k': '5 km', '10k': '10 km', semi: 'semi', marathon: 'marathon' }[A.paceRef.dist]} en ${hms(A.paceRef.sec)})`;
+    } else if (/^trail/.test(r.type)) {
+      const ke = (+r.distance_km || +r.km || 0) + (+r.dplus || 0) / 100; if (!(ke > 0)) return null;
+      if (vma) { const v = vma * (r.type === 'trail_long' ? 0.62 : 0.78); base = ke / v * 3600; bas = base * 0.9; haut = base * 1.12; d = `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h) et ${Math.round(ke)} km-effort (km + D+/100)`; }
+      else { const m = dureeTrail(r, A.level); if (!m) return null; base = m * 60; bas = base * 0.85; haut = base * 1.15; d = `ton niveau et ${Math.round(ke)} km-effort (km + D+/100) ; indique un chrono récent pour plus de précision`; }
+    } else return null;
+    return { base: Math.round(base), bas: Math.round(bas), haut: Math.round(haut), jourJ: Math.round(base * (1 - gain)), gain, suivi: Math.round(suivi * 100), d, trail: /^trail/.test(r.type) };
+  }
+  const hms = sec => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60; return h ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${m}'${String(s2).padStart(2, '0')}`; };
+
+  // La forme du jour, remise dans le contexte de la prépa (à combien de semaines de la course, affûtage, jour J)
+  function phraseForme(pf, coach) {
+    if (!pf || pf.nbRetours < 3 || pf.jRestant == null || pf.jRestant < 0) return '';
+    const J = pf.jRestant, sem = Math.round(J / 7), dans = J <= 1 ? (J === 1 ? 'demain' : 'aujourd’hui') : J < 14 ? `dans ${J} jours` : `dans ${sem} semaines`;
+    const tu = coach ? { t: 'il', ta: 'sa', te: 'se', ton: 'son', tes: 'ses' } : { t: 'tu', ta: 'ta', te: 'te', ton: 'ton', tes: 'tes' };
+    const aff = pf.affutage && pf.affutage > (pf.jours[pf.iAuj] || {}).date ? ` L’affûtage commence le ${new Date(pf.affutage + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : la fatigue baissera et la forme remontera.` : '';
+    const jj = ETATS_FORME[pf.etatJourJ] ? ` Le jour J, si le plan est suivi : <b>${ETATS_FORME[pf.etatJourJ].nom.toLowerCase()}</b>.` : '';
+    switch (pf.etat) {
+      case 'construction': return J > 14 ? `C’est normal d’être fatigué(e) ${dans} de la course : c’est le travail qui paie.${aff}${jj}` : `Encore un peu de fatigue à J-${J} : l’affûtage s’en occupe, ${coach ? 'qu’il n’ajoute' : 'n’ajoute'} rien en plus.${jj}`;
+      case 'pic': return J > 21 ? `${coach ? 'Il est frais' : 'Tu es frais'} : bon moment pour une séance de qualité. La charge va remonter ensuite, c’est prévu.${jj}` : J <= 7 ? `Pile au bon moment, ${dans} de la course : ${coach ? 'qu’il garde' : 'garde'} les jambes au chaud et ${coach ? 'dorme' : 'dors'} bien.` : `${coach ? 'Il arrive' : 'Tu arrives'} en forme à l’approche de la course : on garde le cap.${jj}`;
+      case 'equilibre': return pf.phase === 'taper' ? `${coach ? 'Il' : 'Tu'} s’affûte${coach ? '' : 's'} : la forme va monter d’ici la course.${jj}` : J > 21 ? `Course ${dans} : la charge va augmenter petit à petit, la fatigue avec, c’est voulu.${aff}${jj}` : `${coach ? 'Il entretient' : 'Tu entretiens'} ${tu.ta} forme ${dans} de la course.${jj}`;
+      case 'surcharge': return coach ? `Course ${dans} : mieux vaut lever le pied maintenant que se blesser. Un mot à lui envoyer ?` : `Course ${dans} : mieux vaut lever le pied maintenant que se blesser. Ton plan s’allège ; écris à Benoît si ça ne passe pas.`;
+      case 'repos': return J > 14 ? `${coach ? 'Il manque' : 'Tu manques'} un peu d’entraînement ${dans} de la course : ${coach ? 'qu’il reprenne' : 'reprends'} doucement, ${tu.ton} plan est là pour ça.` : `Reposé${coach ? '' : '(e)'} ${dans} de la course : c’est bien, ${coach ? 'qu’il garde' : 'garde'} quelques rappels d’allure.`;
+      default: return '';
+    }
+  }
   // graphique SVG (appli athlète et espace coach) + jauge
   function picFormeSVG(pf, W) {
     const J = pf.jours, n = J.length; if (n < 2) return '';
@@ -3592,7 +3701,7 @@ const PC = (() => {
       .map(([t, v, av, c]) => `<div><b style="color:${c}">${v} <span class="pf-fl">${fl(v, av)}</span></b><span>${t}</span></div>`).join('');
     return `<div class="pf">
       <div class="pf-haut"><div class="pf-ind">${jauge}<div class="pf-etat" style="color:${e.c}">${e.nom}</div></div>
-        <div class="pf-txt"><div class="pf-chiffres">${chiffres}</div><p>${opts.coach ? e.tc : e.txt}</p>
+        <div class="pf-txt"><div class="pf-chiffres">${chiffres}</div><p>${opts.coach ? e.tc : e.txt}</p>${phraseForme(pf, opts.coach) ? `<p class="pf-ctx">${phraseForme(pf, opts.coach)}</p>` : ''}
         <p class="pf-jj"><b>Le jour J</b> (si le plan est suivi) : forme ${fin.forme > 0 ? '+' : ''}${fin.forme} · <b style="color:${ej.c}">${ej.nom}</b>${pf.etatJourJ === 'pic' ? ' ' + sym('cible') : ''}</p></div></div>
       <div class="pf-graph">${svg}<div class="pf-bulle" hidden></div></div>
       <p class="pf-note">Trait plein : réalisé (d’après ${opts.coach ? 'ses' : 'tes'} retours de séance) · pointillés : projection avec les séances prévues. Niveau = charge moyenne des 6 dernières semaines, fatigue = des 7 derniers jours, forme = niveau − fatigue.${pf.nbRetours < 10 ? ' Les courbes deviennent fiables après une dizaine de retours.' : ''}</p>
@@ -3765,11 +3874,13 @@ const PC = (() => {
     if (pluie >= 60) C.push([sym('pluie'), `Pluie probable (${pluie} %) : coupe-vent léger, casquette, et crème anti-frottements.${S_TRAIL(s) ? ' Sentiers glissants : raccourcis la foulée en descente.' : ''}`]);
     if (vent >= 30 || raf >= 50) C.push([sym('vent'), `Vent fort (${vent} km/h, rafales ${raf}) : pars face au vent pour rentrer dos au vent.${qual ? ' Fais tes fractions sur une portion abritée.' : ''}`]);
     if (best && (pluie >= 40 || rmax >= 24 || vent >= 25)) C.push([sym('horloge'), `Meilleur créneau : ${best.h} h – ${best.h + 2} h (${best.t}°${best.pp >= 20 ? ', ' + best.pp + ' % de pluie' : ', sec'}).`]);
-    return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C };
+    // chaleur : environ 2 % plus lent par tranche de 5° de ressenti au-dessus de 15° (plafonné à 8 %)
+    const chaleur = rmax >= 20 ? { ressenti: Math.round(rmax), pct: Math.min(8, Math.round((rmax - 15) / 5 * 2 * 10) / 10) } : null;
+    return { date, tmin, tmax, pluie, vent, raf, code, ico: METEO_ICO(code), conseils: C, chaleur };
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -4297,10 +4408,12 @@ function enteteInfos(P, t) {
   const fin = t > S.race.date, avant = t < P.weeks[0].monday;
   let pf = null; try { pf = !fin && !avant ? PC.picForme(P, S.feedbacks || {}, t) : null; } catch (e) {}
   const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
-  const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '',
+  let CH = null; try { CH = !fin ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '', CH ? `<button type="button" id="pChrono">Chrono estimé ›<b>≈ ${PC.hms(CH.jourJ)}</b></button>` : '',
     E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme ›<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
   $('pCourseInfo').innerHTML = st.join('');
-  $('pDate').innerHTML = `${esc(fmt(S.race.date, { weekday: 'short', day: 'numeric', month: 'long' }))}<span class="dt-x">${km ? ' · ' + String(Math.round(km * 10) / 10).replace('.', ',') + ' km' : ''}${dp ? ' · ' + dp.toLocaleString('fr-FR') + ' m D+' : ''}${obj ? ' · ' + esc(obj) : ''}</span>`;
+  $('pDate').innerHTML = `${esc(fmt(S.race.date, { weekday: 'short', day: 'numeric', month: 'long' }))}<span class="dt-x">${km ? ' · ' + String(Math.round(km * 10) / 10).replace('.', ',') + ' km' : ''}${dp ? ' · ' + dp.toLocaleString('fr-FR') + ' m D+' : ''}${obj ? ' · ' + esc(obj) : ''}${CH ? ' · <span style="white-space:nowrap">≈ ' + PC.hms(CH.jourJ) + '</span>' : ''}</span>`;
+  const bch = $('pChrono'); if (bch) bch.onclick = e => { e.stopPropagation(); S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cChrono'); if (z && z.classList.contains('ferme')) z.querySelector(':scope > h2').click(); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
   const bf = $('pForme'); if (bf) bf.onclick = e => { e.stopPropagation(); S.view = 'stats'; allerOnglet('plan'); setTimeout(() => { const z = $('cPicForme'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); };
   const sw = !fin && !avant ? PC.semaine(P, S.feedbacks || {}, S.activites || {}, PC.monday(t), t) : null;
   const col = e => e === 'haut' ? '#ff6b5e' : e === 'vigilance' ? '#f5a142' : '#b5ca2c';
@@ -4523,10 +4636,43 @@ function icone(s) {
 let curSession = null;
 function findSession(id) { for (const w of S.plan.weeks) for (const s of w.sessions) if (s.id === id) return s; }
 
+function ouvrirPasAuTop(s) {
+  let d = $('dPasTop');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dPasTop'; d.className = 'feuille'; document.body.appendChild(d); }
+  d.innerHTML = `<h2 style="margin-top:0">Pas au top aujourd’hui ?</h2><p class="muted" style="margin-top:-4px">${esc(s.title)} · ${hm(s.durationMin)}. Dis-moi ce qui se passe, j’adapte la séance du jour (tu pourras annuler).</p>
+    <div class="pt-choix"><button type="button" data-r="fatigue">${sym('batterie')}<div><b>Je suis fatigué(e)</b><span>La séance intense devient un footing, une séance facile est raccourcie.</span></div></button>
+    <button type="button" data-r="douleur">${sym('thermo')}<div><b>J’ai mal quelque part</b><span>Repos ou marche tranquille. Benoît est prévenu.</span></div></button>
+    <button type="button" data-r="temps">${sym('horloge')}<div><b>Je n’ai pas le temps</b><span>Une version courte de la même séance.</span></div></button></div>
+    <div id="ptMin" hidden><b>Combien de temps as-tu ?</b><div class="pt-min">${[20, 30, 45, 60].filter(m => m < s.durationMin).map(m => `<button type="button" data-m="${m}">${m} min</button>`).join('') || '<button type="button" data-m="20">20 min</button>'}</div></div>
+    <div class="erreur" id="errPasTop"></div><button class="btn second" type="button" id="ptFermer" style="width:100%;margin-top:10px">Finalement ça va</button>`;
+  d.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (b.dataset.r === 'temps') { $('ptMin').hidden = false; return; } envoyerPasAuTop({ raison: b.dataset.r }); });
+  d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => envoyerPasAuTop({ raison: 'temps', min: +b.dataset.m }));
+  $('ptFermer').onclick = () => d.close();
+  d.showModal();
+}
+async function envoyerPasAuTop(b) {
+  const d = $('dPasTop'), t = today();
+  try {
+    if (S.mode === 'demo') { b.annuler ? PC.annulerPasAuTop(S.plan) : PC.poserPasAuTop(S.plan, t, b.raison, b.min); PC.applyFeedback(S.plan, S.feedbacks, t); save(); }
+    else { const r = await api('/api/pasautop', b); S.plan = r.plan; S.feedbacks = r.feedbacks; save(); }
+    if (d && d.open) d.close();
+    renderPlan();
+  } catch (e) { if ($('errPasTop')) $('errPasTop').textContent = 'Impossible d’adapter la séance pour l’instant. Vérifie ta connexion et réessaie.'; }
+}
+function chronoCarteHTML(P, t) {
+  let c = null; try { c = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  if (!c) return '';
+  const gain = c.base - c.jourJ;
+  return `<div class="carte pliable chrono-c" id="cChrono" data-cle="chrono"><h2 style="margin-top:0">Ton chrono estimé <span class="res">≈ ${PC.hms(c.jourJ)}</span></h2>
+    <div class="chr-v">≈ ${PC.hms(c.jourJ)}</div><div class="chr-f">fourchette ${PC.hms(c.bas)} – ${PC.hms(c.haut)} · aujourd’hui ≈ ${PC.hms(c.base)}</div>
+    <p class="chr-j">${gain >= 30 ? `Si tu suis ton plan (${c.suivi} % des séances faites jusqu’ici), tu peux gagner environ ${gain >= 3600 ? PC.hms(gain) : Math.round(gain / 60) + ' min'} d’ici le jour J.` : c.suivi < 60 ? `Tu as fait ${c.suivi} % des séances prévues : en suivant mieux le plan, ce chrono peut descendre.` : 'Ce chrono suppose une course bien gérée, dans de bonnes conditions.'}</p>
+    <p class="muted" style="font-size:13px">Calculé d’après ${esc(c.d)}.${c.trail ? ' En trail, le terrain, la météo et la gestion font varier le temps : c’est un repère, pas un objectif.' : ' Il se met à jour après chaque test VMA ou chrono récent renseigné.'}</p></div>`;
+}
 function renderSession(id) {
   const s = curSession = findSession(id);
   const fc = S.plan.fcmax;
   $('sTitre').textContent = s.title;
+  { const bt = PC.butSeance(s); $('sBut').innerHTML = bt ? `<div class="but-seance">${sym('cible')}<div><b>À quoi ça sert</b>${esc(bt)}</div></div>` : ''; }
   const nu = PC.nutrition(s, S.race);
   $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner ? tpHTML('Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}${S.race.type === 'backyard' && ['course', 'specifique', 'sl'].includes(s.type) ? btnTableau() : ''}</div>` : '';
   $('sConsigne').innerHTML = s.coachNote ? `<div class="consigne"><b>Consigne de Benoît :</b> ${esc(s.coachNote)}</div>` : s.coachEdit ? '<div class="consigne">Séance ajustée par Benoît pour toi.</div>' : '';
@@ -5775,6 +5921,7 @@ function renderAujourdhui(P) {
     h = `<div class="auj"><div class="auj-tete">Aujourd’hui · ${date}</div>
       <div class="auj-corps" data-voir="${principale.id}" style="cursor:pointer">${icone(principale)}<div style="flex:1"><h2>${esc(principale.title)}</h2><span class="muted">${absent ? 'Absent aujourd’hui : séance mise de côté' : sous}</span>${detailSeance(principale) ? `<span class="det">${esc(detailSeance(principale))}</span>` : ''}</div></div>
       ${f && f.done ? prevuRealiseHTML(principale) : ''}
+      ${!f && !absent && !principale.renfo && !principale.recup && principale.type !== 'course' ? (principale.pasAuTop ? `<button type="button" class="pas-top actif" id="btnPasTop">${sym('alerte')} Séance adaptée : ${({ fatigue: 'tu es fatigué(e)', douleur: 'douleur', temps: 'peu de temps' })[principale.pasAuTop]} <u>Annuler</u></button>` : `<button type="button" class="pas-top" id="btnPasTop">Pas au top aujourd’hui ?</button>`) : ''}
       ${extras.map(x => x.horsPlan && realise(x) ? hpAujHTML(x, principale) : `<button type="button" class="extra" data-id="${x.id}">+ ${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</button>`).join('')}
       ${absent ? '' : `<div class="auj-btns">${f ? `<button type="button" class="fait-ok" data-voir="${principale.id}">${f.done ? `✓ Séance notée, bravo${(S.activites || {})[principale.id] ? ' · voir l’analyse' : ' · voir'}` : 'Séance non faite, c’est noté · voir'} ›</button>` : `<button class="btn second" type="button" data-voir="${principale.id}">Voir la séance</button><button class="btn" type="button" data-noter="${principale.id}">J’ai fait ma séance</button>`}</div>${!f ? `<button class="auj-lien" type="button" data-deplacer="${principale.id}">Un imprévu ? Déplacer cette séance</button>` : ''}`}</div>`;
   } else {
@@ -5794,6 +5941,7 @@ function renderAujourdhui(P) {
   if (meteoOk && meteoPos()) remplirMeteo($('aujMeteo'), t, principale);
   const ma = $('mtAskOui'); if (ma) { ma.onclick = () => activerPosition(() => renderAujourdhui(P)); $('mtAskNon').onclick = () => { lsJ('pc_meteo_non', 1); $('mtAsk').remove(); }; }
   const bv = $('btnBilanVu'); if (bv) bv.onclick = () => { const j = PC.weekday(today()); S.bilanVu = j === 6 ? PC.monday(today()) : PC.addDays(PC.monday(today()), -7); save(); renderAujourdhui(P); };
+  const bpt = $('btnPasTop'); if (bpt) bpt.onclick = e => { e.stopPropagation(); principale.pasAuTop ? envoyerPasAuTop({ annuler: true }) : ouvrirPasAuTop(principale); };
   $('pAuj').querySelectorAll('[data-ranger]').forEach(b => b.onclick = e => { e.stopPropagation(); const [from, to] = b.dataset.ranger.split('>'); changerSeanceFaite(from, to); });
   $('pAuj').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
   $('pAuj').querySelectorAll('[data-voir]').forEach(b => b.onclick = e => { e.stopPropagation(); renderSession(b.dataset.voir); if (b.classList.contains('fait-ok') && (S.activites || {})[b.dataset.voir]) setTimeout(() => { const el = $('sAnalyse'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); });
@@ -6006,7 +6154,15 @@ function meteoHTML(M, titre) {
 }
 async function remplirMeteo(el, date, s, titre, pos) {
   pos = pos || meteoPos(); if (!el || !pos || PC.daysBetween(today(), date) > 15 || date < today()) { if (el) el.innerHTML = ''; return; }
-  try { const M = PC.meteoJour(await prevision(pos.lat, pos.lon), date, s); el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : fmt(date, { weekday: 'long' })) + ' · ' + pos.nom)); }
+  try { const M = PC.meteoJour(await prevision(pos.lat, pos.lon), date, s);
+    // chaleur : allures de la séance recalculées (route), ou consigne au cœur (trail / sans allures)
+    if (M && M.chaleur && s && !s.jourJ && s.mainZone >= 2) {
+      const a = allures(), z = s.mainZone >= 3 ? s.mainZone : 2, k = 1 + M.chaleur.pct / 100;
+      const txt = a && a.zones[z] ? `Chaleur : vise ${PC.mmkm(a.zones[z][0] * k)}–${PC.mmkm(a.zones[z][1] * k)} /km au lieu de ${PC.mmkm(a.zones[z][0])}–${PC.mmkm(a.zones[z][1])} (environ ${String(M.chaleur.pct).replace('.', ',')} % plus lent avec ${M.chaleur.ressenti}° ressentis). Ta FC, elle, reste la même : c’est elle qui fait foi.`
+        : `Chaleur (${M.chaleur.ressenti}° ressentis) : oublie l’allure, cale-toi sur ta FC et ton souffle. À effort égal, tu iras environ ${String(M.chaleur.pct).replace('.', ',')} % moins vite, c’est normal.`;
+      M.conseils.unshift([sym('chaud'), txt]);
+    }
+    el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : fmt(date, { weekday: 'long' })) + ' · ' + pos.nom)); }
   catch (e) { el.innerHTML = ''; }
 }
 function demanderMeteoHTML() {
@@ -6323,6 +6479,7 @@ function renderStats(P) {
     <button type="button" data-aller="cSemaine"><b>${swR && swR.prevu ? Math.round(swR.fait / swR.prevu * 100) + ' %' : '—'}</b><span>de ma semaine</span></button>
     <button type="button" data-aller="cTemps"><b>${taux} %</b><span>séances faites</span></button></div>`;
   $('vStats').innerHTML = resume + `
+    ${chronoCarteHTML(P, t)}
     <div class="carte pliable" id="cPicForme" data-cle="forme"><h2 style="margin-top:0">Ta forme jusqu’au jour J</h2>${PC.picFormeHTML(PC.picForme(P, S.feedbacks, t))}</div>
     ${semS ? `<div class="carte pliable" id="cSemaine" data-cle="semaine"><h2 style="margin-top:0">Volume et intensité</h2>${semS}</div>` : ''}
     <div class="tuiles tuiles2"><div><b>${hm(minFaites)}</b><span>de course</span></div><div><b>${completes}</b><span>semaine${completes > 1 ? 's' : ''} complète${completes > 1 ? 's' : ''}</span></div></div>
@@ -6341,7 +6498,7 @@ function renderStats(P) {
   if (!document.getElementById('pfCss')) { const st = document.createElement('style'); st.id = 'pfCss'; st.textContent = PC.PF_CSS; document.head.appendChild(st); }
   PC.picFormeBind($('cPicForme'), PC.picForme(P, S.feedbacks, t));
   // cartes repliables (choix mémorisé) : forme et semaine ouvertes par défaut, le reste replié
-  const OUV = ['forme'];
+  const OUV = ['forme', 'chrono'];
   $('vStats').querySelectorAll('[data-aller]').forEach(b => b.onclick = () => { const c = $(b.dataset.aller); if (!c) return; if (c.classList.contains('ferme')) c.querySelector(':scope > h2').click(); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   let etat = {}; try { etat = JSON.parse(localStorage.getItem('pc_stats_plis') || '{}'); } catch (e) {}
   $('vStats').querySelectorAll(':scope > .carte').forEach((c, i) => {
@@ -6404,7 +6561,13 @@ function verifierBadges(P) {
 const estInstallee = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const estIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 const b64uVersOctets = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+function majMailSoir() {
+  const c = $('mailSoir'); if (!c) return;
+  $('mailSoirL').hidden = S.mode === 'demo' || !S.plan; c.checked = !(S.plan && S.plan.mailSoir === false);
+  c.onchange = async () => { try { const r = await api('/api/mailsoir', { actif: c.checked }); S.plan = r.plan; save(); } catch (e) { c.checked = !c.checked; } };
+}
 async function majNotif() {
+  majMailSoir();
   const e = $('notifEtat');
   if (S.mode === 'demo') { e.textContent = 'Dans la démo, les notifications ne partent pas (il faut le serveur).'; return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) { e.textContent = estIOS() && !estInstallee() ? 'Sur iPhone, installe d’abord l’appli sur ton écran d’accueil (voir ci-dessous), puis reviens ici.' : 'Ce téléphone ne permet pas les notifications web.'; $('btnNotif').disabled = true; return; }
