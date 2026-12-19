@@ -625,7 +625,7 @@
           <div><label for="pMail">E-mail (pour le relevé)</label><input id="pMail" type="email" placeholder="contact@organisation.fr"></div>
           <div><label for="pPct">Commission (%)</label><input id="pPct" type="number" inputmode="numeric" min="0" max="50" value="15"></div>
         </div>
-        <p class="muted">Calcul sur le prix payé par l’athlète, remboursements déduits. Versement sous 10 jours après la course, sur facture ou reçu de l’organisateur. Tu reçois une notification le lendemain de la course, puis un rappel.</p>
+        <p class="muted">Calcul sur le prix payé par l’athlète, remboursements déduits. Versement par virement sous 10 jours après la course. Tu reçois une notification le lendemain de la course, puis un rappel.</p>
         <div class="actions"><button class="btn" id="btnPOrga" type="button">Enregistrer</button></div>
         <div class="msg" id="mPOrga"></div>
       </div>
@@ -4202,7 +4202,7 @@ function texteReleve(r, P) {
     ...P.distances.filter(d => d.nb).map(d => `${multi ? d.label : 'Plans ' + (TYPES[d.type] || d.type).toLowerCase()} : ${d.nb} plan${d.nb > 1 ? 's' : ''} · ${eur2(d.ca)}`),
     `Total encaissé : ${P.nb} plan${P.nb > 1 ? 's' : ''} · ${eur2(P.ca)}${P.rembourses ? ` (${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''}, non compté${P.rembourses > 1 ? 's' : ''})` : ''}`,
     `Commission (${P.pct} %) : ${eur2(P.com)}`, '',
-    P.verse ? `Versée le ${fmtA(P.verse)}.` : `Versement au plus tard le ${fmtA(P.echeance)}, sur facture ou reçu de ce montant (avec votre RIB) à contact@ethikcoach.fr.`, '',
+    P.verse ? `Versée le ${fmtA(P.verse)}.` : `Versement par virement au plus tard le ${fmtA(P.echeance)}. Si je n’ai pas encore votre RIB, envoyez-le à contact@ethikcoach.fr.`, '',
     'Benoît Letellier · Ethik’Coach · 06 11 32 32 45'].join('\n');
 }
 async function afficherPartenaire(r) {
