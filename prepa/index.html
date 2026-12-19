@@ -200,16 +200,16 @@
   .part-liste { margin: 0 0 12px; } .part-liste[hidden] { display: none !important; }
   .part-liste h2 { font-size: 15px; margin: 0 0 4px; color: var(--vert-fonce); text-transform: uppercase; letter-spacing: .06em; }
   .part-liste p { margin: 0 0 8px; }
-  .pl-c { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; font: inherit; color: var(--texte); cursor: pointer; }
-  .pl-c .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .pl-c .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .pl-c .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
-  .pl-c .t { flex: 1; min-width: 0; } .pl-c .t b { display: block; font-size: 16px; } .pl-c .t span { font-size: 13.5px; color: var(--gris); } .pl-c .f { color: var(--gris); font-size: 20px; }
-  .pl-e { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; }
-  .pl-e .h { display: flex; align-items: center; gap: 12px; } .pl-e .h .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .pl-e .h .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .pl-e .h .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
-  .pl-e .h .t b { display: block; font-size: 16px; } .pl-e .h .t span { font-size: 13.5px; color: var(--gris); }
-  .pl-e .ds { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px 58px; }
-  .pl-d { text-transform: none; letter-spacing: 0; border: 1.5px solid var(--vert); background: var(--vert-clair); color: var(--texte); border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
-  .pl-d small { font-weight: 500; color: var(--gris); margin-left: 4px; }
-  .pl-autre { background: none; border: 0; color: var(--vert-fonce); font: inherit; font-weight: 700; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+  .cp-c { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; font: inherit; color: var(--texte); cursor: pointer; }
+  .cp-c .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .cp-c .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .cp-c .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .cp-c .t { flex: 1; min-width: 0; } .cp-c .t b { display: block; font-size: 16px; } .cp-c .t span { font-size: 13.5px; color: var(--gris); } .cp-c .f { color: var(--gris); font-size: 20px; }
+  .cp-e { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; }
+  .cp-e .h { display: flex; align-items: center; gap: 12px; } .cp-e .h .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .cp-e .h .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .cp-e .h .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .cp-e .h .t b { display: block; font-size: 16px; } .cp-e .h .t span { font-size: 13.5px; color: var(--gris); }
+  .cp-e .ds { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px 58px; }
+  .cp-d { text-transform: none; letter-spacing: 0; border: 1.5px solid var(--vert); background: var(--vert-clair); color: var(--texte); border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .cp-d small { font-weight: 500; color: var(--gris); margin-left: 4px; }
+  .cp-autre { background: none; border: 0; color: var(--vert-fonce); font: inherit; font-weight: 700; padding: 4px 0; cursor: pointer; text-decoration: underline; }
   .part-b .pb-ch { margin-left: auto; align-self: flex-start; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   #aCourse input:disabled, #aType:disabled { opacity: 1; color: var(--texte); background: var(--vert-clair); -webkit-text-fill-color: var(--texte); }
   .parrain-c { background: linear-gradient(135deg, #f6faea, var(--carte)); border: 1.5px solid var(--lime); }
@@ -4533,13 +4533,14 @@ function ouvrirAchat(mode, part) {
   const d = new Date(Date.now() + 100 * 864e5); $('aDate').min = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10); $('aDate').max = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
   $('errAchat').textContent = '';
   if (PART && ![...$('aType').options].some(o => o.value === PART.type)) $('aType').insertAdjacentHTML('beforeend', `<option value="${PART.type}">${PC.RACES[PART.type].label}</option>`);
+  if (PART && PART.dnom) { const o = [...$('aType').options].find(o => o.value === PART.type); if (o) o.textContent = PART.dnom + ' · plan ' + PC.RACES[PART.type].label.toLowerCase(); }
   if (PART) $('aType').value = PART.type; else if ($('aNom').disabled) ['aNom', 'aDate', 'aKm', 'aDp'].forEach(i => { $(i).value = ''; });   // on sort d'une course partenaire
   majAchat(true);
   ['aNom', 'aDate', 'aKm', 'aDp', 'aDep'].forEach(i => { $(i).disabled = !!PART; });
   $('aPour').hidden = !!PART; $('aPour').style.display = PART ? 'none' : ''; $('aPartB').hidden = !PART;
   if (PART) {
     $('aNom').value = PART.nom; $('aDate').value = PART.date; $('aKm').value = PART.km || ''; $('aDp').value = PART.dplus || ''; if (PART.depart) $('aDep').value = PART.depart;
-    $('aPartB').innerHTML = `<span class="pb-i">${sym('drapeau')}</span><div><div class="pb-k">Plan de la course</div><div class="pb-n">${esc(PART.nom)}</div><div class="pb-s">${PART.distance && /km/.test(PART.distance) ? esc(PART.distance) + '<br>' : ''}${esc(fmtDateLongue(PART.date))}${PART.orga ? ' · avec ' + esc(PART.orga) : ''}${PART.lieu ? ' · ' + esc(PART.lieu) : ''}</div></div><button class="pb-ch" type="button" id="btnPartCh">Changer</button>`;
+    $('aPartB').innerHTML = `<span class="pb-i">${sym('drapeau')}</span><div><div class="pb-k">Plan de la course</div><div class="pb-n">${esc(PART.nom)}</div><div class="pb-s">${PART.dnom ? '<b style="color:#fff">' + esc(PART.dnom) + '</b><br>' : PART.distance && /km/.test(PART.distance) ? esc(PART.distance) + '<br>' : ''}${esc(fmtDateLongue(PART.date))}${PART.orga ? ' · avec ' + esc(PART.orga) : ''}${PART.lieu ? ' · ' + esc(PART.lieu) : ''}</div></div><button class="pb-ch" type="button" id="btnPartCh">Changer</button>`;
     $('btnPartCh').onclick = () => { LISTE_REPLIEE = false; ouvrirAchat(); };
   }
   majListePart(mode);
@@ -4558,10 +4559,10 @@ async function majListePart(mode) {
   // un événement = une carte ; plusieurs distances = un bouton par distance
   const G = []; L.forEach((c, i) => { let g = G.find(x => x.evt === c.evt); if (!g) G.push(g = { evt: c.evt, L: [] }); g.L.push(i); });
   const carte = g => { const c = L[g.L[0]];
-    if (g.L.length === 1) return `<button class="pl-c" type="button" data-pc="${g.L[0]}">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([PC.RACES[c.type].label, c.km && !PC.RACES[c.type].label.startsWith(String(c.km).replace('.', ',') + ' km') ? String(c.km).replace('.', ',') + ' km' : '', c.dplus ? c.dplus + ' m D+' : '', c.lieu].filter(Boolean).join(' · '))}</span></span><span class="f">›</span></button>`;
-    return `<div class="pl-e"><div class="h">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([g.L.length + ' distances', c.lieu || c.orga].filter(Boolean).join(' · '))}</span></span></div><div class="ds">${g.L.map(i => { const x = L[i]; return `<button class="pl-d" type="button" data-pc="${i}">${esc(x.km ? String(x.km).replace('.', ',') + ' km' : PC.RACES[x.type].label)}${x.dplus ? `<small>${x.dplus} m D+</small>` : ''}${x.date !== c.date ? `<small>${+x.date.slice(8)} ${MO[+x.date.slice(5, 7) - 1]}</small>` : ''}</button>`; }).join('')}</div></div>`; };
+    if (g.L.length === 1) return `<button class="cp-c" type="button" data-pc="${g.L[0]}">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([c.dnom || PC.RACES[c.type].label, c.km && !PC.RACES[c.type].label.startsWith(String(c.km).replace('.', ',') + ' km') ? String(c.km).replace('.', ',') + ' km' : '', c.dplus ? c.dplus + ' m D+' : '', c.lieu].filter(Boolean).join(' · '))}</span></span><span class="f">›</span></button>`;
+    return `<div class="cp-e"><div class="h">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([g.L.length + ' distances', c.lieu || c.orga].filter(Boolean).join(' · '))}</span></span></div><div class="ds">${g.L.map(i => { const x = L[i]; return `<button class="cp-d" type="button" data-pc="${i}">${esc(x.dnom || (x.km ? String(x.km).replace('.', ',') + ' km' : PC.RACES[x.type].label))}${x.dnom ? '' : x.dplus ? `<small>${x.dplus} m D+</small>` : ''}${x.date !== c.date ? `<small>${+x.date.slice(8)} ${MO[+x.date.slice(5, 7) - 1]}</small>` : ''}</button>`; }).join('')}</div></div>`; };
   const seul = LISTE_EVT && G.length === 1 && G[0].L.length > 1;
-  el.innerHTML = `<h2>${seul ? 'Choisis ta distance' : 'Courses partenaires'}</h2><p class="muted">${seul ? 'Touche ta distance : tout est déjà rempli.' : 'Ta course est dans la liste ? Touche-la : tout est déjà rempli.'}</p>${(LISTE_REPLIEE ? [] : G).map(carte).join('')}<button class="pl-autre" type="button" id="btnPlAutre">${LISTE_REPLIEE ? 'Voir les courses partenaires' : seul ? 'Une autre course' : 'Ma course n’est pas dans la liste'}</button>`;
+  el.innerHTML = `<h2>${seul ? 'Choisis ta distance' : 'Courses partenaires'}</h2><p class="muted">${seul ? 'Touche ta distance : tout est déjà rempli.' : 'Ta course est dans la liste ? Touche-la : tout est déjà rempli.'}</p>${(LISTE_REPLIEE ? [] : G).map(carte).join('')}<button class="cp-autre" type="button" id="btnPlAutre">${LISTE_REPLIEE ? 'Voir les courses partenaires' : seul ? 'Une autre course' : 'Ma course n’est pas dans la liste'}</button>`;
   el.hidden = false;
   el.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { ouvrirAchat('moi', L[+b.dataset.pc]); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('btnPlAutre').onclick = () => { if (seul) { LISTE_EVT = null; return majListePart(); } LISTE_REPLIEE = !LISTE_REPLIEE; majListePart(); if (LISTE_REPLIEE) $('aType').focus(); };

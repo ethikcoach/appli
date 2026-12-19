@@ -567,6 +567,7 @@
         <div><label for="rDp" id="lDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
         <div><label for="rOrga">Organisation</label><input id="rOrga"></div>
         <div><label for="rHeure">Heure de départ</label><input id="rHeure" type="time" value="09:00"></div>
+        <div><label for="rDNom">Nom de la distance <span class="muted">(facultatif)</span></label><input id="rDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div>
       </div>
       <p class="muted" id="rAide"></p>
       <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
@@ -658,9 +659,9 @@
         </div>
       </div>
       <div class="carte" id="cDepCarte">
-        <h2>Départ et lieu</h2>
+        <h2>Nom, départ et lieu</h2>
         <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
-        <div class="grille"><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
+        <div class="grille"><div><label for="cDNom">Nom de la distance <span class="muted">(vu par les coureurs)</span></label><input id="cDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
         <div class="actions"><button class="btn" id="btnDep" type="button">Enregistrer</button></div>
       </div>
       <div class="carte" id="cTpCarte">
@@ -4182,7 +4183,7 @@ function prepNouvelle() {
   $('nH1').textContent = e ? 'Nouvelle distance' : 'Nouvelle course';
   $('nEvt').hidden = !e; $('nOrga').hidden = !!e;
   if (e) {
-    $('nEvt').innerHTML = `Ajoutée à <b>${esc(e.evt_nom || e.name)}</b> : même lien, même relevé et même versement que les autres distances. Change le type, la distance et le D+, garde ou ajuste la date.`;
+    $('nEvt').innerHTML = `Ajoutée à <b>${esc(e.evt_nom || e.name)}</b> : même lien, même relevé et même versement que les autres distances. Indique le type de plan, la distance, le D+ et le nom de la distance vu par les coureurs (ex. Trail Test 32 km 1000 D+).`;
     $('rNom').value = e.evt_nom || e.name; $('rDate').value = e.date; $('rOrga').value = e.organizer || ''; if (e.depart) $('rHeure').value = e.depart;
     $('rType').value = e.type; $('rKm').value = ''; $('rDp').value = ''; defAuto = false; adapterForm();
   }
@@ -4251,7 +4252,7 @@ function afficherCourses() {
   const tri = l => [...l].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
   const carte = r => { const j = jours(r.date), pct = r.codes ? Math.round(r.activated / r.codes * 100) : 0;
     return `<a class="course" href="#course=${encodeURIComponent(r.id)}"><div class="j">${j > 0 ? 'J-' + j : j === 0 ? 'Aujourd’hui' : 'Passée'}</div>
-      <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}${r.evt_nb > 1 && /km/.test(r.distance_label || '') ? ' · ' + esc(r.distance_label.split(' · ')[0]) : ''}</div>
+      <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}${r.dnom ? ' · ' + esc(r.dnom) : r.evt_nb > 1 && /km/.test(r.distance_label || '') ? ' · ' + esc(r.distance_label.split(' · ')[0]) : ''}</div>
       <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}${r.p_nb_d ? ` · <b>${r.p_nb_d}</b> acheté${r.p_nb_d > 1 ? 's' : ''} par le lien` : ''}</div>
       ${r.evt_nb > 1 && !r.evt_tete ? `<div class="c-part"><span class="etat-v gris">Événement à ${r.evt_nb} distances · même lien</span></div>` : r.p_nb || r.p_verse ? (et => `<div class="c-part"><span class="etat-v ${et.c}">${sym('euro')} ${eur2(r.p_com)} · ${esc(et.k === 'avenir' ? 'commission en cours' : et.txt)}</span></div>`)(partEtat(r)) : ''}</a>`; };
   const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
@@ -4365,9 +4366,9 @@ adapterForm();
 $('btnRace').onclick = async () => {
   if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
   try {
-    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null, p_contact: $('rPContact').value, p_email: $('rPMail').value, evt: D.evtDe ? D.evtDe.evt : null });
+    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null, p_contact: $('rPContact').value, p_email: $('rPMail').value, dnom: $('rDNom').value.trim(), evt: D.evtDe ? D.evtDe.evt : null });
     const ajout = !!D.evtDe; D.evtDe = null;
-    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon', 'rPContact', 'rPMail'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon', 'rPContact', 'rPMail', 'rDNom'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
     toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
@@ -4400,7 +4401,7 @@ async function afficherCourse(id) {
   $('cNom').textContent = r.name;
   const j = jours(r.date);
   const by = r.type === 'backyard';
-  $('cInfo').textContent = [fmtA(r.date) + (j > 0 ? ` (J-${j})` : j === 0 ? ' (aujourd’hui)' : ' (passée)'), TYPES[r.type] || r.type, r.distance_km && !(TYPES[r.type] || '').startsWith(String(r.distance_km).replace('.', ',') + ' km') ? (by ? 'boucle de ' : '') + String(r.distance_km).replace('.', ',') + ' km' : '', r.dplus ? r.dplus + ' m D+' + (by ? ' par boucle' : '') : '', r.organizer || '', r.charity ? 'au profit de ' + r.charity : ''].filter(Boolean).join(' · ');
+  $('cInfo').textContent = [r.dnom || '', fmtA(r.date) + (j > 0 ? ` (J-${j})` : j === 0 ? ' (aujourd’hui)' : ' (passée)'), TYPES[r.type] || r.type, r.distance_km && !(TYPES[r.type] || '').startsWith(String(r.distance_km).replace('.', ',') + ' km') ? (by ? 'boucle de ' : '') + String(r.distance_km).replace('.', ',') + ' km' : '', r.dplus ? r.dplus + ' m D+' + (by ? ' par boucle' : '') : '', r.organizer || '', r.charity ? 'au profit de ' + r.charity : ''].filter(Boolean).join(' · ');
   const [ath, cod] = await Promise.all([call('/api/admin/athletes?race=' + encodeURIComponent(id)), call('/api/admin/codes?race=' + encodeURIComponent(id)).catch(() => null)]);
   const A = ath.athletes;
   const douleurs = A.filter(a => a.douleurs).length, notif = A.filter(a => a.notif).length;
@@ -4418,7 +4419,7 @@ async function afficherCourse(id) {
     $('btnCopier').hidden = !D.codesLibres.length;
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td><td>${c.activated_at ? '' : `<button class="sup-x" type="button" data-sup-code="${esc(c.code)}" aria-label="Supprimer le code ${esc(c.code)}">✕</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
-  $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDepCarte').hidden = false;
+  $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDNom').value = r.dnom || ''; $('cDepCarte').hidden = false;
   $('cDepTxt').textContent = r.type === 'backyard' ? 'L’heure sert à calculer les boucles de nuit de chaque inscrit (si tu la changes, leurs plans sont recalculés) et aux conseils de la semaine de course. Le lieu donne la météo prévue le jour J.' : 'L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.';
   $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}<br><button class="sup-x" type="button" id="btnCMotSup">Retirer ce mot</button></div>` : '';
@@ -4461,7 +4462,7 @@ $('btnImport').onclick = async () => {
   catch (e) { msg('mImport', e.message, true); }
 };
 $('btnDep').onclick = async () => {
-  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim() }); toast(`Départ et lieu enregistrés${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
+  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim(), dnom: $('cDNom').value.trim() }); toast(`Enregistré${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
 };
 $('btnTp').onclick = async () => {
   try { await call('/api/admin/race/tp', { race_id: D.course.id, tp_code: $('cTp').value }); toast($('cTp').value.trim() ? 'Code enregistré : les inscrits le voient dans leur appli.' : 'Code retiré.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
