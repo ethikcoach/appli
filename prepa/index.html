@@ -400,6 +400,17 @@
   #vAccueil #pFil, #vAccueil #pMots, #pJTete { display: none !important; }
   #vAccueil #pJournee { border: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; margin-top: 0; overflow: visible !important; border-radius: 0; }
   .ax-dem .q { flex: 1; min-width: 0; }
+  /* carte d'accueil : ressort du fond, en clair comme en sombre */
+  .ax-top { position: relative; overflow: hidden; margin: 4px 0 0; padding: 18px 16px 14px; border-radius: 24px; background: linear-gradient(150deg, #f3f8dc 0%, #ffffff 70%); border: 1.5px solid #cddc72; box-shadow: 0 8px 24px rgba(38,51,31,.12); }
+  .ax-top::after { content: ''; position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(181,202,44,.28), transparent 70%); pointer-events: none; }
+  .ax-top > * { position: relative; z-index: 1; }
+  html[data-theme=dark] .ax-top { background: linear-gradient(150deg, #2b3a1e 0%, #1a2214 75%); border-color: rgba(195,217,58,.35); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .ax-top .ax-kpi { border-bottom: 0; padding-bottom: 0; margin: 14px 0 0; gap: 8px; }
+  .ax-top .ax-kpi > button { background: rgba(255,255,255,.75); border: 1px solid #e3e9cc; border-radius: 14px; padding: 9px 10px; box-sizing: border-box; }
+  html[data-theme=dark] .ax-top .ax-kpi > button { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); }
+  .ax-top .ax-kpi b { font-size: 21px; }
+  .ax-top .ax-kpi em { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ax-top .ax-hello h1 { color: #26331f; } html[data-theme=dark] .ax-top .ax-hello h1 { color: #fff; }
   .ax-hello { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 2px 0; }
   .ax-hello h1 { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
   .ax-hello .dt { color: var(--gris); font-size: 14px; margin-top: 3px; }
@@ -1565,7 +1576,21 @@ const PC = (() => {
     trail_court: { label: 'Trail court (< 30 km)', minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 420, slMax: 150, trail: true,  specZone: 3 },
     trail_long:  { label: 'Trail long (30 à 50 km)', minWeeks: 12, maxWeeks: 16, taper: 2, peakMin: 600, slMax: 240, trail: true,  specZone: 3 },
     backyard:    { label: 'Backyard',              minWeeks: 10, maxWeeks: 16, taper: 2, peakMin: 540, slMax: 210, trail: true,  specZone: 2 },
+    debut5k:     { label: 'Premier 5 km',          minWeeks: 6,  maxWeeks: 12, taper: 1, peakMin: 120, slMax: 40,  trail: false, specZone: 2, debutant: true },
   };
+  // « Commencer la course à pied » : alternance course / marche, tout au ressenti (RPE). Le point de départ fixe la durée du plan.
+  const DEBUT_NIV = {
+    zero:   { label: 'Je ne cours pas du tout', txt: 'Tu reprends une activité ou tu marches peu : 12 semaines, en douceur.', weeks: 12, stage: 0 },
+    marche: { label: 'Je marche régulièrement', txt: 'Tu marches 30 min sans souci : 10 semaines.', weeks: 10, stage: 2 },
+    peu:    { label: 'Je cours déjà un peu', txt: 'Tu cours déjà quelques minutes d’affilée : 8 semaines.', weeks: 8, stage: 4 },
+  };
+  // Étapes de progression : course (s) / marche (s) × répétitions, puis course continue (min)
+  const DEBUT_ETAPES = [
+    { run: 60, walk: 120, n: 8 }, { run: 90, walk: 120, n: 7 }, { run: 120, walk: 120, n: 6 }, { run: 180, walk: 120, n: 5 },
+    { run: 240, walk: 90, n: 5 }, { run: 300, walk: 90, n: 4 }, { run: 420, walk: 120, n: 3 }, { run: 480, walk: 90, n: 3 },
+    { run: 600, walk: 120, n: 2 }, { run: 720, walk: 90, n: 2 }, { blocs: [15, 8], walk: 120 }, { cont: 25 },
+  ];
+  const debutNiv = level => DEBUT_NIV[level] || DEBUT_NIV.marche;
 
   // Objectifs de temps sur route (tranches validées par Benoît, déc. 2026). sec = milieu de tranche ; nb = séances conseillées ;
   // peak = volume hebdo au pic (min) ; sl = sortie longue max (min) ; q = séances qualité par semaine. Plus rapide que la dernière tranche : contact.
@@ -1944,9 +1969,45 @@ const PC = (() => {
         ] };
       }
       case 'course':
+        if (RT === 'debut5k') return { title: `Jour J : ${race.name}`, key: true, blocks: [B('Ton premier 5 km', 0, 0, 'Pars très doucement, comme à l’entraînement : tu dois pouvoir parler. Tu as le droit de marcher quelques instants. L’objectif : finir avec le sourire.')] };
         return { title: `Jour J : ${race.name}`, key: true, blocks: [B('Course', 0, 0, 'Bonne course ! Ton plan de course et ta nutrition sont dans le Trail Planner.')] };
+      case 'cm': return seanceCM(d, ctx);
     }
     throw new Error('Type de séance inconnu : ' + type);
+  }
+
+  // Séance course / marche (plan débutant) : tout au ressenti. ctx = { stage, v: 'base' | 'rythme' | 'longue' | 'affutage' | 'gen', n }
+  const tS = sec => sec % 60 ? `${Math.floor(sec / 60)}'${String(sec % 60).padStart(2, '0')}` : `${sec / 60}'`;
+  const TXT_COURSE = 'Effort 3-4/10 : tu dois pouvoir parler en courant. Essoufflé(e) ? Ralentis, même jusqu’à trottiner.';
+  const TXT_MARCHE = 'Marche active : ton souffle redescend, tu repars quand tu te sens prêt(e).';
+  function seanceCM(minutes, ctx) {
+    const c = ctx || {}, v = c.v || 'base', st = DEBUT_ETAPES[clamp(c.stage == null ? 0 : +c.stage, 0, DEBUT_ETAPES.length - 1)];
+    const lim = isFinite(+minutes) && +minutes > 0 ? +minutes : 999;
+    const ech = B('Échauffement : marche active', 5, 1, 'Marche d’un bon pas, en balançant les bras. Quelques cercles de chevilles et de bras.');
+    const rc = B('Retour au calme : marche', 5, 1, 'Marche tranquille, puis quelques étirements doux (mollets, cuisses) si tu en as envie.');
+    if (v === 'gen') {
+      const m = clamp(Math.round(lim), 20, 40);
+      return { title: 'Marche active', key: false, cm: c, blocks: [B('Marche active', m - 9, 1, 'D’un bon pas : tu es un peu essoufflé(e) mais tu peux parler.'), B("3 × (1' course très tranquille / 2' marche)", 9, 2, TXT_COURSE, { n: 3, work: { sec: 60, zone: 2, label: 'Course' }, rec: { sec: 120, zone: 1, label: 'Marche' } })] };
+    }
+    const blocks = [ech];
+    if (st.cont) {
+      const m = Math.round(clamp(Math.min(st.cont + (v === 'longue' ? 5 : v === 'affutage' ? -10 : 0), lim - 10), 8, 40));
+      blocks.push(B(`Course continue ${m}'`, m, 2, TXT_COURSE));
+    } else if (st.blocs) {
+      const [a, b] = v === 'affutage' ? [8, 5] : v === 'longue' ? [st.blocs[0] + 3, st.blocs[1] + 2] : st.blocs;
+      const w = st.walk / 60, tot = a + w + b;
+      if (tot <= lim - 10) { blocks.push(B(`Course ${a}'`, a, 2, TXT_COURSE)); blocks.push(B(`Marche ${tS(st.walk)}`, w, 1, TXT_MARCHE)); blocks.push(B(`Course ${b}'`, b, 2, TXT_COURSE)); }
+      else { const m = clamp(Math.round(lim - 10), 8, a); blocks.push(B(`Course continue ${m}'`, m, 2, TXT_COURSE)); }
+    } else {
+      const unit = (st.run + st.walk) / 60;
+      const voulu = c.n || (v === 'longue' ? st.n + 1 : v === 'affutage' ? Math.max(2, st.n - 2) : v === 'rythme' ? Math.max(2, st.n - 1) : st.n);
+      const n = clamp(Math.min(voulu, Math.floor((lim - 10 - (v === 'rythme' ? 8 : 0)) / unit)), 1, 30);
+      blocks.push(B(`${n} × (${tS(st.run)} course / ${tS(st.walk)} marche)`, n * unit, 2, TXT_COURSE + ' ' + TXT_MARCHE, { n, work: { sec: st.run, zone: 2, label: 'Course' }, rec: { sec: st.walk, zone: 1, label: 'Marche' } }));
+    }
+    if (v === 'rythme') blocks.push(B("4 × (20'' un peu plus vite / 1'40 marche)", 8, 3, 'Un peu plus vite, effort 6/10 : tu parles par quelques mots. Jamais à fond.', { n: 4, work: { sec: 20, zone: 3, label: 'Plus vite' }, rec: { sec: 100, zone: 1, label: 'Marche' } }));
+    blocks.push(rc);
+    const titre = v === 'longue' ? (st.cont ? 'Ma course de la semaine' : 'Ma sortie de la semaine') : v === 'affutage' ? 'Jambes légères' : v === 'rythme' ? 'Course et marche + jeux de rythme' : st.cont || st.blocs ? 'Course tranquille' : 'Course et marche';
+    return { title: titre, key: v === 'longue', cm: Object.assign({}, c, { n: undefined }), blocks };
   }
 
   function finalize(s) {
@@ -2004,7 +2065,7 @@ const PC = (() => {
     if (['ef', 'ef_court', 'sl'].includes(x.type)) scaleEasy(x, cap / x.durationMin, race);
     else {
       let m = cap, nx = null;
-      for (let k = 0; k < 6; k++) { nx = makeSession(x.id, x.date, x.type, m, race, ctx || (x.engin ? { engin: x.engin } : undefined)); if (nx.durationMin <= cap + 2) break; m *= 0.88; }
+      for (let k = 0; k < 6; k++) { nx = makeSession(x.id, x.date, x.type, m, race, ctx || x.cm || (x.engin ? { engin: x.engin } : undefined)); if (nx.durationMin <= cap + 2) break; m *= 0.88; }
       const garde = { title: x.title };
       for (const k of Object.keys(x)) if (!(k in nx)) garde[k] = x[k];   // déplacement, absence, consigne… restent
       Object.keys(x).forEach(k => delete x[k]); Object.assign(x, nx, garde);
@@ -2021,8 +2082,91 @@ const PC = (() => {
   }
 
   // ---------- génération ----------
+  function planDebutant({ race, answers, startDate }) {
+    const N = debutNiv(answers.level);
+    const n = clamp(+answers.sessionsPerWeek || 3, 2, 3);
+    const fixedRest = answers.restDay === null || answers.restDay === undefined || answers.restDay === '' ? null : clamp(+answers.restDay, 0, 6);
+    let days = (answers.days || []).map(Number).filter(d => d >= 0 && d <= 6 && d !== fixedRest);
+    if (days.length < n) days = days.concat([1, 3, 5, 6, 2, 4, 0].filter(d => d !== fixedRest && !days.includes(d))).slice(0, Math.max(n, days.length));
+    const capJ = capDe(answers);
+    const runDays = placeDays(days, n, capJ);   // runDays[0] = jour de la séance « de la semaine »
+    let restDay = fixedRest;
+    if (restDay === null) { const libres = [0, 1, 2, 3, 4, 5, 6].filter(d => !runDays.includes(d)); restDay = libres.includes(0) ? 0 : libres[0]; }
+    const nRenfo = clamp(answers.renfoPerWeek == null ? 1 : +answers.renfoPerWeek, 0, 2);
+    const nRecup = clamp(answers.recupPerWeek == null ? 0 : +answers.recupPerWeek, 0, 2);
+    const raceMon = monday(race.date), startMon = monday(startDate);
+    const total = daysBetween(startMon, raceMon) / 7 + 1;
+    if (total < 2) throw new Error('La date de ton 5 km est trop proche pour générer un plan (moins de 2 semaines).');
+    if (total > 52) throw new Error('Ton 5 km est dans plus d’un an : reviens un peu plus tard pour générer ton plan.');
+    const T = Math.min(total, N.weeks), G = total - T;   // au-delà de la durée conseillée : semaines de mise en route (marche active)
+    const waitUntil = G ? addDays(startMon, G * 7) : null;
+    const prog = T - 1;   // semaines de progression avant la semaine du 5 km
+    // étape de chaque semaine : du point de départ jusqu'à la course continue, une semaine plus facile toutes les 4 (on répète l'étape)
+    const isRec = kk => kk > 0 && kk % 4 === 3 && kk < prog - 1;
+    const pas = [...Array(Math.max(0, prog)).keys()].filter(kk => !isRec(kk));   // semaines qui avancent d'une étape
+    const fin = DEBUT_ETAPES.length - 1;
+    const etapeDe = kk => { if (prog <= 1) return fin; let j = pas.indexOf(kk); if (j < 0) j = pas.filter(x => x < kk).length - 1; return Math.round(N.stage + (fin - N.stage) * Math.max(0, j) / Math.max(1, pas.length - 1)); };
+    const NOTES = [
+      'Au ressenti : pendant la course, tu dois pouvoir parler (effort 3-4 sur 10). Si tu ne peux plus, ralentis ou marche. Courir lentement, c’est déjà courir.',
+      'Le jour d’après, une gêne légère est normale. Une douleur qui dure ou qui t’empêche de marcher normalement : repos, et signale-la dans l’appli.',
+      'Ton corps progresse pendant le repos : garde au moins un jour sans course entre deux séances.',
+      'Bois un peu avant et après la séance, et prends des chaussures de course confortables : c’est le seul vrai équipement.',
+      'Semaine plus facile : on répète l’étape précédente pour que ton corps assimile. C’est normal et ça fait partie du plan.',
+      'Tu cours plus longtemps sans t’arrêter : garde le même effort qu’au début (tu peux parler), même si tu as l’impression d’aller lentement.',
+      'Semaine du 5 km : séance légère, pour arriver frais(che). Prépare tes affaires la veille et pars très doucement.',
+    ];
+    const weeks = [];
+    let k = 0;
+    for (let i = 0; i < total; i++) {
+      const mon = addDays(startMon, i * 7), last = i === total - 1, gen = i < G;
+      const kk = gen ? -1 : i - G;
+      const recovery = !gen && !last && isRec(kk);
+      const phase = gen ? 'gen' : last ? 'taper' : kk < prog / 3 ? 'base' : kk < prog * 2 / 3 ? 'dev' : 'spec';
+      const label = gen ? 'Mise en route' : last ? 'Semaine du 5 km' : phase === 'base' ? 'Découverte' : phase === 'dev' ? 'Progression' : 'Course continue';
+      const st = gen ? 0 : last ? fin : etapeDe(kk);
+      // séances : la « sortie de la semaine » (jour 0), une séance de base, une séance avec jeux de rythme à partir de l'étape 4 (3 séances)
+      let variantes;
+      if (gen) variantes = ['gen', 'gen', 'gen'].slice(0, Math.min(n, 2));
+      else if (last) variantes = ['affutage'];
+      else variantes = n >= 3 ? ['longue', 'base', st >= 4 && !recovery ? 'rythme' : 'base'] : ['longue', st >= 4 && !recovery && kk % 2 ? 'rythme' : 'base'];
+      const sessions = [];
+      variantes.forEach((v, j) => {
+        let jour = runDays[j];
+        if (last) { const veille = weekday(race.date) - 2; jour = runDays.slice().sort((a, b) => Math.abs(a - veille) - Math.abs(b - veille)).find(d => addDays(mon, d) < race.date && d !== weekday(race.date) - 1) ?? runDays[1] ?? runDays[0]; }
+        const date = addDays(mon, jour);
+        if (date < startDate || (last && date >= race.date)) return;
+        const x = makeSession(`w${i + 1}s${j + 1}`, date, 'cm', 999, race, { stage: st, v, phase });
+        ajusterAuJour(x, capJ(jour), race, x.cm);
+        sessions.push(x);
+      });
+      // renfo et récup (en plus), sur les jours libres
+      const used = new Set(runDays.concat([restDay]));
+      const pick = () => { const free = [0, 1, 2, 3, 4, 5, 6].filter(d => !used.has(d) && addDays(mon, d) >= startDate && (!last || addDays(mon, d) < race.date)); if (!free.length) return null; const d = free[Math.floor(free.length / 2)]; used.add(d); return d; };
+      const nR = last ? 0 : gen ? Math.min(nRenfo, 1) : nRenfo;
+      for (let r = 0; r < nR; r++) { const d = pick(); if (d != null) sessions.push(makeSession(`w${i + 1}r${r + 1}`, addDays(mon, d), 'renfo', r % 2 ? 'B' : 'L', race)); }
+      for (let r = 0; r < (last ? 0 : nRecup); r++) { const d = pick(); if (d != null) sessions.push(makeSession(`w${i + 1}c${r + 1}`, addDays(mon, d), 'recup', r % 2 ? 'R2' : 'R1', race)); }
+      if (last) sessions.push(makeSession('race', race.date, 'course', 0, race));
+      sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
+      const notes = [];
+      if (gen && i === 0) notes.push(`Mise en route jusqu’au ${frDateCourt(waitUntil)} : marche active et premières minutes de course. Ton plan de ${T} semaines démarre ensuite.`);
+      else if (last) notes.push(NOTES[6]);
+      else if (recovery) notes.push(NOTES[4]);
+      else if (!gen) { if (kk < 4) notes.push(NOTES[kk]); else if (st >= DEBUT_ETAPES.length - 2 && etapeDe(kk - 1) < DEBUT_ETAPES.length - 2) notes.push(NOTES[5]); }
+      weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: label, recovery, volume: sessions.filter(x => !x.extra && x.type !== 'course').reduce((t, x) => t + x.durationMin, 0), sessions, notes });
+      if (!gen) k++;
+    }
+    const absences = (Array.isArray(answers.absences) ? answers.absences : []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') && a.to >= a.from && a.to >= startDate && a.from < race.date)
+      .slice(0, 12).map((a, j) => ({ id: 'abq' + j, from: a.from, to: a.to, motif: REPRISE[a.motif] ? a.motif : 'perso', prevue: true }));
+    return {
+      version: 1, race, answers, fcmax: +answers.fcmax || null, fcrepos: +answers.fcrepos || null, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
+      short: T < RACES.debut5k.minWeeks, minWeeks: RACES.debut5k.minWeeks, maxWeeks: N.weeks, waitUntil, healthFlag: !!answers.healthFlag, weeks, alerts: [],
+      objectif: { id: answers.level in DEBUT_NIV ? answers.level : 'marche', label: 'Premier 5 km · ' + N.label.toLowerCase() }, nuit: null, niveauTrail: null, debutant: true,
+    };
+  }
+
   function generatePlan({ race, answers, startDate }) {
     if (!RACES[race.type]) throw new Error('Type de course inconnu');
+    if (race.type === 'debut5k') return planDebutant({ race, answers, startDate });
     if (race.type === 'backyard') race = Object.assign({}, race, { goalLoops: clamp(+answers.goalLoops || +race.goalLoops || 6, 1, BACKYARD.maxLoops) });
     const R = profile(race);
     const L = LEVELS[answers.level] || LEVELS.intermediaire;
@@ -3685,6 +3829,7 @@ const PC = (() => {
     renfo: 'Renforcer muscles et tendons : moins de blessures, une foulée plus solide en fin de course.',
     recup: 'Récupérer activement : mobilité et souplesse pour encaisser la charge de la semaine.',
     course: 'Le jour J : profite, gère ton allure et fais confiance à ta préparation.',
+    cm: 'Habituer ton corps à courir, pas à pas : les temps de course s’allongent chaque semaine, la marche te laisse récupérer. Tout se fait au ressenti.',
   };
   const butSeance = s => !s ? '' : s.horsPlan ? '' : s.renfo ? BUT_SEANCE.renfo : s.recup ? BUT_SEANCE.recup : BUT_SEANCE[s.type] || '';
 
@@ -3971,7 +4116,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -4171,12 +4316,18 @@ if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', lo
 
 // ===== 1 ter. Achat direct (paiement Stripe via le serveur d'abonnement Ethik'Coach) =====
 const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
-let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_court: 3900, trail_long: 4900, backyard: 4900 };
-fetch(ABO + '/prepa/tarifs').then(r => r.json()).then(j => { if (j && j.prix) { PRIX = j.prix; if ($('s-achat').classList.contains('on')) majAchat(); } }).catch(() => {});
+let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_court: 3900, trail_long: 4900, backyard: 4900 }, PRIX_OK = false;
+fetch(ABO + '/prepa/tarifs').then(r => r.json()).then(j => { if (j && j.prix) { PRIX = j.prix; PRIX_OK = true; if ($('s-achat').classList.contains('on')) { remplirTypesAchat(); majAchat(); } } }).catch(() => {});
+// un type de plan n'apparaît à l'achat que si le serveur de paiement lui donne un prix
+function remplirTypesAchat() {
+  const cur = $('aType').value;
+  $('aType').innerHTML = Object.entries(PC.RACES).filter(([k]) => PRIX[k] || k !== 'debut5k').map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('');
+  if (cur && [...$('aType').options].some(o => o.value === cur)) $('aType').value = cur;
+}
 function ouvrirAchat(mode) {
   REM = null; $('aRem').value = ''; $('aRemTxt').textContent = ''; $('aRecu').hidden = true; $('aType').disabled = false;
   document.querySelectorAll('input[name=apour]').forEach(r => { r.checked = r.value === (mode === 'cadeau' ? 'cadeau' : 'moi'); });
-  $('aType').innerHTML = Object.entries(PC.RACES).map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('');
+  remplirTypesAchat();
   $('aType').value = 'semi';
   const d = new Date(Date.now() + 100 * 864e5); $('aDate').min = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10); $('aDate').max = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
   $('errAchat').textContent = '';
@@ -4192,6 +4343,7 @@ function majAchat(nouveau) {
   $('aType').disabled = !!(REM && REM.type);
   $('aObjR').hidden = !OB; $('aObjT').hidden = !TN; $('aObjB').hidden = !by; $('aDepB').hidden = !by;
   $('aDist').hidden = !TN && !by;
+  { const deb = t === 'debut5k'; document.querySelector('label[for=aNom]').textContent = deb ? 'Nom de ta course (ou « Mon premier 5 km »)' : 'Nom de la course'; document.querySelector('label[for=aDate]').textContent = deb ? 'Date de ton 5 km : une course, ou le jour que tu te fixes' : 'Date de la course'; if (deb && !$('aNom').value) $('aNom').value = 'Mon premier 5 km'; }
   $('aKmL').textContent = by ? 'Longueur de la boucle (km)' : 'Distance (km)'; $('aDpL').textContent = by ? 'D+ par boucle (m)' : 'D+ (m)';
   if (nouveau || $('aObj').dataset.t !== t) {
     $('aObj').dataset.t = t;
@@ -4370,6 +4522,16 @@ function openQuestionnaire() {
   $('qJours').innerHTML = UI.jours('jour', [1, 3, 6]); brancherDurees('qJours', 'qDuree', 'jour', {});
   $('qRepos7').innerHTML = UI.repos('repos7', 'auto');
   $('qAll').hidden = !ROUTE.includes(S.race.type);
+  const DEB = S.race.type === 'debut5k';
+  // premier 5 km : point de départ (fixe la durée du plan), 2 ou 3 séances, pas de volume ni de FC à donner
+  ['qVolume', 'qFc', 'qRepos'].forEach(id => { $(id).style.display = DEB ? 'none' : ''; const l = document.querySelector(`label[for=${id}]`); if (l) l.style.display = DEB ? 'none' : ''; });
+  { const l = $('qNiveau').previousElementSibling; if (l && l.tagName === 'LABEL') l.textContent = DEB ? 'Ton point de départ' : 'Ton niveau'; }
+  if (DEB) {
+    $('qSeances').innerHTML = [2, 3].map(n => `<label><input type="radio" name="nb" value="${n}"${n === 3 ? ' checked' : ''}><span class="pastille">${n}</span></label>`).join('');
+    $('qNiveau').innerHTML = Object.entries(PC.DEBUT_NIV).map(([k, l]) => `<label><input type="radio" name="niv" value="${k}"${k === 'marche' ? ' checked' : ''}><span class="pastille">${l.label}</span></label>`).join('');
+    const majDeb = () => { const v = document.querySelector('input[name=niv]:checked').value; $('qNivTxt').hidden = false; $('qNivTxt').textContent = PC.DEBUT_NIV[v].txt + ' Toutes les séances se font au ressenti : pas besoin de montre ni de chrono.'; };
+    document.querySelectorAll('input[name=niv]').forEach(r => r.onchange = majDeb); majDeb();
+  }
   const OB = PC.OBJECTIFS[S.race.type], TN = PC.TRAIL_NIV[S.race.type];
   $('qObjR').hidden = !OB; $('qObjT').hidden = !TN; $('qPrereqL').hidden = S.race.type !== 'trail_long'; $('qPrereq').checked = false;
   if (OB) {
@@ -4383,7 +4545,7 @@ function openQuestionnaire() {
     $('qNivTxt').hidden = false;
     $('qNivTxt').textContent = S.race.type === 'trail_long' ? 'Intermédiaire : premier trail de 30 à 50 km. Confirmé : tu as déjà fini un trail de cette distance.' : 'Découverte : premier trail, tu cours 45 min sans t’arrêter. Intermédiaire : tu as déjà fini un trail plus court. Confirmé : tu as déjà fini cette distance.';
     document.querySelectorAll('input[name=tobj]').forEach(r => r.onchange = majObj);
-  } else $('qNivTxt').hidden = true;
+  } else if (!DEB) $('qNivTxt').hidden = true;
   majObj();
   const by = S.race.type === 'backyard';
   $('qBy').hidden = !by;
@@ -4443,7 +4605,7 @@ $('btnGenerer').onclick = async () => {
     prereq: S.race.type === 'trail_long' ? true : undefined,
     paceRef: ROUTE.includes(S.race.type) && $('qChDist').value && parseTemps($('qChTemps').value) ? { dist: $('qChDist').value, sec: parseTemps($('qChTemps').value) } : null,
     level: document.querySelector('input[name=niv]:checked').value,
-    weeklyMinutes: +$('qVolume').value,
+    weeklyMinutes: S.race.type === 'debut5k' ? 60 : +$('qVolume').value,
     sessionsPerWeek: n, days, restDay, dayMax: dureesVal('qDuree'),
     renfoPerWeek: +document.querySelector('input[name=renfo]:checked').value,
     recupPerWeek: +document.querySelector('input[name=recup]:checked').value,
@@ -4545,7 +4707,7 @@ function renderPlan() {
   }
   if (route && al && !al.realiste && P.objectif) b.push(['alerte', `Ton objectif (${P.objectif.label}) semble ambitieux pour ta VMA actuelle (${String(al.vma).replace('.', ',')} km/h, prévision ≈ ${hm(Math.round(al.prevision / 60))}). Tes séances à allure course se calent sur cette prévision. Pour viser plus vite, parles-en à Benoît.`]);
   if (L > 12 && P.answers.weeklyMinutes < 180) b.push(['alerte', `Objectif ambitieux : ${L} boucles, c’est plus de ${L} h d’effort. Avec ton volume actuel, vise d’abord une marge de sécurité ; tu pourras décider le jour J d’aller plus loin.`]);
-  if (!P.fcmax && !route && t <= S.race.date) {
+  if (!P.fcmax && !route && !P.debutant && t <= S.race.date) {
     const tst = P.weeks.flatMap(w => w.sessions).find(x => x.type === 'test_fc');
     b.push(['info', tst && tst.date >= t ? `Pas encore de FC max : une séance test est prévue le ${fmt(tst.date)}. Saisis le résultat dans « Mon profil ». D’ici là, tes séances se font au ressenti (RPE).` : tst ? 'Tu as fait le test FC max ? Saisis la valeur dans « Mon profil » : tes zones en bpm s’afficheront.' : 'Pas encore de FC max : ajoute-la dans « Mon profil » si tu la connais.']);
   }
@@ -6099,7 +6261,7 @@ function structHTML(s) {
     } else bars.push([b.min || 1, b.zone || 2]);
   });
   const tot = bars.reduce((a, x) => a + x[0], 0) || 1;
-  const lab = b => esc(String(b.label || '').replace(/^Échauffement$/, 'Échauffement').slice(0, 26)) + (b.min && !b.rep ? ' ' + b.min + '’' : '');
+  const lab = b => esc(String(b.label || '').split(' : ')[0].slice(0, 34)) + (b.min && !b.rep ? ' ' + b.min + '’' : '');
   const mid = B.slice(1, -1).map(lab).join(' · ') || (B.length === 1 ? lab(B[0]) : '');
   return `<div class="ax-st" data-voir="${s.id}">${bars.map(([m, z]) => `<i style="flex:${(m / tot * 100).toFixed(2)} 0 0;height:${H[z] || 40}%;background:var(--z${z || 2})"></i>`).join('')}</div>
     <div class="ax-axe"><span>${B.length > 1 ? lab(B[0]) : ''}</span><span>${mid}</span><span>${B.length > 1 ? lab(B[B.length - 1]) : ''}</span></div>`;
@@ -6127,9 +6289,9 @@ function renderHello(P) {
   const k1 = `<button type="button" data-k="course"><small>Course</small><b>${J > 0 ? 'J-' + J : J === 0 ? 'Jour J' : 'Terminée'}</b><em>${esc(S.race.name)}</em></button>`;
   const k2 = `<button type="button" data-k="forme"><small>Forme</small><b style="${E ? 'color:' + E.c : ''}">${E ? ({ surcharge: 'Surcharge', construction: 'En travail', equilibre: 'Équilibre', pic: 'Au top', repos: 'Reposé' })[pf.etat] : '—'}</b>${E ? spark : '<em>après 3 séances notées</em>'}</button>`;
   const k3 = CH ? `<button type="button" data-k="chrono"><small>Chrono estimé</small><b>${PC.hms(CH.jourJ)}</b><em>${CH.gain ? 'si tu suis ton plan' : 'fourchette ' + PC.hms(CH.bas).replace(/\u00a0/g, ' ') }</em></button>`
-    : `<button type="button" data-k="sem"><small>Cette semaine</small><b>${cw ? (() => { const c = cw.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id])); return c.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done).length + '/' + c.length; })() : '—'}</b><em>séances faites</em></button>`;
-  el.innerHTML = `<div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div>${logo ? `<img src="${logo}" alt="">` : ''}</div>
-    <div class="ax-kpi">${k1}${k2}${k3}</div>`;
+    : `<button type="button" data-k="sem"><small>Semaine</small><b>${cw ? (() => { const c = cw.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id])); return c.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done).length + '/' + c.length; })() : '—'}</b><em>séances faites</em></button>`;
+  el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div>${logo ? `<img src="${logo}" alt="">` : ''}</div>
+    <div class="ax-kpi">${k1}${k2}${k3}</div></div>`;
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     S.view = k === 'sem' ? 'semaine' : k === 'course' ? 'ensemble' : 'stats'; allerOnglet('plan');
@@ -6164,6 +6326,7 @@ function conseilDuJour(P, t) {
       rappel: 'Séance de rappel : quelques accélérations pour garder du tonus, sans te fatiguer.',
       test_vma: 'Test VMA : bien reposé, échauffement complet, et donne tout sur la fin. Tes allures vont être recalculées.',
       choc: 'Grosse séance aujourd’hui : mange bien avant, emporte de quoi boire, et prévois une soirée calme.',
+      cm: 'Course et marche : pendant la course, tu dois pouvoir parler. Trop essoufflé(e) ? Ralentis, même jusqu’à trottiner. La marche fait partie de la séance.',
     };
     if (s0.renfo) return 'Renfo : la qualité avant la quantité. Mieux vaut 10 répétitions propres que 15 approximatives.';
     if (s0.recup) return 'Récup : respire lentement, sans forcer les étirements. C’est un moment pour toi.';
