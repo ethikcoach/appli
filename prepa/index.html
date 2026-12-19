@@ -192,6 +192,20 @@
   .prix-achat s { color: var(--gris); font-weight: 500; font-size: 16px; margin-right: 8px; }
   .cadeau-recu { background: linear-gradient(135deg, var(--foret), var(--vert-fonce)); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
   .cadeau-recu b { color: var(--lime); letter-spacing: .08em; font-size: 12px; } .cadeau-recu p { margin: 6px 0 0; }
+  .part-b { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, var(--foret), var(--vert-fonce)); color: #fff; border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; }
+  .part-b[hidden] { display: none !important; }
+  .part-b .pb-i { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(181,202,44,.18); color: var(--lime); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .part-b .pb-k { color: var(--lime); font-weight: 800; letter-spacing: .08em; font-size: 11.5px; text-transform: uppercase; }
+  .part-b .pb-n { font-size: 18px; font-weight: 800; line-height: 1.2; margin-top: 2px; } .part-b .pb-s { font-size: 13.5px; opacity: .85; margin-top: 2px; }
+  .part-liste { margin: 0 0 12px; } .part-liste[hidden] { display: none !important; }
+  .part-liste h2 { font-size: 15px; margin: 0 0 4px; color: var(--vert-fonce); text-transform: uppercase; letter-spacing: .06em; }
+  .part-liste p { margin: 0 0 8px; }
+  .pl-c { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; font: inherit; color: var(--texte); cursor: pointer; }
+  .pl-c .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .pl-c .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .pl-c .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .pl-c .t { flex: 1; min-width: 0; } .pl-c .t b { display: block; font-size: 16px; } .pl-c .t span { font-size: 13.5px; color: var(--gris); } .pl-c .f { color: var(--gris); font-size: 20px; }
+  .pl-autre { background: none; border: 0; color: var(--vert-fonce); font: inherit; font-weight: 700; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+  .part-b .pb-ch { margin-left: auto; align-self: flex-start; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  #aCourse input:disabled, #aType:disabled { opacity: 1; color: var(--texte); background: var(--vert-clair); -webkit-text-fill-color: var(--texte); }
   .parrain-c { background: linear-gradient(135deg, #f6faea, var(--carte)); border: 1.5px solid var(--lime); }
   html[data-theme=dark] .parrain-c { background: linear-gradient(135deg, #243219, var(--carte)); }
   .code-p { font-family: var(--titre); font-size: 34px; letter-spacing: .08em; text-align: center; background: var(--carte); border: 2px dashed var(--lime); border-radius: 14px; padding: 10px; color: var(--vert-fonce); }
@@ -992,6 +1006,8 @@
   <section id="s-achat">
     <h1>Ton plan de préparation</h1>
     <p class="muted">Choisis ta course et ton objectif. Après le paiement, tu arrives directement sur ton plan, et tu reçois ton code par e-mail.</p>
+    <div class="part-b" id="aPartB" hidden></div>
+    <div class="part-liste" id="aListe" hidden></div>
     <div class="choix" id="aPour" style="margin-bottom:10px">
       <label><input type="radio" name="apour" value="moi" checked><span class="pastille">Pour moi</span></label>
       <label><input type="radio" name="apour" value="cadeau"><span class="pastille"><i data-s="cadeau"></i> À offrir</span></label>
@@ -4492,15 +4508,51 @@ function remplirTypesAchat() {
   $('aType').innerHTML = Object.entries(PC.RACES).filter(([k]) => PRIX[k] || !['debut5k', 'hyrox'].includes(k)).map(([k, r]) => `<option value="${k}">${r.label}</option>`).join('');
   if (cur && [...$('aType').options].some(o => o.value === cur)) $('aType').value = cur;
 }
-function ouvrirAchat(mode) {
+// Course partenaire (lien #course=… transmis à l'organisateur) : nom, date, type et distance repris de la course, non modifiables
+let PART = null;
+async function ouvrirCourse(id) {
+  let r = null;
+  try { r = await fetch(API_BASE + '/api/course?id=' + encodeURIComponent(id)).then(x => x.json()); } catch (e) { r = null; }
+  if (r && r.ok && r.course) return ouvrirAchat('moi', r.course);
+  ouvrirAchat(); $('errAchat').textContent = (r && r.erreur) || 'Impossible de charger la course pour l’instant : tu peux la choisir toi-même.';
+}
+function ouvrirAchat(mode, part) {
+  PART = part && PC.RACES[part.type] ? part : null;
+  if (PART) mode = 'moi';
   REM = null; $('aRem').value = ''; $('aRemTxt').textContent = ''; $('aRecu').hidden = true; $('aType').disabled = false;
   document.querySelectorAll('input[name=apour]').forEach(r => { r.checked = r.value === (mode === 'cadeau' ? 'cadeau' : 'moi'); });
   remplirTypesAchat();
   $('aType').value = 'semi';
   const d = new Date(Date.now() + 100 * 864e5); $('aDate').min = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10); $('aDate').max = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10);
   $('errAchat').textContent = '';
-  majAchat(true); show('achat');
+  if (PART && ![...$('aType').options].some(o => o.value === PART.type)) $('aType').insertAdjacentHTML('beforeend', `<option value="${PART.type}">${PC.RACES[PART.type].label}</option>`);
+  if (PART) $('aType').value = PART.type; else if ($('aNom').disabled) ['aNom', 'aDate', 'aKm', 'aDp'].forEach(i => { $(i).value = ''; });   // on sort d'une course partenaire
+  majAchat(true);
+  ['aNom', 'aDate', 'aKm', 'aDp', 'aDep'].forEach(i => { $(i).disabled = !!PART; });
+  $('aPour').hidden = !!PART; $('aPour').style.display = PART ? 'none' : ''; $('aPartB').hidden = !PART;
+  if (PART) {
+    $('aNom').value = PART.nom; $('aDate').value = PART.date; $('aKm').value = PART.km || ''; $('aDp').value = PART.dplus || ''; if (PART.depart) $('aDep').value = PART.depart;
+    $('aPartB').innerHTML = `<span class="pb-i">${sym('drapeau')}</span><div><div class="pb-k">Plan de la course</div><div class="pb-n">${esc(PART.nom)}</div><div class="pb-s">${esc(fmtDateLongue(PART.date))}${PART.orga ? ' · avec ' + esc(PART.orga) : ''}${PART.lieu ? ' · ' + esc(PART.lieu) : ''}</div></div><button class="pb-ch" type="button" id="btnPartCh">Changer</button>`;
+    $('btnPartCh').onclick = () => { ouvrirAchat(); };
+  }
+  majListePart(mode);
+  show('achat');
 }
+// Courses partenaires : choisies en un toucher dans l'achat (comme avec leur lien)
+let LISTE_PART = null, LISTE_REPLIEE = false;
+async function majListePart(mode) {
+  const el = $('aListe');
+  if (PART || mode === 'cadeau' || modeCadeau()) { el.hidden = true; return; }
+  if (!LISTE_PART) { try { LISTE_PART = (await fetch(API_BASE + '/api/courses').then(x => x.json())).courses || []; } catch (e) { LISTE_PART = []; } }
+  const L = LISTE_PART.filter(c => PC.RACES[c.type] && (PRIX[c.type] || !['debut5k', 'hyrox'].includes(c.type)));
+  if (!L.length || PART || modeCadeau()) { el.hidden = true; return; }
+  const MO = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  el.innerHTML = `<h2>Courses partenaires</h2><p class="muted">Ta course est dans la liste ? Touche-la : tout est déjà rempli.</p>${(LISTE_REPLIEE ? [] : L).map((c, i) => `<button class="pl-c" type="button" data-pc="${i}"><span class="d"><b>${+c.date.slice(8)}</b><span>${MO[+c.date.slice(5, 7) - 1]}</span></span><span class="t"><b>${esc(c.nom)}</b><span>${esc([PC.RACES[c.type].label, c.km ? String(c.km).replace('.', ',') + ' km' : '', c.dplus ? c.dplus + ' m D+' : '', c.lieu].filter(Boolean).join(' · '))}</span></span><span class="f">›</span></button>`).join('')}<button class="pl-autre" type="button" id="btnPlAutre">${LISTE_REPLIEE ? 'Voir les courses partenaires' : 'Ma course n’est pas dans la liste'}</button>`;
+  el.hidden = false;
+  el.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { ouvrirAchat('moi', L[+b.dataset.pc]); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('btnPlAutre').onclick = () => { LISTE_REPLIEE = !LISTE_REPLIEE; majListePart(); if (LISTE_REPLIEE) $('aType').focus(); };
+}
+const fmtDateLongue = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 let REM = null;   // code de réduction appliqué : { code, pct, sorte, type, de, pour, message }
 const modeCadeau = () => (document.querySelector('input[name=apour]:checked') || {}).value === 'cadeau';
 const prixFinal = t => REM ? Math.max(REM.pct >= 100 ? 0 : 50, Math.round((PRIX[t] || 0) * (100 - REM.pct) / 100)) : PRIX[t];
@@ -4508,15 +4560,15 @@ const euros = c => `${(c / 100).toFixed(2).replace('.', ',').replace(',00', '')}
 function majAchat(nouveau) {
   const t = $('aType').value, OB = PC.OBJECTIFS[t], TN = PC.TRAIL_NIV[t], by = t === 'backyard', cad = modeCadeau();
   $('aCadeau').hidden = !cad; $('aCourse').hidden = cad; $('aTypeL').textContent = cad ? 'Le plan à offrir' : 'Ta course';
-  $('aType').disabled = !!(REM && REM.type);
+  $('aType').disabled = !!(REM && REM.type) || !!PART;
   $('aObjR').hidden = !OB; $('aObjT').hidden = !TN; $('aObjB').hidden = !by; $('aDepB').hidden = !by;
   $('aDist').hidden = !TN && !by; $('aDist').style.display = !TN && !by ? 'none' : '';   // .grille2 en grille passe sinon outre « hidden »
   { const deb = t === 'debut5k', hx = t === 'hyrox';
     document.querySelector('label[for=aNom]').textContent = deb ? 'Nom de ta course (ou « Mon premier 5 km »)' : hx ? 'Ta compétition HYROX' : 'Nom de la course';
     $('aNom').placeholder = deb ? 'Mon premier 5 km' : hx ? 'ex. HYROX Paris' : 'ex. Trail des Givrés';
     document.querySelector('label[for=aDate]').textContent = deb ? 'Date de ton 5 km : une course, ou le jour que tu te fixes' : hx ? 'Date de la compétition' : 'Date de la course';
-    if (deb && !$('aNom').value) $('aNom').value = 'Mon premier 5 km';
-    if (!deb && $('aNom').value === 'Mon premier 5 km') $('aNom').value = '';
+    if (deb && !$('aNom').value && !PART) $('aNom').value = 'Mon premier 5 km';
+    if (!deb && $('aNom').value === 'Mon premier 5 km' && !PART) $('aNom').value = '';
     let ex = $('aTypeTxt'); if (!ex) { ex = document.createElement('p'); ex.id = 'aTypeTxt'; ex.className = 'muted'; ex.style.marginTop = '4px'; $('aType').insertAdjacentElement('afterend', ex); }
     ex.textContent = hx ? 'Open (solo) ou Doubles, en salle équipée ou à la maison : tu choisis juste après le paiement, dans ton questionnaire. Plan de 8 à 14 semaines selon la date.'
       : deb ? 'Pour commencer à courir : alternance course et marche, tout au ressenti. Ton point de départ (8, 10 ou 12 semaines) se choisit dans le questionnaire.' : '';
@@ -4527,7 +4579,7 @@ function majAchat(nouveau) {
     if (OB) { $('aObj').innerHTML = OB.liste.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('') + `<option value="contact">Plus rapide (${esc(OB.contact)})</option>`; $('aObj').value = OB.liste[Math.floor(OB.liste.length / 2)].id; }
     if (TN) $('aObjTrail').innerHTML = [['finir', 'Finir dans de bonnes conditions'], ['perf', 'Un chrono ou une place']].map(([v, l], i) => `<label><input type="radio" name="aobj" value="${v}"${i ? '' : ' checked'}><span class="pastille">${l}</span></label>`).join('');
     document.querySelectorAll('input[name=aobj]').forEach(r => r.onchange = () => majAchat());
-    if (by) { $('aKm').value = '6.6'; $('aDp').value = ''; } else if (TN) { $('aKm').value = ''; $('aDp').value = ''; }
+    if (PART) { $('aKm').value = PART.km || ''; $('aDp').value = PART.dplus || ''; } else if (by) { $('aKm').value = '6.6'; $('aDp').value = ''; } else if (TN) { $('aKm').value = ''; $('aDp').value = ''; }
   }
   const L = +$('aBoucles').value || 0;
   let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') ;
@@ -4542,18 +4594,20 @@ function majAchat(nouveau) {
   $('aPied').textContent = REM && REM.pct >= 100 ? 'Aucun paiement : ton plan est offert. Plan de 4 mois au plus, jusqu’au jour de ta course.' : cad ? 'Paiement sécurisé par Stripe. Carte cadeau valable un an.' : 'Paiement sécurisé par Stripe. Plan de 4 mois au plus, jusqu’au jour de ta course.';
   $('aMail').placeholder = cad ? 'pour recevoir la carte cadeau' : REM && REM.pct >= 100 ? 'pour recevoir ton code (conseillé)' : 'pour recevoir ton code';
 }
-document.querySelectorAll('input[name=apour]').forEach(r => r.onchange = () => { if (REM && REM.pct >= 100 && modeCadeau()) { REM = null; $('aRem').value = ''; $('aRemTxt').textContent = ''; } majAchat(true); });
+document.querySelectorAll('input[name=apour]').forEach(r => r.onchange = () => { if (REM && REM.pct >= 100 && modeCadeau()) { REM = null; $('aRem').value = ''; $('aRemTxt').textContent = ''; } majAchat(true); majListePart(); });
 async function appliquerCode(code) {
   const c = String(code || $('aRem').value).trim().toUpperCase(); $('aRem').value = c;
   if (!c) { REM = null; $('aRemTxt').textContent = ''; return majAchat(); }
   $('aRemTxt').className = 'rem-txt'; $('aRemTxt').textContent = 'Vérification…';
   try {
     const r = await fetch(API_BASE + '/api/remise?code=' + encodeURIComponent(c) + '&type=' + encodeURIComponent($('aType').value)).then(x => x.json());
+    if (PART && r.type && r.type !== PART.type) { REM = null; $('aRemTxt').className = 'rem-txt ko'; $('aRemTxt').textContent = `Ce code est valable pour un plan ${PC.RACES[r.type] ? PC.RACES[r.type].label.toLowerCase() : ''}, pas pour cette course.`; return majAchat(); }
     if (!r.ok && r.type && PC.RACES[r.type]) { $('aType').value = r.type; return appliquerCode(c); }
     if (!r.ok) { REM = null; $('aRemTxt').className = 'rem-txt ko'; $('aRemTxt').textContent = r.erreur || 'Code inconnu.'; $('aRecu').hidden = true; return majAchat(); }
     REM = r;
     if (r.type) { $('aType').value = r.type; }
     if (r.pct >= 100) { const p = document.querySelector('input[name=apour][value=moi]'); p.checked = true; }
+    if (PART && r.sorte === 'cadeau') { $('aRecu').hidden = true; }
     $('aRemTxt').className = 'rem-txt ok';
     $('aRemTxt').textContent = r.sorte === 'parrain' ? `✓ Code de ${r.nom || 'ton ami'} : -${r.pct} % sur ton plan.` : r.pct >= 100 ? '✓ Plan offert : choisis ta course et ton objectif.' : r.sorte === 'promo' ? `✓ Code promo : -${r.pct} % sur ton plan.` : `✓ Bon de -${r.pct} % appliqué.`;
     $('aRecu').hidden = r.sorte !== 'cadeau';
@@ -4565,7 +4619,7 @@ $('btnRem').onclick = () => appliquerCode();
 $('aRem').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); appliquerCode(); } };
 ['aType', 'aObj'].forEach(i => $(i).onchange = () => majAchat());
 $('aBoucles').oninput = () => majAchat();
-$('btnVersAchat').onclick = ouvrirAchat;
+$('btnVersAchat').onclick = () => ouvrirAchat();
 $('btnAchatRetour').onclick = () => show('activation');
 $('btnPayer').onclick = async () => {
   const t = $('aType').value, err = m => { $('errAchat').innerHTML = m; };
@@ -5880,6 +5934,7 @@ window.addEventListener('online', viderFile);
 window.addEventListener('hashchange', () => {
   if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
+  if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1]; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
   if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   if (/#messages/.test(location.hash) && S.plan) { history.replaceState(null, '', location.pathname); return allerOnglet('messages'); } const m = /#seance=([^&]+)/.exec(location.hash); if (m && S.plan && findSession(decodeURIComponent(m[1]))) { renderSession(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } });
 
@@ -7281,6 +7336,7 @@ $('prCycle').onchange = async () => {
   else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
   else if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   else if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
+  else if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1]; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
   else if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   else if (/#code=([A-Z0-9-]+)/i.test(location.hash) && !S.plan) { const c = /#code=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); show('activation'); $('code').value = c; return activerCode(c).catch(e => { $('errCode').textContent = e.message; }); }
   else if (/#acheter/.test(location.hash) && !S.plan) { history.replaceState(null, '', location.pathname); ouvrirAchat(); }
