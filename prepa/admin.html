@@ -554,7 +554,7 @@
         <div><label for="rDate">Date *</label><input id="rDate" type="date"></div>
         <div><label for="rType">Type *</label><select id="rType">
           <option value="10k">10 km</option><option value="semi">Semi-marathon</option><option value="marathon">Marathon</option>
-          <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long (30 à 50 km)</option><option value="backyard">Backyard</option><option value="debut5k">Premier 5 km (débutant)</option></select></div>
+          <option value="trail_court">Trail court (moins de 30 km)</option><option value="trail_long">Trail long (30 à 50 km)</option><option value="backyard">Backyard</option><option value="hyrox">HYROX</option><option value="debut5k">Premier 5 km (débutant)</option></select></div>
         <div><label for="rKm" id="lKm">Distance (km)</label><input id="rKm" type="number" inputmode="decimal" step="0.1"></div>
         <div><label for="rDp" id="lDp">D+ (m)</label><input id="rDp" type="number" inputmode="numeric"></div>
         <div><label for="rOrga">Organisation</label><input id="rOrga"></div>
@@ -828,6 +828,7 @@ const PC = (() => {
     trail_court: { label: 'Trail court (< 30 km)', minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 420, slMax: 150, trail: true,  specZone: 3 },
     trail_long:  { label: 'Trail long (30 à 50 km)', minWeeks: 12, maxWeeks: 16, taper: 2, peakMin: 600, slMax: 240, trail: true,  specZone: 3 },
     backyard:    { label: 'Backyard',              minWeeks: 10, maxWeeks: 16, taper: 2, peakMin: 540, slMax: 210, trail: true,  specZone: 2 },
+    hyrox:       { label: 'HYROX',                 minWeeks: 8,  maxWeeks: 14, taper: 1, peakMin: 300, slMax: 75,  trail: false, specZone: 4, hyrox: true },
     debut5k:     { label: 'Premier 5 km',          minWeeks: 6,  maxWeeks: 12, taper: 1, peakMin: 120, slMax: 40,  trail: false, specZone: 2, debutant: true },
   };
   // « Commencer la course à pied » : alternance course / marche, tout au ressenti (RPE). Le point de départ fixe la durée du plan.
@@ -843,6 +844,22 @@ const PC = (() => {
     { run: 600, walk: 120, n: 2 }, { run: 720, walk: 90, n: 2 }, { blocs: [15, 8], walk: 120 }, { cont: 25 },
   ];
   const debutNiv = level => DEBUT_NIV[level] || DEBUT_NIV.marche;
+  // HYROX : 8 × (1 km de course + 1 atelier), toujours dans le même ordre. Catégories Open (solo) et Doubles ; matériel : salle équipée ou maison
+  const HYROX_DIV = { open: { label: 'Open (solo)' }, doubles: { label: 'Doubles (à deux)' } };
+  const HYROX_MAT = { salle: { label: 'Salle équipée (SkiErg, rameur, traîneau)' }, maison: { label: 'À la maison ou dehors (peu de matériel)' } };
+  // q = part du volume de course (1 = volume officiel). Salle : l'atelier réel ; maison : un équivalent sans machine
+  const HX_ST = [
+    { id: 'ski', nom: 'SkiErg', salle: q => `SkiErg ${Math.round(1000 * q / 50) * 50} m`, maison: q => `Tirages bras tendus à l’élastique (ou jumping jacks) ${Math.max(1, Math.round(4 * q))}'` },
+    { id: 'push', nom: 'Poussée de traîneau', salle: q => `Poussée de traîneau ${Math.max(10, Math.round(50 * q / 5) * 5)} m`, maison: q => `${Math.max(4, Math.round(8 * q))} sprints en côte de 10 s (ou poussée d’une charge sur une serviette)` },
+    { id: 'pull', nom: 'Tirage de traîneau', salle: q => `Tirage de traîneau ${Math.max(10, Math.round(50 * q / 5) * 5)} m`, maison: q => `${Math.max(12, Math.round(30 * q))} rowings sac à dos lesté ou élastique` },
+    { id: 'bbj', nom: 'Burpees sautés', salle: q => `Burpees sautés ${Math.max(10, Math.round(80 * q / 5) * 5)} m`, maison: q => `${Math.max(10, Math.round(30 * q))} burpees avec saut vers l’avant` },
+    { id: 'row', nom: 'Rameur', salle: q => `Rameur ${Math.round(1000 * q / 50) * 50} m`, maison: q => `Rowing élastique et jumping jacks ${Math.max(1, Math.round(4 * q))}'` },
+    { id: 'farm', nom: 'Farmer’s carry', salle: q => `Farmer’s carry ${Math.max(25, Math.round(200 * q / 25) * 25)} m`, maison: q => `Marche avec deux sacs ou bidons lestés ${Math.max(1, Math.round(2 * q))}'` },
+    { id: 'lunge', nom: 'Fentes sac de sable', salle: q => `Fentes avec sac de sable ${Math.max(10, Math.round(100 * q / 5) * 5)} m`, maison: q => `${Math.max(16, Math.round(50 * q))} fentes marchées avec sac à dos lesté` },
+    { id: 'wb', nom: 'Wall balls', salle: q => `${Math.max(10, Math.round(100 * q / 5) * 5)} wall balls`, maison: q => `${Math.max(10, Math.round(80 * q / 5) * 5)} squats avec lancer d’un ballon ou d’un sac léger` },
+  ];
+  const HX_TXT_COURSE = 'Effort 7-8/10 : quelques mots seulement. C’est l’allure que tu devras retrouver juste après chaque atelier.';
+  const HX_TXT_ATELIER = 'Effort régulier et propre : vise la qualité du geste, sans jamais t’arrêter longtemps.';
 
   // Objectifs de temps sur route (tranches validées par Benoît, déc. 2026). sec = milieu de tranche ; nb = séances conseillées ;
   // peak = volume hebdo au pic (min) ; sl = sortie longue max (min) ; q = séances qualité par semaine. Plus rapide que la dernière tranche : contact.
@@ -1067,7 +1084,7 @@ const PC = (() => {
     taper: { label: 'Affûtage',          prio: ['rappel', 'ef', 'ef_court', 'ef', 'ef'] },
   };
   const RECOVERY_PRIO = ['sl', 'fartlek', 'ef', 'ef', 'ef'];
-  const INTENSE = ['cotes', 'fartlek', 'seuil', 'vma', 'rappel', 'test_fc', 'test_vma'];
+  const INTENSE = ['cotes', 'fartlek', 'seuil', 'vma', 'rappel', 'test_fc', 'test_vma', 'hx'];
   const WEIGHT = { sl: 0.33, specifique: 0.22, cotes: 0.2, fartlek: 0.2, seuil: 0.2, vma: 0.2, rappel: 0.2, test_fc: 0.2 };
 
   // ---------- dates (chaînes AAAA-MM-JJ, en UTC) ----------
@@ -1224,6 +1241,7 @@ const PC = (() => {
         if (RT === 'debut5k') return { title: `Jour J : ${race.name}`, key: true, blocks: [B('Ton premier 5 km', 0, 0, 'Pars très doucement, comme à l’entraînement : tu dois pouvoir parler. Tu as le droit de marcher quelques instants. L’objectif : finir avec le sourire.')] };
         return { title: `Jour J : ${race.name}`, key: true, blocks: [B('Course', 0, 0, 'Bonne course ! Ton plan de course et ta nutrition sont dans le Trail Planner.')] };
       case 'cm': return seanceCM(d, ctx);
+      case 'hx': return seanceHX(d, ctx);
     }
     throw new Error('Type de séance inconnu : ' + type);
   }
@@ -1260,6 +1278,47 @@ const PC = (() => {
     blocks.push(rc);
     const titre = v === 'longue' ? (st.cont ? 'Ma course de la semaine' : 'Ma sortie de la semaine') : v === 'affutage' ? 'Jambes légères' : v === 'rythme' ? 'Course et marche + jeux de rythme' : st.cont || st.blocs ? 'Course tranquille' : 'Course et marche';
     return { title: titre, key: v === 'longue', cm: Object.assign({}, c, { n: undefined }), blocks };
+  }
+
+  // Séances HYROX. ctx = { v: 'km' | 'ateliers' | 'force' | 'compromis' | 'simu', p (0..1 progression), mat, div, n (tours ou répétitions) }
+  function seanceHX(minutes, ctx) {
+    const c = ctx || {}, v = c.v || 'ateliers', p = clamp(+c.p || 0, 0, 1), mais = c.mat === 'maison', dbl = c.div === 'doubles';
+    const lim = isFinite(+minutes) && +minutes > 0 ? +minutes : 999;
+    const st = (x, q) => (mais ? x.maison : x.salle)(q * (dbl && v === 'simu' ? 0.6 : 1));   // en Doubles, la simulation se fait à deux : chacun la moitié des ateliers
+    const ech = B('Échauffement', 12, 2, 'Course légère, puis mobilité : chevilles, hanches, épaules, et quelques gestes des ateliers à vide.');
+    const rc = B('Retour au calme', 8, 1, 'Footing très lent ou marche, puis étirements doux.');
+    const blocks = [ech];
+    let titre, cle = true;
+    if (v === 'km') {
+      const n = clamp(Math.min(c.n || Math.round(4 + 2 * p), Math.floor((lim - 20) / 6.5)), 2, 8);
+      blocks.push(B(`${n} × 1 km, récup 1'30`, n * 6.5, 4, HX_TXT_COURSE, { n, work: { sec: 330, zone: 4, label: '1 km' }, rec: { sec: 90, zone: 1, label: 'Récup en trottinant' } }));
+      titre = 'Course : 1 km à allure HYROX';
+    } else if (v === 'force') {
+      const t = clamp(Math.min(c.n || (p < 0.5 ? 3 : 4), Math.floor((lim - 20) / 9)), 2, 5);
+      blocks.push(B(`${t} tours : squats, fentes, tirage, gainage`, t * 9, 3, mais
+        ? 'Par tour : 12 squats sac à dos, 10 fentes par jambe, 12 rowings élastique ou sac, 40 s de gainage, 1\' de récup. Charge lourde mais propre.'
+        : 'Par tour : 8 goblet squats lourds, 10 fentes par jambe avec haltères, 10 tirages poulie ou rowing haltère, 40 s de gainage, 1\' de récup.'));
+      blocks.push(B('Technique wall balls', 6, 2, mais ? 'Squats complets et lancer d’un ballon contre un mur, 3 × 10 sans forcer : le geste avant tout.' : 'Wall balls à la charge de course, 3 × 10 : descente complète, ballon lancé dans la foulée.'));
+      titre = 'Force HYROX'; cle = false;
+    } else if (v === 'ateliers') {
+      const t = clamp(Math.min(c.n || (p < 0.4 ? 2 : 3), Math.floor((lim - 20) / 13)), 1, 4);
+      const q = 0.35 + 0.25 * p;
+      const tour = HX_ST.map(x => st(x, q)).join(' · ');
+      blocks.push(B(`${t} tour${t > 1 ? 's' : ''} des 8 ateliers`, t * 13, 3, `Par tour : ${tour}. 2' de récup entre les tours. ${HX_TXT_ATELIER}`));
+      titre = 'Ateliers HYROX';
+    } else if (v === 'compromis') {
+      const n = clamp(Math.min(c.n || Math.round(3 + 3 * p), Math.floor((lim - 20) / 10)), 2, 8);
+      const q = 0.4 + 0.3 * p;
+      for (let k = 0; k < n; k++) { const x = HX_ST[(k * 3 + (c.dec || 0)) % 8]; blocks.push(B(`1 km + ${st(x, q)}`, 10, 4, k === 0 ? `Enchaîne sans pause : course, atelier, course. ${HX_TXT_COURSE}` : '')); }
+      titre = 'Course compromise';
+    } else {   // simulation : 4 puis 8 enchaînements, à volume réduit puis presque complet
+      const n = clamp(Math.min(c.n || (p < 0.5 ? 4 : 8), Math.floor((lim - 20) / 10)), 3, 8);
+      const q = p < 0.5 ? 0.5 : 0.75;
+      for (let k = 0; k < n; k++) blocks.push(B(`1 km + ${st(HX_ST[k], q)}`, 10, 4, k === 0 ? `Dans l’ordre de la course, sans t’arrêter. Note ton temps total : il te sert de repère pour le jour J. ${HX_TXT_COURSE}` : ''));
+      titre = `Simulation HYROX (${n} × 1 km + atelier, ${Math.round(q * 100)} %)`;
+    }
+    blocks.push(rc);
+    return { title: titre, key: cle, cm: Object.assign({}, c, { n: undefined }), blocks };
   }
 
   function finalize(s) {
@@ -1416,8 +1475,108 @@ const PC = (() => {
     };
   }
 
+  function planHyrox({ race, answers, startDate }) {
+    const L = LEVELS[answers.level] || LEVELS.intermediaire;
+    const div = HYROX_DIV[answers.hxDiv] ? answers.hxDiv : 'open', mat = HYROX_MAT[answers.hxMat] ? answers.hxMat : 'salle';
+    const n = clamp(+answers.sessionsPerWeek || 4, 3, 5);
+    const fixedRest = answers.restDay === null || answers.restDay === undefined || answers.restDay === '' ? null : clamp(+answers.restDay, 0, 6);
+    let days = (answers.days || []).map(Number).filter(d => d >= 0 && d <= 6 && d !== fixedRest);
+    if (days.length < n) days = days.concat([1, 3, 5, 6, 2, 4, 0].filter(d => d !== fixedRest && !days.includes(d))).slice(0, Math.max(n, days.length));
+    const capJ = capDe(answers);
+    const runDays = placeDays(days, n, capJ);
+    let restDay = fixedRest;
+    if (restDay === null) { const libres = [0, 1, 2, 3, 4, 5, 6].filter(d => !runDays.includes(d)); restDay = libres.includes(0) ? 0 : libres[0]; }
+    const nRecup = clamp(answers.recupPerWeek == null ? 0 : +answers.recupPerWeek, 0, 2);
+    const healthFlag = !!answers.healthFlag;
+    const R = RACES.hyrox;
+    const raceMon = monday(race.date), startMon = monday(startDate);
+    const total = daysBetween(startMon, raceMon) / 7 + 1;
+    if (total < 2) throw new Error('La compétition est trop proche pour générer un plan (moins de 2 semaines).');
+    if (total > 52) throw new Error('La compétition est dans plus d’un an : reviens un peu plus tard pour générer ton plan.');
+    const T = Math.min(total, R.maxWeeks), G = total - T, waitUntil = G ? addDays(startMon, G * 7) : null;
+    const rest = T - 1;   // la dernière semaine est l'affûtage
+    let spec = Math.max(1, Math.round(T * 0.3)), dev = Math.round(T * 0.35), base = rest - spec - dev;
+    while (base < 0) { if (dev > 0) dev--; else spec--; base = rest - spec - dev; }
+    const phaseOf = i => i < G ? 'gen' : (i - G) < base ? 'base' : (i - G) < base + dev ? 'dev' : (i - G) < rest ? 'spec' : 'taper';
+    const isRec = i => { const ph = phaseOf(i); return ph !== 'gen' && ph !== 'taper' && i > G && (i - G) < rest - 1 && (i - G + 1) % L.cycle === 0; };
+    const start = Math.max(90, +answers.weeklyMinutes || 150);
+    const efMin = clamp(Math.round(start * 0.22 / 5) * 5, 30, 50);
+    const weeks = [];
+    let simuN = 0;
+    const specW = [...Array(total).keys()].filter(i => phaseOf(i) === 'spec' && !isRec(i));
+    const simuW = new Set(specW.length >= 2 ? [specW[0], specW[specW.length - 1 - (specW.length >= 3 ? 1 : 0)]] : specW);
+    const HARD = ['km', 'compromis', 'simu'];
+    for (let i = 0; i < total; i++) {
+      const phase = phaseOf(i), mon = addDays(startMon, i * 7), last = i === total - 1, recovery = isRec(i);
+      const p = phase === 'gen' ? 0 : clamp((i - G) / Math.max(1, rest - 1), 0, 1);
+      let prio;
+      if (phase === 'gen') prio = ['sl', 'ateliers', 'ef', 'force', 'ef'];
+      else if (phase === 'base') prio = ['sl', 'ateliers', 'km', 'force', 'ef'];
+      else if (phase === 'dev') prio = ['sl', 'compromis', 'km', 'ateliers', 'ef'];
+      else if (phase === 'spec') prio = [simuW.has(i) ? 'simu' : 'sl', 'compromis', 'km', 'force', 'ef'];
+      else prio = ['compromis', 'ef', 'ef'];
+      let types = prio.slice(0, last ? Math.min(n, 2) : n);
+      if (recovery) types = types.map(t => t === 'simu' ? 'sl' : t === 'compromis' ? 'ateliers' : t);
+      if (healthFlag) types = types.map(t => ['km', 'compromis', 'simu'].includes(t) ? 'ef' : t);
+      const sessions = [];
+      if (!last && types.length > 2) {
+        const autres = runDays.slice(1, types.length), T1 = types.slice(1);
+        const perm = a => a.length <= 1 ? [a] : a.flatMap((x, k) => perm(a.slice(0, k).concat(a.slice(k + 1))).map(r => [x].concat(r)));
+        const gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 7 - d); };
+        let best = null, bs = -1;
+        for (const o of perm(T1)) {
+          const pos = [[runDays[0], types[0]]].concat(o.map((t, k) => [autres[k], t])).filter(([, t]) => HARD.includes(t) || t === 'sl' || t === 'simu');
+          let sc = 99; for (let a = 0; a < pos.length; a++) for (let b = a + 1; b < pos.length; b++) sc = Math.min(sc, gap(pos[a][0], pos[b][0]));
+          if (sc > bs) { bs = sc; best = o; }
+        }
+        types = [types[0]].concat(best);
+      }
+      types.forEach((t, j) => {
+        let jour = runDays[j];
+        if (last) { const cand = runDays.filter(d => addDays(mon, d) < addDays(race.date, -1)).sort((a, b) => b - a); jour = cand[j] != null ? cand[j] : null; if (jour == null) return; }
+        const date = addDays(mon, jour);
+        if (date < startDate || (last && date >= race.date)) return;
+        const id = `w${i + 1}s${j + 1}`;
+        let x;
+        if (t === 'sl') { x = makeSession(id, date, 'sl', clamp(Math.round((efMin * 1.4 + 25 * p) / 5) * 5 * (recovery ? 0.8 : 1), 40, R.slMax), race); x.title = 'Endurance longue'; }
+        else if (t === 'ef') x = makeSession(id, date, 'ef', last ? 30 : Math.round(efMin * (recovery ? 0.8 : 1)), race);
+        else {
+          const cx = { v: last ? 'compromis' : t, p: recovery ? Math.max(0, p - 0.25) : p, mat, div, dec: i, phase };
+          if (last) cx.n = 3;
+          if (t === 'simu') { simuN++; cx.p = simuN === 1 ? 0.3 : 1; }
+          x = makeSession(id, date, 'hx', 999, race, cx);
+        }
+        ajusterAuJour(x, capJ(weekday(date)), race, x.cm);
+        sessions.push(x);
+      });
+      const used = new Set(runDays.concat([restDay]));
+      const pick = () => { const free = [0, 1, 2, 3, 4, 5, 6].filter(d => !used.has(d) && addDays(mon, d) >= startDate && (!last || addDays(mon, d) < race.date)); if (!free.length) return null; const d = free[Math.floor(free.length / 2)]; used.add(d); return d; };
+      for (let r = 0; r < (last ? 0 : nRecup); r++) { const d = pick(); if (d != null) sessions.push(makeSession(`w${i + 1}c${r + 1}`, addDays(mon, d), 'recup', r % 2 ? 'R2' : 'R1', race)); }
+      if (last) sessions.push(makeSession('race', race.date, 'course', 0, race));
+      sessions.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
+      const notes = [];
+      if (phase === 'gen' && i === 0) notes.push(`Entretien jusqu’au ${frDateCourt(waitUntil)} : endurance, force et découverte des ateliers. Ta prépa de ${T} semaines démarre ensuite.`);
+      if (i === G) notes.push(`Charges ${div === 'doubles' ? 'Open (aussi en Doubles)' : 'Open'} : traîneau poussé 102 kg (femmes) / 152 kg (hommes), traîneau tiré 78 / 103 kg, farmer’s carry 2 × 16 / 2 × 24 kg, sac de fentes 10 / 20 kg, wall ball 4 / 6 kg. Vérifie le règlement de ta course.`);
+      if (i === G && mat === 'maison') notes.push('Sans machines, chaque atelier a son équivalent maison. Si tu peux aller une ou deux fois en salle avant la course, essaie au moins le traîneau, le SkiErg et le rameur.');
+      if (i === G && div === 'doubles') notes.push('En Doubles, vous courez tous les deux les 8 km et vous vous partagez les ateliers : travaille des efforts plus courts et plus intenses, et entraîne-toi à deux dès que possible (relais, passages de témoin).');
+      if (phase === 'dev' && i === G + base) notes.push('Place aux courses compromises : le plus dur en HYROX, c’est de relancer après un atelier. Garde la même allure sur chaque kilomètre.');
+      if (phase === 'spec' && i === G + base + dev) notes.push('Simulations : note ton temps total et ton temps par atelier. Ils te serviront de repères le jour J.');
+      if (recovery) notes.push('Semaine allégée : moins de volume pour assimiler. Garde la qualité du geste.');
+      if (last) notes.push('Semaine de la compétition : peu de volume, un rappel d’allure, et du sommeil. Prépare tes affaires (gants, chaussures, élastiques) la veille.');
+      weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: phase === 'gen' ? 'Entretien' : phase === 'base' ? 'Fondations' : phase === 'dev' ? 'Développement' : phase === 'spec' ? 'Spécifique HYROX' : 'Affûtage', recovery, volume: sessions.filter(x => !x.extra && x.type !== 'course').reduce((t, x) => t + x.durationMin, 0), sessions, notes });
+    }
+    const absences = (Array.isArray(answers.absences) ? answers.absences : []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') && a.to >= a.from && a.to >= startDate && a.from < race.date)
+      .slice(0, 12).map((a, j) => ({ id: 'abq' + j, from: a.from, to: a.to, motif: REPRISE[a.motif] ? a.motif : 'perso', prevue: true }));
+    return {
+      version: 1, race, answers, fcmax: +answers.fcmax || null, fcrepos: +answers.fcrepos || null, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
+      short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: R.maxWeeks, waitUntil, healthFlag, weeks, alerts: [],
+      objectif: { id: div, label: 'HYROX ' + HYROX_DIV[div].label + ' · ' + (mat === 'maison' ? 'maison' : 'salle') }, nuit: null, niveauTrail: null, hyrox: { div, mat },
+    };
+  }
+
   function generatePlan({ race, answers, startDate }) {
     if (!RACES[race.type]) throw new Error('Type de course inconnu');
+    if (race.type === 'hyrox') return planHyrox({ race, answers, startDate });
     if (race.type === 'debut5k') return planDebutant({ race, answers, startDate });
     if (race.type === 'backyard') race = Object.assign({}, race, { goalLoops: clamp(+answers.goalLoops || +race.goalLoops || 6, 1, BACKYARD.maxLoops) });
     const R = profile(race);
@@ -3081,9 +3240,11 @@ const PC = (() => {
     renfo: 'Renforcer muscles et tendons : moins de blessures, une foulée plus solide en fin de course.',
     recup: 'Récupérer activement : mobilité et souplesse pour encaisser la charge de la semaine.',
     course: 'Le jour J : profite, gère ton allure et fais confiance à ta préparation.',
+    hx: 'Préparer ton corps à enchaîner course et ateliers : force, technique des gestes et capacité à relancer sur jambes lourdes.',
     cm: 'Habituer ton corps à courir, pas à pas : les temps de course s’allongent chaque semaine, la marche te laisse récupérer. Tout se fait au ressenti.',
   };
-  const butSeance = s => !s ? '' : s.horsPlan ? '' : s.renfo ? BUT_SEANCE.renfo : s.recup ? BUT_SEANCE.recup : BUT_SEANCE[s.type] || '';
+  const BUT_HX = { km: 'Courir au bon rythme : l’allure que tu tiendras entre les ateliers, sur 1 km répété.', force: 'Construire la force dont tu as besoin pour les traîneaux, les fentes et les wall balls, en gardant un geste propre.', ateliers: 'Apprendre et automatiser les 8 ateliers : un geste efficace fait gagner beaucoup plus de temps que la vitesse.', compromis: 'Apprendre à relancer juste après un atelier : c’est la vraie difficulté du HYROX.', simu: 'Tester ta course en conditions réelles : rythme, enchaînements, transitions et ravitaillement.' };
+  const butSeance = s => !s ? '' : s.horsPlan ? '' : s.renfo ? BUT_SEANCE.renfo : s.recup ? BUT_SEANCE.recup : s.type === 'hx' && s.cm ? BUT_HX[s.cm.v] || BUT_SEANCE.hx : BUT_SEANCE[s.type] || '';
 
   // « Pas au top aujourd'hui » : poser (fatigue | douleur | temps, avec minutes) ou annuler ; applyFeedback fait l'adaptation
   function poserPasAuTop(plan, today, raison, min) {
@@ -3368,7 +3529,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -4067,6 +4228,7 @@ const FORM = {
   marathon:    { km: 'Distance (km)', dp: 'Dénivelé total (m)', def: 42.2, aide: 'Distance officielle pré-remplie, à corriger si besoin. Dénivelé : seulement si le parcours est vallonné.', ph: '' },
   trail_court: { km: 'Distance (km)', dp: 'Dénivelé positif (m D+)', def: '', aide: 'Distance et D+ de la course.', ph: 'Single tracks, une grosse montée au km 12' },
   trail_long:  { km: 'Distance (km)', dp: 'Dénivelé positif (m D+)', def: '', aide: 'Distance et D+ de la course.', ph: 'Barrière horaire au km 40, bâtons autorisés' },
+  hyrox:       { km: 'Distance de course (km)', dp: 'Dénivelé (m)', def: 8, aide: 'HYROX : 8 × (1 km + 1 atelier). Chaque inscrit choisit sa catégorie (Open ou Doubles) et son matériel (salle équipée ou maison) dans son questionnaire.', ph: 'HYROX Paris, Grand Palais' },
   debut5k:     { km: 'Distance (km)', dp: 'Dénivelé total (m)', def: 5, aide: 'Plan débutant « Commencer la course à pied » : alternance course et marche, tout au ressenti. Chaque inscrit choisit son point de départ (8, 10 ou 12 semaines).', ph: 'Parcours plat, idéal premier 5 km' },
   backyard:    { km: 'Distance de la boucle (km)', dp: 'D+ de la boucle (m)', def: 6.6, aide: 'Une boucle toutes les heures : indique seulement la boucle. Chaque inscrit choisit son objectif de boucles dans son questionnaire.', ph: 'Départ toutes les heures pile, ravito au camp de base' },
 };
