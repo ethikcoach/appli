@@ -203,6 +203,12 @@
   .pl-c { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; font: inherit; color: var(--texte); cursor: pointer; }
   .pl-c .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .pl-c .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .pl-c .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
   .pl-c .t { flex: 1; min-width: 0; } .pl-c .t b { display: block; font-size: 16px; } .pl-c .t span { font-size: 13.5px; color: var(--gris); } .pl-c .f { color: var(--gris); font-size: 20px; }
+  .pl-e { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; margin: 0 0 8px; }
+  .pl-e .h { display: flex; align-items: center; gap: 12px; } .pl-e .h .d { flex: none; width: 46px; text-align: center; line-height: 1.05; } .pl-e .h .d b { display: block; font-size: 21px; color: var(--vert-fonce); } .pl-e .h .d span { font-size: 12px; text-transform: uppercase; color: var(--gris); font-weight: 700; }
+  .pl-e .h .t b { display: block; font-size: 16px; } .pl-e .h .t span { font-size: 13.5px; color: var(--gris); }
+  .pl-e .ds { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px 58px; }
+  .pl-d { text-transform: none; letter-spacing: 0; border: 1.5px solid var(--vert); background: var(--vert-clair); color: var(--texte); border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .pl-d small { font-weight: 500; color: var(--gris); margin-left: 4px; }
   .pl-autre { background: none; border: 0; color: var(--vert-fonce); font: inherit; font-weight: 700; padding: 4px 0; cursor: pointer; text-decoration: underline; }
   .part-b .pb-ch { margin-left: auto; align-self: flex-start; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   #aCourse input:disabled, #aType:disabled { opacity: 1; color: var(--texte); background: var(--vert-clair); -webkit-text-fill-color: var(--texte); }
@@ -4514,6 +4520,7 @@ async function ouvrirCourse(id) {
   let r = null;
   try { r = await fetch(API_BASE + '/api/course?id=' + encodeURIComponent(id)).then(x => x.json()); } catch (e) { r = null; }
   if (r && r.ok && r.course) return ouvrirAchat('moi', r.course);
+  if (r && r.ok && r.distances && r.distances.length) { LISTE_EVT = r.evt; LISTE_REPLIEE = false; LISTE_PART = null; return ouvrirAchat(); }
   ouvrirAchat(); $('errAchat').textContent = (r && r.erreur) || 'Impossible de charger la course pour l’instant : tu peux la choisir toi-même.';
 }
 function ouvrirAchat(mode, part) {
@@ -4532,25 +4539,32 @@ function ouvrirAchat(mode, part) {
   $('aPour').hidden = !!PART; $('aPour').style.display = PART ? 'none' : ''; $('aPartB').hidden = !PART;
   if (PART) {
     $('aNom').value = PART.nom; $('aDate').value = PART.date; $('aKm').value = PART.km || ''; $('aDp').value = PART.dplus || ''; if (PART.depart) $('aDep').value = PART.depart;
-    $('aPartB').innerHTML = `<span class="pb-i">${sym('drapeau')}</span><div><div class="pb-k">Plan de la course</div><div class="pb-n">${esc(PART.nom)}</div><div class="pb-s">${esc(fmtDateLongue(PART.date))}${PART.orga ? ' · avec ' + esc(PART.orga) : ''}${PART.lieu ? ' · ' + esc(PART.lieu) : ''}</div></div><button class="pb-ch" type="button" id="btnPartCh">Changer</button>`;
-    $('btnPartCh').onclick = () => { ouvrirAchat(); };
+    $('aPartB').innerHTML = `<span class="pb-i">${sym('drapeau')}</span><div><div class="pb-k">Plan de la course</div><div class="pb-n">${esc(PART.nom)}</div><div class="pb-s">${PART.distance && /km/.test(PART.distance) ? esc(PART.distance) + '<br>' : ''}${esc(fmtDateLongue(PART.date))}${PART.orga ? ' · avec ' + esc(PART.orga) : ''}${PART.lieu ? ' · ' + esc(PART.lieu) : ''}</div></div><button class="pb-ch" type="button" id="btnPartCh">Changer</button>`;
+    $('btnPartCh').onclick = () => { LISTE_REPLIEE = false; ouvrirAchat(); };
   }
   majListePart(mode);
   show('achat');
 }
 // Courses partenaires : choisies en un toucher dans l'achat (comme avec leur lien)
-let LISTE_PART = null, LISTE_REPLIEE = false;
+let LISTE_PART = null, LISTE_REPLIEE = false, LISTE_EVT = null;
 async function majListePart(mode) {
   const el = $('aListe');
   if (PART || mode === 'cadeau' || modeCadeau()) { el.hidden = true; return; }
   if (!LISTE_PART) { try { LISTE_PART = (await fetch(API_BASE + '/api/courses').then(x => x.json())).courses || []; } catch (e) { LISTE_PART = []; } }
-  const L = LISTE_PART.filter(c => PC.RACES[c.type] && (PRIX[c.type] || !['debut5k', 'hyrox'].includes(c.type)));
+  const L = LISTE_PART.filter(c => PC.RACES[c.type] && (PRIX[c.type] || !['debut5k', 'hyrox'].includes(c.type)) && (!LISTE_EVT || c.evt === LISTE_EVT));
   if (!L.length || PART || modeCadeau()) { el.hidden = true; return; }
   const MO = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  el.innerHTML = `<h2>Courses partenaires</h2><p class="muted">Ta course est dans la liste ? Touche-la : tout est déjà rempli.</p>${(LISTE_REPLIEE ? [] : L).map((c, i) => `<button class="pl-c" type="button" data-pc="${i}"><span class="d"><b>${+c.date.slice(8)}</b><span>${MO[+c.date.slice(5, 7) - 1]}</span></span><span class="t"><b>${esc(c.nom)}</b><span>${esc([PC.RACES[c.type].label, c.km ? String(c.km).replace('.', ',') + ' km' : '', c.dplus ? c.dplus + ' m D+' : '', c.lieu].filter(Boolean).join(' · '))}</span></span><span class="f">›</span></button>`).join('')}<button class="pl-autre" type="button" id="btnPlAutre">${LISTE_REPLIEE ? 'Voir les courses partenaires' : 'Ma course n’est pas dans la liste'}</button>`;
+  const dt = d => `<span class="d"><b>${+d.slice(8)}</b><span>${MO[+d.slice(5, 7) - 1]}</span></span>`;
+  // un événement = une carte ; plusieurs distances = un bouton par distance
+  const G = []; L.forEach((c, i) => { let g = G.find(x => x.evt === c.evt); if (!g) G.push(g = { evt: c.evt, L: [] }); g.L.push(i); });
+  const carte = g => { const c = L[g.L[0]];
+    if (g.L.length === 1) return `<button class="pl-c" type="button" data-pc="${g.L[0]}">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([PC.RACES[c.type].label, c.km && !PC.RACES[c.type].label.startsWith(String(c.km).replace('.', ',') + ' km') ? String(c.km).replace('.', ',') + ' km' : '', c.dplus ? c.dplus + ' m D+' : '', c.lieu].filter(Boolean).join(' · '))}</span></span><span class="f">›</span></button>`;
+    return `<div class="pl-e"><div class="h">${dt(c.date)}<span class="t"><b>${esc(c.nom)}</b><span>${esc([g.L.length + ' distances', c.lieu || c.orga].filter(Boolean).join(' · '))}</span></span></div><div class="ds">${g.L.map(i => { const x = L[i]; return `<button class="pl-d" type="button" data-pc="${i}">${esc(x.km ? String(x.km).replace('.', ',') + ' km' : PC.RACES[x.type].label)}${x.dplus ? `<small>${x.dplus} m D+</small>` : ''}${x.date !== c.date ? `<small>${+x.date.slice(8)} ${MO[+x.date.slice(5, 7) - 1]}</small>` : ''}</button>`; }).join('')}</div></div>`; };
+  const seul = LISTE_EVT && G.length === 1 && G[0].L.length > 1;
+  el.innerHTML = `<h2>${seul ? 'Choisis ta distance' : 'Courses partenaires'}</h2><p class="muted">${seul ? 'Touche ta distance : tout est déjà rempli.' : 'Ta course est dans la liste ? Touche-la : tout est déjà rempli.'}</p>${(LISTE_REPLIEE ? [] : G).map(carte).join('')}<button class="pl-autre" type="button" id="btnPlAutre">${LISTE_REPLIEE ? 'Voir les courses partenaires' : seul ? 'Une autre course' : 'Ma course n’est pas dans la liste'}</button>`;
   el.hidden = false;
   el.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { ouvrirAchat('moi', L[+b.dataset.pc]); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  $('btnPlAutre').onclick = () => { LISTE_REPLIEE = !LISTE_REPLIEE; majListePart(); if (LISTE_REPLIEE) $('aType').focus(); };
+  $('btnPlAutre').onclick = () => { if (seul) { LISTE_EVT = null; return majListePart(); } LISTE_REPLIEE = !LISTE_REPLIEE; majListePart(); if (LISTE_REPLIEE) $('aType').focus(); };
 }
 const fmtDateLongue = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 let REM = null;   // code de réduction appliqué : { code, pct, sorte, type, de, pour, message }

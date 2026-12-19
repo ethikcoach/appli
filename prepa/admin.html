@@ -553,7 +553,8 @@
   <!-- Nouvelle course -->
   <section id="v-nouvelle" hidden>
     <a class="retour" href="#courses">‹ Mes courses</a>
-    <h1>Nouvelle course</h1>
+    <h1 id="nH1">Nouvelle course</h1>
+    <div class="bandeau vert" id="nEvt" hidden></div>
     <div class="carte">
       <h2>La course</h2>
       <div class="grille">
@@ -570,7 +571,7 @@
       <p class="muted" id="rAide"></p>
       <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
     </div>
-    <div class="carte">
+    <div class="carte" id="nOrga">
       <h2>L’organisateur <span class="muted">(facultatif)</span></h2>
       <p class="muted" style="margin-top:0">Il touche 15 % des plans achetés pour sa course, versés sous 10 jours après l’épreuve. Son e-mail sert à lui envoyer le relevé en un toucher.</p>
       <div class="grille">
@@ -603,9 +604,11 @@
 
     <div data-p="part" hidden>
       <div class="carte">
-        <h2>Le lien de la course</h2>
+        <h2 id="pLienT">Le lien de la course</h2>
+        <div id="pDist"></div>
         <p class="muted">À transmettre à l’organisateur : page d’inscription, mail de confirmation, réseaux. L’inscrit arrive sur l’achat avec la course déjà remplie, choisit son objectif et paie. Chaque plan acheté pour la course compte pour la commission (même s’il a saisi la course à la main).</p>
         <div class="part-lien"><input id="pLien" readonly><button class="btn" id="btnPLien" type="button" style="margin:0">Copier le lien</button><button class="btn second" id="btnPPartage" type="button" style="margin:0">Partager</button></div>
+        <div class="actions" style="margin-top:10px"><button class="btn second petit" id="btnPDist" type="button">+ Ajouter une distance</button></div>
       </div>
       <div class="carte part-com">
         <h2>Commission de l’organisateur</h2>
@@ -3654,7 +3657,8 @@ async function route() {
     if (r === 'ventes') { voir('ventes'); return afficherVentes(); }
     if (r === 'athletes') { await chargerAthletes(true); afficherAthletes(); return voir('athletes'); }
     if (r === 'jour') { const d = /^\d{4}-\d{2}-\d{2}$/.test(id || '') ? id : ''; D.jour = await call('/api/admin/aujourdhui' + (d ? '?d=' + d : '')); afficherJour(); return voir('jour'); }
-    if (r === 'nouvelle') { return voir('nouvelle'); }
+    if (r === 'nouvelle') { prepNouvelle(); return voir('nouvelle'); }
+    D.evtDe = null;
     if (r === 'course' && id) { await chargerBase(); await afficherCourse(decodeURIComponent(id)); return voir('course'); }
     if (r === 'athlete' && id) { await afficherAthlete(decodeURIComponent(id)); return voir('athlete'); }
     await chargerBase(); afficherAccueil(); voir('accueil');
@@ -3717,7 +3721,7 @@ $('btnDeco').onclick = () => { ls.del('pc_key'); $('key').value = ''; location.h
 function afficherAccueil() {
   const st = D.statut;
   $('statut').innerHTML = st && !st.lien ? `<details class="cfg-note"><summary>${sym('alerte')} Réglage serveur à faire : liens des séances renfo et récup</summary><p>Elles ne s’ouvrent pour l’instant que pour toi et tes abonnés : la clé des liens n’est pas réglée sur le serveur${st.lienErreur ? ` (${esc(st.lienErreur)})` : ''}.</p></details>` : '';
-  const dues = D.races.filter(r => r.organizer !== 'Achat direct' && ['due', 'retard'].includes(partEtat(r).k));
+  const dues = D.races.filter(r => r.organizer !== 'Achat direct' && r.evt_tete !== false && ['due', 'retard'].includes(partEtat(r).k));
   $('statut').insertAdjacentHTML('beforeend', dues.map(r => { const et = partEtat(r); return `<a class="af-part ${et.k === 'retard' ? 'rouge' : ''}" href="#course=${encodeURIComponent(r.id)}" data-part="1">${sym('euro')}<span><b>Commission ${esc(r.name)} : ${eur2(r.p_com)}</b><br><span class="muted">${esc(et.txt)} · ${esc(r.p_contact || r.organizer || 'organisateur')}</span></span><span class="fl">›</span></a>`; }).join(''));
   $('statut').querySelectorAll('[data-part]').forEach(a => a.onclick = () => { D.ongletCourse = 'part'; });
   const aVenir = D.races.filter(r => r.date >= auj());
@@ -4173,26 +4177,36 @@ window.addEventListener('resize', () => { const v = VUES.find(x => !$('v-' + x).
 // ---------- Courses partenaires : commission versée à l'organisateur sous 10 jours après la course ----------
 const LIEN_COURSE = id => 'https://appli.ethikcoach.fr/prepa/#course=' + id;
 const eur2 = c => ((c || 0) / 100).toFixed(2).replace('.', ',') + ' €';
+function prepNouvelle() {
+  const e = D.evtDe;
+  $('nH1').textContent = e ? 'Nouvelle distance' : 'Nouvelle course';
+  $('nEvt').hidden = !e; $('nOrga').hidden = !!e;
+  if (e) {
+    $('nEvt').innerHTML = `Ajoutée à <b>${esc(e.evt_nom || e.name)}</b> : même lien, même relevé et même versement que les autres distances. Change le type, la distance et le D+, garde ou ajuste la date.`;
+    $('rNom').value = e.evt_nom || e.name; $('rDate').value = e.date; $('rOrga').value = e.organizer || ''; if (e.depart) $('rHeure').value = e.depart;
+    $('rType').value = e.type; $('rKm').value = ''; $('rDp').value = ''; defAuto = false; adapterForm();
+  }
+  $('btnRace').textContent = e ? 'Ajouter la distance' : 'Créer la course';
+}
 function partEtat(r) {
   const t = auj();
   if (r.p_verse) return { txt: 'Versée le ' + fmtA(r.p_verse) + (r.p_verse_mt != null ? ' · ' + eur2(r.p_verse_mt) : ''), c: 'vert', k: 'verse' };
-  if (r.date >= t) return { txt: 'Course à venir : le compte continue jusqu’au jour J', c: 'gris', k: 'avenir' };
+  if ((r.p_fin || r.date) >= t) return { txt: 'Course à venir : le compte continue jusqu’au jour J', c: 'gris', k: 'avenir' };
   if (!r.p_com) return { txt: 'Rien à verser', c: 'gris', k: 'rien' };
   if (t > r.p_ech) return { txt: 'En retard : à verser depuis le ' + fmtA(r.p_ech), c: 'rouge', k: 'retard' };
   return { txt: 'À verser avant le ' + fmtA(r.p_ech), c: 'orange', k: 'due' };
 }
 function texteReleve(r, P) {
-  const parType = {};
-  P.ventes.filter(v => !v.rembourse && v.montant > 0).forEach(v => { const k = TYPES[v.type] || v.type; parType[k] = parType[k] || { n: 0, t: 0 }; parType[k].n++; parType[k].t += v.montant; });
-  return [`Relevé partenaire Prépa Course · ${r.name} (${fmtA(r.date)})`, '',
-    ...Object.entries(parType).map(([k, o]) => `Plans ${k.toLowerCase()} : ${o.n} · ${eur2(o.t)}`),
+  const multi = P.distances.length > 1;
+  return [`Relevé partenaire Prépa Course · ${r.evt_nom || r.name} (${fmtA(P.fin || r.date)})`, '',
+    ...P.distances.filter(d => d.nb).map(d => `${multi ? d.label : 'Plans ' + (TYPES[d.type] || d.type).toLowerCase()} : ${d.nb} plan${d.nb > 1 ? 's' : ''} · ${eur2(d.ca)}`),
     `Total encaissé : ${P.nb} plan${P.nb > 1 ? 's' : ''} · ${eur2(P.ca)}${P.rembourses ? ` (${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''}, non compté${P.rembourses > 1 ? 's' : ''})` : ''}`,
     `Commission (${P.pct} %) : ${eur2(P.com)}`, '',
     P.verse ? `Versée le ${fmtA(P.verse)}.` : `Versement au plus tard le ${fmtA(P.echeance)}, sur facture ou reçu de ce montant (avec votre RIB) à contact@ethikcoach.fr.`, '',
     'Benoît Letellier · Ethik’Coach · 06 11 32 32 45'].join('\n');
 }
 async function afficherPartenaire(r) {
-  const lien = LIEN_COURSE(r.id);
+  const lien = LIEN_COURSE(r.evt || r.id);
   $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_pct; msg('mPart', ''); msg('mPOrga', '');
   $('btnPLien').onclick = () => navigator.clipboard.writeText(lien).then(() => toast('Lien copié : à envoyer à l’organisateur.')).catch(() => { $('pLien').select(); });
   $('btnPPartage').hidden = !navigator.share;
@@ -4200,17 +4214,22 @@ async function afficherPartenaire(r) {
   let P;
   try { P = await call('/api/admin/partenaire?race=' + encodeURIComponent(r.id)); }
   catch (e) { $('pEtat').innerHTML = ''; $('pTuiles').innerHTML = ''; $('pVentes').innerHTML = `<div class="vide">${/inconnue|404/i.test(e.message || '') ? 'Poste la dernière version du serveur (worker-a-copier.txt) pour voir la commission ici.' : esc(e.message)}</div>`; return; }
-  const et = partEtat(Object.assign({}, r, { p_verse: P.verse, p_verse_mt: P.verse_montant, p_com: P.com, p_ech: P.echeance }));
+  const et = partEtat(Object.assign({}, r, { p_verse: P.verse, p_verse_mt: P.verse_montant, p_com: P.com, p_ech: P.echeance, p_fin: P.fin }));
+  const multi = P.distances.length > 1;
+  $('pLienT').textContent = multi ? `Le lien de l’événement (${P.distances.length} distances)` : 'Le lien de la course';
+  $('pDist').innerHTML = multi ? `<div class="puces" style="margin:2px 0 10px">${P.distances.map(d => `<a class="etat-v ${d.id === r.id ? 'vert' : 'gris'}" style="text-decoration:none" href="#course=${encodeURIComponent(d.id)}">${esc(d.label)} · ${d.nb} plan${d.nb > 1 ? 's' : ''}</a>`).join(' ')}</div>` : '';
+  $('pDist').querySelectorAll('a').forEach(a => a.onclick = () => { D.ongletCourse = 'part'; });
+  $('btnPDist').onclick = () => { D.evtDe = Object.assign({}, r, { evt: P.evt }); location.hash = 'nouvelle'; };
   $('pEtat').innerHTML = `<span class="etat-v ${et.c}">${esc(et.txt)}</span>${P.releve ? `<span class="muted">Relevé envoyé le ${fmtA(P.releve)}</span>` : ''}`;
   $('pTuiles').innerHTML = `<div class="tuile"><b>${P.nb}</b><span>plan${P.nb > 1 ? 's' : ''} payé${P.nb > 1 ? 's' : ''}${P.offerts ? ` (+${P.offerts} offert${P.offerts > 1 ? 's' : ''})` : ''}</span></div>
     <div class="tuile"><b>${eur2(P.ca)}</b><span>encaissé${P.rembourses ? `, ${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''} déduit${P.rembourses > 1 ? 's' : ''}` : ''}</span></div>
     <div class="tuile ${et.k === 'retard' ? 'rouge' : et.k === 'due' ? 'orange' : ''}"><b>${eur2(P.com)}</b><span>commission ${P.pct} %</span></div>
     <div class="tuile"><b>${fmtA(P.echeance).replace(/ \d{4}$/, '')}</b><span>versement au plus tard</span></div>`;
-  $('pVentes').innerHTML = P.ventes.length ? `<table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>Plan</th><th>Payé</th><th>Commission</th></tr></thead><tbody>${P.ventes.slice().reverse().map(v => `<tr><td>${fmtA(v.at.slice(0, 10))}</td><td>${esc(v.nom || '—')}</td><td>${esc(TYPES[v.type] || v.type)}</td><td>${v.rembourse ? '<s>' + eur2(v.montant) + '</s>' : v.montant ? eur2(v.montant) : 'offert'}</td><td>${v.rembourse ? '<span class="etat-v gris">remboursé</span>' : v.montant ? eur2(Math.round(v.montant * P.pct / 100)) : '—'}</td></tr>`).join('')}</tbody></table>`
+  $('pVentes').innerHTML = P.ventes.length ? `<table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>${multi ? 'Distance' : 'Plan'}</th><th>Payé</th><th>Commission</th></tr></thead><tbody>${P.ventes.slice().reverse().map(v => `<tr><td>${fmtA(v.at.slice(0, 10))}</td><td>${esc(v.nom || '—')}</td><td>${esc(multi ? v.distance : TYPES[v.type] || v.type)}</td><td>${v.rembourse ? '<s>' + eur2(v.montant) + '</s>' : v.montant ? eur2(v.montant) : 'offert'}</td><td>${v.rembourse ? '<span class="etat-v gris">remboursé</span>' : v.montant ? eur2(Math.round(v.montant * P.pct / 100)) : '—'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="vide">Aucun plan acheté pour cette course pour l’instant. Envoie le lien à l’organisateur !</div>';
   $('btnPVerse').textContent = P.verse ? 'Annuler « versée »' : 'Marquer comme versée';
   $('btnPVerse').className = P.verse ? 'btn second' : 'btn';
-  $('btnPVerse').hidden = !P.verse && (!P.com || r.date >= auj());
+  $('btnPVerse').hidden = !P.verse && (!P.com || (P.fin || r.date) >= auj());
   $('btnPVerse').onclick = async () => {
     if (!P.verse && !confirm(`Marquer la commission de ${eur2(P.com)} comme versée à ${r.p_contact || r.organizer || 'l’organisateur'} ?`)) return;
     try { await call('/api/admin/partenaire/verse', { race_id: r.id, annuler: !!P.verse }); toast(P.verse ? 'Versement annulé.' : 'Commission marquée comme versée.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPart', e.message, true); }
@@ -4232,9 +4251,9 @@ function afficherCourses() {
   const tri = l => [...l].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
   const carte = r => { const j = jours(r.date), pct = r.codes ? Math.round(r.activated / r.codes * 100) : 0;
     return `<a class="course" href="#course=${encodeURIComponent(r.id)}"><div class="j">${j > 0 ? 'J-' + j : j === 0 ? 'Aujourd’hui' : 'Passée'}</div>
-      <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}</div>
-      <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}${r.p_nb ? ` · <b>${r.p_nb}</b> acheté${r.p_nb > 1 ? 's' : ''} par le lien` : ''}</div>
-      ${r.p_nb || r.p_verse ? (et => `<div class="c-part"><span class="etat-v ${et.c}">${sym('euro')} ${eur2(r.p_com)} · ${esc(et.k === 'avenir' ? 'commission en cours' : et.txt)}</span></div>`)(partEtat(r)) : ''}</a>`; };
+      <div class="n">${esc(r.name)}</div><div class="muted">${fmtA(r.date)} · ${esc(TYPES[r.type] || r.type)}${r.evt_nb > 1 && /km/.test(r.distance_label || '') ? ' · ' + esc(r.distance_label.split(' · ')[0]) : ''}</div>
+      <div class="jauge"><i style="width:${pct}%"></i></div><div class="muted"><b>${r.activated}</b> plan${r.activated > 1 ? 's' : ''} activé${r.activated > 1 ? 's' : ''}${r.p_nb_d ? ` · <b>${r.p_nb_d}</b> acheté${r.p_nb_d > 1 ? 's' : ''} par le lien` : ''}</div>
+      ${r.evt_nb > 1 && !r.evt_tete ? `<div class="c-part"><span class="etat-v gris">Événement à ${r.evt_nb} distances · même lien</span></div>` : r.p_nb || r.p_verse ? (et => `<div class="c-part"><span class="etat-v ${et.c}">${sym('euro')} ${eur2(r.p_com)} · ${esc(et.k === 'avenir' ? 'commission en cours' : et.txt)}</span></div>`)(partEtat(r)) : ''}</a>`; };
   const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
   $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
 }
@@ -4346,9 +4365,10 @@ adapterForm();
 $('btnRace').onclick = async () => {
   if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
   try {
-    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null, p_contact: $('rPContact').value, p_email: $('rPMail').value });
+    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null, p_contact: $('rPContact').value, p_email: $('rPMail').value, evt: D.evtDe ? D.evtDe.evt : null });
+    const ajout = !!D.evtDe; D.evtDe = null;
     ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon', 'rPContact', 'rPMail'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
-    toast('Course créée : copie le lien et envoie-le à l’organisateur.');
+    toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
 };
