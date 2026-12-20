@@ -443,6 +443,20 @@
   .ax-hello h1 { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
   .ax-hello .dt { color: var(--gris); font-size: 14px; margin-top: 3px; }
   .ax-hello img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #b5ca2c; flex: none; }
+  .ax-ic { display: flex; gap: 8px; flex: none; align-items: flex-start; }
+  .ax-icb { all: unset; box-sizing: border-box; position: relative; cursor: pointer; width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.8); border: 1px solid #e3e9cc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #3a5e10; }
+  html[data-theme=dark] .ax-icb { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #c3d93a; }
+  .ax-icb .sym { width: 24px; height: 24px; } .ax-icb small { font-size: 11.5px; font-weight: 800; line-height: 1; color: var(--texte); }
+  .ax-icb:focus-visible { outline: 3px solid #c3d93a; outline-offset: 2px; }
+  .ax-icb .pt { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #e0602b; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; border: 2px solid var(--fond, #f6f7f1); }
+  .ax-icb .pt.vert { background: #6a9a1f; }
+  .ax-icb.neuf { animation: axPulse 1.8s ease-out 3; }
+  @keyframes axPulse { 0% { box-shadow: 0 0 0 0 rgba(195,217,58,.7); } 100% { box-shadow: 0 0 0 12px rgba(195,217,58,0); } }
+  @media (prefers-reduced-motion: reduce) { .ax-icb.neuf { animation: none; } }
+  .ax-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; white-space: nowrap; background: #1d2419; color: #fff; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.2); pointer-events: none; transition: opacity .4s; }
+  .ax-tip::before { content: ''; position: absolute; top: -5px; right: 18px; border: 5px solid transparent; border-top: 0; border-bottom-color: #1d2419; }
+  html[data-theme=dark] .ax-tip { background: #c3d93a; color: #1d2419; } html[data-theme=dark] .ax-tip::before { border-bottom-color: #c3d93a; }
+  .feuille .ax-bulle { margin: 0; } .feuille .meteo { margin: 0; }
   .ax-kpi { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; margin: 16px 2px 0; padding-bottom: 14px; border-bottom: 1px solid var(--bord); }
   .ax-kpi > button { all: unset; cursor: pointer; min-width: 0; }
   .ax-kpi small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); }
@@ -6578,18 +6592,15 @@ function renderAujourdhui(P) {
       ${compl ? `<div class="ax-chips">${compl}</div>` : ''}
       <div class="ax-go"><button type="button" class="ax-b2" id="btnAjoutAct">Ajouter une activité</button></div></div>`;
   }
-  const meteoOk = principale && !principale.renfo && !principale.recup && !(principale.absent && !S.feedbacks[principale.id]) && t !== S.race.date;
   const imp = `<div class="imp-l"><label class="auj-lien" style="cursor:pointer"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip" style="display:none">${sym('montre')} Ajouter une séance faite (fichier de ta montre), même hors plan</label><div class="erreur" id="errImp"></div></div>`;
   const dep = (S.plan.depassements || []).filter(d => d.date >= PC.addDays(t, -3) && !(S.depVus || []).includes(d.sid + d.at));
   const depH = dep.map(d => `<div class="bandeau-dep"><b>Attention : ${esc(d.titre)} (${fmt(d.date)}) était au-dessus du prévu.</b> ${esc(d.txt.join(' '))} Récupère bien avant ta prochaine séance intense. <button class="lien" type="button" data-depvu="${esc(d.sid + d.at)}">Compris</button></div>`).join('');
   if (!document.getElementById('swCss')) { const st = document.createElement('style'); st.id = 'swCss'; st.textContent = PC.SW_CSS; document.head.appendChild(st); }
   const aNoter = seancesANoter(P).filter(x => !(principale && x.id === principale.id && S.feedbacks[x.id] && S.feedbacks[x.id].done));
   const noterH = aNoter.length ? `<button type="button" class="rs-a-noter" id="btnANoter">${sym('montre')}<span><b>${aNoter.length > 1 ? aNoter.length + ' séances à noter' : esc(aNoter[0].title) + ' · ' + esc(quandTxt(aNoter[0].date))}</b><span>Effort perçu et ressenti : 10 secondes, et ton plan s’ajuste mieux.</span></span><span class="ac">Noter ›</span></button>` : '';
-  $('pAuj').innerHTML = renderBilan(P) + depH + noterH + h + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
+  $('pAuj').innerHTML = renderBilan(P) + depH + noterH + h;
   $('pAuj').querySelectorAll('[data-depvu]').forEach(b => b.onclick = () => { S.depVus = (S.depVus || []).concat([b.dataset.depvu]).slice(-30); save(); renderPlan(); });
   if ($('impFichier') && !$('impFichier').dataset.lie) { $('impFichier').dataset.lie = 1; $('impFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; importerSeance(f); }; }
-  if (meteoOk && meteoPos()) remplirMeteo($('aujMeteo'), t, principale);
-  const ma = $('mtAskOui'); if (ma) { ma.onclick = () => activerPosition(() => renderAujourdhui(P)); $('mtAskNon').onclick = () => { lsJ('pc_meteo_non', 1); $('mtAsk').remove(); }; }
   const bv = $('btnBilanVu'); if (bv) bv.onclick = () => { const j = PC.weekday(today()); S.bilanVu = j === 6 ? PC.monday(today()) : PC.addDays(PC.monday(today()), -7); save(); renderAujourdhui(P); };
   const bpt = $('btnPasTop'); if (bpt) bpt.onclick = e => { e.stopPropagation(); principale.pasAuTop ? envoyerPasAuTop({ annuler: true }) : ouvrirPasAuTop(principale); };
   $('pAuj').querySelectorAll('[data-ranger]').forEach(b => b.onclick = e => { e.stopPropagation(); const [from, to] = b.dataset.ranger.split('>'); changerSeanceFaite(from, to); });
@@ -6634,8 +6645,10 @@ function renderHello(P) {
   const k2 = `<button type="button" data-k="forme" class="k-forme" aria-label="Ma forme : ${E ? esc(E.nom) + '. ' + esc(E.txt) : 'disponible après 3 séances notées'}"><small>Forme</small>${jaugeForme(pf, E)}</button>`;
   const k3 = CH ? `<button type="button" data-k="chrono"><small>Chrono estimé</small><b>${PC.hms(CH.jourJ)}</b><em>${CH.gain ? 'si tu suis ton plan' : 'fourchette ' + PC.hms(CH.bas).replace(/\u00a0/g, ' ') }</em></button>`
     : `<button type="button" data-k="sem"><small>Semaine</small><b>${cw ? (() => { const c = cw.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id])); return c.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done).length + '/' + c.length; })() : '—'}</b><em>séances faites</em></button>`;
-  el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div>${logo ? `<img src="${logo}" alt="">` : ''}</div>
+  el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div><div class="ax-ic" id="axIc"><button type="button" class="ax-icb" id="icMeteo" aria-label="Météo du jour">${sym('eclaircie')}<small>météo</small></button><button type="button" class="ax-icb" id="icConseil" aria-label="Conseil du jour">${sym('eclair')}<small>conseil</small></button></div></div>
     <div class="ax-kpi">${k1}${k2}${k3}</div></div>`;
+  $('icMeteo').onclick = ouvrirMeteoJour; $('icConseil').onclick = ouvrirConseilJour;
+  chargerMeteoJour(P, t);
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     S.view = k === 'sem' ? 'semaine' : k === 'course' ? 'ensemble' : 'stats'; allerOnglet('plan');
@@ -6725,9 +6738,86 @@ function renderConseil(P) {
     S.motsVus = S.motsVus || {}; if (!S.motsVus[k] || S.motsVus[k].c !== c) { S.motsVus[k] = { c, d: t }; save(); }
     html = `<div class="ax-bulle"><div class="av"><img src="${logo}" alt=""></div><div class="bl"><b>${k === 'perso' ? 'Un mot de Benoît pour toi' : 'Le mot de Benoît'}</b>${esc(txtFil(m.text))}</div></div>`;
   } else html = `<div class="ax-bulle"><div class="av idee">${sym('eclair') || '💡'}</div><div class="bl"><b>Conseil du jour</b>${esc(conseilDuJour(P, t))}</div></div>`;
-  el.innerHTML = html;
-  const bf = el.querySelector('[data-fil]'); if (bf) bf.onclick = () => { const id = bf.dataset.fil; if (id && findSession(id)) { renderSession(id); setTimeout(() => { const z = $('sFil'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); } else allerOnglet('messages'); };
-  const ba = el.querySelector('[data-an]'); if (ba) ba.onclick = () => renderSession(ba.dataset.an);
+  el.innerHTML = '';
+  AUJ.conseil = { html, benoit: !!(nl.length || kAn || motNeuf), urgent: !!(nl.length || kAn), titre: nl.length || kAn || motNeuf ? 'Le mot de Benoît' : 'Conseil du jour' };
+  majIcones();
+}
+function lierConseil(el) {
+  const bf = el.querySelector('[data-fil]'); if (bf) bf.onclick = () => { fermerFeuille(); const id = bf.dataset.fil; if (id && findSession(id)) { renderSession(id); setTimeout(() => { const z = $('sFil'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); } else allerOnglet('messages'); };
+  const ba = el.querySelector('[data-an]'); if (ba) ba.onclick = () => { fermerFeuille(); renderSession(ba.dataset.an); };
+}
+// ===== Icônes météo et conseil du jour (en haut d'Aujourd'hui), avec pastille quand c'est nouveau =====
+const AUJ = { meteo: null, conseil: null };
+const signe = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
+function fermerFeuille() { const d = $('dAuj'); if (d && d.open) d.close(); }
+function feuille(html, lier) {
+  let d = $('dAuj');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dAuj'; d.className = 'feuille'; d.tabIndex = -1; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  d.innerHTML = html + `<button class="btn" type="button" style="width:100%;margin-top:14px" id="dAujOk">Fermer</button>`;
+  $('dAujOk').onclick = () => d.close();
+  if (lier) lier(d);
+  if (!d.open) { d.showModal(); d.focus(); }
+}
+const TIPS_VUS = {};
+function majIcones() {
+  const t = today(), V = S.vusAuj || {};
+  const pose = (id, etat, tip) => {
+    const b = $(id); if (!b) return;
+    b.querySelectorAll('.pt,.ax-tip').forEach(x => x.remove()); b.classList.remove('neuf');
+    if (!etat) return;
+    b.insertAdjacentHTML('beforeend', `<span class="pt${etat.vert ? ' vert' : ''}" aria-hidden="true">${etat.n || ''}</span>`);
+    b.setAttribute('aria-label', b.getAttribute('aria-label').split(' · ')[0] + ' · ' + tip);
+    if (TIPS_VUS[id] !== etat.cle) { TIPS_VUS[id] = etat.cle; b.classList.add('neuf');
+      b.insertAdjacentHTML('beforeend', `<span class="ax-tip" role="status">${esc(tip)}</span>`);
+      const tp = b.querySelector('.ax-tip'); setTimeout(() => { tp.style.opacity = 0; setTimeout(() => tp.remove(), 450); }, 4500); }
+  };
+  // Météo
+  const bm = $('icMeteo');
+  if (bm) {
+    const M = AUJ.meteo && AUJ.meteo.M;
+    bm.innerHTML = M ? `${M.ico}<small>${Math.round(M.tmax)}°</small>` : `${sym('eclaircie')}<small>météo</small>`;
+    bm.setAttribute('aria-label', M ? `Météo du jour : ${Math.round(M.tmax)}°` : 'Météo du jour');
+    let et = null, tip = '';
+    if (!meteoPos() && !lsJ('pc_meteo_non')) { et = { cle: 'activer', vert: true }; tip = 'Active la météo'; }
+    else if (M) { const c = signe(t + '|' + M.code + '|' + Math.round(M.tmax / 2) + '|' + (M.pluie >= 50) + '|' + (M.vent >= 30) + '|' + M.conseils.length); AUJ.meteo.cle = c;
+      if (V.meteo !== c) { et = { cle: c }; tip = V.meteoJ === t ? 'La météo a changé' : 'Météo du jour'; } }
+    pose('icMeteo', et, tip);
+  }
+  // Conseil
+  const C = AUJ.conseil, bc = $('icConseil');
+  if (bc && C) {
+    const logo = (document.querySelector('header img') || {}).src || '';
+    bc.innerHTML = C.benoit && logo ? `<img src="${logo}" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #b5ca2c"><small>Benoît</small>` : `${sym('eclair')}<small>conseil</small>`;
+    bc.setAttribute('aria-label', C.titre);
+    C.cle = signe(C.html.replace(/<[^>]+>/g, ''));
+    pose('icConseil', V.conseil !== C.cle ? { cle: C.cle, n: C.urgent ? '1' : '' } : null, C.benoit ? 'Un mot de Benoît' : 'Nouveau conseil');
+  }
+  const ic = $('axIc'); if (ic) ic.hidden = !$('icMeteo');
+}
+function vuAuj(k, cle) { S.vusAuj = Object.assign({}, S.vusAuj || {}, { [k]: cle }, k === 'meteo' ? { meteoJ: today() } : {}); save(); majIcones(); }
+async function chargerMeteoJour(P, t) {
+  const pos = meteoPos(); if (!pos) { AUJ.meteo = null; return majIcones(); }
+  const s = P.weeks.flatMap(w => w.sessions).filter(x => x.date === t && !x.extra)[0] || null;
+  const sOk = s && !s.renfo && !s.recup && !(s.absent && !S.feedbacks[s.id]) && t !== S.race.date ? s : null;
+  try { const M = PC.meteoJour(await prevision(pos.lat, pos.lon), t, sOk); AUJ.meteo = M ? { M, s: sOk, pos } : null; } catch (e) { AUJ.meteo = null; }
+  majIcones();
+}
+function ouvrirMeteoJour() {
+  if (!meteoPos()) {
+    if (lsJ('pc_meteo_non')) lsJ('pc_meteo_non', null);
+    feuille(`<h2 style="margin-top:0">Météo du jour</h2><p>Des conseils selon la météo pour ta séance : chaleur, froid, pluie, vent et le meilleur créneau pour courir.</p><p class="muted" style="font-size:13px">Seule une position arrondie (à 1 km près) est envoyée au service météo, sans ton nom.</p><button class="btn" type="button" id="mtFOui" style="width:100%">Activer avec ma position</button><button class="lien" type="button" id="mtFNon" style="display:block;margin:10px auto 0">Non merci</button>`,
+      d => { $('mtFOui').onclick = () => { d.close(); activerPosition(() => renderPlan()); }; $('mtFNon').onclick = () => { lsJ('pc_meteo_non', 1); d.close(); majIcones(); }; });
+    return;
+  }
+  feuille(`<div id="dMeteoIn"><p class="muted">Chargement de la météo…</p></div>`);
+  const A = AUJ.meteo;
+  remplirMeteo($('dMeteoIn'), today(), A ? A.s : null, 'Météo du jour · ' + meteoPos().nom).then(() => { if ($('dMeteoIn') && !$('dMeteoIn').innerHTML) $('dMeteoIn').innerHTML = '<p class="muted">Météo indisponible pour l’instant.</p>'; });
+  if (A && A.cle) vuAuj('meteo', A.cle);
+}
+function ouvrirConseilJour() {
+  const C = AUJ.conseil; if (!C) return;
+  feuille(C.html, d => lierConseil(d));
+  vuAuj('conseil', C.cle);
 }
 // Séance faite aujourd'hui hors plan ; si la séance prévue du jour n'est pas faite, on propose de l'y ranger
 function hpAujHTML(x, principale) {
