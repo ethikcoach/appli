@@ -432,6 +432,11 @@
   .ax-top .ax-kpi > button { background: rgba(255,255,255,.75); border: 1px solid #e3e9cc; border-radius: 14px; padding: 9px 10px; box-sizing: border-box; }
   html[data-theme=dark] .ax-top .ax-kpi > button { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.08); }
   .ax-top .ax-kpi b { font-size: 21px; }
+  .ax-kpi > .k-forme { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .ax-kpi > .k-forme small { align-self: stretch; text-align: center; }
+  .ax-kpi .jauge { display: block; margin: 4px auto 0; color: var(--texte); overflow: visible; }
+  .ax-top .ax-kpi > .k-forme b { font-size: 17px; margin-top: 1px; }
+  .ax-kpi > .k-forme em { white-space: nowrap; }
   .ax-top .ax-kpi em { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ax-top .ax-hello h1 { color: #26331f; } html[data-theme=dark] .ax-top .ax-hello h1 { color: #fff; }
   .ax-hello { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 2px 0; }
@@ -6624,18 +6629,9 @@ function renderHello(P) {
   const J = PC.daysBetween(t, S.race.date);
   let pf = null; try { pf = PC.picForme(P, S.feedbacks, t); } catch (e) {}
   const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
-  let spark = '';
-  if (E) {
-    const r0 = pf.jours.slice(Math.max(0, pf.iAuj - 24), pf.iAuj + 1).map(j => j.niveau ? j.forme / j.niveau : 0);
-    const js = r0.map((v, k) => { const a = r0.slice(Math.max(0, k - 2), k + 1); return a.reduce((x, y) => x + y, 0) / a.length; }).slice(-21);
-    const mn = Math.min(...js, -0.3), mx = Math.max(...js, 0.3), W = 96, Hh = 20;
-    const pts = js.map((v, k) => `${(2 + k / Math.max(1, js.length - 1) * (W - 6)).toFixed(1)},${(2 + (1 - (v - mn) / (mx - mn)) * (Hh - 4)).toFixed(1)}`);
-    const last = pts[pts.length - 1].split(',');
-    spark = `<svg width="${W}" height="${Hh + 2}" viewBox="0 0 ${W} ${Hh + 2}" aria-hidden="true"><polyline fill="none" stroke="${E.c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="${E.c}"/></svg>`;
-  }
   let CH = null; try { CH = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
   const k1 = `<button type="button" data-k="course"><small>Course</small><b>${J > 0 ? 'J-' + J : J === 0 ? 'Jour J' : 'Terminée'}</b><em>${esc(S.race.name)}</em></button>`;
-  const k2 = `<button type="button" data-k="forme"><small>Forme</small><b style="${E ? 'color:' + E.c : ''}">${E ? ({ surcharge: 'Surcharge', construction: 'En travail', equilibre: 'Équilibre', pic: 'Au top', repos: 'Reposé' })[pf.etat] : '—'}</b>${E ? spark : '<em>après 3 séances notées</em>'}</button>`;
+  const k2 = `<button type="button" data-k="forme" class="k-forme" aria-label="Ma forme : ${E ? esc(E.nom) + '. ' + esc(E.txt) : 'disponible après 3 séances notées'}"><small>Forme</small>${jaugeForme(pf, E)}</button>`;
   const k3 = CH ? `<button type="button" data-k="chrono"><small>Chrono estimé</small><b>${PC.hms(CH.jourJ)}</b><em>${CH.gain ? 'si tu suis ton plan' : 'fourchette ' + PC.hms(CH.bas).replace(/\u00a0/g, ' ') }</em></button>`
     : `<button type="button" data-k="sem"><small>Semaine</small><b>${cw ? (() => { const c = cw.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id])); return c.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done).length + '/' + c.length; })() : '—'}</b><em>séances faites</em></button>`;
   el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div>${logo ? `<img src="${logo}" alt="">` : ''}</div>
@@ -6645,6 +6641,28 @@ function renderHello(P) {
     S.view = k === 'sem' ? 'semaine' : k === 'course' ? 'ensemble' : 'stats'; allerOnglet('plan');
     if (k === 'forme' || k === 'chrono') setTimeout(() => { const z = $(k === 'chrono' ? 'cChrono' : 'cPicForme'); if (z) { if (z.classList.contains('ferme')) z.querySelector(':scope > h2').click(); z.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 150);
   });
+}
+// Jauge de forme : de « reposé » (gauche) à « surcharge » (droite), une aiguille sur l'état du jour
+const JAUGE = [['repos', 'Reposé', 'reprends le rythme'], ['pic', 'Au top', 'prêt à performer'], ['equilibre', 'Équilibre', 'tu entretiens'], ['construction', 'En travail', 'tu progresses'], ['surcharge', 'Surcharge', 'lève le pied']];
+function jaugeForme(pf, E) {
+  const W = 92, cx = 46, cy = 44, R = 36, ep = 9, n = JAUGE.length, gap = 0.05;
+  const pt = (a, r) => [(cx + r * Math.cos(a)).toFixed(1), (cy - r * Math.sin(a)).toFixed(1)];
+  const i = E ? JAUGE.findIndex(j => j[0] === pf.etat) : -1;
+  const arcs = JAUGE.map((j, k) => {
+    const a0 = Math.PI - k * Math.PI / n - (k ? gap / 2 : 0), a1 = Math.PI - (k + 1) * Math.PI / n + (k < n - 1 ? gap / 2 : 0);
+    const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
+    const c = PC.ETATS_FORME[j[0]].c;
+    return `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}" stroke="${E ? c : 'currentColor'}" stroke-opacity="${!E ? .18 : k === i ? 1 : .28}" stroke-width="${k === i ? ep + 3 : ep}" fill="none" stroke-linecap="${k === 0 || k === n - 1 ? 'round' : 'butt'}"/>`;
+  }).join('');
+  let aig = '';
+  if (i >= 0) {
+    const a = Math.PI - (i + .5) * Math.PI / n, [x, y] = pt(a, R - 12);
+    aig = `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="currentColor"/>`;
+  }
+  const lbl = `<text x="${cx - R}" y="${cy + 14}" text-anchor="middle" font-size="9" font-weight="600" fill="currentColor" fill-opacity=".55">frais</text><text x="${cx + R}" y="${cy + 14}" text-anchor="middle" font-size="9" font-weight="600" fill="currentColor" fill-opacity=".55">fatigué</text>`;
+  const svg = `<svg class="jauge" width="${W}" height="${cy + 16}" viewBox="0 0 ${W} ${cy + 16}" aria-hidden="true">${arcs}${aig}${lbl}</svg>`;
+  if (!E) return svg + `<em>après 3 séances notées</em>`;
+  return svg + `<b style="color:${E.c}">${JAUGE[i][1]}</b><em>${JAUGE[i][2]}</em>`;
 }
 // Conseil du jour : calculé à partir du plan (séance, phase, forme, demain, course) ; le mot de Benoît passe devant
 function conseilDuJour(P, t) {
