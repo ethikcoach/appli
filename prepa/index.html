@@ -151,6 +151,9 @@
   .ranger { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(181,202,44,.16); font-size: 14px; }
   .ranger .btn { width: auto; margin: 8px 0 0; padding: 8px 14px; min-height: 0; font-size: 14px; }
   dialog.chg { border: 0; border-radius: 20px; padding: 16px; width: min(420px, calc(100vw - 24px)); background: var(--carte, #fff); color: inherit; } dialog.chg::backdrop { background: rgba(10,14,8,.5); }
+  dialog.feuille { border: 0; margin: auto auto 0; width: 100%; max-width: 520px; max-height: 92vh; box-sizing: border-box; border-radius: 22px 22px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--carte, #fff); color: inherit; box-shadow: 0 -10px 30px rgba(0,0,0,.18); overflow-y: auto; }
+  dialog.feuille::backdrop { background: rgba(10,14,8,.5); } html[data-theme=dark] dialog.feuille { background: #1c2416; }
+  dialog.feuille:focus { outline: none; } dialog.feuille h2 { font-size: 22px; }
   dialog.chg h3 { margin: 0 0 4px; } dialog.chg .ch { display: block; width: 100%; text-align: left; margin: 8px 0 0; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--bord); background: none; font: inherit; color: inherit; cursor: pointer; }
   dialog.chg .ch small { display: block; color: var(--gris); font-size: 12.5px; } html[data-theme=dark] dialog.chg { background: #1c2416; }
   .auj .det { display: block; margin-top: 4px; font-size: 14.5px; color: var(--texte); }
@@ -474,6 +477,20 @@
   .ax-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
   .ax-chips span, .ax-chips button { all: unset; box-sizing: border-box; background: rgba(255,255,255,.08); border-radius: 999px; padding: 6px 11px; font-size: 13px; color: #eef2e6; }
   .ax-chips button { cursor: pointer; } .ax-chips .fait { background: rgba(70,176,90,.25); }
+  .ax-chips span { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
+  .ax-chips span svg { width: 18px; height: 18px; flex: none; display: block; }
+  .rs-a-noter { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: #fff7e6; border: 1px solid #f1d59a; color: #3a2a10; cursor: pointer; }
+  .rs-a-noter b { display: block; font-size: 15px; } .rs-a-noter span { font-size: 13px; color: #6b5525; }
+  .rs-a-noter .ac { margin-left: auto; font-weight: 700; color: #8a5a00; white-space: nowrap; }
+  .rq-rpe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 4px; }
+  .rq-rpe button { font: inherit; font-weight: 700; font-size: 16px; padding: 10px 0; border-radius: 12px; border: 1px solid var(--bord); background: var(--gris-clair); color: var(--texte); cursor: pointer; min-height: 44px; }
+  .rq-rpe button[aria-checked=true] { background: var(--vert, #4F7D18); border-color: var(--vert, #4F7D18); color: #fff; }
+  .rq-mot { font-size: 13px; color: var(--gris); min-height: 18px; margin: 0 0 12px; }
+  .rq-vis { display: flex; justify-content: space-between; gap: 6px; margin: 8px 0 4px; }
+  .rq-vis button { background: none; border: 3px solid transparent; border-radius: 50%; padding: 2px; cursor: pointer; width: 54px; height: 54px; }
+  .rq-vis button svg { width: 100%; height: 100%; display: block; }
+  .rq-vis button[aria-checked=true] { border-color: var(--texte); }
+  .rq-fait { font-size: 13px; color: var(--gris); margin: -4px 0 10px; }
   .ax-bulle { display: flex; gap: 12px; align-items: flex-start; margin: 18px 2px 0; }
   .ax-bulle .av { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; }
   .ax-bulle .av img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #b5ca2c; box-sizing: border-box; }
@@ -4320,7 +4337,7 @@ function tpHTML(intro) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copie]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copie) : Promise.reject()).then(() => toast('Code copié : colle-le dans le Trail Planner.')).catch(() => toast('Code : ' + b.dataset.copie)); });
 const CONTACT_WA = 'https://wa.me/33611323245';
-const API_BASE = 'https://prepa-api.ethikcoach.workers.dev';
+const API_BASE = 'https://prepa-api.ethikcoach.workers.dev'; // ex. 'https://prepa-api.ethikcoach.workers.dev' — laisser vide tant que le serveur n'est pas branché (démo seulement)
 
 // ===== État =====
 const $ = id => document.getElementById(id);
@@ -6437,6 +6454,74 @@ function etapeVisite() {
   }, E.bas ? 0 : 280);
 }
 
+// Séances faites (montre, fichier ou « je l'ai faite ») sans effort perçu ni ressenti, sur les 7 derniers jours
+function seancesANoter(P) {
+  const t = today(), d0 = PC.addDays(t, -6), A = S.activites || {};
+  return P.weeks.flatMap(w => w.sessions).filter(s => {
+    if (s.date < d0 || s.date > t || s.type === 'course') return false;
+    const f = S.feedbacks[s.id];
+    if (f && f.done === false) return false;
+    if (!A[s.id] && !(f && f.done)) return false;
+    return !(f && (+f.rpe || +f.feeling));
+  }).sort((a, b) => a.date < b.date ? 1 : -1);
+}
+const quandTxt = d => { const t = today(); return d === t ? 'aujourd’hui' : d === PC.addDays(t, -1) ? 'hier' : fmt(d, { weekday: 'long', day: 'numeric' }); };
+let ressentiPropose = false;
+// À l'ouverture de l'appli : une fois par jour, on propose de noter ce qui manque
+function proposerRessenti(P) {
+  if (ressentiPropose) return; ressentiPropose = true;
+  const L = seancesANoter(P); if (!L.length || S.ressentiPlusTard === today()) return;
+  setTimeout(() => {
+    if (document.querySelector('dialog[open]') || $('visite') || !$('s-plan').classList.contains('on')) return;
+    ouvrirRessentiRapide(P, L);
+  }, 700);
+}
+function ouvrirRessentiRapide(P, liste) {
+  let d = $('dRessenti');
+  if (!d) { d = document.createElement('dialog'); d.id = 'dRessenti'; d.className = 'feuille'; d.tabIndex = -1; document.body.appendChild(d); }
+  const L = liste.slice(); let i = 0, rpe = null, fe = null;
+  const A = S.activites || {};
+  const etape = () => {
+    const s = L[i]; rpe = null; fe = null;
+    const r = realise(s);
+    d.innerHTML = `<h2 style="margin-top:0">Comment ça s’est passé ?</h2>
+      <p class="muted" style="margin-top:-4px"><b>${esc(s.title)}</b> · ${esc(quandTxt(s.date))}${L.length > 1 ? ` · ${i + 1} / ${L.length}` : ''}</p>
+      ${r ? `<p class="rq-fait">${A[s.id] ? 'Reçu de ta montre' : 'Faite'} : ${esc(r.txt)}</p>` : ''}
+      <b>Effort perçu</b> <span class="muted">(1 très facile · 10 maximal)</span>
+      <div class="rq-rpe" role="radiogroup" aria-label="Effort perçu">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button type="button" role="radio" aria-checked="false" data-rpe="${v}">${v}</button>`).join('')}</div>
+      <p class="rq-mot" id="rqMot"></p>
+      <b>Je me suis senti(e)</b>
+      <div class="rq-vis" role="radiogroup" aria-label="Ressenti">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="false" aria-label="${FORME[v].txt}" data-fe="${v}">${visage(FORME[v])}</button>`).join('')}</div>
+      <p class="rq-mot" id="rqFe"></p>
+      <div class="erreur" id="errRq"></div>
+      <button class="btn" type="button" id="rqOk" style="width:100%">Enregistrer${L.length > 1 && i < L.length - 1 ? ' et suivante' : ''}</button>
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><button class="lien" type="button" id="rqDouleur">J’ai eu mal / plus de détails</button><button class="lien" type="button" id="rqPlusTard">Plus tard</button></div>`;
+    d.querySelectorAll('[data-rpe]').forEach(b => b.onclick = () => { rpe = +b.dataset.rpe; d.querySelectorAll('[data-rpe]').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false')); $('rqMot').textContent = RPE_TXT[rpe]; });
+    d.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => { fe = +b.dataset.fe; d.querySelectorAll('[data-fe]').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false')); $('rqFe').textContent = FORME[fe].txt; });
+    $('rqPlusTard').onclick = () => { S.ressentiPlusTard = today(); save(); d.close(); };
+    $('rqDouleur').onclick = () => { d.close(); renderSession(s.id); $('sAvance').hidden = true; $('sRetour').style.display = ''; setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
+    $('rqOk').onclick = async () => {
+      if (!rpe && !fe) return ($('errRq').textContent = 'Choisis au moins ton effort perçu ou un visage.');
+      const old = S.feedbacks[s.id] || {};
+      const fb = { done: true, feeling: fe || old.feeling || null, rpe: rpe || old.rpe || null, minutes: old.minutes || (r && r.min) || null, pain: !!old.pain, painZone: old.pain ? old.painZone : null, painLevel: old.pain ? old.painLevel : null, comment: old.comment || '', at: old.at || s.date };
+      $('rqOk').disabled = true;
+      try {
+        if (S.mode === 'demo') { S.feedbacks[s.id] = fb; PC.applyFeedback(S.plan, S.feedbacks, today()); }
+        else {
+          const res = await envoyer('/api/feedback', Object.assign({ sessionId: s.id }, fb), () => { S.feedbacks[s.id] = fb; PC.applyFeedback(S.plan, S.feedbacks, today()); });
+          if (res) { S.plan = res.plan; S.feedbacks = res.feedbacks; }
+        }
+        save();
+        if (++i < L.length) return etape();
+        d.close(); toast('Merci, c’est noté !');
+      } catch (e) { $('errRq').textContent = e.message || 'Impossible d’enregistrer pour l’instant. Réessaie.'; $('rqOk').disabled = false; }
+    };
+  };
+  d.onclose = () => { if (i > 0) renderPlan(); };
+  etape();
+  if (!d.open) { d.showModal(); d.focus(); }
+}
+
 function renderAujourdhui(P) {
   const t = today();
   $('pJTete').textContent = t > S.race.date ? '' : 'Ma journée · ' + fmt(t, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -6493,7 +6578,9 @@ function renderAujourdhui(P) {
   const dep = (S.plan.depassements || []).filter(d => d.date >= PC.addDays(t, -3) && !(S.depVus || []).includes(d.sid + d.at));
   const depH = dep.map(d => `<div class="bandeau-dep"><b>Attention : ${esc(d.titre)} (${fmt(d.date)}) était au-dessus du prévu.</b> ${esc(d.txt.join(' '))} Récupère bien avant ta prochaine séance intense. <button class="lien" type="button" data-depvu="${esc(d.sid + d.at)}">Compris</button></div>`).join('');
   if (!document.getElementById('swCss')) { const st = document.createElement('style'); st.id = 'swCss'; st.textContent = PC.SW_CSS; document.head.appendChild(st); }
-  $('pAuj').innerHTML = renderBilan(P) + depH + h + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
+  const aNoter = seancesANoter(P).filter(x => !(principale && x.id === principale.id && S.feedbacks[x.id] && S.feedbacks[x.id].done));
+  const noterH = aNoter.length ? `<button type="button" class="rs-a-noter" id="btnANoter">${sym('montre')}<span><b>${aNoter.length > 1 ? aNoter.length + ' séances à noter' : esc(aNoter[0].title) + ' · ' + esc(quandTxt(aNoter[0].date))}</b><span>Effort perçu et ressenti : 10 secondes, et ton plan s’ajuste mieux.</span></span><span class="ac">Noter ›</span></button>` : '';
+  $('pAuj').innerHTML = renderBilan(P) + depH + noterH + h + (meteoOk ? (meteoPos() ? '<div id="aujMeteo"></div>' : demanderMeteoHTML()) : '');
   $('pAuj').querySelectorAll('[data-depvu]').forEach(b => b.onclick = () => { S.depVus = (S.depVus || []).concat([b.dataset.depvu]).slice(-30); save(); renderPlan(); });
   if ($('impFichier') && !$('impFichier').dataset.lie) { $('impFichier').dataset.lie = 1; $('impFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; importerSeance(f); }; }
   if (meteoOk && meteoPos()) remplirMeteo($('aujMeteo'), t, principale);
@@ -6506,6 +6593,8 @@ function renderAujourdhui(P) {
   $('pAuj').querySelectorAll('[data-deplacer]').forEach(b => b.onclick = () => { renderSession(b.dataset.deplacer); setTimeout(() => { $('btnMove').click(); $('sDeplacer').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80); });
   $('pAuj').querySelectorAll('[data-autre]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = findSession(b.dataset.autre); if (x) choisirSeanceFaite(x); });
   { const ba = $('btnAjoutAct'); if (ba) ba.onclick = () => $('impFichier').click(); }
+  { const bn = $('btnANoter'); if (bn) bn.onclick = () => ouvrirRessentiRapide(P, aNoter); }
+  proposerRessenti(P);
   $('pAuj').querySelectorAll('[data-noter]').forEach(b => b.onclick = () => { renderSession(b.dataset.noter); $('sAvance').hidden = true; $('sRetour').style.display = ''; setTimeout(() => $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); });
 }
 // Profil de la séance en barres (une barre par bloc, les répétitions dépliées), couleurs des zones
