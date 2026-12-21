@@ -496,6 +496,8 @@
   .ax-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
   .ax-chips span, .ax-chips button { all: unset; box-sizing: border-box; background: rgba(255,255,255,.08); border-radius: 999px; padding: 6px 11px; font-size: 13px; color: #eef2e6; }
   .ax-chips button { cursor: pointer; } .ax-chips .fait { background: rgba(70,176,90,.25); }
+  .hp-z { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 10px 0 6px; gap: 2px; } .hp-z i { display: block; min-width: 4px; }
+  .hp-zl { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
   .ax-chips span { display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; }
   .ax-chips span svg { width: 18px; height: 18px; flex: none; display: block; }
   .rs-a-noter { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: #fff7e6; border: 1px solid #f1d59a; color: #3a2a10; cursor: pointer; }
@@ -5251,7 +5253,7 @@ function renderSession(id) {
   $('sSous').textContent = `${fmt(s.date)}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}${s.moved === 'absence' && s.deplaceDe ? ` · ${s.deplaceDe > s.date ? 'avancée' : 'décalée'} : prévue le ${fmt(s.deplaceDe)}` : ''}${s.capJour ? ` · raccourcie à ton temps dispo (${hm(s.capJour)})` : ''}`;
   const fz = friseHTML(s, true);
   $('sFrise').hidden = !fz; $('sFrise').innerHTML = fz;
-  $('sBlocs').innerHTML = s.blocks.map(b => `<div class="bloc${b.zone ? ' bz' + b.zone : ''}"><div class="min">${b.min ? b.min + "'" : ''}</div><div>
+  $('sBlocs').innerHTML = s.horsPlan ? horsPlanBlocHTML(s) : s.blocks.map(b => `<div class="bloc${b.zone ? ' bz' + b.zone : ''}"><div class="min">${b.min ? b.min + "'" : ''}</div><div>
       <b>${esc(b.label)}</b> ${b.zone ? `<span class="zone z${b.zone}">${PC.ZONES[b.zone].nom}</span>` : ''}
       ${b.zone ? `<div class="muted">${fc ? PC.bpm(s.type === 'velo' ? fc - 10 : fc, b.zone, S.plan.fcrepos) + (s.type === 'velo' ? ' à vélo' : '') + ' · ' : ''}RPE ${PC.ZONES[b.zone].rpeTxt}</div>${s.type !== 'velo' && allureTxt(b.zone, s.type === 'specifique' || s.type === 'rappel') ? `<div class="allure">Allure ${allureTxt(b.zone, s.type === 'specifique' || s.type === 'rappel')}</div>` : ''}<div class="muted" style="font-style:italic">${PC.ZONES[b.zone].ressenti}</div>` : ''}
       ${b.detail ? `<p class="muted">${esc(b.detail)}</p>` : ''}
@@ -5492,6 +5494,22 @@ function dire(t) { if (!PL.voix || !window.speechSynthesis) return; try { speech
 async function veille(on) { try { if (on && 'wakeLock' in navigator) PL.wake = await navigator.wakeLock.request('screen'); else if (!on && PL.wake) { await PL.wake.release(); PL.wake = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!$('player').hidden && document.visibilityState === 'visible') veille(true); });
 // Séance hors plan : pas de zone « prévue », on résume ce qui a été fait d'après la FC (temps en Z4-Z5, sinon part facile)
+// Séance hors plan : on décrit ce qui a été fait (données de la montre), pas une consigne
+function horsPlanBlocHTML(s) {
+  const a = (S.activites || {})[s.id] || {}, Z = a.zones, f = S.feedbacks[s.id] || {};
+  const mn = a.duree ? Math.round(a.duree / 60) : (f.minutes || s.durationMin || 0);
+  const stats = [mn ? hm(mn) : '', a.dist ? (a.dist / 1000).toFixed(1).replace('.', ',') + ' km' : '', a.dplus ? Math.round(a.dplus) + ' m D+' : '', a.hrMoy ? 'FC moy. ' + Math.round(a.hrMoy) : ''].filter(Boolean).join(' · ');
+  let zones = '';
+  if (Z && Z.some(v => v > 0)) {
+    const tot = Z.reduce((x, v) => x + (v || 0), 0);
+    zones = `<div class="hp-z" role="img" aria-label="Temps par zone">${Z.map((v, k) => v > 0 ? `<i style="flex:${v};background:var(--z${k + 1})" title="Z${k + 1}"></i>` : '').join('')}</div>
+      <div class="hp-zl">${Z.map((v, k) => v > 0 && v / tot >= .01 ? `<span><span class="zone z${k + 1}">${PC.ZONES[k + 1].nom}</span> ${Math.round(v / tot * 100)} %</span>` : '').join('')}</div>`;
+  }
+  const H = hpZone(s);
+  return `<div class="bloc"><div class="min">${mn ? mn + "'" : ''}</div><div>
+    <b>Ce que tu as fait</b>${stats ? `<div class="muted">${stats}</div>` : ''}${zones}
+    <p class="muted" style="margin-top:8px">${Z ? 'Intensité : ' + esc(H.txt) + '. ' : ''}Faite en dehors du plan : elle compte dans ta charge d’entraînement.</p></div></div>`;
+}
 function hpZone(s) {
   const a = (S.activites || {})[s.id], Z = a && a.zones;
   if (!Z) return { z: s.mainZone || 2, txt: 'séance libre' };
@@ -6490,6 +6508,7 @@ function seancesANoter(P) {
     const f = S.feedbacks[s.id];
     if (f && f.done === false) return false;
     if (!A[s.id] && !(f && f.done)) return false;
+    if (A[s.id] && A[s.id].ressentiAuto) return true;
     return !(f && (+f.rpe || +f.feeling));
   }).sort((a, b) => a.date < b.date ? 1 : -1);
 }
@@ -6510,11 +6529,12 @@ function ouvrirRessentiRapide(P, liste) {
   const L = liste.slice(); let i = 0, rpe = null, fe = null;
   const A = S.activites || {};
   const etape = () => {
-    const s = L[i]; rpe = null; fe = null;
+    const s = L[i]; const f0 = S.feedbacks[s.id] || {}, a0 = A[s.id] || {}; rpe = +f0.rpe || null; fe = +f0.feeling || null;
     const r = realise(s);
-    d.innerHTML = `<h2 style="margin-top:0">Comment ça s’est passé ?</h2>
+    const auto = a0.ressentiAuto ? (a0.rpeSource === 'montre' || a0.feelSource === 'montre' ? 'Valeurs reprises de ta montre : vérifie et valide.' : 'Effort estimé d’après ta FC : corrige si besoin.') : '';
+    d.innerHTML = `<h2 style="margin-top:0">${auto ? 'Débriefe ta séance' : 'Comment ça s’est passé ?'}</h2>
       <p class="muted" style="margin-top:-4px"><b>${esc(s.title)}</b> · ${esc(quandTxt(s.date))}${L.length > 1 ? ` · ${i + 1} / ${L.length}` : ''}</p>
-      ${r ? `<p class="rq-fait">${A[s.id] ? 'Reçu de ta montre' : 'Faite'} : ${esc(r.txt)}</p>` : ''}
+      ${r ? `<p class="rq-fait">${A[s.id] ? 'Reçu de ta montre' : 'Faite'} : ${esc(r.txt)}</p>` : ''}${auto ? `<p class="rq-fait" style="color:var(--texte)">${auto}</p>` : ''}
       <b>Effort perçu</b> <span class="muted">(1 très facile · 10 maximal)</span>
       <div class="rq-rpe" role="radiogroup" aria-label="Effort perçu">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => `<button type="button" role="radio" aria-checked="false" data-rpe="${v}">${v}</button>`).join('')}</div>
       <p class="rq-mot" id="rqMot"></p>
@@ -6524,6 +6544,8 @@ function ouvrirRessentiRapide(P, liste) {
       <div class="erreur" id="errRq"></div>
       <button class="btn" type="button" id="rqOk" style="width:100%">Enregistrer${L.length > 1 && i < L.length - 1 ? ' et suivante' : ''}</button>
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><button class="lien" type="button" id="rqDouleur">J’ai eu mal / plus de détails</button><button class="lien" type="button" id="rqPlusTard">Plus tard</button></div>`;
+    if (rpe) { const b = d.querySelector(`[data-rpe="${rpe}"]`); if (b) { b.setAttribute('aria-checked', 'true'); $('rqMot').textContent = RPE_TXT[rpe]; } }
+    if (fe) { const b = d.querySelector(`[data-fe="${fe}"]`); if (b) { b.setAttribute('aria-checked', 'true'); $('rqFe').textContent = FORME[fe].txt; } }
     d.querySelectorAll('[data-rpe]').forEach(b => b.onclick = () => { rpe = +b.dataset.rpe; d.querySelectorAll('[data-rpe]').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false')); $('rqMot').textContent = RPE_TXT[rpe]; });
     d.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => { fe = +b.dataset.fe; d.querySelectorAll('[data-fe]').forEach(x => x.setAttribute('aria-checked', x === b ? 'true' : 'false')); $('rqFe').textContent = FORME[fe].txt; });
     $('rqPlusTard').onclick = () => { S.ressentiPlusTard = today(); save(); d.close(); };
@@ -6539,6 +6561,7 @@ function ouvrirRessentiRapide(P, liste) {
           const res = await envoyer('/api/feedback', Object.assign({ sessionId: s.id }, fb), () => { S.feedbacks[s.id] = fb; PC.applyFeedback(S.plan, S.feedbacks, today()); });
           if (res) { S.plan = res.plan; S.feedbacks = res.feedbacks; }
         }
+        if (A[s.id]) A[s.id].ressentiAuto = false;
         save();
         if (++i < L.length) return etape();
         d.close(); toast('Merci, c’est noté !');
