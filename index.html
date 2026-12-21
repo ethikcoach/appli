@@ -24,6 +24,23 @@
   }
   clean.has = function(v){ return typeof v === 'string' && T.test(v); };
   window.ecNoEmo = clean;
+  // Titres de séance : une longue liste de matériel (« A + B + C + D… ») devient « En salle » ou « A + B + 3 autres »
+  var GYM_RX = /presse à cuisses|leg (?:extension|curl)|smith|chest press|pec deck|poulie|tirage vertical|rowing assis|machine/i;
+  function shortList(list, gym){
+    var it = list.split(' + '); if(it.length <= 3) return list;
+    if(gym || GYM_RX.test(list)) return 'En salle';
+    return it.slice(0, 2).join(' + ') + ' + ' + (it.length - 2) + ' autres';
+  }
+  function shortTitle(t, gym){
+    if(typeof t !== 'string' || t.split(' + ').length <= 4) return t;
+    var i = t.indexOf(' — ');
+    if(i < 0) return shortList(t, gym);
+    var head = t.slice(0, i + 3), rest = t.slice(i + 3), m = /^(.*?)((?:, \d+ min)?)$/.exec(rest);
+    var tail = m[2], body = m[1], j = body.lastIndexOf(' · ');
+    if(j > -1 && body.slice(j + 3).split(' + ').length > 3) return head + body.slice(0, j + 3) + shortList(body.slice(j + 3), gym) + tail;
+    return head + shortList(body, gym) + tail;
+  }
+  window.ecShortList = shortList; window.ecShortTitle = shortTitle;
   // Visuels dessinés (canvas)
   try{
     var C = CanvasRenderingContext2D.prototype;
@@ -4974,7 +4991,7 @@
       <button type="button" class="fb-close" id="fbClose">Fermer</button>
     </div>
     <div class="timer-controls">
-      <button type="button" class="timer-btn-ghost" id="timerSkip">Passer ▶</button>
+      <button type="button" class="timer-btn-ghost" id="timerSkip">Passer ▶︎</button>
       <button type="button" class="timer-btn-main" id="timerPause">Pause</button>
       <button type="button" class="timer-btn-ghost" id="timerExit2" aria-label="Quitter la séance">Quitter</button>
     </div>
@@ -6827,7 +6844,7 @@
     document.getElementById('timerCountdown').classList.toggle('reps', !!step.manual);
     if(step.manual) document.getElementById('timerKind').textContent = step.unit === 'resp' ? 'Respirations lentes' : 'À ton rythme';
     var skB = document.getElementById('timerSkip');
-    if(skB){ skB.textContent = step.manual ? '✓ Fait' : 'Passer ▶'; skB.classList.toggle('rep-done', !!step.manual); }
+    if(skB){ skB.textContent = step.manual ? '✓ Fait' : 'Passer ▶︎'; skB.classList.toggle('rep-done', !!step.manual); }
     document.getElementById('timerBackdrop').classList.toggle('rep-step', !!step.manual);
     updateProgress();
     announceStep(i);
@@ -7234,7 +7251,7 @@
       html += '<span class="ex-num">'+(idx+1)+'</span></div>';
       html += '<div><div class="ex-name">'+ex.name+(ex.isWarmClone ? ' <span class="ex-warmtag">mise en route</span>' : '')+'</div><div class="ex-note">'+noteFor(ex, level)+'</div>'
         + (ex.coachNote ? '<div class="coach-note"><b>Conseil du coach :</b> '+escapeHtml(ex.coachNote)+'</div>' : '')
-        + '<a class="ex-yt" href="'+youtubeSearchUrl(ex)+'" target="_blank" rel="noopener" aria-label="Vidéo de démonstration : '+escapeHtml(ex.name).replace(/"/g,'&quot;')+'">▶ Vidéo</a>'
+        + '<a class="ex-yt" href="'+youtubeSearchUrl(ex)+'" target="_blank" rel="noopener" aria-label="Vidéo de démonstration : '+escapeHtml(ex.name).replace(/"/g,'&quot;')+'">▶︎ Vidéo</a>'
         + '<div class="zoom-hint">Toucher pour agrandir</div></div>';
       var xkey = exAdjKey(ex);
       var tunable = canTune && ex.type === 'temps' && !(ex.breath && ex.breath.length) && !(blockKey === 'principal' && repMode() && repsEligible(ex)) && !wcEligible(ex);
@@ -7890,6 +7907,7 @@
     })();
 
     var equipLabels = state.equip.map(function(e){ return EQUIP_LABEL[e]; }).join(' + ');
+    if(window.ecShortList) equipLabels = window.ecShortList(equipLabels, !!(window.ecIsGym && window.ecIsGym()));
     var title = hasRenfoEquip ? (ZONE_LABEL[state.zone] + ' — ' + equipLabels) : ('Cardio — ' + equipLabels);
     if(!silent && state.sport) title = 'Prépa ' + SPORT_LABEL[state.sport].toLowerCase().replace('vtt','VTT') + ' — ' + ZONE_LABEL[state.zone] + ' · ' + equipLabels;
     if(main.length === 0) rounds = 0;
@@ -8116,7 +8134,7 @@
       + (session.main && session.main.length && !coachLocked(session) ? '<button type="button" class="time-adj-btn'+(session.adj ? ' on' : '')+'" data-time-adj>⏱ '+(session.adj ? 'Temps réglés · modifier' : 'Régler les temps')+'</button>' : '')
       + '</div>';
     html += '<div class="session-actions">';
-    html += '<button class="btn-start" id="startBtn">Démarrer la séance ▶</button>';
+    html += '<button class="btn-start" id="startBtn">Démarrer la séance ▶︎</button>';
     html += '<div class="sub-actions">';
     html += '<button class="btn-ghost" id="regenBtn"><span class="sym" aria-hidden="true">↻</span>Nouvelle</button>';
     html += '<button class="btn-ghost" id="editModeBtn" title="Changer, retirer ou ajouter des exercices" aria-pressed="'+(editMode ? 'true' : 'false')+'"><span class="sym" aria-hidden="true">✎</span>'+(editMode ? 'Terminer' : 'Ajuster')+'</button>';
@@ -8130,7 +8148,7 @@
     if(!keepScroll) FOLD = {echauffement:true, retour_calme:true};
     html += prepHtml(session);
     html += stripHtml(session);
-    html += '<div class="yt-banner"><span class="yt-ico" aria-hidden="true">▶</span><div><b>Un doute sur un mouvement ?</b> Touche « ▶ Vidéo » sous un exercice pour voir des démonstrations.</div><button type="button" class="yt-x" aria-label="Masquer ce conseil">✕</button></div>';
+    html += '<div class="yt-banner"><span class="yt-ico" aria-hidden="true">▶︎</span><div><b>Un doute sur un mouvement ?</b> Touche « ▶︎ Vidéo » sous un exercice pour voir des démonstrations.</div><button type="button" class="yt-x" aria-label="Masquer ce conseil">✕</button></div>';
     html += skipLine(session, 'warm');
     html += renderBlock('Échauffement', 'echauffement', session.warm, session.level, 'equilibre');
     html += renderBlock('Bloc cardio', 'cardio', session.cardio, session.level, 'equilibre');
@@ -9387,7 +9405,7 @@
     html += '<div><div class="session-title">Récupération par la respiration</div>';
     html += '<div class="session-meta">'+BREATH_PROFILE_LABEL[breathFormState.profile]+' · '+breathFormState.duration+' minutes environ</div></div>';
     html += '<div class="session-actions">';
-    html += '<button class="btn-start" id="breathStartBtn">Démarrer la séance ▶</button>';
+    html += '<button class="btn-start" id="breathStartBtn">Démarrer la séance ▶︎</button>';
     html += '<button class="btn-ghost" id="breathRegenBtn">Nouvelle séance</button>';
     html += '</div></div>';
 
@@ -9502,7 +9520,7 @@
   function renderQuickStart(){
     var rec = LS.get(LAST_KEY);
     qs.hidden = !(rec && rec.mainIds) || (function(){ try{ return !!rec && localStorage.getItem('ec_qs_hide') === qsSig(rec); }catch(e){ return false; } })();
-    if(rec) qs.querySelector('.qs-title').textContent = (rec.title || 'Séance') + (rec.durationMinutes ? ', ' + rec.durationMinutes + ' min' : '');
+    if(rec) qs.querySelector('.qs-title').textContent = ((window.ecShortTitle ? window.ecShortTitle(rec.title) : rec.title) || 'Séance') + (rec.durationMinutes ? ', ' + rec.durationMinutes + ' min' : '');
   }
   function qsSig(r){ return [r.title, r.durationMinutes, (r.mainIds || []).join(',')].join('|'); }
   qs.querySelector('.qs-x').addEventListener('click', function(){ var r = LS.get(LAST_KEY); try{ if(r) localStorage.setItem('ec_qs_hide', qsSig(r)); }catch(e){} qs.hidden = true; });
@@ -9512,6 +9530,7 @@
   });
   var _displaySession = displaySession;
   displaySession = function(session, title, keepScroll){
+    if(window.ecShortTitle){ title = window.ecShortTitle(title); if(session && session.title) session.title = window.ecShortTitle(session.title); }
     _displaySession(session, title, keepScroll);
     try{ LS.set(LAST_KEY, recFromSession(session, title)); renderQuickStart(); }catch(e){}
   };
@@ -10039,7 +10058,7 @@
   function renderBreathSession(sess){
     var html = '<div class="session-head"><div><div class="session-title">' + escapeHtml(BREATH_INTENTIONS[sess.intention].label) + '</div>'
       + '<div class="session-meta">' + escapeHtml(PROFILE_LABEL[sess.profile]) + ' · ' + escapeHtml(POSITION_LABEL[sess.position]) + ' · ⏱ Durée totale ' + sess.minutes + ' min</div></div>'
-      + '<div class="session-actions"><button class="btn-start" id="breathStartBtn">Démarrer la séance ▶</button>'
+      + '<div class="session-actions"><button class="btn-start" id="breathStartBtn">Démarrer la séance ▶︎</button>'
       + '<button class="btn-ghost" id="breathRegenBtn">Nouvelle séance</button></div></div>';
     html += '<p class="breath-install"><strong>Installation.</strong> ' + escapeHtml(POSITION_TEXT[sess.position]) + '</p>';
     html += '<div class="block echauffement"><div class="block-title"><span class="swatch"></span>Déroulé de la séance</div>';
@@ -10394,7 +10413,7 @@
           heroR.stat.textContent = s; heroR.stat.hidden = false;
         } else heroR.stat.hidden = true;
         var nx = window.ecProgNext ? window.ecProgNext() : null;
-        if(heroR.cta){ heroR.cta.hidden = !nx; if(nx) heroR.cta.textContent = '▶ Programme : ' + nx.label; }
+        if(heroR.cta){ heroR.cta.hidden = !nx; if(nx) heroR.cta.textContent = '▶︎ Programme : ' + nx.label; }
         var h1 = document.querySelector('#renfoView > .intro h1');
         if(h1) h1.textContent = nx ? 'Ta séance du jour t\u2019attend' : (st && st.count >= 2 ? 'On continue sur ta lancée ?' : 'Prêt pour ta séance ?');
       }
@@ -12912,7 +12931,7 @@
       bd.addEventListener('touchend', function(e){
         if(!track) return; track = false;
         var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
-        if(dx < -70 && Math.abs(dy) < 60){ var sk = $('#timerSkip'); if(sk) sk.click(); flash('Passé ▶'); return; }
+        if(dx < -70 && Math.abs(dy) < 60){ var sk = $('#timerSkip'); if(sk) sk.click(); flash('Passé ▶︎'); return; }
       }, {passive:true});
       var hint = document.createElement('div'); hint.className = 'timer-gesture'; bd.appendChild(hint);
       function flash(t){ hint.textContent = t; hint.classList.remove('show'); void hint.offsetWidth; hint.classList.add('show'); }
@@ -13145,7 +13164,7 @@
         + (d.exec ? '<p><b>Mouvement</b>' + esc(d.exec) + '</p>' : '')
         + (window.ecMatOpt && lastSession && lastSession.mob ? window.ecMatOpt(ex, lastSession.mob.m).map(function(o){ return '<p class="opt"><b>' + o[0] + '</b>' + esc(o[1]) + '</p>'; }).join('') : '')
         + (d.error ? '<p class="err"><b>À éviter</b>' + esc(d.error) + '</p>' : '')
-        + '<a class="timer-tips-yt" href="' + youtubeSearchUrl(ex) + '" target="_blank" rel="noopener">▶ Vidéo de démonstration</a>';
+        + '<a class="timer-tips-yt" href="' + youtubeSearchUrl(ex) + '" target="_blank" rel="noopener">▶︎ Vidéo de démonstration</a>';
     }
     box.addEventListener('click', function(e){ e.stopPropagation(); });
     var _ls = loadStep;
@@ -13568,7 +13587,7 @@
       ['Démarrer', 'À quoi sert l’option « Sans impact » ?', 'Dans <b>Renfo › Options</b>, la tuile <b>Sans impact</b> retire tous les exercices avec sauts, rebonds, bonds ou course (squats sautés, burpees, jumping jacks, corde à sauter, course sur tapis…). Idéal pour ménager les articulations : reprise après blessure, surpoids, douleurs aux genoux ou au dos, seniors. Elle se cumule avec « Sans passage au sol » ; la tuile <b>+ Course à pied</b> est alors désactivée.'],
       ['Démarrer', 'Comment faire une séance mixte renfo + course ?', 'Dans <b>Renfo › Options</b>, touche la tuile <b>+ Course à pied</b> (à côté de « Sans passage au sol » et « Sur chaise ») et choisis la distance : 200 m, 400 m, 800 m ou 1 km. Une course est placée avant chaque tour du circuit, à la place de la récupération, et le renfo est réduit pour garder la durée choisie. Un footing d’échauffement est ajouté au début. La séance s’enregistre et se partage comme les autres.'],
       ['Démarrer', 'Comment faire une séance CrossFit ou HYROX ?', 'Dans <b>Renfo</b>, touche <b>⚡ CrossFit / HYROX</b> en haut. <b>HYROX</b> : les stations de la course dans l’ordre (SkiErg, traîneau, burpees, rameur, farmer carry, fentes sandbag, wall balls), avec en option <b>🏃 la course à pied</b> avant chaque station (250 m, 500 m ou 1 km) et une <b>simulation complète</b>. <b>CrossFit</b> : un WOD en <b>AMRAP</b>, <b>EMOM</b>, <b>Tabata</b> ou <b>EMOM + AMRAP</b>. L’appli utilise ton matériel (mode 🏋️ Salle conseillé) et remplace ce qui manque par un exercice équivalent. Comme toute séance, tu peux l’<b>enregistrer en favori</b> ou l’<b>envoyer</b> : la personne reçoit exactement le même WOD.'],
-      ['Démarrer', 'Comment lancer ma première séance ?', 'Dans <b>Renfo</b> (ou <b>Récup</b>), règle tes choix puis touche <b>Générer ma séance</b>. Vérifie la séance proposée, puis touche <b>Démarrer la séance ▶</b> : le chrono s’ouvre et te guide jusqu’au bout.'],
+      ['Démarrer', 'Comment lancer ma première séance ?', 'Dans <b>Renfo</b> (ou <b>Récup</b>), règle tes choix puis touche <b>Générer ma séance</b>. Vérifie la séance proposée, puis touche <b>Démarrer la séance ▶︎</b> : le chrono s’ouvre et te guide jusqu’au bout.'],
       ['Démarrer', 'C’est quoi les « Programmes tout prêts » ?', 'Dans <b>Renfo</b>, touche <b>📅 Programmes</b> en haut (ou l’onglet <b>Un programme</b>) : des programmes de plusieurs semaines (prépa trail, ultra-trail, 5/10 km, semi et marathon, HYROX, CrossFit, raid multisports, VTT, vélo, yoga doux, mobilité, dos solide, remise en forme, équilibre senior, gainage express…). Touche <b>Commencer</b> : toutes les séances sont prêtes, avec une progression semaine après semaine. Coche chaque séance quand elle est faite.'],
       ['Démarrer', 'Comment caler un programme sur une date ?', 'Quand tu lances un programme tout prêt, l’appli te propose une date : ta course pour les programmes sportifs, ton départ pour la rando ou le ski, ou une date visée pour les autres (vacances, événement, reprise). Le programme s’étale jusqu’à ce jour-là : la charge monte jusqu’à un pic, puis 2 semaines plus légères (l’affûtage) pour que tu arrives frais. La dernière semaine, une seule séance courte, au plus tard 3 à 4 jours avant. Sans date, le programme garde sa durée habituelle.'],
       ['Démarrer', 'Je m’entraîne en salle de sport : comment utiliser les machines ?', 'Dans <b>Renfo › Matériel</b>, passe sur <b>🏋️ Salle</b> et coche ce qu’il y a dans ta salle : machines guidées (presse, leg curl, tirage…), poulies, barre et banc, Smith machine, swiss ball, box… Les séances et les programmes utilisent alors ces machines. L’option « Privilégier les machines et les charges » garde le poids du corps surtout pour le gainage. Pour le CrossFit et l’HYROX, coche aussi la partie « CrossFit / HYROX » (SkiErg, air bike, traîneau, sandbag, anneaux, corde, GHD). De retour chez toi, repasse sur <b>🏠 Maison</b> : tu retrouves ton matériel habituel.'],
@@ -13577,14 +13596,14 @@
       ['Démarrer', 'Quelle différence entre Mobilité, Étirements, Yoga… dans Récup ?', '<b>Réveil</b> : court et dynamique pour démarrer la journée. <b>Mobilité</b> : mouvements contrôlés pour gagner en amplitude, idéal avant une séance. <b>Étirements</b> : postures douces et tenues, après l’effort ou pour gagner en souplesse. <b>Yoga</b> : postures et enchaînements au rythme du souffle. <b>Détente du soir</b> : lent et au sol, pour préparer le sommeil.'],
       ['Ma séance', 'Je peux modifier la séance proposée ?', 'Oui. Sur chaque exercice, <b>⇄ Remplacer</b> en propose un autre équivalent et <b>✕ Retirer</b> l’enlève. Tu peux aussi régler les temps de travail et de récupération, ou toucher <b>Refaire</b> pour une nouvelle séance avec les mêmes réglages.'],
       ['Ma séance', 'Un exercice ne me convient pas.', 'Remplace-le pour cette séance avec <b>⇄ Remplacer</b>. S’il ne te convient jamais, touche-le pour ouvrir sa fiche, puis <b>🚫 Ne plus me proposer</b>. Tu retrouves la liste dans <b>Suivi › Exercices écartés</b> si tu veux le remettre.'],
-      ['Ma séance', 'C’est quoi « Ta séance du jour » ?', 'En haut de <b>Renfo</b>, l’appli te propose une séance prête, d’après tes dernières séances : elle alterne haut et bas du corps, propose une récup après une séance dure, et reprend tes réglages habituels. <b>Démarrer ▶</b> lance directement le chrono ; <b>Voir la séance</b> te la montre d’abord.'],
+      ['Ma séance', 'C’est quoi « Ta séance du jour » ?', 'En haut de <b>Renfo</b>, l’appli te propose une séance prête, d’après tes dernières séances : elle alterne haut et bas du corps, propose une récup après une séance dure, et reprend tes réglages habituels. <b>Démarrer ▶︎</b> lance directement le chrono ; <b>Voir la séance</b> te la montre d’abord.'],
       ['Ma séance', 'Pourquoi ma séance est « un cran plus intense » ou « plus douce » ?', 'L’appli tient compte de ta note de ressenti. Après deux séances faciles (4/10 ou moins), elle allonge un peu les temps d’effort ; après une séance très dure ou une gêne signalée, elle les raccourcit. La durée totale reste la même. Le bouton <b>Revenir à la normale</b> annule l’ajustement.'],
       ['Ma séance', 'Comment noter mes répétitions et mes charges ?', 'À la fin de la séance, ouvre <b>📊 Noter mes répétitions et charges</b> et indique ce que tu as fait par série (et le poids pour les kettlebells et haltères). La prochaine fois, « Dernière fois : … » s’affiche sous l’exercice et pendant le chrono.'],
       ['Ma séance', 'Comment garder une séance que j’aime ?', 'Touche <b>☆ Favori</b> sous la séance. Elle apparaît ensuite dans <b>Mes favoris</b> sur la page Aujourd’hui (un geste pour la relancer) et dans <b>Suivi › Mes séances</b>.'],
       ['Ma séance', 'Je suis déjà échauffé : je peux passer l’échauffement ?', 'Oui. Sur la séance, touche <b>Passer</b> à côté du titre <b>Échauffement</b> (ou <b>Retour au calme</b>) : il est retiré et la durée totale se met à jour. Ton choix est retenu pour les séances suivantes ; <b>Le remettre</b> annule. Les séances envoyées par ton coach restent complètes.'],
       ['Ma séance', 'Quel matériel préparer ?', 'Au-dessus des exercices, l’encadré <b>À préparer</b> liste ce qu’il te faut (élastiques, chaise, tapis de sol…). Il est rappelé pendant le compte à rebours de départ.'],
       ['Ma séance', 'Comment partager une séance ?', 'Touche <b>✉ Envoyer</b> sous la séance : un lien est créé, à partager par message. Il ouvre la séance directement chez la personne. Elle doit avoir elle-même un accès à l’appli.'],
-      ['Pendant la séance', 'Comment mettre en pause ou passer un exercice ?', 'Touche <b>Pause</b>, ou n’importe où sur l’écran ; touche à nouveau pour reprendre. Pour passer à la suite, touche <b>Passer ▶</b> ou glisse vers la gauche.'],
+      ['Pendant la séance', 'Comment mettre en pause ou passer un exercice ?', 'Touche <b>Pause</b>, ou n’importe où sur l’écran ; touche à nouveau pour reprendre. Pour passer à la suite, touche <b>Passer ▶︎</b> ou glisse vers la gauche.'],
       ['Pendant la séance', 'Je n’entends pas la voix.', 'Vérifie que le bouton <b>Voix</b> est activé en haut du chrono, que le volume est monté et, sur iPhone, que le mode silencieux est désactivé. Avec des écouteurs Bluetooth, la voix passe par eux.'],
       ['Pendant la séance', 'La voix fait « robot ». Peut-on la rendre plus naturelle ?', 'La voix vient de ton téléphone. Change-la avec le <b>bouton haut-parleur</b> en haut de l’écran (ou « Choisir » pendant la séance). Pour une voix beaucoup plus naturelle, télécharge une voix améliorée (gratuit) :<br><b>iPhone / iPad</b> : Réglages › Accessibilité › Contenu énoncé › Voix › Français (France) › <b>Audrey</b>, version <b>Améliorée</b> ou <b>Premium</b>. Selon la version d’iOS, Safari ne la propose pas toujours aux applis web : si elle n’apparaît pas, garde Audrey ou Amélie.<br><b>Android</b> : la voix se règle dans le téléphone (l’appli ne peut pas la choisir elle-même) : Paramètres › Synthèse vocale › moteur <b>Services vocaux Google</b> › ⚙ › Installer les données vocales › Français (France) › touche la voix voulue. Ferme ensuite complètement Chrome et l’appli avant de rouvrir.'],
       ['Pendant la séance', 'L’écran s’éteint pendant la séance.', 'L’appli demande au téléphone de garder l’écran allumé, mais certains réglages d’économie d’énergie l’en empêchent. Installe l’appli sur ton écran d’accueil et, si besoin, allonge le délai de verrouillage automatique dans les réglages du téléphone.'],
@@ -13630,7 +13649,7 @@
           return '<div class="help-cat"><h4>' + esc(c) + '</h4>' + QA.filter(function(q){ return q[0] === c; }).map(function(q){
             return '<details class="help-q"><summary>' + esc(q[1]) + '</summary><p>' + q[2] + '</p></details>'; }).join('') + '</div>';
         }).join('') + '<p class="help-none" hidden>Aucune question ne correspond. Écris directement à ton coach.</p></section>'
-      + '<section class="help-voice"><h3>Voix des annonces</h3><p><b>Tu peux changer la voix à tout moment</b> : bouton haut-parleur en haut de l’écran, ou « Choisir » pendant la séance. Par défaut, l’appli prend une voix féminine douce ; dans l’onglet Récup, elle se fait encore plus lente et plus posée.</p><div class="help-voice-row"><select class="help-voice-sel" aria-label="Voix des annonces"></select><button type="button" class="help-btn ghost help-voice-test">▶ Écouter</button></div><p class="help-voice-tip" hidden></p></section>'
+      + '<section class="help-voice"><h3>Voix des annonces</h3><p><b>Tu peux changer la voix à tout moment</b> : bouton haut-parleur en haut de l’écran, ou « Choisir » pendant la séance. Par défaut, l’appli prend une voix féminine douce ; dans l’onglet Récup, elle se fait encore plus lente et plus posée.</p><div class="help-voice-row"><select class="help-voice-sel" aria-label="Voix des annonces"></select><button type="button" class="help-btn ghost help-voice-test">▶︎ Écouter</button></div><p class="help-voice-tip" hidden></p></section>'
       + '<section class="help-contact"><h3>Une autre question ?</h3><p>Écris à ton coach, il te répond directement.</p><div class="help-btns">'
       + (typeof COACH_WHATSAPP !== 'undefined' && COACH_WHATSAPP ? '<a class="help-btn" target="_blank" rel="noopener" href="https://wa.me/' + COACH_WHATSAPP + '?text=' + encodeURIComponent('Bonjour Benoît, j’ai une question sur l’appli Ethik’Coach : ') + '">WhatsApp</a>' : '')
       + (typeof COACH_EMAIL !== 'undefined' && COACH_EMAIL ? '<a class="help-btn ghost" href="mailto:' + COACH_EMAIL + '?subject=' + encodeURIComponent('Question sur l’appli Ethik’Coach') + '">E-mail</a>' : '')
@@ -13882,7 +13901,7 @@
         : 'Derniers tests il y a ' + (days === 0 ? 'moins d’un jour' : days + ' jour' + (days > 1 ? 's' : '')) + '. Prochains dans ' + Math.max(1, 42 - days) + ' jours environ.');
       card.innerHTML = '<div class="tf-hero"><div class="tf-hero-top"><span class="tf-hero-ico" aria-hidden="true">🎯</span><div><h2>Mes tests de forme</h2><p>' + esc(status) + '</p></div></div>'
         + (lt ? '<div class="tf-kpis"><span><b>' + nDone + '/' + mine.length + '</b> tests faits</span>' + (ups ? '<span><b>' + ups + '</b> en progrès 📈</span>' : '') + '</div>' : '')
-        + '<button type="button" class="tf-all' + (due ? ' due' : '') + '" data-all="1">' + (lt ? '▶ Refaire mes ' + mine.length + ' tests' : '▶ Faire mes ' + mine.length + ' tests') + ' <small>≈ ' + (mine.length * 2) + ' min</small></button></div>'
+        + '<button type="button" class="tf-all' + (due ? ' due' : '') + '" data-all="1">' + (lt ? '▶︎ Refaire mes ' + mine.length + ' tests' : '▶︎ Faire mes ' + mine.length + ' tests') + ' <small>≈ ' + (mine.length * 2) + ' min</small></button></div>'
         + '<p class="sv-hint">Toutes les 4 à 6 semaines, après un échauffement, dans les mêmes conditions.</p>'
         + mine.map(row).join('')
         + '<button type="button" class="sv-link tf-more">' + (showOthers ? 'Masquer les autres tests' : (main === 's' ? 'Voir les tests généraux' : 'Voir les tests seniors (APA)')) + '</button>'
@@ -13973,7 +13992,7 @@
         var prev = testVals(T.id); prev = prev.length >= 2 ? prev[prev.length - 2] : null;
         var msg = prev ? (v > prev.v ? 'Bravo, tu progresses : ' + fmtV(v, T.unit) + ' contre ' + fmtV(prev.v, T.unit) + ' la dernière fois !' : (v === prev.v ? 'Même résultat que la dernière fois : ' + fmtV(v, T.unit).replace(/\.$/, '') + '.' : 'Résultat enregistré : ' + fmtV(v, T.unit).replace(/\.$/, '') + '. Les tests varient selon la forme du jour, c’est normal.')) : 'Premier résultat enregistré : ' + fmtV(v, T.unit).replace(/\.$/, '') + '. Refais ce test dans 4 à 6 semaines.';
         box.innerHTML = '<p class="ec-dialog-msg">' + esc(T.name) + '</p><p class="tf-how">' + esc(msg) + '</p>'
-          + (queue.length ? '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel" data-a="close">Terminer</button><button type="button" class="ec-dialog-ok" data-a="next">Test suivant ▶</button></div><p class="tf-prev" style="margin-top:10px">Ensuite : ' + esc(queue[0].name) + ' (' + (queue.length) + ' restant' + (queue.length > 1 ? 's' : '') + ')</p>'
+          + (queue.length ? '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel" data-a="close">Terminer</button><button type="button" class="ec-dialog-ok" data-a="next">Test suivant ▶︎</button></div><p class="tf-prev" style="margin-top:10px">Ensuite : ' + esc(queue[0].name) + ' (' + (queue.length) + ' restant' + (queue.length > 1 ? 's' : '') + ')</p>'
           : (function(){
               var lv = fullRun ? niveauPropose() : null; fullRun = 0;
               if(!lv) return '';
@@ -14041,7 +14060,7 @@
       P = plan();
       var dk = new Date().toDateString(); try{ if(localStorage.getItem('ec_today_hide') === dk){ today.hidden = true; return; } }catch(e){}
       today.innerHTML = '<button type="button" class="card-x" data-t="close" aria-label="Fermer">&times;</button><div class="tc-kicker">' + esc(P.kicker) + '</div><div class="tc-title">' + esc(P.title) + '</div><p class="tc-why">' + esc(P.why) + '</p>'
-        + '<div class="tc-btns"><button type="button" class="tc-go" data-t="go">Démarrer ▶</button><button type="button" class="tc-see" data-t="see">Voir la séance</button></div>'
+        + '<div class="tc-btns"><button type="button" class="tc-go" data-t="go">Démarrer ▶︎</button><button type="button" class="tc-see" data-t="see">Voir la séance</button></div>'
         + (testsDue() ? '<button type="button" class="tc-tests" data-t="tests">🎯 C’est le moment de faire tes tests de forme</button>' : '');
       today.hidden = false;
     }
@@ -14596,7 +14615,7 @@
         var nx = nextOf(P), prog = res.querySelector('.session-head .prog-progress');
         if(prog && !res.querySelector('.prog-next')){
           var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'prog-next';
-          if(nx){ nb.innerHTML = '<span>▶ Prochaine séance</span><b>Semaine ' + (nx.w + 1) + ' · Séance ' + SLOT_LETTERS[nx.s] + '</b>'; nb.addEventListener('click', function(){ openProgramSession(nx.w, nx.s); window.scrollTo(0, 0); }); }
+          if(nx){ nb.innerHTML = '<span>▶︎ Prochaine séance</span><b>Semaine ' + (nx.w + 1) + ' · Séance ' + SLOT_LETTERS[nx.s] + '</b>'; nb.addEventListener('click', function(){ openProgramSession(nx.w, nx.s); window.scrollTo(0, 0); }); }
           else { nb.innerHTML = '<span>🎉 Programme terminé</span><b>Bravo, toutes les séances sont faites !</b>'; nb.disabled = true; }
           prog.parentNode.insertBefore(nb, prog.nextSibling);
         }
@@ -15127,7 +15146,7 @@
       }
       h += '</div>';
       if(nx < 0) h += '<p class="dp-txt">🏅 Parcours terminé, bravo ! Tu peux le recommencer à ton niveau actuel ou au niveau au-dessus.</p><button type="button" class="dp-go ghost" data-a="parcreset">Recommencer le parcours</button>';
-      else h += '<p class="dp-txt">4 séances par semaine pendant 4 semaines, de plus en plus longues. Une étape est validée quand tu vas au bout de la séance.</p><button type="button" class="dp-go" data-a="parc">▶ Étape ' + (nx + 1) + ' · semaine ' + (Math.floor(nx / 4) + 1) + ' : ' + DFN[PARC[nx][0]] + ' ' + PARC[nx][1] + ' min</button>';
+      else h += '<p class="dp-txt">4 séances par semaine pendant 4 semaines, de plus en plus longues. Une étape est validée quand tu vas au bout de la séance.</p><button type="button" class="dp-go" data-a="parc">▶︎ Étape ' + (nx + 1) + ' · semaine ' + (Math.floor(nx / 4) + 1) + ' : ' + DFN[PARC[nx][0]] + ' ' + PARC[nx][1] + ' min</button>';
       return h + '</div>';
     }
     // ----- Pendant la séance : chrono qui monte, bouton « ✓ Fini », temps limite
@@ -15137,7 +15156,7 @@
       if(!el && cd){ var anchor = cd.closest('.tc-ring') || cd; el = document.createElement('div'); el.id = 'ftChrono'; el.className = 'ft-chrono'; anchor.parentNode.insertBefore(el, anchor.nextSibling); }
       var on = !!(cur && cur.ft && timerState.index < tl.length && !document.getElementById('timerBackdrop').classList.contains('feedback'));
       if(el) el.hidden = !on;
-      var skL = on ? '✓ Fini' : (cur && cur.manual && timerState.index < tl.length ? '✓ Fait' : 'Passer ▶'); if(sk && sk.textContent !== skL) sk.textContent = skL;
+      var skL = on ? '✓ Fini' : (cur && cur.manual && timerState.index < tl.length ? '✓ Fait' : 'Passer ▶︎'); if(sk && sk.textContent !== skL) sk.textContent = skL;
       document.getElementById('timerBackdrop').classList.toggle('ft-on', on);
       if(!on) return;
       if(cd) cd.textContent = fmtTime(tl.ftSec || 0);
@@ -15384,7 +15403,7 @@
   // ---------- Barre « Démarrer » : toujours à portée de pouce quand on parcourt la séance ----------
   (function(){
     var bar = document.createElement('div'); bar.className = 'ec-startbar'; bar.hidden = true;
-    bar.innerHTML = '<button type="button"><span aria-hidden="true">▶</span><span>Démarrer la séance</span><span class="sb-d"></span></button>';
+    bar.innerHTML = '<button type="button"><span aria-hidden="true">▶︎</span><span>Démarrer la séance</span><span class="sb-d"></span></button>';
     document.body.appendChild(bar);
     var btn = bar.querySelector('button'), dEl = bar.querySelector('.sb-d'), cur = null, raf = 0, shown = false;
     function target(){
@@ -15532,6 +15551,7 @@
         if(!v.trim()) ic.classList.add('ui-solo');
       }
       if(NOEMO){ var c = NOEMO(v); if(c !== v) v = c; }
+      if(window.ecShortTitle && v.indexOf(' + ') > -1) v = window.ecShortTitle(v);
       if(v !== t.nodeValue) t.nodeValue = v;
     }
     var ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
@@ -15546,7 +15566,7 @@
       if(root.nodeType !== 1 || (root.closest && root.closest(HARD))) return;
       fixAttrs(root);
       var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
-      while((n = w.nextNode())){ var c = n.nodeValue.charCodeAt(n.nodeValue.search(/\S/)); if(c > 0x2100 || (NOEMO && NOEMO.has(n.nodeValue))) list.push(n); }
+      while((n = w.nextNode())){ var c = n.nodeValue.charCodeAt(n.nodeValue.search(/\S/)); if(c > 0x2100 || (NOEMO && NOEMO.has(n.nodeValue)) || n.nodeValue.split(' + ').length > 4) list.push(n); }
       list.forEach(fix);
     }
     walk(document.body);
@@ -16856,7 +16876,7 @@
       boxes.forEach(function(x){
         x.classList.toggle('due', !!i.due);
         x.innerHTML = '<span class="et-ico">' + IC + '</span><span class="et-txt"><b>Tests de forme ' + badge + '</b><small>' + sub + '</small></span>'
-          + '<span class="et-acts"><button type="button" class="et-go" data-et="go">' + (i.last ? '▶ Refaire' : '▶ Faire mes tests') + '</button>' + (i.last ? '<button type="button" class="et-see" data-et="see">Mes résultats ›</button>' : '') + '</span>';
+          + '<span class="et-acts"><button type="button" class="et-go" data-et="go">' + (i.last ? '▶︎ Refaire' : '▶︎ Faire mes tests') + '</button>' + (i.last ? '<button type="button" class="et-see" data-et="see">Mes résultats ›</button>' : '') + '</span>';
       });
     }
     boxes.forEach(function(x){ x.addEventListener('click', function(e){
@@ -16981,8 +17001,8 @@
           if(done || Date.now() - cur.at > 14 * 86400000){ try{ localStorage.removeItem('ec_defi_cur'); }catch(e){} cur = null; }
         }
         pc.hidden = !(on || cur);
-        if(on) pc.innerHTML = '<button type="button" class="td-x" data-pc="stop" aria-label="Arrêter le parcours de défis">&times;</button><span class="tp-k">Parcours défis en cours · ' + P.n + ' / ' + P.total + '</span><b class="tp-t">' + P.label + '</b><span class="pc-bar"><i style="width:' + Math.round(P.n / P.total * 100) + '%"></i></span><button type="button" class="tp-go" data-pc="go">▶ Lancer l’étape</button>';
-        else if(cur) pc.innerHTML = '<button type="button" class="td-x" data-pc="stopcur" aria-label="Retirer ce défi">&times;</button><span class="tp-k">Défi en cours</span><b class="tp-t">' + String(cur.t || 'Défi').replace(/[<>&]/g, '') + '</b><button type="button" class="tp-go" data-pc="gocur">▶ Relever le défi</button>';
+        if(on) pc.innerHTML = '<button type="button" class="td-x" data-pc="stop" aria-label="Arrêter le parcours de défis">&times;</button><span class="tp-k">Parcours défis en cours · ' + P.n + ' / ' + P.total + '</span><b class="tp-t">' + P.label + '</b><span class="pc-bar"><i style="width:' + Math.round(P.n / P.total * 100) + '%"></i></span><button type="button" class="tp-go" data-pc="go">▶︎ Lancer l’étape</button>';
+        else if(cur) pc.innerHTML = '<button type="button" class="td-x" data-pc="stopcur" aria-label="Retirer ce défi">&times;</button><span class="tp-k">Défi en cours</span><b class="tp-t">' + String(cur.t || 'Défi').replace(/[<>&]/g, '') + '</b><button type="button" class="tp-go" data-pc="gocur">▶︎ Relever le défi</button>';
         paintWeek();
       }
       if(prog) prog.addEventListener('click', function(e){
@@ -27187,7 +27207,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
       + '<div class="tmd-res" id="tmdRes" aria-live="polite">' + resHtml() + '</div>'
       + '<div class="tm-row tmd-acts"><button type="button" class="tm-btn gold" data-dz="roll">' + IC('dice') + 'Lancer le dé</button><button type="button" class="tm-btn go" data-dz="go" id="tmdGo"' + (D.last ? '' : ' disabled') + '>' + IC('play') + 'Lancer le chrono</button></div>'
       + '<div class="tmd-opts"><label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdNr"' + (D.nr ? ' checked' : '') + '> Sans répétition (les 6 faces avant de revenir)</label>'
-      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdC3"' + (D.c3 !== false ? ' checked' : '') + '> 3, 2, 1 puis départ automatique</label><small class="tmd-hint">' + (D.c3 !== false ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶.') + '</small></div>'
+      + '<label class="tm-chk tm-chk-sm"><input type="checkbox" id="tmdC3"' + (D.c3 !== false ? ' checked' : '') + '> 3, 2, 1 puis départ automatique</label><small class="tmd-hint">' + (D.c3 !== false ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶︎.') + '</small></div>'
       + (hist.length ? '<div class="tmd-hist"><small>Tirages</small>' + hist.map(function(n){ return mini(n); }).join('') + '<button type="button" class="tmd-hclr" data-dz="hclr" aria-label="Effacer les tirages">' + IC('reset') + '</button></div>' : '')
       + '</div>'
       + '<div class="tm-card"><h3>🎲 Fiche du dé</h3><p>Touche une ligne pour changer l’exercice, le temps ou les répétitions.</p><div class="tmd-list">' + rows + '</div>'
@@ -27327,7 +27347,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
     if(a === 'hclr'){ D.hist = []; D.pool = []; lsSet(DE_K, D); render(); return; }
     if(a === 'def'){ sheet('<h4>Revenir à la fiche de départ ?</h4><p>Les 6 faces reprennent les exercices de départ, à 30" chacun.</p><button type="button" class="tm-btn go" data-k="ok">Revenir à la fiche de départ</button><button type="button" class="tm-btn" data-k="x">Annuler</button>', function(k){ if(k === 'ok'){ var h = D.hist; D = deDef(); D.hist = h; saveD(); render(); } }); return; }
   });
-  pane.addEventListener('change', function(e){ var t = e.target; if(t.id === 'tmdNr'){ D.nr = t.checked; D.pool = []; saveD(); } else if(t.id === 'tmdC3'){ D.c3 = t.checked; saveD(); var hn = pane.querySelector('.tmd-hint'); if(hn) hn.textContent = t.checked ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶.'; } });
+  pane.addEventListener('change', function(e){ var t = e.target; if(t.id === 'tmdNr'){ D.nr = t.checked; D.pool = []; saveD(); } else if(t.id === 'tmdC3'){ D.c3 = t.checked; saveD(); var hn = pane.querySelector('.tmd-hint'); if(hn) hn.textContent = t.checked ? 'Le chrono part tout seul après 3, 2, 1.' : 'Décoché : le chrono attend que tu touches ▶︎.'; } });
   window.ecDiceTest = {roll:function(){ roll(); }, run:function(i){ runDe(i); }, data:function(){ return D; }};
 
   function render(){
