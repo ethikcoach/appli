@@ -5939,7 +5939,46 @@
     return setsPart + fmtDose(r.secs) + (ex.perSide ? ' / côté' : '');
   }
 
+
+  // ---------- Mode « répétitions » du corps de séance (au choix, mémorisé pour la maison et pour la salle) ----------
+  // Le nombre de répétitions dépend de l'objectif et du niveau ; l'athlète touche « ✓ Fait » pour passer à la suite.
+  // Les gainages et exercices tenus (planche, chaise…), le cardio et les exercices de respiration restent au temps.
+  var REP_PREF = {home:false, gym:true};
+  try{ var rp0 = JSON.parse(localStorage.getItem('ec_rep_mode') || 'null'); if(rp0 && typeof rp0 === 'object'){ REP_PREF.home = !!rp0.home; REP_PREF.gym = rp0.gym !== false; } }catch(e){}
+  function repPlace(){ try{ return window.ecIsGym && window.ecIsGym() ? 'gym' : 'home'; }catch(e){ return 'home'; } }
+  function repMode(){ return !!REP_PREF[repPlace()]; }
+  window.ecRepMode = function(v){ if(v === undefined) return repMode(); REP_PREF[repPlace()] = !!v; try{ localStorage.setItem('ec_rep_mode', JSON.stringify(REP_PREF)); }catch(e){} return repMode(); };
+  var HOLD_RX = /planche|plank|gainage|chaise|tenu|tenue|isom|statique|hollow|superman|wall ?sit|suspension|dead ?hang|l-sit|copenhag|équilibre|equilibre|respir/i;
+  function repsEligible(ex){
+    if(!ex || ex.type !== 'temps' || ex.block !== 'principal' || ex.isWarmClone || (ex.breath && ex.breath.length)) return false;
+    var q = qualityOf(ex); if(q !== 'strength' && q !== 'core') return false;
+    return !HOLD_RX.test(ex.name || '');
+  }
+  // Répétitions par objectif et par niveau (force : peu de répétitions et plus lourd ; endurance de force : beaucoup, plus léger)
+  var REPS_BY_THEME = {
+    force:{debutant:10, intermediaire:8, avance:6, senior:10},
+    equilibre:{debutant:10, intermediaire:12, avance:12, senior:10},
+    endurance_force:{debutant:15, intermediaire:20, avance:25, senior:12},
+    stabilite:{debutant:8, intermediaire:10, avance:12, senior:8}
+  };
+  function repsFor(ex, level, theme){
+    var t = REPS_BY_THEME[theme] || REPS_BY_THEME.equilibre, n = t[level] || 12;
+    // Programme : semaine 3 du cycle = un peu plus, semaine allégée = un peu moins
+    if(WORK_FACTOR > 1.06) n += theme === 'force' ? 1 : 2; else if(WORK_FACTOR < 0.85) n -= theme === 'force' ? 1 : 2;
+    if(SESSION_ADJ && SESSION_ADJ.w && SESSION_ADJ.main && SESSION_ADJ.main.indexOf(ex) > -1) n += SESSION_ADJ.w * (theme === 'force' ? 1 : 2);
+    return Math.max(4, n);
+  }
+  // Récupération entre deux exercices, en mode répétitions (le temps de souffler et de changer de poste)
+  var REP_REST = {force:60, equilibre:30, endurance_force:15, stabilite:30};
+  function repRestSec(theme, level){ return (REP_REST[theme] || 30) + (level === 'senior' ? 15 : 0); }
+  window.ecRedrawSession = function(){
+    var res = document.getElementById('results');
+    if(!lastSession || !lastSession.main || !res || !res.querySelector('.session-head') || lastSession.wodData || lastSession.runData) return;
+    var y = window.scrollY; displaySession(lastSession, lastSession.title, true); window.scrollTo(0, y);
+  };
+  function repSecs(ex, n, theme){ var per = theme === 'stabilite' ? 5 : theme === 'endurance_force' ? 2.5 : 3.5; return Math.round(n * per * (ex.perSide ? 2 : 1) + (ex.perSide ? SIDE_SWITCH_SEC : 0)); }
   function circuitDoseFor(ex, level, theme){
+    if(repMode() && repsEligible(ex)) return repsFor(ex, level, theme) + ' rép.' + (ex.perSide ? ' / côté' : '') + ' / tour';
     var r = scaleTempsRaw(ex, level, theme);
     return fmtDose(r.secs) + (ex.perSide ? ' / côté' : '') + ' / tour';
   }
@@ -6144,6 +6183,7 @@
   // Conseil sur le choix de la charge (haltères, kettlebell) et de l'inclinaison (TRX)
   function eqHas(ex, k){ var e = ex && ex.equipment; return Array.isArray(e) ? e.indexOf(k) > -1 : e === k; }
   var LOAD_TIP_W = 'Prends une charge avec laquelle tu pourrais tenir <b>5 secondes de plus</b> que le temps indiqué, sans perdre la technique. Trop facile ? Prends plus lourd. Impossible de finir proprement ? Allège.';
+  var LOAD_TIP_R = 'Prends une charge avec laquelle tu pourrais faire <b>2 répétitions de plus</b> que le nombre indiqué, sans perdre la technique. Trop facile ? Prends plus lourd. Impossible de finir proprement ? Allège.';
   var LOAD_TIP_T = 'Règle ton inclinaison pour pouvoir tenir <b>5 secondes de plus</b> que le temps indiqué, sans perdre la technique. Trop facile ? Déplace tes pieds pour que les sangles t\u2019aident moins. Trop dur ? Fais l\u2019inverse.';
   function loadTipKinds(list){
     var w = false, t = false;
@@ -6154,7 +6194,7 @@
     var k = loadTipKinds([].concat(session.warm || [], session.main || [], session.cool || []));
     if(!k.w && !k.t) return '';
     return '<div class="load-tip">'
-      + (k.w ? '<p><strong>🏋️ Choix de la charge' + (k.t ? '' : '') + '</strong>' + LOAD_TIP_W + '</p>' : '')
+      + (k.w ? '<p><strong>🏋️ Choix de la charge' + (k.t ? '' : '') + '</strong>' + (repMode() ? LOAD_TIP_R : LOAD_TIP_W) + '</p>' : '')
       + (k.t ? '<p><strong>🔗 Inclinaison TRX</strong>' + LOAD_TIP_T + '</p>' : '') + '</div>';
   }
   function restNoteFor(level, theme, rounds, minutes){
@@ -6170,6 +6210,8 @@
       stabilite:"Récupération modérée entre les tours : privilégie un tempo lent et un contrôle parfait du mouvement."
     };
     var cr = circuitRestSec(theme, level), tours = rounds + ' tour' + (rounds > 1 ? 's' : '');
+    if(repMode()) return themeText[theme] + ' Le corps de séance se fait en ' + tours + ', en répétitions : fais-les à ton rythme, touche « ✓ Fait », puis ' + fmtDose(Math.max(cr, repRestSec(theme, level))) + ' de récupération avant l’exercice suivant'
+      + (rounds > 1 ? ', et ' + fmtDose(secs) + ' après chaque tour complet.' : '.');
     return themeText[theme] + ' Le corps de séance se fait en ' + tours + ' : les exercices s\u2019enchaînent avec ' + fmtDose(cr) + ' de transition'
       + (rounds > 1 ? ', puis ' + fmtDose(secs) + ' de récupération après chaque tour complet.' : '.');
   }
@@ -6200,11 +6242,19 @@
     var timeline = [];
     if(list.length === 0) return timeline;
     for(var t=1; t<=rounds; t++){
+      var RM = repMode();
       list.forEach(function(ex, idx){
-        var r = scaleTempsRaw(ex, level, theme);
-        timeline.push({type:'work', label:ex.name, sublabel:'Tour '+t+'/'+rounds, duration:workSecs(ex, r.secs), side: ex.perSide ? {secs:r.secs, sw:SIDE_SWITCH_SEC} : null, ex:ex, blockLabel:'Corps de séance'});
+        var manual = RM && repsEligible(ex);
+        if(manual){
+          var nr = repsFor(ex, level, theme);
+          timeline.push({type:'work', manual:true, reps:nr, label:ex.name, sublabel:'Tour '+t+'/'+rounds+' · '+nr+' rép.'+(ex.perSide ? ' / côté' : ''), duration:repSecs(ex, nr, theme), side:null, ex:ex, blockLabel:'Corps de séance'});
+        } else {
+          var r = scaleTempsRaw(ex, level, theme);
+          timeline.push({type:'work', label:ex.name, sublabel:'Tour '+t+'/'+rounds, duration:workSecs(ex, r.secs), side: ex.perSide ? {secs:r.secs, sw:SIDE_SWITCH_SEC} : null, ex:ex, blockLabel:'Corps de séance'});
+        }
         if(idx < list.length - 1){
-          timeline.push({type:'transition', label:'Transition', sublabel:'Prochain exercice : '+list[idx+1].name, duration:circuitRestSec(theme, level), ex:null, blockLabel:'Corps de séance'});
+          var rr0 = RM ? Math.max(circuitRestSec(theme, level), repRestSec(theme, level)) : circuitRestSec(theme, level);
+          timeline.push({type:RM ? 'rest' : 'transition', label:RM ? 'Récupération' : 'Transition', sublabel:'Prochain exercice : '+list[idx+1].name, duration:rr0, ex:null, blockLabel:'Corps de séance'});
         }
       });
       if(t < rounds){
@@ -6524,8 +6574,10 @@
       // Premier exercice d'un tour : « Tour 2 sur 4 »
       if(tw){ var firstOfTour = true; for(var b = i - 1; b >= 0; b--){ var sb = timerState.timeline[b]; if(sb.type === 'work'){ var tb2 = tourOf(sb); firstOfTour = !tb2 || tb2.t !== tw.t; break; } } var tl1 = timerState.timeline; if(firstOfTour && tl1.tourSaid !== tw.t){ tl1.tourSaid = tw.t; parts.unshift(tourWords(tw)); } }
       else if(step.sublabel && step.sublabel !== 'Effort continu' && !/\b1\s*\/\s*1\b/.test(step.sublabel)) parts.push(step.sublabel.replace(/(\d+)\s*\/\s*(\d+)/g, '$1 sur $2'));
-      parts.push(step.side ? (durationWords(step.side.secs) + ' par côté') : durationWords(step.duration));
+      if(step.manual) parts[parts.length - 1] = step.label;
+      parts.push(step.manual ? (step.reps + ' répétitions' + (step.ex && step.ex.perSide ? ' par côté' : '')) : (step.side ? (durationWords(step.side.secs) + ' par côté') : durationWords(step.duration)));
       speak(parts.join('. ') + '.');
+      if(step.manual && !timerState.timeline.repSaid){ timerState.timeline.repSaid = true; speak('À ton rythme. Touche Fait quand tu as terminé.', {queue:true}); }
       var prev = timerState.timeline[i-1];
       var firstOfEx = !prev || !(prev.ex === step.ex && (prev.type === 'rest' || prev.type === 'work'));
       var tourM = /^Tour (\d+)/.exec(step.sublabel || '');
@@ -6691,10 +6743,15 @@
     }
     var next = timerState.timeline[i+1];
     document.getElementById('timerNext').textContent = next
-      ? ('Ensuite : ' + next.label + ' — ' + fmtTime(next.duration))
+      ? ('Ensuite : ' + next.label + ' — ' + (next.manual ? next.reps + ' rép.' : fmtTime(next.duration)))
       : 'Dernier temps de la séance';
-    document.getElementById('timerCountdown').textContent = fmtTime(timerState.remaining);
+    if(step.manual) document.getElementById('timerCountdown').innerHTML = step.reps + '<small class="rep-u">rép.' + (step.ex && step.ex.perSide ? ' / côté' : '') + '</small>'; else document.getElementById('timerCountdown').textContent = fmtTime(timerState.remaining);
     document.getElementById('timerCountdown').classList.remove('urgent');
+    document.getElementById('timerCountdown').classList.toggle('reps', !!step.manual);
+    if(step.manual) document.getElementById('timerKind').textContent = 'À ton rythme';
+    var skB = document.getElementById('timerSkip');
+    if(skB){ skB.textContent = step.manual ? '✓ Fait' : 'Passer ▶'; skB.classList.toggle('rep-done', !!step.manual); }
+    document.getElementById('timerBackdrop').classList.toggle('rep-step', !!step.manual);
     updateProgress();
     announceStep(i);
   }
@@ -6707,6 +6764,7 @@
 
   function tickOne(){
     if(!timerState.running) return;
+    var cs0 = timerState.timeline[timerState.index]; if(cs0 && cs0.manual) return;
     timerState.remaining--;
     timerState.totalRemaining--;
     if(timerState.remaining <= 0){
@@ -6932,7 +6990,7 @@
   function skipStep(){
     if(timerState.index >= timerState.timeline.length) return;
     var cur = timerState.timeline[timerState.index];
-    if(cur && cur.type === 'work' && timerState.remaining > Math.max(3, cur.duration * 0.25)) cur.skipped = true;
+    if(cur && cur.type === 'work' && !cur.manual && timerState.remaining > Math.max(3, cur.duration * 0.25)) cur.skipped = true;
     timerState.totalRemaining -= timerState.remaining;
     advanceStep();
   }
@@ -7102,7 +7160,7 @@
         + '<a class="ex-yt" href="'+youtubeSearchUrl(ex)+'" target="_blank" rel="noopener" aria-label="Vidéo de démonstration : '+escapeHtml(ex.name).replace(/"/g,'&quot;')+'">▶ Vidéo</a>'
         + '<div class="zoom-hint">Toucher pour agrandir</div></div>';
       var xkey = exAdjKey(ex);
-      var tunable = canTune && ex.type === 'temps' && !(ex.breath && ex.breath.length);
+      var tunable = canTune && ex.type === 'temps' && !(ex.breath && ex.breath.length) && !(blockKey === 'principal' && repMode() && repsEligible(ex));
       html += '<div class="ex-dose'+(tunable ? ' tunable' : '')+'"'+(tunable ? ' data-dose="'+gcode+'" data-idx="'+idx+'"' : '')+'>'+(rounds ? circuitDoseFor(ex, level, blockTheme) : doseFor(ex, level, blockTheme))+(xkey && SESSION_ADJ.x && SESSION_ADJ.x[xkey] ? '<span class="ex-adj-mark">ajusté</span>' : '')+(tunable ? '<span class="dose-edit">✎</span>' : '')+'</div>';
       if(editable){
         var aName = ex.name.replace(/"/g,'&quot;');
@@ -14531,6 +14589,7 @@
     function save(){ try{ localStorage.setItem(KEY, JSON.stringify({mode:G.mode, items:G.items, name:G.name, prio:G.prio, home:G.home})); }catch(e){} }
     var G = null; G = load();
     function isGym(){ return G && G.mode === 'gym'; }
+    window.ecIsGym = isGym;
     // Exercices qui demandent deux équipements (ex. barre + banc) ; en salle, priorité aux machines et charges
     var _em = equipMatches;
     function gymPoolSize(){ return EX.filter(function(x){ return x.block === 'principal' && [].concat(x.equipment || []).join() !== 'poids_du_corps' && (x.needs ? x.needs.every(function(k){ return state.equip.indexOf(k) > -1; }) : [].concat(x.equipment || []).some(function(k){ return state.equip.indexOf(k) > -1; })); }).length; }
@@ -15001,7 +15060,7 @@
       if(!el && cd){ var anchor = cd.closest('.tc-ring') || cd; el = document.createElement('div'); el.id = 'ftChrono'; el.className = 'ft-chrono'; anchor.parentNode.insertBefore(el, anchor.nextSibling); }
       var on = !!(cur && cur.ft && timerState.index < tl.length && !document.getElementById('timerBackdrop').classList.contains('feedback'));
       if(el) el.hidden = !on;
-      if(sk && sk.textContent !== (on ? '✓ Fini' : 'Passer ▶')) sk.textContent = on ? '✓ Fini' : 'Passer ▶';
+      var skL = on ? '✓ Fini' : (cur && cur.manual && timerState.index < tl.length ? '✓ Fait' : 'Passer ▶'); if(sk && sk.textContent !== skL) sk.textContent = skL;
       document.getElementById('timerBackdrop').classList.toggle('ft-on', on);
       if(!on) return;
       if(cd) cd.textContent = fmtTime(tl.ftSec || 0);
@@ -29006,6 +29065,39 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
   apply();
   window.ecPayTest = {set:function(d){ d.at = Date.now(); CACHE[d.mois || M] = d; ERR = ''; LOAD = false; paint(); }, err:function(e){ ERR = e; paint(); }};
   if(!pane.hidden) load(false);
+})();
+</script>
+<style id="ec-reps-css">
+/* Mode répétitions : choix Temps / Répétitions sous Maison / Salle, et bouton « ✓ Fait » dans le chrono */
+.rep-switch{display:flex; gap:4px; padding:4px; margin:-4px 0 6px; background:var(--chip, var(--paper)); border-radius:999px;}
+.rep-switch button{flex:1; border:0; background:transparent; color:inherit; font:700 .86rem/1 Inter, sans-serif; padding:9px 8px; border-radius:999px; cursor:pointer;}
+.rep-switch button.on{background:#263F58; color:#fff; box-shadow:0 2px 8px rgba(38,63,88,.25);}
+.rep-hint{margin:0 4px 12px; font-size:.76rem; line-height:1.35; opacity:.75;}
+:root[data-theme="dark"] .rep-switch button.on{background:#E8B44A; color:#1A1405;}
+.timer-countdown.reps{display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1 !important; letter-spacing:-.02em;}
+.timer-countdown.reps .rep-u{display:block; margin-top:4px; font-size:.95rem; font-weight:800; letter-spacing:.04em; opacity:.85; text-transform:none;}
+#timerSkip.rep-done{background:linear-gradient(135deg, #3FB36B, #2E8B57) !important; color:#fff !important; border-color:transparent !important; font-weight:800 !important; font-size:1.05rem !important; min-width:130px; box-shadow:0 10px 22px -10px rgba(46,139,87,.8);}
+#timerBackdrop.rep-step .timer-controls{flex-wrap:wrap;}
+</style>
+<script id="ec-reps-js">
+(function(){
+  if(!window.ecRepMode) return;
+  var place = document.querySelector('.place-switch'); if(!place) return;
+  var sw = document.createElement('div'); sw.className = 'rep-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Format du corps de séance');
+  sw.innerHTML = '<button type="button" data-rep="0">⏱ Au temps</button><button type="button" data-rep="1">🔢 En répétitions</button>';
+  var hint = document.createElement('p'); hint.className = 'rep-hint';
+  place.parentNode.insertBefore(sw, place.nextSibling); place.parentNode.insertBefore(hint, sw.nextSibling);
+  function paint(){
+    var on = window.ecRepMode();
+    sw.querySelectorAll('[data-rep]').forEach(function(b){ var k = (b.getAttribute('data-rep') === '1') === on; b.classList.toggle('on', k); b.setAttribute('aria-pressed', String(k)); });
+    var gym = window.ecIsGym && window.ecIsGym();
+    hint.textContent = on
+      ? 'Corps de séance en répétitions (Force : peu de répétitions, Endurance de force : beaucoup). Touche « ✓ Fait » pour passer à l’exercice suivant. Gainage, exercices tenus et cardio restent au temps.' + (gym ? '' : '')
+      : 'Corps de séance au chrono : chaque exercice dure un temps donné et la séance s’enchaîne toute seule.';
+  }
+  sw.addEventListener('click', function(e){ var b = e.target.closest('[data-rep]'); if(!b) return; window.ecRepMode(b.getAttribute('data-rep') === '1'); paint(); try{ window.ecRedrawSession(); }catch(x){} });
+  place.addEventListener('click', function(){ setTimeout(function(){ paint(); try{ window.ecRedrawSession(); }catch(x){} }, 0); });
+  paint();
 })();
 </script>
 </body>
