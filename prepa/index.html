@@ -1466,10 +1466,11 @@
     </div>
     <div class="carte" data-pr="rappels">
       <h2 style="margin-top:0">Rappels</h2>
-      <p class="muted">Une notification chaque soir vers 19 h avec le programme du lendemain : séance, jour de repos ou absence.</p>
+      <p class="muted">Une notification chaque soir vers 19 h avec le programme du lendemain : séance, jour de repos ou absence. Et, si tu le souhaites, ta semaine par mail le lundi.</p>
       <button class="btn second" id="btnNotif" type="button">Activer les notifications</button>
       <p class="muted" id="notifEtat"></p>
       <label class="ligne-coche" id="mailSoirL" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="mailSoir" style="margin-top:3px"><span><b>Sinon, par mail</b><br><span class="muted">Sans notifications activées, tu reçois le même rappel par mail chaque soir.</span></span></label>
+      <label class="ligne-coche" id="mailLundiL" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="mailLundi" style="margin-top:3px"><span><b>Le programme de la semaine par mail</b><br><span class="muted">Chaque lundi matin, toutes les séances de ta semaine dans un mail.</span></span></label>
     </div>
     <div class="carte" id="prInstall" data-pr="install">
       <h2 style="margin-top:0">Installer l’appli</h2>
@@ -6416,10 +6417,18 @@ function etapesDemarrer() {
   return [
     { id: 'install', t: 'Installe l’appli sur ton écran d’accueil', d: ios ? 'Indispensable sur iPhone pour recevoir les rappels.' : 'Pour l’ouvrir en un geste, comme une vraie appli.', ok: estInstallee(), go: () => ouvrirProfil('install') },
     { id: 'notif', t: 'Active les rappels', d: 'Chaque soir vers 19 h le programme du lendemain, et quand Benoît te répond.', ok: typeof Notification !== 'undefined' && Notification.permission === 'granted', go: () => ouvrirProfil('rappels') },
+    { id: 'lundi', t: 'Ta semaine par mail le lundi ?', d: 'Toutes tes séances de la semaine dans un mail, chaque lundi matin. À toi de choisir.', ok: S.mode === 'demo' || P.mailLundi === true || P.mailLundi === false, go: choisirMailLundi },
     { id: 'montre', t: 'Relie ta montre', d: 'Garmin ou COROS : tes séances partent sur la montre et reviennent analysées toutes seules.', ok: !!relie || lsGet('pc_sansmontre') === '1', go: () => ouvrirProfil('montre') },
     { id: 'fc', t: P.fcmax ? 'Ta FC max est renseignée' : 'Indique ta FC max (si tu la connais)', d: P.fcmax ? '' : 'Sinon, ton plan prévoit un test : tes zones seront calculées avec.', ok: !!P.fcmax, go: () => ouvrirProfil('fc') },
     { id: 'visite', t: 'Fais la visite guidée', d: '1 minute pour savoir où tout se trouve.', ok: lsGet('pc_visite') === '1', go: () => lancerVisite() },
   ];
+}
+function choisirMailLundi() {
+  feuille(`<h2 style="margin-top:0">Ta semaine par mail ?</h2><p>Chaque lundi matin, un mail avec toutes les séances de ta semaine : pratique pour t’organiser. Tu pourras changer d’avis dans Profil › Rappels.</p><button class="btn" type="button" id="mlOui" style="width:100%">Oui, chaque lundi</button><button class="btn second" type="button" id="mlNon" style="width:100%;margin-top:8px">Non merci</button>`, d => {
+    $('dAujOk').style.display = 'none';
+    const ch = async v => { try { const r = await api('/api/mailsoir', { actif: v, quoi: 'lundi' }); S.plan = r.plan; save(); d.close(); toast(v ? 'C’est noté : ta semaine arrivera chaque lundi' : 'C’est noté : pas de mail le lundi'); renderDemarrer(); majMailLundi(); } catch (e) { toast('Impossible d’enregistrer pour l’instant. Réessaie.'); } };
+    $('mlOui').onclick = () => ch(true); $('mlNon').onclick = () => ch(false);
+  });
 }
 function renderDemarrer() {
   const box = $('pDemarrer'); if (!box) return;
@@ -6430,7 +6439,7 @@ function renderDemarrer() {
   box.innerHTML = `<div class="demarrer${ouvert ? '' : ' replie'}"><h2><button type="button" class="dm-t" id="dmT" aria-expanded="${ouvert}">Pour bien démarrer <span class="dm-n">${faits}/${E.length}</span><span class="muted" style="margin-left:auto;font-size:20px">${ouvert ? '⌃' : '›'}</span></button>${ouvert ? '<button class="x" type="button" id="dmOff" aria-label="Masquer">×</button>' : ''}</h2>
     <span class="muted">${faits} sur ${E.length} · touche une étape pour la faire</span><div class="barre"><i style="width:${Math.round(faits / E.length * 100)}%"></i></div>
     <ul>${E.map((e, k) => e.ok ? '' : `<li><button type="button" data-dm="${k}"><span class="ck">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b>${e.d && !e.ok ? `<small>${esc(e.d)}</small>` : ''}</span>${e.ok ? '' : '<span class="fl">›</span>'}</button></li>`).join('')}</ul>
-    ${!E[2].ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin ou COROS</button>' : ''}</div>`;
+    ${!E.find(e => e.id === 'montre').ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin ou COROS</button>' : ''}</div>`;
   box.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => E[+b.dataset.dm].go());
   $('dmT').onclick = () => { lsSet('pc_demarrer_ouvert', ouvert ? '' : '1'); renderDemarrer(); };
   if ($('dmOff')) $('dmOff').onclick = () => { if (confirm('Masquer « Pour bien démarrer » ? Tu retrouves tout dans le Profil et l’aide (?).')) { lsSet('pc_demarrer_off', '1'); renderDemarrer(); } };
@@ -7072,7 +7081,7 @@ const AIDE = [
     <p><b>3. Installe l’appli sur ton écran d’accueil</b> : c’est indispensable pour les rappels sur iPhone.</p>
     <ul><li><b>iPhone / iPad</b> : dans Safari, touche Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».</li>
     <li><b>Android</b> : dans Chrome, menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li></ul>
-    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : chaque soir vers 19 h le programme du lendemain (séance, repos ou absence), et quand Benoît te répond. Sans notifications, le rappel du soir arrive <b>par e-mail</b> (désactivable au même endroit).</p>
+    <p><b>4. Active les rappels (notifications)</b> dans <b>Profil › Rappels</b> : chaque soir vers 19 h le programme du lendemain (séance, repos ou absence), et quand Benoît te répond. Sans notifications, le rappel du soir arrive <b>par e-mail</b> (désactivable au même endroit). Tu peux aussi recevoir <b>ta semaine par mail le lundi</b>, si tu le souhaites.</p>
     <p><button class="btn second" type="button" data-visite>Faire la visite guidée</button></p>` },
   { id: 'aujourdhui', ico: 'maison', t: 'L’écran Aujourd’hui', h: `
     <p>C’est ton écran de chaque jour, centré sur <b>la journée</b>. De haut en bas :</p>
@@ -7176,7 +7185,7 @@ const AIDE = [
     <ul><li><b>Mon plan dans mon agenda</b> (Profil) : toutes tes séances dans le calendrier de ton iPhone, Google Agenda ou Outlook. L’agenda se met à jour tout seul quand ton plan change (parfois avec quelques heures de décalage).</li>
     <li><b>Conseils météo</b> (Profil, ou la proposition sur Aujourd’hui) : avec ta position ou ta ville, la météo de tes séances des 15 prochains jours et des conseils (chaleur, froid, pluie, vent, meilleur créneau). Ta position reste sur ton téléphone ; seule une position arrondie est envoyée au service météo.</li>
     <li><b>Affichage</b> : clair, sombre, ou automatique selon ton téléphone.</li>
-    <li><b>Rappels (notifications)</b> : chaque soir le programme du lendemain, et les réponses de Benoît. Sans notifications, le même rappel par e-mail : décoche « Sinon, par mail » pour l’arrêter.</li></ul>` },
+    <li><b>Rappels (notifications)</b> : chaque soir le programme du lendemain, et les réponses de Benoît. Sans notifications, le même rappel par e-mail : décoche « Sinon, par mail » pour l’arrêter. Et, si tu le veux, le programme de ta semaine par mail chaque lundi (à cocher).</li></ul>` },
   { id: 'partage', ico: 'cadeau', t: 'Parrainer ou offrir', h: `
     <ul><li><b>Ton code de parrainage</b> (Profil › Parrainer ou offrir) : ton ami a -20 % sur son plan, et tu reçois un bon de réduction pour le tien. Au 3e parrainage dans l’année, ton prochain plan est offert.</li>
     <li><b>Offrir un plan</b> : sur la page d’achat, choisis « À offrir ». La personne reçoit une carte cadeau avec un code, valable un an.</li>
@@ -7444,8 +7453,13 @@ function majMailSoir() {
   $('mailSoirL').hidden = S.mode === 'demo' || !S.plan; c.checked = !(S.plan && S.plan.mailSoir === false);
   c.onchange = async () => { try { const r = await api('/api/mailsoir', { actif: c.checked }); S.plan = r.plan; save(); } catch (e) { c.checked = !c.checked; } };
 }
+function majMailLundi() {
+  const c = $('mailLundi'); if (!c) return;
+  $('mailLundiL').hidden = S.mode === 'demo' || !S.plan; c.checked = !!(S.plan && S.plan.mailLundi === true);
+  c.onchange = async () => { try { const r = await api('/api/mailsoir', { actif: c.checked, quoi: 'lundi' }); S.plan = r.plan; save(); toast(c.checked ? 'Tu recevras ta semaine par mail le lundi' : 'Plus de mail le lundi'); } catch (e) { c.checked = !c.checked; } };
+}
 async function majNotif() {
-  majMailSoir();
+  majMailSoir(); majMailLundi();
   const e = $('notifEtat');
   if (S.mode === 'demo') { e.textContent = 'Dans la démo, les notifications ne partent pas (il faut le serveur).'; return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) { e.textContent = estIOS() && !estInstallee() ? 'Sur iPhone, installe d’abord l’appli sur ton écran d’accueil (voir ci-dessous), puis reviens ici.' : 'Ce téléphone ne permet pas les notifications web.'; $('btnNotif').disabled = true; return; }
