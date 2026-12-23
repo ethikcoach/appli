@@ -4723,6 +4723,12 @@
     </div>
 
     <div class="ct-pane" data-pane="send">
+    <div class="ct-card ct-claude" id="ctClaudeCard">
+      <h3><span class="cl-ia" aria-hidden="true"></span>Depuis Claude<span class="ccl-n" id="ccN" hidden></span></h3>
+      <p class="ct-note" style="margin-top:0">Copie le code donné par Claude, puis touche « Coller » : les séances arrivent ici, rangées aussi dans « Mes séances et programmes » ou dans la fiche du client.</p>
+      <div class="ccl-acts"><button type="button" class="ct-btn" data-ec-paste>Coller depuis Claude</button><button type="button" class="ct-btn ghost" data-ec-import>Saisir le code</button></div>
+      <div id="ccList" class="ccl-list"></div>
+    </div>
     <div class="ct-card" id="ctChalCard">
       <h3>🎯 Défi pour tes athlètes</h3>
       <p class="ct-note" style="margin-top:0">Il s’affiche dans l’onglet Suivi de chaque athlète, avec sa progression. Sans défi de ta part, l’appli propose « 8 séances dans le mois ».</p>
@@ -4736,11 +4742,6 @@
         <label class="ct-wide">Message (facultatif)<input type="text" id="chTxt" maxlength="90" placeholder="ex. 10 séances en novembre, on lâche rien !"></label>
       </div>
       <div class="ct-acts" style="margin-top:10px"><button type="button" class="send" id="chSave">Publier le défi</button><button type="button" id="chDel">Retirer</button></div>
-    </div>
-    <div class="ct-card ct-claude">
-      <h3>Depuis Claude</h3>
-      <p class="ct-note" style="margin-top:0">Séances et programmes préparés avec Claude : colle le code reçu (ou touche le lien) pour les ranger dans « Mes séances et programmes », ou dans la fiche d’un client coaching. Ensuite tu les envoies comme d’habitude.</p>
-      <button type="button" class="ct-btn" data-ec-import>Importer un code Claude</button>
     </div>
     <div class="ct-card ct-compose">
       <h3>Composer moi-même</h3>
@@ -9270,19 +9271,83 @@
         equip:d.e || null, zone:d.z || 'full', noFloor:!!d.nf, noImpact:!!d.ni, sport:(d.sp && SPORT_LABEL[d.sp]) ? d.sp : null, chair:!!d.ch, mob:d.mb || undefined,
         notes:d.no || null, added:d.ad || null, adj:cleanAdj(d.aj) || undefined});
       persistSavedList(list); renderSavedSessionsList();
+      return list[list.length - 1].id;
     }
     function addProgram(it){
       var P = it.P; P.id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); P.title = it.ti; P.athlete = '';
       var list = loadSavedPrograms(); list.push({id:P.id, name:it.ti, savedAt:Date.now(), p:programPayload(P), done:{}});
       if(storeSavedPrograms(list)) renderSavedProgramsList();
+      return P.id;
     }
+    // ---------- Boîte « Depuis Claude » (Espace coach > Envois) ----------
+    var IN_K = 'ec_claude_inbox';
+    function inbox(){ try{ var a = JSON.parse(localStorage.getItem(IN_K) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+    function inboxSave(a){ try{ localStorage.setItem(IN_K, JSON.stringify(a.slice(-40))); }catch(e){} drawInbox(); }
+    function inboxAdd(x){ var a = inbox(); x.t = Date.now(); x.nw = 1; x.id = 'i' + x.t.toString(36) + a.length; a.push(x); inboxSave(a); }
+    function when(t){ var d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? 'aujourd’hui ' + d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}); }
+    function drawInbox(){
+      var box = document.getElementById('ccList'), nb = document.getElementById('ccN'); if(!box) return;
+      var a = inbox().slice().reverse(), nw = a.filter(function(x){ return x.nw; }).length;
+      if(nb){ nb.hidden = !nw; nb.textContent = nw + ' nouveau' + (nw > 1 ? 'x' : ''); }
+      var tab = document.querySelector('#ctTabs [data-pane="send"]'); if(tab) tab.classList.toggle('ccl-dot', !!nw);
+      if(!a.length){ box.innerHTML = '<p class="ccl-empty">Rien pour l’instant. Demande une séance à Claude, copie son code, puis « Coller depuis Claude ».</p>'; return; }
+      box.innerHTML = a.map(function(x){
+        return '<div class="ccl-it' + (x.nw ? ' nw' : '') + '" data-ib="' + E(x.id) + '"><span class="imp-k k-' + x.k + '">' + (x.k === 's' ? 'Séance appli' : x.k === 'p' ? 'Programme' : 'Coaching') + '</span>'
+          + '<div class="ccl-tx"><b>' + E(x.ti) + '</b><small>' + E(x.sub || '') + (x.cn ? ' · ' + E(x.cn) : '') + ' · ' + when(x.t) + '</small></div>'
+          + '<button type="button" class="ccl-go" data-ib-go>' + (x.k === 'c' ? 'Voir la fiche' : 'Ouvrir') + '</button><button type="button" class="ccl-x" data-ib-x aria-label="Retirer de la liste">&times;</button></div>';
+      }).join('');
+    }
+    function inboxOpen(x){
+      var a = inbox(); a.forEach(function(y){ if(y.id === x.id) delete y.nw; }); inboxSave(a);
+      if(x.k === 's'){
+        var ok = loadSavedList().some(function(r){ return String(r.id) === String(x.ref); });
+        if(!ok){ showToast('Cette séance a été retirée de « Mes séances ».', false); return; }
+        if(window.ecShowView) window.ecShowView('renfo'); loadSavedSession(x.ref); try{ window.scrollTo(0, 0); }catch(e){}
+      } else if(x.k === 'p'){
+        var rec = findSavedProgram(x.ref); if(!rec){ showToast('Ce programme a été retiré de « Mes programmes ».', false); return; }
+        var P = programFromPayload(rec.p, rec.done || {}); if(!P) return;
+        if(window.ecShowView) window.ecShowView('renfo');
+        currentProgram = P; saveProgram(); showProgram(true); try{ window.scrollTo(0, 0); }catch(e){}
+      } else if(x.k === 'c'){
+        if(!(window.ecClients && window.ecClients.open && window.ecClients.open(x.ref))) showToast('Ce client n’existe plus.', false);
+      }
+    }
+    document.addEventListener('click', function(e){
+      var it = e.target.closest && e.target.closest('[data-ib]'); if(!it) return;
+      var x = inbox().filter(function(y){ return y.id === it.getAttribute('data-ib'); })[0]; if(!x) return;
+      if(e.target.closest('[data-ib-x]')){ inboxSave(inbox().filter(function(y){ return y.id !== x.id; })); return; }
+      if(e.target.closest('[data-ib-go]')) inboxOpen(x);
+    });
+    document.addEventListener('click', function(e){
+      if(!(e.target.closest && e.target.closest('[data-ec-paste]'))) return;
+      e.preventDefault();
+      var fail = function(){ open(''); showToast('Colle le code dans la case (appui long, puis Coller).', false); };
+      try{
+        if(!navigator.clipboard || !navigator.clipboard.readText) return fail();
+        navigator.clipboard.readText().then(function(t){ if(t && parseAll(t).length) open(t); else { open(t || ''); if(!t) showToast('Le presse-papiers est vide : copie d’abord le code dans Claude.', false); } }, fail);
+      }catch(x){ fail(); }
+    });
+    setTimeout(drawInbox, 0);
     function iso(dt){ return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
     function open(text){
-      if(!EC_IS_COACH){ showToast('Réservé à l’espace coach.', false); return; }
+      if(!EC_IS_COACH){
+        var mm = /(?:#imp=|EC1\.)([A-Za-z0-9_-]{8,})/.exec(text || '');
+        if(!mm){ showToast('Réservé à l’espace coach.', false); return; }
+        var code = 'EC1.' + mm[1], ow = document.createElement('div'); ow.className = 'ec-dialog-backdrop';
+        ow.innerHTML = '<div class="ec-dialog imp-box" role="dialog" aria-modal="true"><p class="ec-dialog-msg">Code Claude pour ton espace coach</p><p class="cp-note">Ce lien s’est ouvert dans le navigateur, pas dans ton appli. Copie le code, ouvre l’appli Ethik’Coach depuis ton écran d’accueil, puis Espace coach > Envois > « Coller depuis Claude ».</p><div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok">Copier le code</button></div></div>';
+        document.body.appendChild(ow);
+        ow.addEventListener('click', function(e){
+          if(e.target === ow || e.target.closest('.ec-dialog-cancel')){ ow.remove(); return; }
+          if(e.target.closest('.ec-dialog-ok')){ var b = e.target.closest('.ec-dialog-ok'); var fin = function(){ b.textContent = 'Code copié'; };
+            var fb2 = function(){ var ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(x){} ta.remove(); fin(); };
+            try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(fin, fb2); else fb2(); }catch(x){ fb2(); } }
+        });
+        return;
+      }
       var old = document.getElementById('ecImpDlg'); if(old) old.remove();
       var w = document.createElement('div'); w.id = 'ecImpDlg'; w.className = 'ec-dialog-backdrop';
       w.innerHTML = '<div class="ec-dialog imp-box" role="dialog" aria-modal="true" aria-label="Importer depuis Claude"><p class="ec-dialog-msg">Importer depuis Claude</p>'
-        + '<p class="cp-note">Colle ici le code ou les liens que Claude t’a donnés. Les séances et programmes de l’appli vont dans « Mes séances et programmes », les séances coaching dans la fiche du client.</p>'
+        + '<p class="cp-note">Vérifie ce que Claude t’envoie, puis « Ajouter » : tout arrive dans « Depuis Claude » (Espace coach > Envois).</p>'
         + '<textarea id="impTa" class="ec-dialog-input" rows="4" placeholder="EC1.… ou https://appli.ethikcoach.fr/#s=…"></textarea>'
         + '<div id="impList" class="imp-list"></div>'
         + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok" id="impGo" disabled>Ajouter</button></div></div>';
@@ -9305,20 +9370,22 @@
       w.addEventListener('click', function(e){ if(e.target === w) close(); });
       go.addEventListener('click', function(){
         if(!items.length) return;
-        var cs = items.filter(function(x){ return x.k === 'c'; }), cid = '', start = '';
+        var cs = items.filter(function(x){ return x.k === 'c'; }), cid = '', start = '', CLn = {};
+        try{ (window.ecClients.list() || []).forEach(function(c){ CLn[c.id] = c.nom; }); }catch(e){}
         if(cs.length){
           cid = (w.querySelector('#impCli') || {}).value || ''; start = (w.querySelector('#impDate') || {}).value || '';
           if(!cid){ showToast('Choisis le client pour la séance coaching.', false); return; }
         }
         var nS = 0, nP = 0, nC = 0;
         items.forEach(function(x){
-          if(x.k === 's'){ addSession(x); nS++; }
-          else if(x.k === 'p'){ addProgram(x); nP++; }
-          else if(x.k === 'c' && window.ecClients && window.ecClients.importPlan){ var r = window.ecClients.importPlan(cid, x.plan, {start:start, days:x.d.days, h:x.d.h, lieu:x.d.lieu}); if(r) nC += r.n; }
+          if(x.k === 's'){ inboxAdd({k:'s', ti:x.ti, sub:x.sub, ref:addSession(x)}); nS++; }
+          else if(x.k === 'p'){ inboxAdd({k:'p', ti:x.ti, sub:x.sub, ref:addProgram(x)}); nP++; }
+          else if(x.k === 'c' && window.ecClients && window.ecClients.importPlan){ var r = window.ecClients.importPlan(cid, x.plan, {start:start, days:x.d.days, h:x.d.h, lieu:x.d.lieu}); if(r){ nC += r.n; var cn = (CLn[cid] || '').split(/\s+/)[0]; inboxAdd({k:'c', ti:x.ti, sub:x.sub, ref:cid, cn:cn}); } }
         });
         close();
         var parts = []; if(nS) parts.push(nS + ' séance' + (nS > 1 ? 's' : '')); if(nP) parts.push(nP + ' programme' + (nP > 1 ? 's' : '')); if(nC) parts.push(nC + ' séance' + (nC > 1 ? 's' : '') + ' coaching');
-        showToast(parts.length ? 'Ajouté : ' + parts.join(', ') + '.' + (nS || nP ? ' Retrouve-les dans « Mes séances et programmes ».' : '') : 'Rien n’a pu être ajouté.', false);
+        showToast(parts.length ? 'Ajouté : ' + parts.join(', ') + '. À retrouver dans « Depuis Claude ».' : 'Rien n’a pu être ajouté.', false);
+        try{ if(parts.length && window.ecShowView){ window.ecShowView('espace'); var tb = document.querySelector('#ctTabs [data-pane="send"]'); if(tb) tb.click(); setTimeout(function(){ var cc = document.getElementById('ctClaudeCard'); if(cc) cc.scrollIntoView({block:'start', behavior:'smooth'}); }, 120); } }catch(e){}
       });
       if(text){ ta.value = text; } draw();
       setTimeout(function(){ if(!text) ta.focus(); }, 40);
@@ -24260,6 +24327,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
   // ---------- Pont pour le Tirage studio : la séance tirée est ajoutée au client choisi ----------
   window.ecClients = {
     ready: function(){ return READY; },
+    open: function(cid){ var c = clientById(cid); if(!c) return false; try{ if(window.ecShowView) window.ecShowView('espace'); var tb = document.querySelector('#ctTabs [data-pane="clients"]'); if(tb) tb.click(); }catch(e){} V.c = c.id; V.more = 15; render(); try{ window.scrollTo(0, 0); }catch(e){} return true; },
     // Plan venu de Claude : [[{ti, t, r, w, ex:[[nom, dose]]}, …semaine 1], …] → séances datées dans la fiche du client
     importPlan: function(cid, plan, o){
       var c = clientById(cid); if(!c || !Array.isArray(plan) || !plan.length) return null; o = o || {};
@@ -29471,6 +29539,19 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 </script>
 
 <style id="ec-imp-css">
+  .ct-claude h3{display:flex; align-items:center; gap:10px;}
+  .ccl-n{margin-left:auto; font-size:.72rem; font-weight:800; padding:3px 9px; border-radius:999px; background:linear-gradient(120deg, #6D4AFF, #2FCB72); color:#fff;}
+  .ccl-acts{display:grid; grid-template-columns:2fr 1fr; gap:8px; margin:6px 0 10px;}
+  .ct-claude .ct-btn.ghost{background:transparent; color:#1F4030; border:1.5px solid #1F4030;}
+  .ccl-list{display:flex; flex-direction:column; gap:8px;}
+  .ccl-empty{font-size:.86rem; color:var(--stone, #6b6b6b); margin:2px 0;}
+  .ccl-it{display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:var(--chip, #F3F1EA);}
+  .ccl-it.nw{box-shadow:inset 3px 0 0 #6D4AFF;}
+  .ccl-tx{min-width:0;} .ccl-tx b{display:block; font-size:.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} .ccl-tx small{color:var(--stone, #6b6b6b); font-size:.78rem;}
+  .ccl-go{border:none; border-radius:999px; padding:8px 14px; font-weight:700; background:#1F4030; color:#fff; cursor:pointer; white-space:nowrap;}
+  .ccl-x{border:none; background:none; font-size:1.3rem; line-height:1; color:var(--stone, #6b6b6b); cursor:pointer; padding:4px 6px;}
+  #ctTabs [data-pane="send"].ccl-dot{position:relative;} #ctTabs [data-pane="send"].ccl-dot::after{content:''; position:absolute; top:6px; right:calc(50% - 22px); width:9px; height:9px; border-radius:50%; background:linear-gradient(120deg, #6D4AFF, #2FCB72);}
+  @media (max-width:520px){ .ccl-it{grid-template-columns:1fr auto auto;} .ccl-it .imp-k{grid-column:1 / -1;} .ccl-acts{grid-template-columns:1fr;} }
   .cl-claude{max-width:560px; width:calc(100vw - 32px);} .cl-claude textarea{font-size:.8rem; font-family:ui-monospace, Menlo, monospace; line-height:1.35; white-space:pre-wrap;}
   .imp-box{max-width:520px; width:calc(100vw - 32px);}
   .imp-box textarea{font-size:.85rem; font-family:ui-monospace, Menlo, monospace; word-break:break-all;}
