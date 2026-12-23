@@ -41,6 +41,12 @@
     return head + shortList(body, gym) + tail;
   }
   window.ecShortList = shortList; window.ecShortTitle = shortTitle;
+  // Messages préremplis (fenêtre d'envoi) : sans emoji
+  try{
+    var TA = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+    if(TA && TA.set) Object.defineProperty(HTMLTextAreaElement.prototype, 'value', {configurable:true, enumerable:TA.enumerable, get:function(){ return TA.get.call(this); },
+      set:function(v){ if(this.id === 'shareMessage' || this.readOnly) v = clean(String(v == null ? '' : v)); TA.set.call(this, v); }});
+  }catch(e){}
   // Visuels dessinés (canvas)
   try{
     var C = CanvasRenderingContext2D.prototype;
@@ -868,6 +874,8 @@
   .shared-banner strong{font-family:'Bricolage Grotesque',sans-serif; color:var(--forest); display:block; font-size:1rem; margin-bottom:2px;}
   .share-backdrop{position:fixed; inset:0; background:rgba(20,25,20,0.55); display:none; align-items:center; justify-content:center; padding:20px; z-index:58;}
   .share-backdrop.open{display:flex;}
+  .share-backdrop .share-sheet{max-height:calc(100dvh - 40px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
+  .ec-dialog-backdrop .ec-dialog{max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
   .share-sheet{background:var(--card); width:100%; max-width:440px; padding:24px; position:relative; border:1px solid var(--stone-light);}
   .share-sheet h3{font-size:1.2rem; color:var(--forest); margin:0 0 4px;}
   .share-sub{font-size:0.88rem; color:var(--stone); margin:0 0 14px;}
