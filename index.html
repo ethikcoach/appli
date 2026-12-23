@@ -24174,6 +24174,69 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
       + '<ul class="cl-exs">' + s.ex.map(function(l, i){ return '<li' + (i < w ? ' class="wu"' : '') + '><span>' + (i < w ? '🔸 ' : '') + esc(l[0]) + '</span><em>' + esc(showVal(l[1])) + '</em></li>'; }).join('') + '</ul>'
       + (s.tir && s.ok !== 1 ? '<div class="cl-acts"><button type="button" class="pri" data-a="go">' + IC('dice') + 'Lancer le tirage</button><button type="button" class="sec" data-a="edit" aria-label="Modifier">' + IC('edit') + '<span class="sm">Modifier</span></button><button type="button" class="sec" data-a="del" aria-label="Supprimer">' + IC('trash') + '<span class="sm">Suppr.</span></button></div></div>' : '<div class="cl-acts"><button type="button" class="pri" data-a="go">' + IC('play') + 'Chrono</button><button type="button" data-a="show">' + IC('screen') + 'Présenter</button><button type="button" data-a="send">' + IC('plane') + 'Envoyer</button><button type="button" class="sec" data-a="dup">' + IC('copy') + '<span>Refaire</span></button><button type="button" class="sec" data-a="copy">' + IC('send') + '<span class="lg">Copier vers…</span><span class="sm">Copier</span></button><button type="button" class="sec" data-a="hw" aria-label="Devoir maison">' + IC('file') + '<span class="lg">Devoir maison</span><span class="sm">Devoir</span></button>' + (s.d === addDays(todayIso(), 1) ? '<button type="button" class="sec" data-a="wa" aria-label="Rappel WhatsApp">' + IC('send') + '<span class="lg">Rappel</span><span class="sm">Rappel</span></button>' : '') + '<button type="button" class="sec" data-a="edit" aria-label="Modifier">' + IC('edit') + '<span class="sm">Modifier</span></button><button type="button" class="sec" data-a="qr" aria-label="QR pour l’iPad">' + IC('camera') + '<span class="sm">QR</span></button><button type="button" class="sec" data-a="del" aria-label="Supprimer">' + IC('trash') + '<span class="sm">Suppr.</span></button></div></div>');
   }
+
+  // ---------- Résumé anonyme pour Claude : historique sans prénom, ni contact, ni note libre, ni donnée santé ----------
+  function claudeSummary(c){
+    var nom = String(c.nom || '').trim(), parts = nom.split(/\s+/).filter(function(x){ return x.length > 2; });
+    function anon(t){ t = String(t == null ? '' : t); if(nom) parts.concat([nom]).forEach(function(p){ t = t.split(p).join('le client'); t = t.replace(new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), 'le client'); }); return t.replace(/\S+@\S+/g, '').replace(/(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}/g, '').trim(); }
+    function dd(iso){ var x = new Date(iso + 'T12:00:00'); return isNaN(x) ? iso : ('0' + x.getDate()).slice(-2) + '/' + ('0' + (x.getMonth() + 1)).slice(-2) + '/' + x.getFullYear(); }
+    function lieu(s){ var l = nz(s.lieu || ''); return /studio/.test(l) ? 'studio' : /domicile|maison|chez/.test(l) ? 'domicile' : /exterieur|dehors|parc|foret|piste/.test(l) ? 'extérieur' : ''; }
+    function line(s){
+      var w = s.w || 0, h = [];
+      h.push(dd(isoD(s) || s.d) + (isDone(s) ? ' · faite' : ' · prévue') + (s.ti ? ' · ' + anon(s.ti) : '') + (s.t ? ' · ' + s.t + ' tour' + (s.t > 1 ? 's' : '') : '') + (s.r ? ' · récup ' + anon(s.r) : '') + (lieu(s) ? ' · ' + lieu(s) : '') + (s.fb && s.fb.r ? ' · ressenti ' + s.fb.r + '/10' : ''));
+      if(w) h.push('  Échauffement : ' + s.ex.slice(0, w).map(function(l){ return anon(l[0]) + (l[1] ? ' ' + showVal(l[1]) : ''); }).join(' | '));
+      var body = s.ex.slice(w).map(function(l){ return anon(l[0]) + (l[1] ? ' ' + showVal(l[1]) : ''); });
+      if(body.length) h.push('  ' + (w ? 'Corps : ' : '') + body.join(' | '));
+      return '- ' + h.join('\n');
+    }
+    var all = (c.s || []).filter(function(s){ return !s.pm && Array.isArray(s.ex) && s.ex.length; });
+    var done = all.filter(isDone).sort(function(a, b){ return (isoD(b) || '').localeCompare(isoD(a) || ''); });
+    var next = all.filter(function(s){ return !isDone(s); }).sort(function(a, b){ return (isoD(a) || '').localeCompare(isoD(b) || ''); });
+    var lieux = {}; done.forEach(function(s){ var l = lieu(s); if(l) lieux[l] = (lieux[l] || 0) + 1; });
+    var lh = Object.keys(lieux).sort(function(a, b){ return lieux[b] - lieux[a]; });
+    var o = ['Résumé client Ethik’Coach pour Claude (anonyme : ni prénom, ni contact, ni note libre, ni donnée santé)',
+      'Client : « Client A »',
+      'Séances faites : ' + done.length + (done.length ? ' · dernière le ' + dd(isoD(done[0])) : '') + (next.length ? ' · prévues : ' + next.length : '') + (lh.length ? ' · lieu habituel : ' + lh[0] : '')];
+    if(done.length){
+      var first = isoD(done[done.length - 1]), wk = Math.max(1, (new Date(isoD(done[0])) - new Date(first)) / 6048e5);
+      o.push('Suivi depuis le ' + dd(first) + ' · environ ' + (Math.round(done.length / wk * 10) / 10).toString().replace('.', ',') + ' séance(s) par semaine');
+      o.push('', 'Dernières séances faites (de la plus récente à la plus ancienne) :');
+      done.slice(0, 8).forEach(function(s){ o.push(line(s)); });
+    }
+    if(next.length){ o.push('', 'Séances déjà prévues :'); next.slice(0, 4).forEach(function(s){ o.push(line(s)); }); }
+    if(c.recs && c.recs.length){
+      var g = {}, ord = [];
+      c.recs.forEach(function(r){ var k = r.m + '|' + nz(r.n); if(!g[k]){ g[k] = {n:r.n, m:r.m, all:[]}; ord.push(g[k]); } g[k].all.push(r); });
+      o.push('', 'Records (meilleur résultat, dernier, évolution) :');
+      ord.forEach(function(x){
+        x.all.sort(function(a, b){ return a.d - b.d; });
+        var best = x.all.reduce(function(a, r){ return r.v > a.v ? r : a; }, x.all[0]), last = x.all[x.all.length - 1], fst = x.all[0];
+        var dl = function(t){ var z = new Date(t); return ('0' + z.getDate()).slice(-2) + '/' + ('0' + (z.getMonth() + 1)).slice(-2) + '/' + z.getFullYear(); };
+        var ev = x.all.length > 1 && fst.v ? ' · ' + (best.v >= fst.v ? '+' : '') + Math.round((best.v - fst.v) / fst.v * 100) + ' % depuis le ' + dl(fst.d) : '';
+        o.push('- ' + anon(x.n) + ' (' + (x.m === 't' ? 'temps max' : 'répétitions max') + ') : meilleur ' + recFmt(best.v, x.m) + ' le ' + dl(best.d) + (last !== best ? ' · dernier ' + recFmt(last.v, x.m) + ' le ' + dl(last.d) : '') + ' · ' + x.all.length + ' essai' + (x.all.length > 1 ? 's' : '') + ev);
+      });
+    }
+    o.push('', 'Merci de préparer la séance en tenant compte de cet historique, puis de me donner le lien d’import pour l’appli (type « coaching »).');
+    return o.join('\n');
+  }
+  function claudeSheet(c){
+    var txt = claudeSummary(c);
+    var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'clClaudeDlg';
+    w.innerHTML = '<div class="ec-dialog cl-claude" role="dialog" aria-modal="true" aria-label="Résumé pour Claude"><p class="ec-dialog-msg">Résumé pour Claude</p>'
+      + '<p class="cp-note">Anonyme : « Client A », sans prénom, contact, note libre ni donnée santé. Si une gêne doit être prise en compte, ajoute-la toi-même dans Claude, avec tes mots.</p>'
+      + '<textarea class="ec-dialog-input" rows="12" readonly>' + esc(txt) + '</textarea>'
+      + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok">Copier</button></div></div>';
+    document.body.appendChild(w);
+    w.addEventListener('click', function(e){
+      if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); return; }
+      if(e.target.closest('.ec-dialog-ok')){
+        var done = function(){ toast('Résumé copié : colle-le dans Claude'); w.remove(); };
+        var fb = function(){ var ta = w.querySelector('textarea'); ta.removeAttribute('readonly'); ta.select(); try{ document.execCommand('copy'); }catch(x){} done(); };
+        try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb(); }catch(x){ fb(); }
+      }
+    });
+  }
+  window.ecClaudeSummary = function(cid){ var c = clientById(cid); return c ? claudeSummary(c) : ''; };
   // Fiche client : records (meilleur résultat par exercice, chrono ou répétitions)
   function recsHtml(c){
     if(!c.recs || !c.recs.length) return '<div class="cl-card cl-recs cl-recs0"><h4>' + IC('trophy') + 'Records<span class="cl-rech"><button type="button" class="cl-reca" data-a="recadd">' + IC('plus') + 'Ajouter</button></span></h4><p class="cl-recs-e">Aucun record pour l’instant. Ils s’ajoutent pendant la séance (« record rép. » ou « record temps ») ou à la main.</p></div>';
@@ -24187,7 +24250,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
   function renderClient(c){
     var l = lastSess(c), list = c.s.slice().reverse(), shown = list.slice(0, V.more);
     var h = '<div class="cl-head"><button type="button" class="cl-back" data-a="back" aria-label="Retour">' + IC('back') + '</button><span><h3>' + esc(c.nom) + '</h3><small>' + c.s.length + ' séance' + (c.s.length > 1 ? 's' : '') + (l ? ' · dernière : ' + esc(dShort(l)) : '') + '</small></span><button type="button" class="cl-btn ghost" data-a="cmenu" aria-label="Options du client">' + IC('more') + '</button></div>'
-      + '<div class="cl-grid2" style="margin:0 0 12px"><button type="button" class="cl-btn go" data-a="new" style="grid-column:1 / -1">' + IC('plus') + 'Nouvelle séance</button></div>';
+      + '<div class="cl-grid2" style="margin:0 0 12px"><button type="button" class="cl-btn go" data-a="new">' + IC('plus') + 'Nouvelle séance</button><button type="button" class="cl-btn ghost" data-a="claude" aria-label="Copier le résumé pour Claude"><span class="cl-ia" aria-hidden="true" style="margin-right:8px"></span>Copier</button></div>';
     h += clientBilan(c) + recsHtml(c);
     h += shown.length ? shown.map(function(s){ return sessHtml(c, s); }).join('') : '<div class="cl-card cl-empty"><b>📝</b>Pas encore de séance pour ' + esc(c.nom) + '.</div>';
     if(list.length > shown.length) h += '<button type="button" class="cl-btn ghost cl-more" data-a="more">Voir les séances plus anciennes (' + (list.length - shown.length) + ')</button>';
@@ -24242,6 +24305,7 @@ ICP.trophy = '<path d="M8 21h8M12 16.5V21M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M1
     if(a === 'export') return doExport();
     if(a === 'scan') return scanQR();
     if(a === 'sync'){ SY.run(); return; }
+    if(a === 'claude' && c){ claudeSheet(c); return; }
     if(a === 'recadd' && c){ recAddSheet(c); return; }
     if(a === 'recvis' && c){ var rld = recLastDay(c); if(rld) recVisOpen(recVisObj(c, rld[0], rld[1])); return; }
     if(a === 'recdel' && c && c.recs){
@@ -29407,6 +29471,7 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 </script>
 
 <style id="ec-imp-css">
+  .cl-claude{max-width:560px; width:calc(100vw - 32px);} .cl-claude textarea{font-size:.8rem; font-family:ui-monospace, Menlo, monospace; line-height:1.35; white-space:pre-wrap;}
   .imp-box{max-width:520px; width:calc(100vw - 32px);}
   .imp-box textarea{font-size:.85rem; font-family:ui-monospace, Menlo, monospace; word-break:break-all;}
   .imp-list{display:flex; flex-direction:column; gap:8px; margin:10px 0 4px; max-height:42vh; overflow:auto;}
