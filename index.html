@@ -1704,19 +1704,57 @@
       return 'https://appli.ethikcoach.fr/?l=' + id;
     }catch(e){ return u; }
   }
-  var EC_COURT_BUSY = false;
+  var EC_COURT_BUSY = false, EC_COURT_TRY = 0, EC_COURT_T = null, EC_COURT_W = [];
+  function ecShortQ(){ try{ return JSON.parse(localStorage.getItem(EC_COURT_K) || '{}') || {}; }catch(e){ return {}; } }
+  function ecShortPending(){ var q = ecShortQ(); return Object.keys(q).filter(function(id){ return typeof q[id] === 'string'; }); }
+  // Prévient ceux qui attendent (« Tout copier ») : tous leurs liens sont-ils enregistrés ?
+  function ecShortNotify(final){
+    var q = ecShortQ();
+    EC_COURT_W = EC_COURT_W.filter(function(w){
+      var ok = w.ids.every(function(id){ return q[id] === 1; });
+      if(ok){ clearTimeout(w.t); w.res(true); return false; }
+      if(final && !ecShortPending().length){ clearTimeout(w.t); w.res(false); return false; }
+      return true;
+    });
+  }
   function ecShortFlush(){
-    if(EC_COURT_BUSY) return; var q = {}; try{ q = JSON.parse(localStorage.getItem(EC_COURT_K) || '{}') || {}; }catch(e){}
+    if(EC_COURT_BUSY) return; clearTimeout(EC_COURT_T); EC_COURT_T = null;
+    var q = ecShortQ();
     var l = Object.keys(q).filter(function(id){ return typeof q[id] === 'string'; }).slice(0, 20).map(function(id){ return {id:id, h:q[id]}; });
-    var k = ecShortKey(); if(!l.length || !k) return;
+    var k = ecShortKey(); if(!l.length || !k){ ecShortNotify(true); return; }
     EC_COURT_BUSY = true;
+    var progress = false;
     fetch(EC_SUB_API + '/court/creer', {method:'POST', cache:'no-store', headers:{'content-type':'application/json'}, body:JSON.stringify({k:k, l:l})})
       .then(function(r){ return r.json(); }).then(function(j){
-        if(j && j.ok && j.ids){ var q2 = {}; try{ q2 = JSON.parse(localStorage.getItem(EC_COURT_K) || '{}') || {}; }catch(e){}
-          j.ids.forEach(function(id){ q2[id] = 1; }); var ks = Object.keys(q2); if(ks.length > 300) ks.slice(0, ks.length - 300).forEach(function(id){ if(q2[id] === 1) delete q2[id]; });
+        if(j && j.ok && j.ids){ var q2 = ecShortQ(), sent = {};
+          l.forEach(function(x){ sent[x.id] = 1; });
+          j.ids.forEach(function(id){ if(sent[id] && q2[id] !== 1) progress = true; q2[id] = 1; }); var ks = Object.keys(q2); if(ks.length > 300) ks.slice(0, ks.length - 300).forEach(function(id){ if(q2[id] === 1) delete q2[id]; });
           try{ localStorage.setItem(EC_COURT_K, JSON.stringify(q2)); }catch(e){} }
-      }).catch(function(){}).then(function(){ EC_COURT_BUSY = false; });
+      }).catch(function(){}).then(function(){
+        EC_COURT_BUSY = false;
+        ecShortNotify(false);
+        if(!ecShortPending().length){ EC_COURT_TRY = 0; return; }
+        // Il reste des liens en attente : on continue tout de suite si l'envoi a avancé,
+        // sinon on réessaie un peu plus tard (réseau coupé, serveur occupé)
+        if(progress){ EC_COURT_TRY = 0; ecShortFlush(); return; }
+        if(++EC_COURT_TRY <= 6) EC_COURT_T = setTimeout(ecShortFlush, Math.min(30000, 1500 * Math.pow(2, EC_COURT_TRY - 1)));
+        else { EC_COURT_TRY = 0; ecShortNotify(true); }
+      });
   }
+  // Attend que ces liens courts soient enregistrés sur le serveur (true), ou abandonne après « ms » (false)
+  function ecShortWait(ids, ms){
+    ids = (ids || []).filter(Boolean);
+    return new Promise(function(res){
+      var q = ecShortQ();
+      if(ids.every(function(id){ return q[id] === 1; })){ res(true); return; }
+      var w = {ids:ids, res:res}; w.t = setTimeout(function(){ EC_COURT_W = EC_COURT_W.filter(function(x){ return x !== w; }); res(false); }, ms || 20000);
+      EC_COURT_W.push(w);
+      EC_COURT_TRY = 0; ecShortFlush();
+    });
+  }
+  function ecShortId(u){ var m = /[?&]l=([a-z0-9]{10})\b/.exec(String(u || '')); return m ? m[1] : ''; }
+  window.ecShortWait = ecShortWait; window.ecShortId = ecShortId; window.ecShortFlush = ecShortFlush;
+  try{ window.addEventListener('online', function(){ EC_COURT_TRY = 0; ecShortFlush(); }); }catch(e){}
   window.ecShort = ecShort;
   window.addEventListener('online', ecShortFlush); setTimeout(ecShortFlush, 6000);
   // o = {name, intro, extra, how, link, after, outro, sign}
@@ -9160,10 +9198,10 @@
       if(cmv) pl.cm = cmv;
       var pp = b64urlEncode(JSON.stringify(pl)), tail = k === '__guest' ? ecGuestTail(pp) : '';
       if(k === '__guest' && !tail){ var none = []; none.nokey = true; return none; }
-      var url = base + '#p=' + pp + tail;
+      var url = base + '#p=' + pp + tail, longUrl = url;
       try{ if(typeof ecShort === 'function') url = ecShort(url); }catch(e){}
       var tpl = templateFor(w, sl);
-      out.push({w:w, s:sl, lab:'Semaine ' + (w + 1) + ' · Séance ' + SLOT_LETTERS[sl], ti:(tpl && tpl.title) ? String(tpl.title).replace(/<[^>]*>/g, '') : (tpl ? ZONE_LABEL[tpl.zone] + ' · ' + THEME_LABEL[tpl.theme] : ''), url:url});
+      out.push({w:w, s:sl, lab:'Semaine ' + (w + 1) + ' · Séance ' + SLOT_LETTERS[sl], ti:(tpl && tpl.title) ? String(tpl.title).replace(/<[^>]*>/g, '') : (tpl ? ZONE_LABEL[tpl.zone] + ' · ' + THEME_LABEL[tpl.theme] : ''), url:url, long:longUrl, sid:(window.ecShortId ? window.ecShortId(url) : '')});
     }
     return out;
   };
@@ -29630,17 +29668,52 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
     }
     if(!L.length) return;
     var title = (window.ecProgTitle ? window.ecProgTitle() : 'Programme');
-    var all = L.map(function(x){ return x.lab + (x.ti ? ' — ' + x.ti : '') + '\n' + x.url; }).join('\n\n');
+    function block(useLong){ return L.map(function(x){ return x.lab + (x.ti ? ' — ' + x.ti : '') + '\n' + (useLong ? x.long : x.url); }).join('\n\n'); }
+    var ids = L.map(function(x){ return x.sid; }).filter(Boolean);
+    function waitIds(list){ return list.length && window.ecShortWait ? window.ecShortWait(list, 20000) : Promise.resolve(true); }
+    // Copie qui attend l'enregistrement des liens courts. Avec ClipboardItem, la copie garde le geste du doigt même après l'attente (iPhone, iPad).
+    function copyAfter(list, getText, okMsg, btn, label){
+      btn.disabled = true; btn.textContent = 'Enregistrement des liens…';
+      var done = function(ok){ btn.disabled = false; btn.textContent = ok ? 'Copié ✓' : label; };
+      var p = waitIds(list);
+      var fail = function(){ done(false); showFail(list); };
+      try{
+        if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+          var blob = p.then(function(ok){ if(!ok) throw new Error('court'); return new Blob([getText(false)], {type:'text/plain'}); });
+          navigator.clipboard.write([new ClipboardItem({'text/plain':blob})]).then(function(){ done(true); try{ window.ecToast && window.ecToast(okMsg); }catch(e){} }, function(){
+            p.then(function(ok){ if(!ok) return fail(); copy(getText(false), okMsg); done(true); });
+          });
+          return;
+        }
+      }catch(e){}
+      p.then(function(ok){ if(!ok) return fail(); copy(getText(false), okMsg); done(true); });
+    }
+    function showFail(list){
+      var st = w.querySelector('.ido-st'); if(!st) return;
+      st.hidden = false;
+      st.innerHTML = 'Les liens courts ne sont pas encore enregistrés sur le serveur (réseau ?). Rien n’a été copié. Réessaie dans un instant, ou <button type="button" class="ido-long">copie les liens longs</button> (ils marchent aussi, mais prennent plus de place).';
+    }
+    function status(){
+      var st = w.querySelector('.ido-ok'); if(!st || !ids.length) return;
+      var q = {}; try{ q = JSON.parse(localStorage.getItem('ec_coach_court') || '{}') || {}; }catch(e){}
+      var n = ids.filter(function(id){ return q[id] === 1; }).length;
+      st.textContent = n === ids.length ? 'Liens courts enregistrés (' + n + '/' + ids.length + ').' : 'Enregistrement des liens courts : ' + n + '/' + ids.length + '…';
+      if(n < ids.length && document.body.contains(w)) setTimeout(status, 800);
+    }
     var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'ecIdoDlg';
     w.innerHTML = '<div class="ec-dialog ido-box" role="dialog" aria-modal="true" aria-label="Liens séance par séance"><p class="ec-dialog-msg">' + E(title) + ' · une séance par lien</p>'
       + '<p class="cp-note">' + (L.mode === 'guest' ? '<b>Liens « Séance seule », signés :</b> ils s’ouvrent sans abonnement ni code.' : L.mode === 'acces' ? '<b>Liens pour ' + E(L.who) + '</b>, avec son accès.' : '<b>Liens pour ' + E(L.who) + '</b> : il les ouvre avec son code.') + ' Colle chaque lien dans la séance IDO du jour (description). L’athlète touche le lien : l’appli ouvre directement la bonne séance, et sa progression dans le programme est gardée. Pour d’autres liens, change « Pour qui ? ».</p>'
+      + '<p class="cp-note ido-ok"></p><p class="cp-note ido-st" hidden style="color:var(--warn, #B3261E)"></p>'
       + '<div class="ido-list">' + L.map(function(x, i){ return '<div class="ido-row"><b>' + E(x.lab) + (x.ti ? ' · ' + E(x.ti) : '') + '</b><small>' + E(x.url.length > 80 ? x.url.slice(0, 80) + '…' : x.url) + '</small><button type="button" data-i="' + i + '">Copier</button></div>'; }).join('') + '</div>'
       + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok">Tout copier</button></div></div>';
     document.body.appendChild(w);
+    if(ids.length && window.ecShortFlush) window.ecShortFlush();
+    status();
     w.addEventListener('click', function(e){
       if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); return; }
-      var r = e.target.closest('[data-i]'); if(r){ var x = L[+r.getAttribute('data-i')]; copy(x.url, 'Lien copié : ' + x.lab); r.textContent = 'Copié ✓'; return; }
-      if(e.target.closest('.ec-dialog-ok')){ copy(all, 'Les ' + L.length + ' liens sont copiés'); e.target.textContent = 'Copiés ✓'; }
+      if(e.target.closest('.ido-long')){ copy(block(true), 'Les ' + L.length + ' liens longs sont copiés'); w.querySelector('.ido-st').textContent = 'Liens longs copiés.'; return; }
+      var r = e.target.closest('[data-i]'); if(r){ var x = L[+r.getAttribute('data-i')]; copyAfter(x.sid ? [x.sid] : [], function(){ return x.url; }, 'Lien copié : ' + x.lab, r, 'Copier'); return; }
+      var ok = e.target.closest('.ec-dialog-ok'); if(ok){ copyAfter(ids, block, 'Les ' + L.length + ' liens sont copiés', ok, 'Tout copier'); }
     });
   });
 })();
