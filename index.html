@@ -29599,22 +29599,31 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
       + '<div class="net"><b>' + (D.frais ? eur(T.net) : eur(T.encaisse - T.rembourse)) + '</b><small>' + (D.frais ? 'net reçu (après frais Stripe ' + eur(T.frais) + ' et remboursements)' : 'après remboursements (frais Stripe non lus)') + '</small></div>'
       + '<div class="' + (T.echecs ? 'bad' : '') + '"><b>' + (T.echecs || 0) + '</b><small>paiement' + (T.echecs > 1 ? 's refusés' : ' refusé') + (T.rembourse ? ' · ' + eur(T.rembourse) + ' remboursé' : '') + '</small></div>'
       + '<div><b>' + eur(T.aVenir) + '</b><small>à venir ce mois-ci (' + V.length + ' prélèvement' + (V.length > 1 ? 's' : '') + ')</small></div></div>';
-    var n = {tous:P.length, paye:0, echoue:0, rembourse:0, avenir:V.length};
+    var R = D.resil || [];
+    var n = {tous:P.length, paye:0, echoue:0, rembourse:0, avenir:V.length, resil:R.length};
     P.forEach(function(p){ if(p.statut === 'paye') n.paye++; else if(p.statut === 'echoue' || p.statut === 'litige') n.echoue++; else if(p.statut === 'rembourse' || p.statut === 'partiel') n.rembourse++; });
-    var fl = '<div class="py-f" role="group" aria-label="Filtrer">' + [['tous', 'Tous'], ['paye', 'Payés'], ['echoue', 'Échecs'], ['rembourse', 'Remboursés'], ['avenir', 'À venir']].map(function(f){ return '<button type="button" data-pyf="' + f[0] + '" class="' + (F === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + n[f[0]] + '</button>'; }).join('') + '</div>';
+    var fl = '<div class="py-f" role="group" aria-label="Filtrer">' + [['tous', 'Tous'], ['paye', 'Payés'], ['echoue', 'Échecs'], ['rembourse', 'Remboursés'], ['avenir', 'À venir']].concat(D.resil ? [['resil', 'Résiliations']] : []).map(function(f){ return '<button type="button" data-pyf="' + f[0] + '" class="' + (F === f[0] ? 'on' : '') + '">' + f[1] + ' · ' + n[f[0]] + '</button>'; }).join('') + '</div>';
     var rows;
-    if(F === 'avenir'){
+    if(F === 'resil'){
+      rows = R.map(function(r){
+        var why = r.raison ? '<b class="py-why">' + esc(r.raison.charAt(0).toUpperCase() + r.raison.slice(1)) + '</b>' : '<span class="py-nowhy">' + (r.mail ? 'Raison pas encore donnée' : 'Pas de raison') + '</span>';
+        return '<tr class="py-rs"><td class="d">' + jr(r.d) + '</td><td class="n"><b>' + esc(r.nom || r.email || 'Abonné') + '</b><small>' + (r.essai ? 'Essai gratuit' : esc(r.formule ? 'Abonnement ' + r.formule : 'Abonnement')) + (r.fin ? ' · ' + (r.termine ? 'terminé le ' : 'accès jusqu’au ') + jr(r.fin) : '') + '</small>'
+          + '<small class="py-wl">' + why + (r.commentaire ? ' « ' + esc(r.commentaire) + ' »' : '') + (r.src === 'stripe' ? ' · donnée dans Stripe' : '') + '</small></td>'
+          + '<td class="m"></td><td class="s"><span class="py-st ' + (r.termine ? 'echoue' : 'avenir') + '">' + (r.termine ? 'Terminé' : 'En cours') + '</span></td></tr>';
+      });
+    } else if(F === 'avenir'){
       rows = V.map(function(v){ return '<tr><td class="d">' + jr(v.d) + '</td><td class="n"><b>' + esc(v.nom || v.email || 'Abonné') + '</b><small>' + esc(v.formule ? 'Abonnement ' + v.formule : 'Abonnement') + (v.essai ? ' · 1er paiement après l’essai' : v.offert ? ' · après mois offert' : '') + (v.retard ? ' · en retard' : '') + '</small></td><td class="m">' + eur(v.montant) + '<small>prévu</small></td><td class="s"><span class="py-st avenir">À venir</span></td></tr>'; });
     } else {
       rows = P.filter(function(p){ return F === 'tous' || (F === 'paye' && p.statut === 'paye') || (F === 'echoue' && (p.statut === 'echoue' || p.statut === 'litige')) || (F === 'rembourse' && (p.statut === 'rembourse' || p.statut === 'partiel')); })
         .map(function(p){ return '<tr data-l="' + esc(p.lien) + '" title="Ouvrir dans Stripe"><td class="d">' + jr(p.d) + '</td><td class="n"><b>' + esc(p.nom || p.email || 'Client') + '</b><small>' + esc(TY[p.type] || 'Paiement') + (p.formule ? ' · ' + esc(p.formule) : '') + (p.nom && p.email ? ' · ' + esc(p.email) : '') + '</small>' + (p.motif ? '<span class="py-motif">' + esc(p.motif) + '</span>' : '') + '</td>'
           + '<td class="m">' + (p.statut === 'rembourse' ? '<s>' + eur(p.montant) + '</s>' : eur(p.montant)) + (p.rembourse && p.statut !== 'rembourse' ? '<small>−' + eur(p.rembourse) + ' remb.</small>' : p.frais != null && p.statut === 'paye' ? '<small>net ' + eur(p.net) + '</small>' : '') + '</td><td class="s"><span class="py-st ' + p.statut + '">' + (ST[p.statut] || p.statut) + '</span></td></tr>'; });
     }
-    var tab = rows.length ? '<table class="py-t"><thead><tr><th>Date</th><th>Client</th><th style="text-align:right">Montant</th><th style="text-align:right">Statut</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
-      : '<p class="py-empty">' + (F === 'avenir' ? 'Aucun prélèvement prévu d’ici la fin du mois.' : F === 'tous' ? 'Aucun paiement ce mois-ci.' : 'Rien dans cette catégorie ce mois-ci.') + '</p>';
+    var rattr = F === 'resil' ? '<div class="py-rat"><button type="button" class="cl-btn ghost" data-py="rattr">Rattraper les résiliations de ' + esc(moisTxt(M)) + '</button><small>Pour les résiliations faites avant cette mise à jour : alerte manquée et e-mail pour connaître la raison. Tu vois la liste avant d’envoyer.</small></div>' : '';
+    var tab = rattr + (rows.length ? '<table class="py-t"><thead><tr><th>Date</th><th>Client</th><th style="text-align:right">Montant</th><th style="text-align:right">Statut</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+      : '<p class="py-empty">' + (F === 'resil' ? 'Aucune résiliation ce mois-ci.' : F === 'avenir' ? 'Aucun prélèvement prévu d’ici la fin du mois.' : F === 'tous' ? 'Aucun paiement ce mois-ci.' : 'Rien dans cette catégorie ce mois-ci.') + '</p>');
     var notes = (D.plus ? '<p class="py-note">Plus de 500 paiements ce mois-ci : seuls les 500 plus récents sont affichés.</p>' : '') + (!D.frais ? '<p class="py-note">Frais Stripe non affichés : pour les voir, donne à la clé restreinte du worker le droit « Balance » en lecture dans Stripe.</p>' : '');
     pane.innerHTML = '<div class="ct-card">' + head(D) + kpi + fl + tab + notes
-      + '<div class="py-foot"><span>Touche une ligne pour l’ouvrir dans Stripe.</span><span><button type="button" data-py="csv">⬇︎ Export CSV</button> <button type="button" data-py="reload">↻ Actualiser</button></span></div></div>';
+      + '<div class="py-foot"><span>' + (F === 'resil' ? 'Raisons données dans l’e-mail de résiliation ou dans le portail Stripe.' : 'Touche une ligne pour l’ouvrir dans Stripe.') + '</span><span><button type="button" data-py="csv">⬇︎ Export CSV</button> <button type="button" data-py="reload">↻ Actualiser</button></span></div></div>';
   }
   function csv(){
     var D = CACHE[M]; if(!D) return;
@@ -29629,11 +29638,34 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
   pane.addEventListener('click', function(e){
     var b = e.target.closest('[data-py]');
     if(b){ var k = b.getAttribute('data-py');
-      if(k === 'prev'){ M = moisDecale(M, -1); load(); } else if(k === 'next'){ if(M < moisCourant()){ M = moisDecale(M, 1); load(); } } else if(k === 'reload') load(true); else if(k === 'csv') csv();
+      if(k === 'prev'){ M = moisDecale(M, -1); load(); } else if(k === 'next'){ if(M < moisCourant()){ M = moisDecale(M, 1); load(); } } else if(k === 'reload') load(true); else if(k === 'csv') csv(); else if(k === 'rattr') rattraper();
       return; }
     var f = e.target.closest('[data-pyf]'); if(f){ F = f.getAttribute('data-pyf'); paint(); return; }
     var r = e.target.closest('tr[data-l]'); if(r){ var u = r.getAttribute('data-l'); if(/^https:\/\/dashboard\.stripe\.com\//.test(u)) window.open(u, '_blank', 'noopener'); }
   });
+  // Résiliations faites avant la mise à jour du worker : aperçu, puis envoi des e-mails sur confirmation
+  function rattraper(){
+    var c = code(); if(!c) return; var m0 = M;
+    var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'pyRatDlg';
+    w.innerHTML = '<div class="ec-dialog py-ratbox" role="dialog" aria-modal="true" aria-label="Rattraper les résiliations"><p class="ec-dialog-msg">Résiliations de ' + esc(moisTxt(m0)) + '</p><div class="py-ratl"><p class="py-empty">Recherche chez Stripe…</p></div><div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok" disabled>Envoyer</button></div></div>';
+    document.body.appendChild(w);
+    var box = w.querySelector('.py-ratl'), ok = w.querySelector('.ec-dialog-ok'), N = 0;
+    var LAB = {'mail-resil':'E-mail « résiliation enregistrée » + question', 'mail-question':'E-mail « petite question » (abonnement déjà terminé)', 'raison':'Raison déjà donnée : rien à envoyer', 'deja':'E-mail déjà envoyé', 'sans-email':'Pas d’e-mail connu'};
+    function post(env){ return fetch(API + '/coach/resiliations/rattraper', {method:'POST', cache:'no-store', headers:{authorization:'Bearer ' + c, 'content-type':'application/json'}, body:JSON.stringify({mois:m0, envoyer:env})}).then(function(r){ return r.json().then(function(j){ j._s = r.status; return j; }); }); }
+    function show(j, fait){
+      if(!j || !j.ok){ box.innerHTML = '<p class="py-empty">' + (j && j._s === 404 ? 'Le worker n’a pas encore cette fonction : déploie la nouvelle version sur Cloudflare.' : 'Le serveur ne répond pas (' + esc((j && j.raison) || 'erreur') + ').') + '</p>'; ok.disabled = true; return; }
+      var L = j.liste || []; N = L.filter(function(x){ return !fait && (x.action === 'mail-resil' || x.action === 'mail-question'); }).length;
+      box.innerHTML = !L.length ? '<p class="py-empty">Aucune résiliation trouvée pour ce mois.</p>'
+        : (fait ? '<p class="cp-note"><b>' + j.envoyes + ' e-mail' + (j.envoyes > 1 ? 's' : '') + ' envoyé' + (j.envoyes > 1 ? 's' : '') + '.</b> Les réponses arriveront dans tes alertes et dans cet onglet.</p>' : '<p class="cp-note">Rien n’est envoyé tant que tu n’as pas touché « Envoyer ». Chaque personne reçoit au plus un e-mail.</p>')
+          + L.map(function(x){ return '<div class="py-rati"><b>' + esc(x.nom || x.email || 'Abonné') + '</b><small>Résilié le ' + jr(x.d) + (x.essai ? ' · essai' : '') + (x.fin ? ' · ' + (x.termine ? 'terminé le ' : 'accès jusqu’au ') + jr(x.fin) : '') + (x.raison ? ' · ' + esc(x.raison) : '') + '</small><span class="' + (x.envoye ? 'ok' : (x.action === 'mail-resil' || x.action === 'mail-question') && !fait ? 'go' : '') + '">' + (x.envoye ? 'Envoyé' : esc(LAB[x.action] || x.action)) + '</span></div>'; }).join('');
+      ok.disabled = !N; ok.textContent = N ? 'Envoyer ' + N + ' e-mail' + (N > 1 ? 's' : '') : (fait ? 'Terminé' : 'Rien à envoyer');
+    }
+    post(false).then(function(j){ show(j, false); }, function(){ show({ok:false, raison:'réseau'}, false); });
+    w.addEventListener('click', function(e){
+      if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); if(CACHE[m0]) delete CACHE[m0]; if(M === m0) load(true); return; }
+      if(e.target.closest('.ec-dialog-ok') && N && !ok.disabled){ ok.disabled = true; ok.textContent = 'Envoi…'; post(true).then(function(j){ show(j, true); }, function(){ show({ok:false, raison:'réseau'}, false); }); }
+    });
+  }
   window.ecPayRender = function(){ load(false); };
   // Sous-onglets « Paiements | Utilisation de l'appli » (dans la barre collée en haut, comme Coaching)
   var SUB = 'pay'; try{ SUB = localStorage.getItem('ec_coach_stsub') === 'use' ? 'use' : 'pay'; }catch(e){}
@@ -29799,6 +29831,10 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 </script>
 
 <style id="ec-tocl-css">
+  .py-rat{display:flex; flex-direction:column; gap:4px; margin:4px 0 12px;} .py-rat small{color:var(--stone, #6b6b6b); font-size:.8rem;}
+  .py-ratbox{max-width:560px; width:calc(100vw - 32px);} .py-ratl{display:flex; flex-direction:column; gap:8px; max-height:56vh; overflow:auto; margin:6px 0;}
+  .py-rati{display:grid; grid-template-columns:1fr; gap:2px; padding:10px 12px; border-radius:14px; background:var(--chip, #F3F1EA);} .py-rati small{color:var(--stone, #6b6b6b); font-size:.8rem;} .py-rati span{font-size:.8rem; font-weight:700; color:var(--stone, #6b6b6b);} .py-rati span.go{color:#1F4030;} .py-rati span.ok{color:#2E7D4F;}
+  .py-wl{display:block; margin-top:3px; white-space:normal;} .py-why{color:var(--warn, #B3261E);} .py-nowhy{font-style:italic;}
   .sub-actions:has(#toClientBtn){grid-template-columns:repeat(6, minmax(0,1fr));}
   @media (max-width:560px){ .sub-actions:has(#toClientBtn){grid-template-columns:repeat(3, minmax(0,1fr));} }
   .ccl-bt{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
