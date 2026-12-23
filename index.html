@@ -1832,7 +1832,16 @@
     else if(hit){ try{ localStorage.setItem('ec_access', key.trim().toLowerCase()); }catch(e){} }
     else { hit = ecFindKey(stored); key = hit ? stored : null; }
     EC_KEY = hit ? key : null;
-    if(hit && hit.blocked){
+    // Lien signé « Séance seule » : il ouvre toujours la séance, même si cet appareil garde un accès
+    // expiré, suspendu, non reconnu ou en attente de vérification. L'accès gardé n'est pas effacé.
+    var guestLink = EC_LOCK_ON && (EC_GUEST || (EC_LIEN_PENDING && EC_LIEN_PENDING.t === 's'));
+    var validHit = !!hit && !hit.blocked && !(ecDaysLeft(hit) !== null && ecDaysLeft(hit) < 0);
+    if(guestLink && !validHit){
+      window.__ecGuestLink = true;
+      EC_KEY = null; EC_SUB_PENDING = null; EC_BLOCKED = null; EC_EXPIRED = null;
+      if(EC_GUEST) document.documentElement.classList.add('ec-guest');
+      else document.documentElement.classList.add('ec-locked', 'ec-subcheck');   // « Ouverture de ta séance… » le temps de vérifier le lien
+    } else if(hit && hit.blocked){
       // Accès suspendu par le coach : la clé reste en mémoire pour qu'un déblocage fonctionne sans la ressaisir
       EC_BLOCKED = hit; hit = null;
       if(EC_LOCK_ON) document.documentElement.classList.add('ec-locked');
@@ -18498,7 +18507,9 @@
     inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') trySub(e); }, true);
 
     function save(k, r){ try{ localStorage.setItem('ec_sub', JSON.stringify({k:k, ok:!!r.ok, at:Date.now(), statut:r.statut || null, fin:r.fin || null, essai:r.essai || null, resilie:!!r.resilie, formule:r.formule || null, prix:r.prix || null, parrain:r.parrain || null, offert:r.offert || null})); }catch(e){} }
-    function showLocked(title, text){
+    function showLocked(title, text, forLink){
+      // Séance seule ouverte par un lien signé : seul un problème sur le lien lui-même peut bloquer l'écran
+      if(window.__ecGuestLink && !forLink) return;
       document.documentElement.classList.remove('ec-subcheck'); document.documentElement.classList.add('ec-locked');
       $('ecLockTitle').textContent = title; $('ecLockText').textContent = text;
       sub.hidden = false; mailBox.hidden = false; if(site) site.style.display = 'none';
@@ -18600,9 +18611,9 @@
         .then(function(r){ return r.json(); })
         .then(function(r){
           if(r && r.ok){ ecLienSave(lid); location.reload(); return; }
-          showLocked('Lien non valide', r && r.raison === 'bloque' ? 'Trop d’essais depuis cette connexion. Réessaie dans une heure.' : (LP.t === 's' ? 'Ce lien de séance n’est pas valide. Demande un nouveau lien à Benoît, ou essaie l’appli complète.' : 'Ce lien du calendrier de l’Avent n’est pas valide. Demande le bon lien à Benoît.'));
+          showLocked('Lien non valide', r && r.raison === 'bloque' ? 'Trop d’essais depuis cette connexion. Réessaie dans une heure.' : (LP.t === 's' ? 'Ce lien de séance n’est pas valide. Demande un nouveau lien à Benoît, ou essaie l’appli complète.' : 'Ce lien du calendrier de l’Avent n’est pas valide. Demande le bon lien à Benoît.'), true);
         })
-        .catch(function(){ showLocked('Connexion nécessaire', 'Connecte-toi à Internet pour ouvrir ce lien la première fois. Ensuite, il marche aussi hors connexion.'); });
+        .catch(function(){ showLocked('Connexion nécessaire', 'Connecte-toi à Internet pour ouvrir ce lien la première fois. Ensuite, il marche aussi hors connexion.', true); });
     }
     // Lien d'abonné pas encore vérifié sur ce téléphone (ou hors connexion depuis plus de 7 jours)
     if(EC_SUB_PENDING && EC_LOCK_ON){
