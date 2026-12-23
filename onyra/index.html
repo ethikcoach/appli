@@ -83,6 +83,8 @@
   /* Accueil */
   .hero { position: relative; overflow: hidden; border-radius: 22px; color: #fff; padding: 22px 20px 120px; margin: 4px 0 14px; background: var(--topo-b) -60px -40px / 520px 520px, linear-gradient(170deg, var(--foret) 0%, var(--foret-2) 60%, #56762a 100%); }
   .hero img { width: 84px; height: 84px; border-radius: 50%; background: var(--carte); box-shadow: 0 0 0 3px rgba(181,202,44,.6); }
+  .prud { background: var(--carte); border: 2px solid #e0a020; border-radius: 14px; padding: 12px 14px; color: var(--texte); text-align: left; }
+  .prud ul { margin: 6px 0 10px; padding-left: 18px; } .prud li { margin: 4px 0; } .prud .btn { margin: 0; }
   .hero img.hero-onyra { width: auto; height: 72px; max-width: 80%; border-radius: 0; background: none; box-shadow: none; }
   .hero h1 { color: #fff; font-size: 36px; margin-top: 14px; }
   .hero p { color: rgba(255,255,255,.82); max-width: 30ch; }
@@ -1074,7 +1076,7 @@
       <div id="aObjR"><label for="aObj">Ton objectif de temps</label><select id="aObj"></select></div>
       <div id="aObjT"><label>Ton objectif</label><div class="choix" id="aObjTrail"></div></div>
       <div id="aObjB"><label for="aBoucles">Ton objectif : combien de boucles ?</label><input id="aBoucles" type="number" inputmode="numeric" min="1" max="24" value="8"></div>
-      <label class="coche" id="aPreL" hidden><input type="checkbox" id="aPre"> <span id="aPreTxt"></span></label>
+      <div id="aPreL" hidden><p class="muted" style="margin:10px 0 4px">Pour ce plan, coche ce qui est vrai pour toi :</p><div id="aPreBox"></div></div>
       <div class="contact-b" id="aContact" hidden></div>
       <div id="aCadeau" hidden>
         <p class="muted" style="margin-top:4px">Le destinataire choisit lui-même sa course et son objectif quand il active son plan (valable un an).</p>
@@ -1089,6 +1091,7 @@
       <input id="aNom" type="text" maxlength="80" placeholder="ex. Trail des Givrés">
       <label for="aDate">Date de la course</label>
       <input id="aDate" type="date">
+      <p class="muted" id="aDateNote" hidden style="margin-top:4px"></p>
       <div class="grille2" id="aDist">
         <div><label for="aKm" id="aKmL">Distance (km)</label><input id="aKm" type="number" inputmode="decimal" step="0.1"></div>
         <div><label for="aDp" id="aDpL">D+ (m)</label><input id="aDp" type="number" inputmode="numeric"></div>
@@ -1162,7 +1165,7 @@
       <div id="qObjT" hidden>
         <label>Ton objectif</label>
         <div class="choix" id="qObjTrail"></div>
-        <label class="coche" id="qPrereqL" hidden><input type="checkbox" id="qPrereq"> J’ai déjà fini un trail d’au moins 20 km ou un semi-marathon</label>
+        <div id="qPrereqL" hidden><p class="muted" style="margin:10px 0 4px">Pour ce plan, coche ce qui est vrai pour toi :</p><div id="qPreBox"></div></div>
       </div>
       <div id="qHx" hidden>
         <label>Ta catégorie</label>
@@ -1728,6 +1731,35 @@ const PC = (() => {
     trail_ultra: { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 450, sl: 300, dp: 0.9, speed: 6.5, q: 1, choc: 3, chocMin: [240, 120] },
                    confirme: { label: 'Confirmé', nb: 5, peak: 540, sl: 360, dp: 1.0, speed: 8, q: 2, choc: 4, chocMin: [270, 150] }, frac: 0.4 },
   };
+  // Exigences des plans trail : prérequis (toutes les cases à cocher), durée de prépa, séances et volume actuels.
+  // sem : prépa conseillée ; semMin : en dessous, plan refusé à l'achat ; seances / volume (min par semaine) : en dessous, avertissement
+  const EXIG = {
+    trail_court: { sem: 8, semMin: 0, seances: 3, volume: 120 },
+    trail_long:  { sem: 16, semMin: 10, seances: 4, seancesTol: 3, volume: 180,
+      pre: ['J’ai fini un trail d’au moins 30 km ou un marathon dans les 2 dernières années', 'Je cours régulièrement depuis au moins 2 ans'] },
+    trail_ultra: { sem: 20, semMin: 12, seances: 4, seancesConf: 5, volume: 240,
+      pre: ['J’ai fini un trail d’au moins 50 km avec 2 000 m D+ ou plus dans les 2 dernières années', 'Je cours régulièrement depuis au moins 3 ans'],
+      pre100: ['J’ai fini un ultra d’au moins 80 km dans les 2 dernières années', 'Je cours régulièrement depuis au moins 3 ans', 'J’ai déjà couru une nuit complète (en course ou à l’entraînement)'] },
+  };
+  const prerequis = (type, km) => { const e = EXIG[type]; if (!e || !e.pre) return []; return type === 'trail_ultra' && +km >= 140 ? e.pre100 : e.pre; };
+  const plusCourt = { trail_long: 'trail_court', trail_ultra: 'trail_long' };
+  // semaines jusqu'à la course, séances et minutes par semaine → [{ refus|alerte, code, txt }]
+  function verifPrepa(type, o) {
+    const e = EXIG[type], out = []; if (!e) return out;
+    const nom = { trail_court: 'un trail court', trail_long: 'un trail long', trail_ultra: 'un ultra-trail' }[type];
+    if (o.semaines != null) {
+      const s = Math.floor(o.semaines);
+      if (e.semMin && s < e.semMin) out.push({ niv: 'refus', code: 'prepa_courte', txt: `Il reste ${s} semaine${s > 1 ? 's' : ''} : c’est trop court pour préparer ${nom} sans risque (${e.semMin} semaines au minimum, ${e.sem} conseillées).` });
+      else if (s < e.sem) out.push({ niv: 'alerte', code: 'prepa_courte', txt: `Il reste ${s} semaines : c’est court pour ${nom} (${e.sem} semaines conseillées). Ton plan montera en charge prudemment et visera à finir en sécurité.` });
+    }
+    if (o.seances != null) {
+      const conf = o.niveau === 'confirme' && e.seancesConf;
+      if (o.seances < e.seances) out.push({ niv: 'alerte', code: 'seances', txt: `${o.seances} séance${o.seances > 1 ? 's' : ''} par semaine, c’est peu pour ${nom} : ${e.seances} au minimum${e.seancesTol ? ' (3 possible, mais la prépa sera juste)' : ''}.` });
+      else if (conf && o.seances < e.seancesConf) out.push({ niv: 'alerte', code: 'seances', txt: `En confirmé, ${e.seancesConf} séances par semaine sont conseillées pour ${nom}.` });
+    }
+    if (o.minutes != null && o.minutes < e.volume) out.push({ niv: 'alerte', code: 'volume', txt: `Tu cours moins de ${Math.round(e.volume / 60)} h par semaine en ce moment : pour ${nom}, il vaut mieux partir d’au moins ${Math.round(e.volume / 60)} h, sinon la montée en charge sera trop rapide.` });
+    return out;
+  }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
   const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
 
@@ -2468,7 +2500,9 @@ const PC = (() => {
 
     const start = Math.max(90, +answers.weeklyMinutes || 120);
     const peakT = obj ? obj.peak : tn ? tn.peak : R.peakMin;
-    const peak = Math.max(start, Math.min(peakT, start * 1.8));
+    // prépa plus courte que conseillé (trail long, ultra) : montée en charge plus prudente
+    const EX = EXIG[race.type], prudent = !!(EX && EX.semMin && T < EX.sem);
+    const peak = Math.max(start, Math.min(peakT, start * (prudent ? 1.5 : 1.8)));
     let slMax = obj ? obj.sl : tn ? tn.sl : R.slMax;
     if (tn) { const du = dureeTrail(race, answers.level); if (du) slMax = Math.max(60, Math.min(slMax, Math.round(du * TRAIL_NIV[race.type].frac))); }
     const slStart = clamp(Math.round(start * 0.33), 40, slMax);
@@ -2675,6 +2709,7 @@ const PC = (() => {
     return {
       version: 1, race, answers, fcmax, fcrepos, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
       short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: MAXW, waitUntil, healthFlag, weeks, alerts: [],
+      prudence: EXIG[race.type] ? verifPrepa(race.type, { semaines: T, seances: n, minutes: +answers.weeklyMinutes || null, niveau: answers.level }).map(x => x.code) : [],
       objectif: obj ? { id: obj.id, label: obj.label } : BY ? { id: BY.id, label: BY.label } : null, nuit: NUIT ? { boucles: NUIT.boucles, depart: hTxt(NUIT.h0), coucher: hTxt(NUIT.coucher), lever: hTxt(NUIT.lever) } : null, niveauTrail: tn ? tn.label : null, testType: besoinTest ? testType : null,
     };
   }
@@ -4375,7 +4410,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -4577,7 +4612,16 @@ if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', lo
 const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
 let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_decouverte: 3400, trail_court: 4400, trail_long: 6400, trail_ultra: 7900, backyard: 5900 }, PRIX_OK = false;
 // Trail : prérequis par plan, et le bon plan selon la distance (classification française)
-const PREREQ = { trail_long: 'J’ai déjà fini un trail d’au moins 21 km ou un semi-marathon', trail_ultra: 'J’ai déjà fini un trail d’au moins 42 km' };
+// Prérequis (toutes les cases à cocher) : trail long et ultra depuis le générateur, backyard selon l'objectif de boucles
+const prereqListe = (t, km, L) => PC.EXIG[t] ? PC.prerequis(t, km) : t === 'backyard' && L >= 19 ? [PRE_24H] : t === 'backyard' && L >= 13 ? [PRE_LONG] : [];
+function cases(box, liste) {
+  const cle = liste.join('|'); if (box.dataset.cle === cle) return;
+  box.dataset.cle = cle; box.innerHTML = liste.map((x, i) => `<label class="coche"><input type="checkbox" data-pre="${i}"> ${esc(x)}</label>`).join('');
+}
+const toutCoche = box => [...box.querySelectorAll('input[data-pre]')].every(i => i.checked);
+const NOM_PLAN = { trail_court: 'trail court', trail_long: 'trail long', trail_ultra: 'ultra-trail' };
+const PLUS_COURT_HTML = t => (PC.plusCourt[t] ? `Commence plutôt par un plan ${NOM_PLAN[PC.plusCourt[t]]}, ou ` : 'Tu peux aussi ') + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', '');
+const semAvant = d => d ? Math.ceil((Date.parse(d) - Date.now()) / 864e5) / 7 : null;
 const TRAIL_PAR_KM = km => km < 21 ? 'trail_decouverte' : km < 42 ? 'trail_court' : km < 80 ? 'trail_long' : 'trail_ultra';
 const NIV_TXT = {
   trail_decouverte: 'Débutant : premier trail, tu cours 45 min sans t’arrêter. Intermédiaire : tu as déjà fini un trail ou un 10 km. Confirmé : tu as déjà fini cette distance.',
@@ -4678,10 +4722,12 @@ function majAchat(nouveau) {
   }
   const L = +$('aBoucles').value || 0;
   let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') ;
-  const pre = PREREQ[t] ? PREREQ[t] : by && L >= 19 ? PRE_24H : by && L >= 13 ? PRE_LONG : '';
-  $('aPreL').hidden = !pre; $('aPreTxt').textContent = pre;
+  const pre = prereqListe(t, +$('aKm').value, L);
+  $('aPreL').hidden = !pre.length; cases($('aPreBox'), pre);
+  { const v = PC.EXIG[t] && !cad && $('aDate').value ? PC.verifPrepa(t, { semaines: semAvant($('aDate').value) }) : [];
+    $('aDateNote').hidden = !v.length; $('aDateNote').className = v.length && v[0].niv === 'refus' ? 'rem-txt ko' : 'muted'; $('aDateNote').textContent = v.length ? v[0].txt : ''; }
   $('aContact').hidden = !contact; $('aContact').innerHTML = contact ? CONTACT_HTML : '';
-  if (cad) { $('aObjR').hidden = $('aObjT').hidden = $('aObjB').hidden = true; $('aPreL').hidden = true; $('aContact').hidden = true; contact = false; }
+  if (cad) { $('aObjR').hidden = $('aObjT').hidden = $('aObjB').hidden = true; $('aPreL').hidden = true; $('aDateNote').hidden = true; $('aContact').hidden = true; contact = false; }
   $('btnPayer').disabled = contact;
   const pf = prixFinal(t);
   $('aPrix').innerHTML = PRIX[t] ? (REM && pf !== PRIX[t] ? `<s>${euros(PRIX[t])}</s>${pf ? euros(pf) : 'Offert'}` : euros(PRIX[t])) : '';
@@ -4716,6 +4762,8 @@ $('btnRem').onclick = () => appliquerCode();
 $('aRem').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); appliquerCode(); } };
 ['aType', 'aObj'].forEach(i => $(i).onchange = () => { $('aKmNote').hidden = true; majAchat(); });
 // distance saisie hors du plan de trail choisi : on bascule sur le bon plan (km et D+ gardés)
+$('aKm').addEventListener('input', () => { if (PC.EXIG[$('aType').value]) cases($('aPreBox'), prereqListe($('aType').value, +$('aKm').value, 0)); });
+$('aDate').addEventListener('change', () => majAchat());
 $('aKm').addEventListener('change', () => {
   const t = $('aType').value, km = +$('aKm').value;
   if (PART || !PC.TRAIL_NIV[t] || !(km > 0)) return;
@@ -4749,7 +4797,8 @@ $('btnPayer').onclick = async () => {
   const j = (Date.parse($('aDate').value) - Date.now()) / 864e5;
   if (j < 13) return err('La course est trop proche : il faut au moins 2 semaines pour un plan.');
   if (j > 366) return err('La course est dans plus d’un an : reviens un peu plus tard.');
-  if (!$('aPreL').hidden && !$('aPre').checked) return err('Coche la case ci-dessus, ou choisis un objectif plus court. Tu peux aussi ' + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
+  if (!$('aPreL').hidden && !toutCoche($('aPreBox'))) return err('Ce plan demande de cocher toutes les cases ci-dessus. ' + PLUS_COURT_HTML(t));
+  { const v = PC.EXIG[t] ? PC.verifPrepa(t, { semaines: semAvant($('aDate').value) }).filter(x => x.niv === 'refus') : []; if (v.length) return err(v[0].txt + ' ' + PLUS_COURT_HTML(t)); }
   if ((PC.TRAIL_NIV[t]) && !(+$('aKm').value > 0)) return err('Indique la distance de ta course.');
   const gratuit = REM && REM.pct >= 100;
   if (!gratuit && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('aMail').value.trim())) return err('Indique ton e-mail : ton code t’y sera envoyé.');
@@ -4879,7 +4928,7 @@ function openQuestionnaire() {
     document.querySelectorAll('input[name=niv]').forEach(r => r.onchange = majDeb); majDeb();
   }
   const OB = PC.OBJECTIFS[S.race.type], TN = PC.TRAIL_NIV[S.race.type];
-  $('qObjR').hidden = !OB; $('qObjT').hidden = !TN; $('qPrereqL').hidden = !PREREQ[S.race.type]; $('qPrereq').checked = false; if (PREREQ[S.race.type]) $('qPrereqL').lastChild.textContent = ' ' + PREREQ[S.race.type];
+  $('qObjR').hidden = !OB; $('qObjT').hidden = !TN; { const pre = PC.EXIG[S.race.type] ? PC.prerequis(S.race.type, S.race.distance_km) : []; $('qPrereqL').hidden = !pre.length; $('qPreBox').dataset.cle = ''; cases($('qPreBox'), pre); } S.okPrudence = false;
   if (OB) {
     $('qObj').innerHTML = OB.liste.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('') + `<option value="contact">Plus rapide (${esc(OB.contact)})</option>`;
     $('qObj').value = OB.liste[Math.floor(OB.liste.length / 2)].id;
@@ -4942,13 +4991,20 @@ $('btnGenerer').onclick = async () => {
   if (S.race.type === 'backyard' && !(goal >= 1 && goal <= 24)) return ($('errQ').textContent = 'Objectif de boucles attendu entre 1 et 24.');
   if (S.race.type === 'backyard' && goal >= 13 && !$('qByPre').checked) return ($('errQ').innerHTML = `Pour ${goal} boucles, il faut avoir déjà ${goal >= 19 ? 'fini un trail de plus de 60 km, un 100 km ou une backyard d’au moins 12 boucles' : 'fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles'}. Vise moins de boucles cette fois, ou écris à Benoît pour en parler.`);
   if (PC.OBJECTIFS[S.race.type] && $('qObj').value === 'contact') return ($('errQ').innerHTML = CONTACT_HTML);
-  if (PREREQ[S.race.type] && !$('qPrereq').checked) return ($('errQ').innerHTML = (S.race.type === 'trail_ultra' ? 'Le plan ultra-trail demande d’avoir déjà fini un trail d’au moins 42 km. Commence plutôt par un trail long, ou ' : 'Le plan trail long demande d’avoir déjà fini un trail d’au moins 21 km ou un semi-marathon. Commence plutôt par un trail court, ou ') + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
+  if (!$('qPrereqL').hidden && !toutCoche($('qPreBox'))) return ($('errQ').innerHTML = `Le plan ${NOM_PLAN[S.race.type] || ''} demande de cocher toutes les cases ci-dessus. ` + PLUS_COURT_HTML(S.race.type));
+  // durée de prépa, séances et volume : avertissement, le coureur peut continuer (signalé à Benoît)
+  const prud = PC.EXIG[S.race.type] ? PC.verifPrepa(S.race.type, { semaines: semAvant(S.race.date), seances: n, minutes: +$('qVolume').value, niveau: (document.querySelector('input[name=niv]:checked') || {}).value }) : [];
+  if (prud.length && !S.okPrudence) {
+    $('errQ').innerHTML = `<div class="prud"><b>Avant de générer ton plan</b><ul>${prud.map(x => `<li>${esc(x.txt.replace('trop court pour préparer', 'très court pour préparer'))}</li>`).join('')}</ul><button class="btn" type="button" id="btnPrudOk">Je continue quand même</button><p class="muted" style="margin:8px 0 0">Ou ${CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', '')} Benoît est prévenu si tu continues.</p></div>`;
+    $('btnPrudOk').onclick = () => { S.okPrudence = true; $('btnGenerer').click(); };
+    $('errQ').scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+  }
   const answers = {
     firstName: $('qPrenom').value.trim().slice(0, 40), lastName: $('qNomFam').value.trim().slice(0, 60),
     phone: $('qTel').value.trim() || null,
     goalLoops: S.race.type === 'backyard' ? goal : null,
     goal: PC.OBJECTIFS[S.race.type] ? $('qObj').value : null,
-    prereq: PREREQ[S.race.type] ? true : undefined,
+    prereq: $('qPrereqL').hidden ? undefined : true,
     paceRef: ROUTE.includes(S.race.type) && $('qChDist').value && parseTemps($('qChTemps').value) ? { dist: $('qChDist').value, sec: parseTemps($('qChTemps').value) } : null,
     level: document.querySelector('input[name=niv]:checked').value,
     weeklyMinutes: S.race.type === 'debut5k' ? 60 : +$('qVolume').value,

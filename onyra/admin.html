@@ -956,6 +956,35 @@ const PC = (() => {
     trail_ultra: { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 450, sl: 300, dp: 0.9, speed: 6.5, q: 1, choc: 3, chocMin: [240, 120] },
                    confirme: { label: 'Confirmé', nb: 5, peak: 540, sl: 360, dp: 1.0, speed: 8, q: 2, choc: 4, chocMin: [270, 150] }, frac: 0.4 },
   };
+  // Exigences des plans trail : prérequis (toutes les cases à cocher), durée de prépa, séances et volume actuels.
+  // sem : prépa conseillée ; semMin : en dessous, plan refusé à l'achat ; seances / volume (min par semaine) : en dessous, avertissement
+  const EXIG = {
+    trail_court: { sem: 8, semMin: 0, seances: 3, volume: 120 },
+    trail_long:  { sem: 16, semMin: 10, seances: 4, seancesTol: 3, volume: 180,
+      pre: ['J’ai fini un trail d’au moins 30 km ou un marathon dans les 2 dernières années', 'Je cours régulièrement depuis au moins 2 ans'] },
+    trail_ultra: { sem: 20, semMin: 12, seances: 4, seancesConf: 5, volume: 240,
+      pre: ['J’ai fini un trail d’au moins 50 km avec 2 000 m D+ ou plus dans les 2 dernières années', 'Je cours régulièrement depuis au moins 3 ans'],
+      pre100: ['J’ai fini un ultra d’au moins 80 km dans les 2 dernières années', 'Je cours régulièrement depuis au moins 3 ans', 'J’ai déjà couru une nuit complète (en course ou à l’entraînement)'] },
+  };
+  const prerequis = (type, km) => { const e = EXIG[type]; if (!e || !e.pre) return []; return type === 'trail_ultra' && +km >= 140 ? e.pre100 : e.pre; };
+  const plusCourt = { trail_long: 'trail_court', trail_ultra: 'trail_long' };
+  // semaines jusqu'à la course, séances et minutes par semaine → [{ refus|alerte, code, txt }]
+  function verifPrepa(type, o) {
+    const e = EXIG[type], out = []; if (!e) return out;
+    const nom = { trail_court: 'un trail court', trail_long: 'un trail long', trail_ultra: 'un ultra-trail' }[type];
+    if (o.semaines != null) {
+      const s = Math.floor(o.semaines);
+      if (e.semMin && s < e.semMin) out.push({ niv: 'refus', code: 'prepa_courte', txt: `Il reste ${s} semaine${s > 1 ? 's' : ''} : c’est trop court pour préparer ${nom} sans risque (${e.semMin} semaines au minimum, ${e.sem} conseillées).` });
+      else if (s < e.sem) out.push({ niv: 'alerte', code: 'prepa_courte', txt: `Il reste ${s} semaines : c’est court pour ${nom} (${e.sem} semaines conseillées). Ton plan montera en charge prudemment et visera à finir en sécurité.` });
+    }
+    if (o.seances != null) {
+      const conf = o.niveau === 'confirme' && e.seancesConf;
+      if (o.seances < e.seances) out.push({ niv: 'alerte', code: 'seances', txt: `${o.seances} séance${o.seances > 1 ? 's' : ''} par semaine, c’est peu pour ${nom} : ${e.seances} au minimum${e.seancesTol ? ' (3 possible, mais la prépa sera juste)' : ''}.` });
+      else if (conf && o.seances < e.seancesConf) out.push({ niv: 'alerte', code: 'seances', txt: `En confirmé, ${e.seancesConf} séances par semaine sont conseillées pour ${nom}.` });
+    }
+    if (o.minutes != null && o.minutes < e.volume) out.push({ niv: 'alerte', code: 'volume', txt: `Tu cours moins de ${Math.round(e.volume / 60)} h par semaine en ce moment : pour ${nom}, il vaut mieux partir d’au moins ${Math.round(e.volume / 60)} h, sinon la montée en charge sera trop rapide.` });
+    return out;
+  }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
   const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
 
@@ -1696,7 +1725,9 @@ const PC = (() => {
 
     const start = Math.max(90, +answers.weeklyMinutes || 120);
     const peakT = obj ? obj.peak : tn ? tn.peak : R.peakMin;
-    const peak = Math.max(start, Math.min(peakT, start * 1.8));
+    // prépa plus courte que conseillé (trail long, ultra) : montée en charge plus prudente
+    const EX = EXIG[race.type], prudent = !!(EX && EX.semMin && T < EX.sem);
+    const peak = Math.max(start, Math.min(peakT, start * (prudent ? 1.5 : 1.8)));
     let slMax = obj ? obj.sl : tn ? tn.sl : R.slMax;
     if (tn) { const du = dureeTrail(race, answers.level); if (du) slMax = Math.max(60, Math.min(slMax, Math.round(du * TRAIL_NIV[race.type].frac))); }
     const slStart = clamp(Math.round(start * 0.33), 40, slMax);
@@ -1903,6 +1934,7 @@ const PC = (() => {
     return {
       version: 1, race, answers, fcmax, fcrepos, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
       short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: MAXW, waitUntil, healthFlag, weeks, alerts: [],
+      prudence: EXIG[race.type] ? verifPrepa(race.type, { semaines: T, seances: n, minutes: +answers.weeklyMinutes || null, niveau: answers.level }).map(x => x.code) : [],
       objectif: obj ? { id: obj.id, label: obj.label } : BY ? { id: BY.id, label: BY.label } : null, nuit: NUIT ? { boucles: NUIT.boucles, depart: hTxt(NUIT.h0), coucher: hTxt(NUIT.coucher), lever: hTxt(NUIT.lever) } : null, niveauTrail: tn ? tn.label : null, testType: besoinTest ? testType : null,
     };
   }
@@ -3603,7 +3635,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -3612,6 +3644,7 @@ document.querySelectorAll('i[data-s]').forEach(i => { i.outerHTML = sym(i.datase
 const txtFil = t => String(t || '').replace(/^(?:\u{1FA79}|\u2753|\u{1F50D}|\u{1F3C1}|\u{1F4AC})\uFE0F? /u, '');   // anciens messages : préfixe emoji retiré
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+const prudTxt = L => L.map(c => ({ prepa_courte: 'prépa courte', seances: 'peu de séances', volume: 'volume faible' })[c] || c).join(', ');
 const TYPES = { '10k': '10 km', semi: 'Semi-marathon', marathon: 'Marathon', trail_decouverte: 'Trail découverte', trail_court: 'Trail court', trail_long: 'Trail long', trail_ultra: 'Ultra-trail', backyard: 'Backyard' };
 const Z = ['#5d6166', '#9e9e9e', '#2a7fd4', '#3fa34d', '#f28c18', '#e0322b'];
 const PHASE = { gen: '#7f9b6a', base: '#b5ca2c', dev: '#2a9d8f', spec: '#b5651d', taper: '#7d8590' };
@@ -4150,7 +4183,7 @@ function ligneA(a, groupe) {
   const raison = a.raison && !['tout va bien', 'course passée', 'questionnaire pas encore rempli'].includes(a.raison) ? a.raison : ETAT_A[a.statut];
   return `<a class="ath-l" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="athletes">
     <span class="ath-nom"><span class="dot ${a.statut}"></span><span><b>${esc(a.nom)}</b><small>${groupe ? esc(a.email || '') : esc(a.race || '') + (a.raceDate ? ' · ' + jx(a.raceDate) : '')}</small></span></span>
-    <span class="ath-etat"><span class="etat-v ${pil}">${esc(raison.charAt(0).toUpperCase() + raison.slice(1))}</span>${a.sante ? `<span class="ath-ic" title="Questionnaire santé à vérifier">${sym('alerte')}</span>` : ''}</span>
+    <span class="ath-etat"><span class="etat-v ${pil}">${esc(raison.charAt(0).toUpperCase() + raison.slice(1))}</span>${a.sante ? `<span class="ath-ic" title="Questionnaire santé à vérifier">${sym('alerte')}</span>` : ''}${(a.prudence || []).length ? `<span class="ath-ic" title="Prépa à surveiller : ${esc(prudTxt(a.prudence))}">${sym('alerte')}</span>` : ''}</span>
     <span class="ath-prog">${j7HTML(a.j7)}${a.plan && pct != null ? `<span class="prog-b"><i style="width:${pct}%;background:${pct >= 80 ? 'var(--vert)' : pct >= 50 ? '#e0a020' : 'var(--rouge)'}"></i></span><small>${a.faites}/${a.passees} séances · ${pct} %</small>` : `<small class="muted">—</small>`}</span>
     <span class="ath-act"><small>${dj == null ? (a.passees ? 'Rien noté' : '—') : dj === 0 ? 'Noté aujourd’hui' : dj === 1 ? 'Noté hier' : `Noté il y a ${dj} j`}</small></span>
     <span class="ath-fl" aria-hidden="true">›</span></a>`;
@@ -4444,7 +4477,7 @@ async function afficherCourse(id) {
     <div class="tuile" role="button" tabindex="0" data-go="onglet:inscrits"><b>${notif}</b><span>avec les rappels activés</span></div>`;
   $('cInscrits').innerHTML = A.map(a => { const pct = a.passees ? Math.round(a.faites / a.passees * 100) : null;
     return `<a class="ligne" href="#athlete=${encodeURIComponent(a.id)}" data-depuis="courses" data-course="${esc(id)}"><span class="ico ${a.douleurs ? 'rouge' : 'vert'}">${esc((a.nom || '?').trim().charAt(0).toUpperCase())}</span><span class="corps">
-      <span class="titre">${esc(a.nom)}</span> ${a.douleurs ? `<span class="tag" style="background:var(--rouge)">douleur</span>` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé à vérifier</span>' : ''}${a.notif ? '<span class="tag" style="background:var(--vert)">rappels</span>' : ''}<br>
+      <span class="titre">${esc(a.nom)}</span> ${a.douleurs ? `<span class="tag" style="background:var(--rouge)">douleur</span>` : ''}${a.sante ? '<span class="tag" style="background:#b5651d">santé à vérifier</span>' : ''}${(a.prudence || []).length ? `<span class="tag" style="background:#c98a12">${esc(prudTxt(a.prudence))}</span>` : ''}${a.notif ? '<span class="tag" style="background:var(--vert)">rappels</span>' : ''}<br>
       <span class="muted">${a.plan ? `${a.faites} séance${a.faites > 1 ? 's' : ''} faite${a.faites > 1 ? 's' : ''}${pct != null ? ` sur ${a.passees} prévues (${pct} %)` : ''} · dernier retour ${a.dernier ? ilya(a.dernier) : 'aucun'}` : 'Code activé, questionnaire pas encore rempli'}</span></span><span class="fl">›</span></a>`; }).join('')
     || '<div class="vide">Personne n’a encore activé son plan. Va dans « Donner des accès ».</div>';
   if (cod) {
@@ -4657,6 +4690,7 @@ async function afficherAthlete(id) {
       ${ligne('Cœur', [P.fcmax ? 'FC max ' + P.fcmax : 'FC max pas encore connue', P.fcrepos ? 'repos ' + P.fcrepos : ''].filter(Boolean).join(' · '))}
       ${ligne('Vélo', (A.velo || []).length ? esc(A.velo.join(', ')) : '')}
       ${ligne('Blessure déclarée', esc(A.injury || ''))}
+      ${(P.prudence || []).length ? ligne('Prépa', `<span class="etat-v orange">À surveiller : ${esc(prudTxt(P.prudence))}</span>`) : ''}
       ${ligne('Santé', P.healthFlag ? '<span class="etat-v orange">Questionnaire santé à vérifier</span>' : 'Questionnaire santé sans réserve')}
       ${ligne('Absences', abs)}${ligne('Courses prépa', cps)}
       ${ligne('Téléphone', A.phone ? esc(A.phone) : '<span class="muted">pas de numéro</span>')}
