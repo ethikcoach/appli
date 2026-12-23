@@ -443,20 +443,20 @@
   .ax-hello h1 { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
   .ax-hello .dt { color: var(--gris); font-size: 14px; margin-top: 3px; }
   .ax-hello img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #b5ca2c; flex: none; }
-  .ax-ic { display: flex; gap: 8px; flex: none; align-items: flex-start; }
-  .ax-icb { all: unset; box-sizing: border-box; position: relative; cursor: pointer; width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.8); border: 1px solid #e3e9cc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #3a5e10; }
+  .ax-ic { display: flex; gap: 6px; flex: none; align-items: flex-start; }
+  .ax-icb { all: unset; box-sizing: border-box; position: relative; cursor: pointer; width: 48px; height: 50px; border-radius: 15px; background: rgba(255,255,255,.8); border: 1px solid #e3e9cc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #3a5e10; }
   html[data-theme=dark] .ax-icb { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #c3d93a; }
-  .ax-icb .sym { width: 24px; height: 24px; } .ax-icb small { font-size: 11.5px; font-weight: 800; line-height: 1; color: var(--texte); }
+  .ax-icb .sym { width: 24px; height: 24px; } .ax-icb svg.sym { width: 26px; } .ax-icb small { font-size: 11.5px; font-weight: 800; line-height: 1; color: var(--texte); }
   .ax-icb:focus-visible { outline: 3px solid #c3d93a; outline-offset: 2px; }
   .ax-icb .pt { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #e0602b; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; border: 2px solid var(--fond, #f6f7f1); }
-  .ax-icb .pt.vert { background: #6a9a1f; }
+  .ax-icb .pt.vert { background: #6a9a1f; } .ax-icb .pt.rouge { background: #d4302b; }
   .ax-icb.neuf { animation: axPulse 1.8s ease-out 3; }
   @keyframes axPulse { 0% { box-shadow: 0 0 0 0 rgba(195,217,58,.7); } 100% { box-shadow: 0 0 0 12px rgba(195,217,58,0); } }
   @media (prefers-reduced-motion: reduce) { .ax-icb.neuf { animation: none; } }
   .ax-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; white-space: nowrap; background: #1d2419; color: #fff; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.2); pointer-events: none; transition: opacity .4s; }
   .ax-tip::before { content: ''; position: absolute; top: -5px; right: 18px; border: 5px solid transparent; border-top: 0; border-bottom-color: #1d2419; }
   html[data-theme=dark] .ax-tip { background: #c3d93a; color: #1d2419; } html[data-theme=dark] .ax-tip::before { border-bottom-color: #c3d93a; }
-  .feuille .ax-bulle { margin: 0; } .feuille .meteo { margin: 0; }
+  .feuille .ax-bulle { margin: 0 0 10px; } .ax-bulle .astuce { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); } .ax-bulle .astuce span { display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #5f8a16; margin-bottom: 2px; } .feuille .meteo { margin: 0; }
   .ax-kpi { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; margin: 16px 2px 0; padding-bottom: 14px; border-bottom: 1px solid var(--bord); }
   .ax-kpi > button { all: unset; cursor: pointer; min-width: 0; }
   .ax-kpi small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); }
@@ -6063,37 +6063,44 @@ const MATIN = [['sommeil', 'Sommeil', 'Excellent', 'Très mauvais'], ['fatigue',
 let matinRep = {};
 function renderMatin(P) {
   const t = today(), m = (P.matin || {})[t];
-  if (t > S.race.date || t < P.weeks[0].monday) return ($('pMatin').innerHTML = '');
+  const dansPlan = !(t > S.race.date || t < P.weeks[0].monday);
+  AUJ.matin = dansPlan ? { fait: !!m, aFaire: !m && S.matinPasse !== t } : null;
+  const adapt = m && (P.alerts || []).find(a => a.type === 'forme_matin');
+  // en ligne, seulement quand la forme du matin a changé quelque chose
+  $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2;color:#3a2a10"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : '';
+  majIcones();
+}
+function ouvrirMatin() {
+  const P = S.plan, t = today(), m = (P.matin || {})[t];
+  if (!AUJ.matin) return;
   if (m) {
-    const adapt = (P.alerts || []).find(a => a.type === 'forme_matin');
-    $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2;color:#3a2a10"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : `<div class="matin-ok">${sym('soleil')} Forme du matin notée, merci !</div>`;
-    return;
-  }
-  if (S.matinPasse === t) return ($('pMatin').innerHTML = '');
-  if (S.matinOuvert !== t) {
-    $('pMatin').innerHTML = `<button type="button" class="matin-ferme" id="btnMatinOuvrir"><span class="soleil">${sym('soleil') || '☀'}</span><span><b>Ta forme ce matin</b><span>10 secondes : ton plan s’adapte si ça ne va pas</span></span><span class="fl">›</span></button>`;
-    $('btnMatinOuvrir').onclick = () => { S.matinOuvert = t; save(); renderMatin(P); };
-    return;
+    const L = MATIN.map(([k, l]) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bord)"><b>${l}</b><span style="display:flex;align-items:center;gap:8px">${FORME[m[k]] ? FORME[m[k]].txt : ''}<span style="width:30px;height:30px;display:inline-block">${FORME[m[k]] ? visage(FORME[m[k]]) : ''}</span></span></div>`).join('');
+    return feuille(`<h2 style="margin-top:0">Ta forme ce matin</h2><p class="muted" style="margin-top:-4px">Notée, merci ! Ton plan en tient compte.</p>${L}`);
   }
   matinRep = {};
   // Les 4 lignes, toujours : on peut bien se sentir et avoir des courbatures, chaque ligne compte
-  $('pMatin').innerHTML = `<div class="carte matin"><div class="matin-c"><b>Ta forme ce matin</b><button class="fermer-m" type="button" id="btnMatinPasse" aria-label="Pas aujourd’hui">×</button></div>
-    <p class="muted" style="margin:2px 0 6px">Un visage par ligne : ton plan s’adapte si une ligne ne va pas.</p>
+  feuille(`<h2 style="margin-top:0">Ta forme ce matin</h2>
+    <p class="muted" style="margin:-4px 0 6px">10 secondes, un visage par ligne : ton plan s’adapte si une ligne ne va pas.</p>
     ${MATIN.map(([k, l, bas, haut]) => `<div class="ligne-m"><b>${l}</b><div class="mini" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="false" aria-label="${l} ${v} sur 5" data-v="${v}">${visage(FORME[v])}</button>`).join('')}</div><div class="aide-m"><span>${bas}</span><span>${haut}</span></div></div>`).join('')}
     ${P.answers.cycle ? `<div class="ligne-m"><b>Règles aujourd’hui ?</b><div class="choix" id="matinRegles" style="margin:4px 0 0"><label><input type="radio" name="regles" value="1"><span class="pastille">Oui</span></label><label><input type="radio" name="regles" value="0"><span class="pastille">Non</span></label></div></div>` : ''}
-    <button class="btn" id="btnMatin" type="button" style="margin-top:10px">Envoyer</button><div class="erreur" id="errMatin"></div></div>`;
-  document.querySelectorAll('input[name=regles]').forEach(r => r.onchange = () => { matinRep.regles = +r.value; });
-  const cocher = (g, v) => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', +x.dataset.v === v ? 'true' : 'false'));
-  $('pMatin').querySelectorAll('.mini').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { matinRep[g.dataset.k] = +b.dataset.v; cocher(g, +b.dataset.v); }));
-  $('btnMatinPasse').onclick = () => { S.matinPasse = t; save(); renderMatin(P); };
-  $('btnMatin').onclick = async () => {
-    if (MATIN.some(([k]) => !matinRep[k])) return ($('errMatin').textContent = 'Choisis un visage sur chaque ligne.');
-    try {
-      if (S.mode === 'demo') { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }
-      else { const r = await envoyer('/api/matin', matinRep, () => { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }); if (r) { S.plan = r.plan; S.feedbacks = r.feedbacks; } }
-      save(); renderPlan();
-    } catch (e) { $('errMatin').textContent = e.message; }
-  };
+    <div class="erreur" id="errMatin"></div>
+    <button class="btn" id="btnMatin" type="button" style="width:100%;margin-top:10px">Envoyer</button>
+    <button class="lien" type="button" id="btnMatinPasse" style="display:block;margin:10px auto 0">Pas aujourd’hui</button>`, d => {
+    $('dAujOk').style.display = 'none';
+    d.classList.add('matin');
+    d.querySelectorAll('input[name=regles]').forEach(r => r.onchange = () => { matinRep.regles = +r.value; });
+    const cocher = (g, v) => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', +x.dataset.v === v ? 'true' : 'false'));
+    d.querySelectorAll('.mini').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { matinRep[g.dataset.k] = +b.dataset.v; cocher(g, +b.dataset.v); }));
+    $('btnMatinPasse').onclick = () => { S.matinPasse = t; save(); d.close(); renderMatin(P); };
+    $('btnMatin').onclick = async () => {
+      if (MATIN.some(([k]) => !matinRep[k])) return ($('errMatin').textContent = 'Choisis un visage sur chaque ligne.');
+      try {
+        if (S.mode === 'demo') { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }
+        else { const r = await envoyer('/api/matin', matinRep, () => { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }); if (r) { S.plan = r.plan; S.feedbacks = r.feedbacks; } }
+        save(); d.close(); toast('Forme du matin notée, merci !'); renderPlan();
+      } catch (e) { $('errMatin').textContent = e.message; }
+    };
+  });
 }
 
 // ===== Échange avec Benoît (par séance) =====
@@ -6677,9 +6684,9 @@ function renderHello(P) {
   const k2 = `<button type="button" data-k="forme" class="k-forme" aria-label="Ma forme : ${E ? esc(E.nom) + '. ' + esc(E.txt) : 'disponible après 3 séances notées'}"><small>Forme</small>${jaugeForme(pf, E)}</button>`;
   const k3 = CH ? `<button type="button" data-k="chrono"><small>Chrono estimé</small><b>${PC.hms(CH.jourJ)}</b><em>${CH.gain ? 'si tu suis ton plan' : 'fourchette ' + PC.hms(CH.bas).replace(/\u00a0/g, ' ') }</em></button>`
     : `<button type="button" data-k="sem"><small>Semaine</small><b>${cw ? (() => { const c = cw.sessions.filter(x => !x.extra && x.type !== 'course' && !(x.absent && !S.feedbacks[x.id])); return c.filter(x => S.feedbacks[x.id] && S.feedbacks[x.id].done).length + '/' + c.length; })() : '—'}</b><em>séances faites</em></button>`;
-  el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div><div class="ax-ic" id="axIc"><button type="button" class="ax-icb" id="icMeteo" aria-label="Météo du jour">${sym('eclaircie')}<small>météo</small></button><button type="button" class="ax-icb" id="icConseil" aria-label="Conseil du jour">${sym('eclair')}<small>conseil</small></button></div></div>
+  el.innerHTML = `<div class="ax-top"><div class="ax-hello"><div><h1>${h < 5 || h >= 18 ? 'Bonsoir' : 'Salut'}${nom}</h1><div class="dt">${esc(fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}${sem ? ' · ' + sem : ''}</div></div><div class="ax-ic" id="axIc"><button type="button" class="ax-icb" id="icMatin" aria-label="Ma forme ce matin" hidden><small>forme</small></button><button type="button" class="ax-icb" id="icMeteo" aria-label="Météo du jour">${sym('eclaircie')}<small>météo</small></button><button type="button" class="ax-icb" id="icConseil" aria-label="Conseil du jour">${AMPOULE}<small>conseil</small></button></div></div>
     <div class="ax-kpi">${k1}${k2}${k3}</div></div>`;
-  $('icMeteo').onclick = ouvrirMeteoJour; $('icConseil').onclick = ouvrirConseilJour;
+  $('icMeteo').onclick = ouvrirMeteoJour; $('icConseil').onclick = ouvrirConseilJour; $('icMatin').onclick = ouvrirMatin;
   chargerMeteoJour(P, t);
   el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k;
@@ -6750,10 +6757,55 @@ function conseilDuJour(P, t) {
   if (dem && INTENSES.includes(dem.type)) return `Demain, « ${dem.title} » : arrive frais, évite une grosse journée de jambes aujourd’hui.`;
   return 'Un jour sans séance : marche, mobilité douce, bon sommeil. C’est pendant le repos que tu progresses.';
 }
+const AMPOULE = '<svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/><path d="M12 7v2"/></svg>';
 const INTENSES = ['seuil', 'vma', 'cotes', 'fartlek', 'specifique', 'choc', 'test_vma'];
+// Une astuce différente chaque jour (même ordre pour tout le monde, sans répétition avant d'avoir fait le tour)
+const ASTUCES = [
+  ['Sommeil', 'Vise 7 à 9 h par nuit. C’est pendant le sommeil profond que ton corps répare les fibres et fixe les progrès.'],
+  ['Hydratation', 'Bois régulièrement dans la journée plutôt que beaucoup d’un coup. Une urine claire est un bon repère.'],
+  ['Technique', 'Cadence : de petits pas rapides fatiguent moins que de grandes foulées. Vise des appuis sous ton bassin.'],
+  ['Récupération', 'Une collation dans l’heure après une séance (un laitage et un fruit, par exemple) accélère ta récup.'],
+  ['Mental', 'Découpe les efforts longs : jusqu’au prochain virage, la prochaine côte, le prochain ravito. Le cerveau gère mieux les petites étapes.'],
+  ['Matériel', 'Une paire de chaussures dure environ 600 à 800 km. Note leur date d’achat pour savoir quand les changer.'],
+  ['Nutrition', 'Avant une séance intense, garde 2 à 3 h entre ton repas et le départ, ou une petite collation 1 h avant.'],
+  ['Respiration', 'En endurance, si tu ne peux plus dire une phrase entière, tu vas trop vite. Ralentis sans culpabiliser.'],
+  ['Prévention', 'Une douleur qui augmente en courant ou qui fait boiter est un signal d’arrêt. Une gêne qui disparaît en s’échauffant, à surveiller.'],
+  ['Côtes', 'En montée raide, marcher vite les mains sur les cuisses est souvent aussi rapide que courir, et bien moins coûteux.'],
+  ['Descente', 'En descente, regarde 3 à 4 m devant toi, garde les bras écartés pour l’équilibre et raccourcis les pas.'],
+  ['Renfo', 'Le gainage protège ton dos et tes genoux : 3 fois 30 secondes, bien aligné, valent mieux qu’une minute qui s’affaisse.'],
+  ['Échauffement', 'Les 10 premières minutes, toujours très facile : ton cœur, tes muscles et tes tendons ont besoin de temps pour se mettre en route.'],
+  ['Froid', 'Par temps froid, couvre la tête et les mains : tu perds beaucoup de chaleur par les extrémités. Tu dois avoir un peu froid au départ.'],
+  ['Chaleur', 'Quand il fait chaud, cours tôt le matin ou le soir, ralentis franchement et bois avant d’avoir soif.'],
+  ['Régularité', 'Trois séances moyennes chaque semaine font plus progresser qu’une semaine énorme suivie d’une semaine vide.'],
+  ['Fer', 'Fatigue inhabituelle qui dure ? Parles-en à ton médecin : un manque de fer est fréquent chez les coureurs, surtout chez les femmes.'],
+  ['Ravito', 'Teste à l’entraînement tout ce que tu mangeras en course. Le jour J, rien de nouveau : ni gel, ni boisson, ni chaussures.'],
+  ['Allure', 'Sur une course, pars un peu plus lentement que ton allure cible. Les premiers kilomètres trop rapides se paient à la fin.'],
+  ['Étirements', 'Après une séance, préfère des étirements doux et courts. Les étirements forcés juste après un effort intense n’aident pas à récupérer.'],
+  ['Mobilité', '5 minutes de mobilité des chevilles et des hanches avant de courir améliorent ta foulée, surtout en trail.'],
+  ['Écoute', 'Ta forme du matin compte : mal dormi, très courbaturé ? Note-le, ton plan s’adapte. Ce n’est pas de la faiblesse, c’est de l’intelligence.'],
+  ['Repos', 'Les jours de repos font partie du plan. C’est là que tu deviens plus fort, pas pendant la séance.'],
+  ['Sommeil', 'Écrans coupés 30 minutes avant de dormir et chambre fraîche : deux gestes simples pour un sommeil plus réparateur.'],
+  ['Nutrition', 'Les glucides sont ton carburant : pâtes, riz, pain, pommes de terre ou fruits doivent être présents à chaque repas les jours d’entraînement.'],
+  ['Protéines', 'Répartis les protéines sur la journée (œufs, laitages, poisson, viande, légumineuses) : elles réparent tes muscles.'],
+  ['Technique', 'Relâche les épaules et les mains, comme si tu tenais des chips sans les casser. Tu économises de l’énergie.'],
+  ['Mental', 'Prépare une phrase à te répéter quand ça devient dur, par exemple « régulier et relâché ». Ça aide vraiment.'],
+  ['Groupe', 'Courir à plusieurs aide à tenir sur la durée. Une sortie en groupe par semaine, c’est de la motivation gratuite.'],
+  ['Matériel', 'Chaussettes techniques sans couture et vaseline sur les zones de frottement : finies les ampoules sur les longues sorties.'],
+  ['Trail', 'Sur terrain technique, des pas courts et une cadence élevée te donnent plus de stabilité et d’appuis.'],
+  ['Bâtons', 'Si tu cours avec des bâtons en course, entraîne-toi avec avant : ils demandent un coup de main et sollicitent les bras.'],
+  ['Charge', 'Évite d’augmenter ton volume de plus de 10 % d’une semaine à l’autre. Les blessures arrivent souvent quand on en fait trop, trop vite.'],
+  ['Hydratation', 'Sur une sortie de plus d’1 h 30, prévois 400 à 700 ml par heure, et un peu de sel s’il fait chaud.'],
+  ['Récupération', 'Une marche douce ou du vélo tranquille le lendemain d’une grosse séance aide à récupérer mieux que le canapé.'],
+  ['Montre', 'La FC au poignet peut se tromper, surtout en hiver ou en fractionné. Une ceinture cardio donne des zones bien plus fiables.'],
+  ['Objectif', 'Fixe-toi 3 objectifs pour ta course : un idéal, un réaliste et un minimum. Tu seras fier(e) de toi quoi qu’il arrive.'],
+  ['Alcool', 'L’alcool perturbe le sommeil et la récupération. La veille d’une grosse séance ou d’une course, mieux vaut s’en passer.'],
+  ['Pieds', 'Des ongles coupés court et droit évitent les ongles noirs en descente.'],
+  ['Plaisir', 'Garde au moins une sortie par semaine sans regarder ta montre : juste pour le plaisir de courir.'],
+];
+function astuceDuJour(t) { const n = Math.floor(Date.parse(t + 'T12:00:00Z') / 864e5); return ASTUCES[((n % ASTUCES.length) + ASTUCES.length) % ASTUCES.length]; }
 function renderConseil(P) {
   const el = $('pConseil'); if (!el) return;
-  const t = today(); if (t > S.race.date) return (el.innerHTML = '');
+  const t = today();
   const logo = (document.querySelector('header img') || {}).src || '';
   // 1. message de Benoît non lu (fil), 2. commentaire sur une analyse pas vu, 3. mot perso / course pas encore vu
   const nl = (S.fil || []).filter(m => m.auteur === 'coach' && !m.lu);
@@ -6769,7 +6821,11 @@ function renderConseil(P) {
     const [k, m] = motNeuf, c = (m.created_at || '') + '|' + m.text;
     S.motsVus = S.motsVus || {}; if (!S.motsVus[k] || S.motsVus[k].c !== c) { S.motsVus[k] = { c, d: t }; save(); }
     html = `<div class="ax-bulle"><div class="av"><img src="${logo}" alt=""></div><div class="bl"><b>${k === 'perso' ? 'Un mot de Benoît pour toi' : 'Le mot de Benoît'}</b>${esc(txtFil(m.text))}</div></div>`;
-  } else html = `<div class="ax-bulle"><div class="av idee">${sym('eclair') || '💡'}</div><div class="bl"><b>Conseil du jour</b>${esc(conseilDuJour(P, t))}</div></div>`;
+  } else html = '';
+  // Toujours un conseil du jour, même quand Benoît a écrit : ce qui concerne ta journée + une astuce différente chaque jour
+  const [cat, ast] = astuceDuJour(t);
+  const jour = t <= S.race.date ? conseilDuJour(P, t) : '';
+  html += `<div class="ax-bulle"><div class="av idee">${AMPOULE}</div><div class="bl"><b>Conseil du jour</b>${jour ? esc(jour) : ''}<div class="astuce"><span>${esc(cat)}</span>${esc(ast)}</div></div></div>`;
   el.innerHTML = '';
   AUJ.conseil = { html, benoit: !!(nl.length || kAn || motNeuf), urgent: !!(nl.length || kAn), titre: nl.length || kAn || motNeuf ? 'Le mot de Benoît' : 'Conseil du jour' };
   majIcones();
@@ -6779,7 +6835,7 @@ function lierConseil(el) {
   const ba = el.querySelector('[data-an]'); if (ba) ba.onclick = () => { fermerFeuille(); renderSession(ba.dataset.an); };
 }
 // ===== Icônes météo et conseil du jour (en haut d'Aujourd'hui), avec pastille quand c'est nouveau =====
-const AUJ = { meteo: null, conseil: null };
+const AUJ = { meteo: null, conseil: null, matin: null };
 const signe = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return String(h); };
 function fermerFeuille() { const d = $('dAuj'); if (d && d.open) d.close(); }
 function feuille(html, lier) {
@@ -6797,10 +6853,26 @@ function majIcones() {
     const b = $(id); if (!b) return;
     b.querySelectorAll('.pt,.ax-tip').forEach(x => x.remove()); b.classList.remove('neuf');
     if (!etat) return;
-    b.insertAdjacentHTML('beforeend', `<span class="pt${etat.vert ? ' vert' : ''}" aria-hidden="true">${etat.n || ''}</span>`);
+    b.insertAdjacentHTML('beforeend', `<span class="pt${etat.vert ? ' vert' : etat.rouge ? ' rouge' : ''}" aria-hidden="true">${etat.n || ''}</span>`);
     b.setAttribute('aria-label', b.getAttribute('aria-label').split(' · ')[0] + ' · ' + tip);
     if (TIPS_VUS[id] !== etat.cle) { TIPS_VUS[id] = etat.cle; b.classList.add('neuf'); }
   };
+  // Forme du matin : une batterie, remplie selon les réponses du matin ; pastille rouge tant qu'elle n'est pas notée
+  const batterie = m => {
+    let n = 0, c = 'currentColor';
+    if (m) { const v = MATIN.map(([k]) => +m[k] || 3), moy = v.reduce((a, b) => a + b, 0) / v.length, pire = Math.max(...v);
+      n = Math.max(1, Math.round((5 - moy) / 4 * 4)); if (pire >= 4) n = Math.min(n, 2);
+      c = n >= 3 ? '#4f9a2f' : n === 2 ? '#d99a12' : '#d4302b'; }
+    const barres = [0, 1, 2, 3].map(i => i < n ? `<rect x="${4.5 + i * 4.5}" y="8.5" width="3.3" height="7" rx="1" fill="${c}"/>` : '').join('');
+    return `<svg class="sym" viewBox="0 0 26 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="22.5" y="9.5" width="2.5" height="5" rx="1" fill="currentColor"/>${barres}</svg>`;
+  };
+  // Forme du matin : pastille rouge tant qu'elle n'est pas notée
+  const bf = $('icMatin');
+  if (bf) {
+    const Mt = AUJ.matin; bf.hidden = !Mt;
+    if (Mt) { bf.innerHTML = `${batterie(Mt.fait ? (S.plan.matin || {})[t] : null)}<small>${Mt.fait ? 'notée' : 'forme'}</small>`; bf.setAttribute('aria-label', Mt.fait ? 'Ma forme ce matin : notée' : 'Ma forme ce matin : à noter');
+      pose('icMatin', Mt.aFaire ? { cle: 'matin' + t, n: '!', rouge: true } : null, 'Note ta forme du matin'); }
+  }
   // Météo
   const bm = $('icMeteo');
   if (bm) {
@@ -6817,7 +6889,7 @@ function majIcones() {
   const C = AUJ.conseil, bc = $('icConseil');
   if (bc && C) {
     const logo = (document.querySelector('header img') || {}).src || '';
-    bc.innerHTML = C.benoit && logo ? `<img src="${logo}" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #b5ca2c"><small>Benoît</small>` : `${sym('eclair')}<small>conseil</small>`;
+    bc.innerHTML = C.benoit && logo ? `<img src="${logo}" alt="" style="width:30px;height:30px;border-radius:50%;border:2px solid #b5ca2c"><small>Benoît</small>` : `${AMPOULE}<small>conseil</small>`;
     bc.setAttribute('aria-label', C.titre);
     C.cle = signe(C.html.replace(/<[^>]+>/g, ''));
     pose('icConseil', V.conseil !== C.cle ? { cle: C.cle, n: C.urgent ? '1' : '' } : null, C.benoit ? 'Un mot de Benoît' : 'Nouveau conseil');
