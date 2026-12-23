@@ -6728,6 +6728,8 @@ function jaugeForme(pf, E) {
   if (!E) return svg + `<em>après 3 séances notées</em>`;
   return svg + `<b style="color:${E.c}">${JAUGE[i][1]}</b><em>${JAUGE[i][2]}</em>`;
 }
+// Vrai jour de séance : une séance du plan, ni repos, ni annulée (absence, maladie)
+const seanceLe = (P, d) => P.weeks.flatMap(w => w.sessions).some(x => x.date === d && !x.extra && !x.absent && x.type !== 'repos');
 // Conseil du jour : calculé à partir du plan (séance, phase, forme, demain, course) ; le mot de Benoît passe devant
 function conseilDuJour(P, t) {
   const toutes = P.weeks.flatMap(w => w.sessions), du = toutes.filter(x => x.date === t), s0 = du.find(x => !x.extra) || null;
@@ -6737,14 +6739,15 @@ function conseilDuJour(P, t) {
   let pf = null; try { pf = PC.picForme(P, S.feedbacks, t); } catch (e) {}
   const al = (P.alerts || []).map(a => a.type);
   const mal = (P.matin && P.matin[t] && P.matin[t].malade) || (s0 && s0.absent === 'malade' && !f0);
+  const jourSeance = !!(s0 && !s0.absent && s0.type !== 'repos'), intense = jourSeance && INTENSES.includes(s0.type);
   if (mal) return 'Malade : aujourd’hui, repos complet. Hydrate-toi, dors, mange simple. Reprends seulement quand les symptômes ont disparu, en douceur. Fièvre, toux ou courbatures dans tout le corps : pas de sport, et consulte si ça dure.';
   if (J === 1) return 'Course demain : repas habituel ce soir, sans excès. Prépare tes affaires, vérifie ta frontale et ton ravito, et couche-toi tôt. Le stress, c’est de l’énergie.';
   if (J > 1 && J <= 7) return `J-${J} : la forme est là, il ne reste qu’à la garder. On ne rattrape rien maintenant : dors bien, bois régulièrement et garde des jambes légères.`;
-  if (al.includes('douleur') || al.includes('douleur_forte')) return 'Douleur signalée : ton plan est allégé. Écoute-la : si elle augmente pendant la séance, coupe et marche. Mieux vaut un jour de perdu que trois semaines.';
-  if (pf && pf.nbRetours >= 3 && pf.etat === 'surcharge') return 'Ta fatigue dépasse ton niveau : ce soir, priorité au sommeil, et aujourd’hui reste vraiment en endurance facile, même si les jambes en redemandent.';
+  if (al.includes('douleur') || al.includes('douleur_forte')) return jourSeance ? 'Douleur signalée : ton plan est allégé. Écoute-la : si elle augmente pendant la séance, coupe et marche. Mieux vaut un jour de perdu que trois semaines.' : 'Douleur signalée : aujourd’hui c’est repos, profites-en pour la laisser se calmer. Si elle reste présente au repos ou s’aggrave, écris à Benoît avant ta prochaine séance.';
+  if (pf && pf.nbRetours >= 3 && pf.etat === 'surcharge') return !jourSeance ? 'Ta fatigue dépasse ton niveau : bonne nouvelle, aujourd’hui c’est repos. Ne rajoute pas de séance, dors tôt et hydrate-toi bien.' : intense ? 'Ta fatigue dépasse ton niveau : sur ta séance du jour, lève le pied (allure plus facile ou une répétition de moins), et ce soir priorité au sommeil.' : 'Ta fatigue dépasse ton niveau : ce soir, priorité au sommeil, et sur ta séance du jour reste vraiment facile, même si les jambes en redemandent.';
   if (f0 && f0.done && !f0.rpe) return 'Note ton effort et ton ressenti sur ta séance : 20 secondes, et ton plan s’ajuste à ce que tu as vraiment vécu.';
   if (f0 && f0.done) return dem ? `Séance faite. Récupère bien : collation dans l’heure, et demain c’est « ${dem.title} ».` : 'Séance faite : collation dans l’heure, hydrate-toi, et étire-toi doucement ce soir.';
-  if (s0 && !f0) {
+  if (jourSeance && !f0) {
     const T = {
       ef: 'Footing facile : tu dois pouvoir parler en courant. Si tu ne peux pas, ralentis, même en côte.',
       ef_court: 'Footing de récup : le plus lent possible. Plus c’est lent, plus ça récupère.',
@@ -7366,11 +7369,11 @@ const CHECK = {
   backyard: { 'Ton camp': ['Tente ou abri, chaise, couverture', 'Tenues de rechange (2 ou 3)', 'Frontale + piles', 'Crème anti-frottements', 'Chaussures de rechange'], 'Ravito et course': ['Dossard et épingles', 'Ravito perso (sucré et salé)', 'Boisson préparée pour chaque boucle', 'Plan de boucles et de ravitos préparé'] },
 };
 // Programme jour par jour de la semaine de course, selon le format
-function consignesCourse(j, fam, dep) {
+function consignesCourse(j, fam, dep, seance = true) {
   const long = fam !== 'court';
   const h = (m) => { if (!dep) return ''; const [H, M] = dep.split(':').map(Number); const t = (H * 60 + M + m + 1440) % 1440; return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
-  if (j >= 5) return ['Affûtage', 'Les séances sont plus courtes : c’est voulu, tes jambes se rechargent. Garde le rythme habituel de sommeil, vise 8 h par nuit.'];
-  if (j === 4) return ['Dernière répétition', long ? 'Sur la séance du jour, teste une dernière fois ta tenue, tes chaussures et ce que tu mangeras pendant la course.' : 'Garde un peu de vivacité sur la séance du jour, sans forcer. Rien de nouveau dans l’assiette.'];
+  if (j >= 5) return ['Affûtage', seance ? 'Les séances sont plus courtes : c’est voulu, tes jambes se rechargent. Garde le rythme habituel de sommeil, vise 8 h par nuit.' : 'Pas de séance aujourd’hui : c’est voulu, tes jambes se rechargent. Un peu de marche si tu veux, et vise 8 h de sommeil.'];
+  if (j === 4) return seance ? ['Dernière répétition', long ? 'Sur la séance du jour, teste une dernière fois ta tenue, tes chaussures et ce que tu mangeras pendant la course.' : 'Garde un peu de vivacité sur la séance du jour, sans forcer. Rien de nouveau dans l’assiette.'] : ['Jambes au repos', long ? 'Pas de séance aujourd’hui : vérifie ta tenue, tes chaussures et ce que tu mangeras pendant la course.' : 'Pas de séance aujourd’hui : jambes au repos, et rien de nouveau dans l’assiette.'];
   if (j === 3) return [long ? 'Début de la recharge en glucides' : 'Repas habituels', long ? 'À chaque repas, une belle part de féculents (pâtes, riz, pain, pommes de terre, semoule) et un peu moins de fibres et de gras. Bois régulièrement.' : 'Mange comme d’habitude, rien de nouveau. Bois régulièrement.'];
   if (j === 2) return ['Sac prêt', `Repos ou footing très court. Prépare ton sac avec la liste ci-dessous.${long ? ' Continue les féculents à chaque repas.' : ''}`];
   if (j === 1) return ['Veille de course', `Petit déblocage si prévu, puis jambes au repos. Dîner tôt : féculents, peu de fibres, rien d’épicé. Récupère ton dossard, prépare tes affaires, règle ton réveil${dep ? ' (lever vers ' + h(-210) + ')' : ''}. Couche-toi tôt, même si tu dors mal : c’est la nuit d’avant qui compte le plus.`];
@@ -7393,7 +7396,7 @@ function renderCourse(P) {
     const fam = famCourse(), cle = S.race.type === 'backyard' ? 'backyard' : PC.RACES[S.race.type].trail ? 'trail' : 'route';
     const G = CHECK[cle]; S.check = S.check || {};
     const items = Object.values(G).flat(), faits = items.filter(x => S.check[x]).length;
-    const [ti, tx] = consignesCourse(j, fam, dep), dem = j > 0 ? consignesCourse(j - 1, fam, dep) : null;
+    const [ti, tx] = consignesCourse(j, fam, dep, seanceLe(P, t)), dem = j > 0 ? consignesCourse(j - 1, fam, dep, seanceLe(P, PC.addDays(t, 1))) : null;
     const frise = [7, 6, 5, 4, 3, 2, 1, 0].map(k => `<span class="${k === 0 ? 'jj' : ''} ${k === j ? 'auj' : k > j ? 'passe' : ''}">${k === 0 ? 'J' : 'J-' + k}</span>`).join('');
     const hh = m => { const [H, M] = dep.split(':').map(Number); const x = (H * 60 + M + m + 1440) % 1440; return `${Math.floor(x / 60)}h${String(x % 60).padStart(2, '0')}`; };
     h = `<div class="carte sc-c"><div class="sc-tete"><div class="sc-j">${j === 0 ? 'J' : 'J-' + j}</div><div><h2>${esc(S.race.name)}</h2><p>${fmt(S.race.date, { weekday: 'long', day: 'numeric', month: 'long' })}${dep ? ' · départ ' + dep.replace(':', 'h') : ''}${S.race.lieu ? ' · ' + esc(S.race.lieu) : ''}</p></div></div>
