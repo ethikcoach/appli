@@ -83,6 +83,9 @@
   /* Accueil */
   .hero { position: relative; overflow: hidden; border-radius: 22px; color: #fff; padding: 22px 20px 120px; margin: 4px 0 14px; background: var(--topo-b) -60px -40px / 520px 520px, linear-gradient(170deg, var(--foret) 0%, var(--foret-2) 60%, #56762a 100%); }
   .hero img { width: 84px; height: 84px; border-radius: 50%; background: var(--carte); box-shadow: 0 0 0 3px rgba(181,202,44,.6); }
+  .etat-v { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; } .etat-v.vert { background: #4F7D18; } .etat-v.orange { background: #b5651d; } .etat-v.rouge { background: #b4412f; }
+  .bar-l { margin: 10px 0 8px; padding: 10px 12px; background: var(--vert-clair); border-radius: 12px; font-size: 14px; }
+  .bar-i { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 5px 0; border-top: 1px solid var(--bord); } .bar-i:first-of-type { border-top: 0; }
   .prud { background: var(--carte); border: 2px solid #e0a020; border-radius: 14px; padding: 12px 14px; color: var(--texte); text-align: left; }
   .prud ul { margin: 6px 0 10px; padding-left: 18px; } .prud li { margin: 4px 0; } .prud .btn { margin: 0; }
   .hero img.hero-onyra { width: auto; height: 72px; max-width: 80%; border-radius: 0; background: none; box-shadow: none; }
@@ -1760,6 +1763,38 @@ const PC = (() => {
     if (o.minutes != null && o.minutes < e.volume) out.push({ niv: 'alerte', code: 'volume', txt: `Tu cours moins de ${Math.round(e.volume / 60)} h par semaine en ce moment : pour ${nom}, il vaut mieux partir d’au moins ${Math.round(e.volume / 60)} h, sinon la montée en charge sera trop rapide.` });
     return out;
   }
+  // Particularités du parcours saisies par le coach pour une course partenaire :
+  // { tech, batons, nuit, materiel, materielTxt, barrieres: [{ km, h }] } (h = heure limite, avec l'heure de départ)
+  const parcoursDe = r => (r && r.parcours && typeof r.parcours === 'object') ? r.parcours : {};
+  const ajDetail = (s, txt) => { const b = s && s.blocks && s.blocks.find(x => x.min >= 20) || (s && s.blocks && s.blocks[0]); if (b && !(b.detail || '').includes(txt)) b.detail = ((b.detail || '') + ' ' + txt).trim(); };
+  function appliquerParcours(weeks, race) {
+    const PA = parcoursDe(race); if (!Object.keys(PA).length) return;
+    let noteTech = false, noteBatons = false;
+    for (const w of weeks) {
+      const actif = ['dev', 'spec'].includes(w.phase) && !w.recovery;
+      for (const s of w.sessions || []) {
+        if (s.extra) continue;
+        if (PA.tech && actif && s.type === 'sl') ajDetail(s, 'Parcours de la course technique : choisis des sentiers avec racines, cailloux et descentes. Pas courts, regard 3 à 4 m devant, bras pour l’équilibre.');
+        if (PA.batons && ['rando', 'cotes', 'specifique'].includes(s.type) && w.phase !== 'base') ajDetail(s, 'Bâtons autorisés sur la course : fais cette séance avec, pour automatiser la poussée dans les montées.');
+        if (PA.materiel && ((w.phase === 'spec' && s.type === 'sl' && s.durationMin >= 90) || s.type === 'choc')) ajDetail(s, 'Pars avec ton sac et tout le matériel obligatoire de la course : poids, frottements, accès aux poches, c’est maintenant qu’on règle.');
+      }
+      w.notes = w.notes || [];
+      if (PA.tech && actif && !noteTech) { noteTech = true; w.notes.push('Parcours technique : 2 fois par semaine après un footing, 5 min d’équilibre (sur un pied, yeux ouverts puis fermés) et de sauts légers. Tes chevilles te diront merci dans les descentes.'); }
+      if (PA.batons && w.phase === 'dev' && !noteBatons) { noteBatons = true; w.notes.push('Bâtons autorisés : à partir de maintenant, entraîne-toi avec dans les montées des sorties longues. Range-les et ressors-les en marchant, comme le jour J.'); }
+    }
+  }
+  // Barrières horaires : passage estimé au km de la barrière (temps proportionnel aux km-effort) comparé au temps disponible depuis le départ
+  function barrieres(plan, ch) {
+    const r = plan && plan.race, PA = parcoursDe(r), L = Array.isArray(PA.barrieres) ? PA.barrieres : [];
+    if (!L.length || !ch || !r.depart || !(+r.distance_km > 0)) return [];
+    const [H0, M0] = r.depart.split(':').map(Number);
+    return L.filter(b => +b.km > 0 && /^\d{1,2}:\d{2}$/.test(b.h || '')).map(b => {
+      const [H, M] = b.h.split(':').map(Number); let dispo = (H * 60 + M - H0 * 60 - M0) * 60; if (dispo <= 0) dispo += 86400;
+      const f = Math.min(1, +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
+      const etat = lent <= dispo * 0.9 ? 'ok' : estime <= dispo * 0.95 ? 'juste' : 'risque';
+      return { km: +b.km, h: b.h, dispo, estime: Math.round(estime), etat };
+    });
+  }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
   const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
 
@@ -2531,8 +2566,8 @@ const PC = (() => {
       if (semBascule < 0) for (let i = G + base + dev; i < G + rest && semBascule < 0; i++) if (!isRecov(i)) semBascule = i;
     }
     const nuitChoc = nNuit >= 4;
-    // ultra-trail : une sortie de nuit en fin de développement
-    if (race.type === 'trail_ultra') for (let i = G + base + dev - 1; i >= G + base && semNuit < 0; i--) if (!isRecov(i)) semNuit = i;
+    // ultra-trail, ou départ de nuit (particularité du parcours) : une sortie de nuit en fin de développement
+    if (race.type !== 'backyard' && (race.type === 'trail_ultra' || parcoursDe(race).nuit)) for (let i = G + base + dev - 1; i >= G + base && semNuit < 0; i--) if (!isRecov(i)) semNuit = i;
     let libre = null;
     const QUAL = ['cotes', 'fartlek', 'seuil', 'vma', 'specifique', 'rando', 'rappel', 'chrono'];
     // prépa longue (plus de 16 semaines) : montée en charge plus douce, le pic arrive vers 85 % de la prépa au lieu d'un long plateau
@@ -2703,6 +2738,7 @@ const PC = (() => {
       weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: PHASES[phase].label, recovery, volume: Math.round(volume), sessions, notes: weeks_notes || [] });
     }
 
+    appliquerParcours(weeks, race);
     // indisponibilités déjà connues au questionnaire (week-ends, vacances)
     const absences = (Array.isArray(answers.absences) ? answers.absences : []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') && a.to >= a.from && a.to >= startDate && a.from < race.date && daysBetween(a.from, a.to) <= 42)
       .slice(0, 12).map((a, k) => ({ id: 'abq' + k, from: a.from, to: a.to, motif: REPRISE[a.motif] ? a.motif : 'perso', prevue: true }));
@@ -4410,7 +4446,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -5102,6 +5138,9 @@ function renderPlan() {
   enteteInfos(P, t);
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);
+  { let chB = null; try { chB = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+    const br = chB ? PC.barrieres(P, chB).filter(x => x.etat !== 'ok') : [];
+    if (br.length) b.push(['alerte', `Barrière horaire ${br[0].etat === 'risque' ? 'à risque' : 'juste'} au km ${String(br[0].km).replace('.', ',')} (avant ${br[0].h.replace(':', ' h ')}) avec ton niveau actuel : regarde ton chrono estimé dans « Stats », et écris à Benoît si tu veux en parler.`]); }
   if (P.short) b.push(['alerte', `La course est dans moins de ${P.minWeeks} semaines : ce plan t’aide à arriver en forme, sans viser une grosse progression.`]);
   if (P.waitUntil && t < P.waitUntil) b.push(['info', `Entretien jusqu’au ${fmt(P.waitUntil)} : footings faciles et renfo. Ta prépa de ${P.weeks.filter(w => w.phase !== 'gen').length} semaines démarre ensuite (4 mois au plus). Pour une prépa plus longue et sur mesure, contacte Benoît.`]);
   const route = ROUTE.includes(S.race.type), al = allures();
@@ -5343,10 +5382,12 @@ function chronoCarteHTML(P, t) {
   let c = null; try { c = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
   if (!c) return '';
   const gain = c.base - c.jourJ;
+  const BAR = PC.barrieres(P, c), ETB = { ok: ['vert', 'large'], juste: ['orange', 'juste'], risque: ['rouge', 'à risque'] };
+  const barHTML = BAR.length ? `<div class="bar-l"><b>Barrières horaires</b>${BAR.map(b => `<div class="bar-i"><span>Km ${String(b.km).replace('.', ',')} avant ${b.h.replace(':', ' h ')}</span><span>passage estimé ≈ ${PC.hms(b.estime)} sur ${PC.hms(b.dispo)} dispo · <span class="etat-v ${ETB[b.etat][0]}">${ETB[b.etat][1]}</span></span></div>`).join('')}${BAR.some(b => b.etat !== 'ok') ? '<p class="muted" style="font-size:13px;margin:6px 0 0">Ton allure actuelle te met juste par rapport à une barrière : suis bien ton plan, travaille la marche active en montée et parles-en à Benoît depuis l’onglet Messages.</p>' : ''}</div>` : '';
   return `<div class="carte pliable chrono-c" id="cChrono" data-cle="chrono"><h2 style="margin-top:0">Ton chrono estimé <span class="res">≈ ${PC.hms(c.jourJ)}</span></h2>
     <div class="chr-v">≈ ${PC.hms(c.jourJ)}</div><div class="chr-f">fourchette ${PC.hms(c.bas)} – ${PC.hms(c.haut)} · aujourd’hui ≈ ${PC.hms(c.base)}</div>
     <p class="chr-j">${gain >= 30 ? `Si tu suis ton plan (${c.suivi} % des séances faites jusqu’ici), tu peux gagner environ ${gain >= 3600 ? PC.hms(gain) : Math.round(gain / 60) + ' min'} d’ici le jour J.` : c.suivi < 60 ? `Tu as fait ${c.suivi} % des séances prévues : en suivant mieux le plan, ce chrono peut descendre.` : 'Ce chrono suppose une course bien gérée, dans de bonnes conditions.'}</p>
-    <p class="muted" style="font-size:13px">Calculé d’après ${esc(c.d)}.${c.trail ? ' En trail, le terrain, la météo et la gestion font varier le temps : c’est un repère, pas un objectif.' : ' Il se met à jour après chaque test VMA ou chrono récent renseigné.'}</p></div>`;
+    ${barHTML}<p class="muted" style="font-size:13px">Calculé d’après ${esc(c.d)}.${c.trail ? ' En trail, le terrain, la météo et la gestion font varier le temps : c’est un repère, pas un objectif.' : ' Il se met à jour après chaque test VMA ou chrono récent renseigné.'}</p></div>`;
 }
 function renderSession(id) {
   const s = curSession = findSession(id);
@@ -7494,7 +7535,8 @@ function renderCourse(P) {
   $('vAccueil').insertBefore($('pCourse'), $('pJournee'));
   if (enSemaine) {
     const fam = famCourse(), cle = S.race.type === 'backyard' ? 'backyard' : PC.RACES[S.race.type].trail ? 'trail' : 'route';
-    const G = CHECK[cle]; S.check = S.check || {};
+    const PA = PC.parcoursDe(S.race), matL = PA.materiel ? String(PA.materielTxt || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 15) : [];
+    const G = matL.length ? Object.assign({ 'Matériel obligatoire': matL }, CHECK[cle]) : CHECK[cle]; S.check = S.check || {};
     const items = Object.values(G).flat(), faits = items.filter(x => S.check[x]).length;
     const [ti, tx] = consignesCourse(j, fam, dep, seanceLe(P, t)), dem = j > 0 ? consignesCourse(j - 1, fam, dep, seanceLe(P, PC.addDays(t, 1))) : null;
     const frise = [7, 6, 5, 4, 3, 2, 1, 0].map(k => `<span class="${k === 0 ? 'jj' : ''} ${k === j ? 'auj' : k > j ? 'passe' : ''}">${k === 0 ? 'J' : 'J-' + k}</span>`).join('');

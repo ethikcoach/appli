@@ -455,6 +455,9 @@
     .af .ligne .fl { display: none; } .af .ligne .ico { width: 30px; height: 30px; min-width: 30px; font-size: 14px; } .af .ligne { gap: 10px; padding-left: 2px; padding-right: 2px; }
     #lSilence .ligne-w { flex-wrap: wrap !important; } #lSilence .ligne-w > .ligne { flex-basis: 100% !important; } #lSilence .ligne-w > .btn.petit { margin: -6px 0 10px 42px !important; } #lSilence .ligne-w > .vu { margin: -6px 0 10px 0 !important; }
     #lJour .ligne { gap: 8px; } }
+  label.coche { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; margin: 8px 0; cursor: pointer; }
+  label.coche input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--vert); }
+  label.coche[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -670,9 +673,20 @@
         <div id="cRemListe"></div>
       </div>
       <div class="carte" id="cDepCarte">
-        <h2>Nom, départ et lieu</h2>
+        <h2>Nom, départ, lieu et parcours</h2>
         <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
         <div class="grille"><div><label for="cDNom">Nom de la distance <span class="muted">(vu par les coureurs)</span></label><input id="cDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
+        <div id="cParc">
+          <h3 style="margin:22px 0 4px">Particularités du parcours</h3>
+          <p class="muted" style="margin-top:0">Chaque case cochée change les plans des inscrits (les plans déjà en cours sont mis à jour pour les semaines à venir).</p>
+          <label class="coche"><input type="checkbox" id="pcTech"> <b>Parcours technique</b> <span class="muted">· sorties longues sur sentiers techniques, équilibre et proprioception</span></label>
+          <label class="coche"><input type="checkbox" id="pcBatons"> <b>Bâtons autorisés</b> <span class="muted">· rando-course et montées avec bâtons</span></label>
+          <label class="coche"><input type="checkbox" id="pcNuit"> <b>Départ ou arrivée de nuit</b> <span class="muted">· une sortie de nuit à la frontale dans la prépa</span></label>
+          <label class="coche"><input type="checkbox" id="pcMat"> <b>Matériel obligatoire</b> <span class="muted">· sorties longues avec le sac complet, liste à cocher la semaine de course</span></label>
+          <textarea id="pcMatTxt" rows="2" maxlength="300" placeholder="Liste séparée par des virgules : couverture de survie, frontale, veste imperméable, réserve d’eau 1 L, sifflet…" style="margin-top:6px"></textarea>
+          <label style="margin-top:14px">Barrières horaires <span class="muted">(km et heure limite de passage ; il faut l’heure de départ)</span></label>
+          <div id="pcBar" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+        </div>
         <div class="actions"><button class="btn" id="btnDep" type="button">Enregistrer</button></div>
       </div>
       <div class="carte" id="cTpCarte">
@@ -984,6 +998,38 @@ const PC = (() => {
     }
     if (o.minutes != null && o.minutes < e.volume) out.push({ niv: 'alerte', code: 'volume', txt: `Tu cours moins de ${Math.round(e.volume / 60)} h par semaine en ce moment : pour ${nom}, il vaut mieux partir d’au moins ${Math.round(e.volume / 60)} h, sinon la montée en charge sera trop rapide.` });
     return out;
+  }
+  // Particularités du parcours saisies par le coach pour une course partenaire :
+  // { tech, batons, nuit, materiel, materielTxt, barrieres: [{ km, h }] } (h = heure limite, avec l'heure de départ)
+  const parcoursDe = r => (r && r.parcours && typeof r.parcours === 'object') ? r.parcours : {};
+  const ajDetail = (s, txt) => { const b = s && s.blocks && s.blocks.find(x => x.min >= 20) || (s && s.blocks && s.blocks[0]); if (b && !(b.detail || '').includes(txt)) b.detail = ((b.detail || '') + ' ' + txt).trim(); };
+  function appliquerParcours(weeks, race) {
+    const PA = parcoursDe(race); if (!Object.keys(PA).length) return;
+    let noteTech = false, noteBatons = false;
+    for (const w of weeks) {
+      const actif = ['dev', 'spec'].includes(w.phase) && !w.recovery;
+      for (const s of w.sessions || []) {
+        if (s.extra) continue;
+        if (PA.tech && actif && s.type === 'sl') ajDetail(s, 'Parcours de la course technique : choisis des sentiers avec racines, cailloux et descentes. Pas courts, regard 3 à 4 m devant, bras pour l’équilibre.');
+        if (PA.batons && ['rando', 'cotes', 'specifique'].includes(s.type) && w.phase !== 'base') ajDetail(s, 'Bâtons autorisés sur la course : fais cette séance avec, pour automatiser la poussée dans les montées.');
+        if (PA.materiel && ((w.phase === 'spec' && s.type === 'sl' && s.durationMin >= 90) || s.type === 'choc')) ajDetail(s, 'Pars avec ton sac et tout le matériel obligatoire de la course : poids, frottements, accès aux poches, c’est maintenant qu’on règle.');
+      }
+      w.notes = w.notes || [];
+      if (PA.tech && actif && !noteTech) { noteTech = true; w.notes.push('Parcours technique : 2 fois par semaine après un footing, 5 min d’équilibre (sur un pied, yeux ouverts puis fermés) et de sauts légers. Tes chevilles te diront merci dans les descentes.'); }
+      if (PA.batons && w.phase === 'dev' && !noteBatons) { noteBatons = true; w.notes.push('Bâtons autorisés : à partir de maintenant, entraîne-toi avec dans les montées des sorties longues. Range-les et ressors-les en marchant, comme le jour J.'); }
+    }
+  }
+  // Barrières horaires : passage estimé au km de la barrière (temps proportionnel aux km-effort) comparé au temps disponible depuis le départ
+  function barrieres(plan, ch) {
+    const r = plan && plan.race, PA = parcoursDe(r), L = Array.isArray(PA.barrieres) ? PA.barrieres : [];
+    if (!L.length || !ch || !r.depart || !(+r.distance_km > 0)) return [];
+    const [H0, M0] = r.depart.split(':').map(Number);
+    return L.filter(b => +b.km > 0 && /^\d{1,2}:\d{2}$/.test(b.h || '')).map(b => {
+      const [H, M] = b.h.split(':').map(Number); let dispo = (H * 60 + M - H0 * 60 - M0) * 60; if (dispo <= 0) dispo += 86400;
+      const f = Math.min(1, +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
+      const etat = lent <= dispo * 0.9 ? 'ok' : estime <= dispo * 0.95 ? 'juste' : 'risque';
+      return { km: +b.km, h: b.h, dispo, estime: Math.round(estime), etat };
+    });
   }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
   const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
@@ -1756,8 +1802,8 @@ const PC = (() => {
       if (semBascule < 0) for (let i = G + base + dev; i < G + rest && semBascule < 0; i++) if (!isRecov(i)) semBascule = i;
     }
     const nuitChoc = nNuit >= 4;
-    // ultra-trail : une sortie de nuit en fin de développement
-    if (race.type === 'trail_ultra') for (let i = G + base + dev - 1; i >= G + base && semNuit < 0; i--) if (!isRecov(i)) semNuit = i;
+    // ultra-trail, ou départ de nuit (particularité du parcours) : une sortie de nuit en fin de développement
+    if (race.type !== 'backyard' && (race.type === 'trail_ultra' || parcoursDe(race).nuit)) for (let i = G + base + dev - 1; i >= G + base && semNuit < 0; i--) if (!isRecov(i)) semNuit = i;
     let libre = null;
     const QUAL = ['cotes', 'fartlek', 'seuil', 'vma', 'specifique', 'rando', 'rappel', 'chrono'];
     // prépa longue (plus de 16 semaines) : montée en charge plus douce, le pic arrive vers 85 % de la prépa au lieu d'un long plateau
@@ -1928,6 +1974,7 @@ const PC = (() => {
       weeks.push({ index: i + 1, monday: mon, phase, phaseLabel: PHASES[phase].label, recovery, volume: Math.round(volume), sessions, notes: weeks_notes || [] });
     }
 
+    appliquerParcours(weeks, race);
     // indisponibilités déjà connues au questionnaire (week-ends, vacances)
     const absences = (Array.isArray(answers.absences) ? answers.absences : []).filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(a.from || '') && /^\d{4}-\d{2}-\d{2}$/.test(a.to || '') && a.to >= a.from && a.to >= startDate && a.from < race.date && daysBetween(a.from, a.to) <= 42)
       .slice(0, 12).map((a, k) => ({ id: 'abq' + k, from: a.from, to: a.to, motif: REPRISE[a.motif] ? a.motif : 'perso', prevue: true }));
@@ -3635,7 +3682,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -4486,6 +4533,12 @@ async function afficherCourse(id) {
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td><td>${c.activated_at ? '' : `<button class="sup-x" type="button" data-sup-code="${esc(c.code)}" aria-label="Supprimer le code ${esc(c.code)}">✕</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
   $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDNom').value = r.dnom || ''; $('cDepCarte').hidden = false;
+  { let pa = {}; try { pa = r.parcours ? JSON.parse(r.parcours) : {}; } catch (e) { pa = {}; }
+    const trail = /^trail_/.test(r.type) || r.type === 'backyard'; $('cParc').hidden = r.type === 'debut5k' || r.type === 'hyrox';
+    $('pcTech').checked = !!pa.tech; $('pcBatons').checked = !!pa.batons; $('pcNuit').checked = !!pa.nuit; $('pcMat').checked = !!pa.materiel; $('pcMatTxt').value = pa.materielTxt || '';
+    $('pcTech').closest('label').hidden = $('pcBatons').closest('label').hidden = !trail;
+    const B = pa.barrieres || [];
+    $('pcBar').innerHTML = [0, 1, 2].map(i => `<div style="display:flex;gap:6px"><input type="number" step="0.1" min="0" inputmode="decimal" placeholder="km" data-bkm="${i}" value="${B[i] ? B[i].km : ''}" style="width:45%"><input type="time" data-bh="${i}" value="${B[i] ? B[i].h : ''}" style="width:55%"></div>`).join(''); }
   $('cDepTxt').textContent = r.type === 'backyard' ? 'L’heure sert à calculer les boucles de nuit de chaque inscrit (si tu la changes, leurs plans sont recalculés) et aux conseils de la semaine de course. Le lieu donne la météo prévue le jour J.' : 'L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.';
   $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}<br><button class="sup-x" type="button" id="btnCMotSup">Retirer ce mot</button></div>` : '';
@@ -4559,7 +4612,10 @@ $('btnImport').onclick = async () => {
   catch (e) { msg('mImport', e.message, true); }
 };
 $('btnDep').onclick = async () => {
-  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim(), dnom: $('cDNom').value.trim() }); toast(`Enregistré${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
+  const parcours = { tech: $('pcTech').checked, batons: $('pcBatons').checked, nuit: $('pcNuit').checked, materiel: $('pcMat').checked, materielTxt: $('pcMatTxt').value.trim(),
+    barrieres: [0, 1, 2].map(i => ({ km: +document.querySelector(`[data-bkm="${i}"]`).value, h: document.querySelector(`[data-bh="${i}"]`).value })).filter(b => b.km > 0 && b.h) };
+  if (parcours.barrieres.length && !$('cDep').value) return toast('Indique l’heure de départ : elle sert à calculer le temps dispo jusqu’aux barrières.');
+  try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim(), dnom: $('cDNom').value.trim(), parcours }); toast(`Enregistré${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
 };
 $('btnTp').onclick = async () => {
   try { await call('/api/admin/race/tp', { race_id: D.course.id, tp_code: $('cTp').value }); toast($('cTp').value.trim() ? 'Code enregistré : les inscrits le voient dans leur appli.' : 'Code retiré.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('acces'); }
