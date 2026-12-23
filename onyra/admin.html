@@ -583,7 +583,7 @@
     </div>
     <div class="carte" id="nOrga">
       <h2>L’organisateur <span class="muted">(facultatif)</span></h2>
-      <p class="muted" style="margin-top:0">Il touche 15 % des plans achetés pour sa course, versés sous 10 jours après l’épreuve. Son e-mail sert à lui envoyer le relevé en un toucher.</p>
+      <p class="muted" style="margin-top:0">Il touche 15 à 25 % des plans achetés pour sa course selon la part de ses coureurs qui prennent un plan (moins de 2 % des dossards : 15 %, 2 à 5 % : 20 %, plus de 5 % : 25 %), versés sous 10 jours après l’épreuve. Son e-mail sert à lui envoyer le relevé en un toucher.</p>
       <div class="grille">
         <div><label for="rPContact">Contact</label><input id="rPContact" placeholder="ex. Julie Martin"></div>
         <div><label for="rPMail">E-mail</label><input id="rPMail" type="email" placeholder="contact@organisation.fr"></div>
@@ -633,9 +633,10 @@
         <div class="grille">
           <div><label for="pContact">Contact</label><input id="pContact" placeholder="ex. Julie Martin, Les Givrés"></div>
           <div><label for="pMail">E-mail (pour le relevé)</label><input id="pMail" type="email" placeholder="contact@organisation.fr"></div>
-          <div><label for="pPct">Commission (%)</label><input id="pPct" type="number" inputmode="numeric" min="0" max="50" value="15"></div>
+          <div><label for="pDos">Dossards <span class="muted">(toutes distances)</span></label><input id="pDos" type="number" inputmode="numeric" min="1" placeholder="à saisir après la course"></div>
+          <div><label for="pPct">Taux minimum (%)</label><input id="pPct" type="number" inputmode="numeric" min="0" max="50" value="15"></div>
         </div>
-        <p class="muted">Calcul sur le prix payé par l’athlète, remboursements déduits. Versement par virement sous 10 jours après la course. Tu reçois une notification le lendemain de la course, puis un rappel.</p>
+        <p class="muted">Palier selon la part des dossards qui ont pris un plan : moins de 2 % → 15 %, 2 à 5 % → 20 %, plus de 5 % → 25 %. Sans nombre de dossards, c’est le taux minimum (15 %). Calcul sur le prix payé par l’athlète, remboursements déduits. Versement par virement sous 10 jours après la course. Tu reçois une notification le lendemain de la course, puis un rappel.</p>
         <div class="actions"><button class="btn" id="btnPOrga" type="button">Enregistrer</button></div>
         <div class="msg" id="mPOrga"></div>
       </div>
@@ -4212,13 +4213,14 @@ function texteReleve(r, P) {
   return [`Relevé partenaire Onyra Coach · ${r.evt_nom || r.name} (${fmtA(P.fin || r.date)})`, '',
     ...P.distances.filter(d => d.nb).map(d => `${multi ? d.label : 'Plans ' + (TYPES[d.type] || d.type).toLowerCase()} : ${d.nb} plan${d.nb > 1 ? 's' : ''} · ${eur2(d.ca)}`),
     `Total encaissé : ${P.nb} plan${P.nb > 1 ? 's' : ''} · ${eur2(P.ca)}${P.rembourses ? ` (${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''}, non compté${P.rembourses > 1 ? 's' : ''})` : ''}`,
+    ...(P.dossards ? [`${P.nb} plan${P.nb > 1 ? 's' : ''} pour ${P.dossards} dossards, soit ${String(Math.round(P.taux * 10) / 10).replace('.', ',')} % de vos coureurs : palier ${P.pct} %`] : []),
     `Commission (${P.pct} %) : ${eur2(P.com)}`, '',
     P.verse ? `Versée le ${fmtA(P.verse)}.` : `Versement par virement au plus tard le ${fmtA(P.echeance)}. Si je n’ai pas encore votre RIB, envoyez-le à contact@ethikcoach.fr.`, '',
     'Benoît Letellier · Ethik’Coach · 06 11 32 32 45'].join('\n');
 }
 async function afficherPartenaire(r) {
   const lien = LIEN_COURSE(r.evt || r.id);
-  $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_pct; msg('mPart', ''); msg('mPOrga', '');
+  $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_base == null ? 15 : r.p_base; $('pDos').value = r.p_dossards || ''; msg('mPart', ''); msg('mPOrga', '');
   $('btnPLien').onclick = () => navigator.clipboard.writeText(lien).then(() => toast('Lien copié : à envoyer à l’organisateur.')).catch(() => { $('pLien').select(); });
   $('btnPPartage').hidden = !navigator.share;
   $('btnPPartage').onclick = () => navigator.share({ title: 'Onyra Coach · ' + r.name, text: `Ton plan de préparation pour ${r.name}, sur mesure jusqu’au jour J :`, url: lien }).catch(() => {});
@@ -4234,7 +4236,7 @@ async function afficherPartenaire(r) {
   $('pEtat').innerHTML = `<span class="etat-v ${et.c}">${esc(et.txt)}</span>${P.releve ? `<span class="muted">Relevé envoyé le ${fmtA(P.releve)}</span>` : ''}`;
   $('pTuiles').innerHTML = `<div class="tuile"><b>${P.nb}</b><span>plan${P.nb > 1 ? 's' : ''} payé${P.nb > 1 ? 's' : ''}${P.offerts ? ` (+${P.offerts} offert${P.offerts > 1 ? 's' : ''})` : ''}</span></div>
     <div class="tuile"><b>${eur2(P.ca)}</b><span>encaissé${P.rembourses ? `, ${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''} déduit${P.rembourses > 1 ? 's' : ''}` : ''}</span></div>
-    <div class="tuile ${et.k === 'retard' ? 'rouge' : et.k === 'due' ? 'orange' : ''}"><b>${eur2(P.com)}</b><span>commission ${P.pct} %</span></div>
+    <div class="tuile ${et.k === 'retard' ? 'rouge' : et.k === 'due' ? 'orange' : ''}"><b>${eur2(P.com)}</b><span>commission ${P.pct} %${P.dossards ? ` · ${String(Math.round(P.taux * 10) / 10).replace('.', ',')} % des ${P.dossards} dossards` : ' · dossards à saisir'}</span></div>
     <div class="tuile"><b>${fmtA(P.echeance).replace(/ \d{4}$/, '')}</b><span>versement au plus tard</span></div>`;
   $('pVentes').innerHTML = P.ventes.length ? `<table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>${multi ? 'Distance' : 'Plan'}</th><th>Payé</th><th>Commission</th></tr></thead><tbody>${P.ventes.slice().reverse().map(v => `<tr><td>${fmtA(v.at.slice(0, 10))}</td><td>${esc(v.nom || '—')}</td><td>${esc(multi ? v.distance : TYPES[v.type] || v.type)}</td><td>${v.rembourse ? '<s>' + eur2(v.montant) + '</s>' : v.montant ? eur2(v.montant) : 'offert'}</td><td>${v.rembourse ? '<span class="etat-v gris">remboursé</span>' : v.montant ? eur2(Math.round(v.montant * P.pct / 100)) : '—'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="vide">Aucun plan acheté pour cette course pour l’instant. Envoie le lien à l’organisateur !</div>';
@@ -4254,7 +4256,7 @@ async function afficherPartenaire(r) {
   };
   $('btnPCopie').onclick = () => navigator.clipboard.writeText(texteReleve(r, P)).then(() => toast('Relevé copié : colle-le dans un mail ou un message.')).catch(() => toast('Copie impossible sur cet appareil.'));
   $('btnPOrga').onclick = async () => {
-    try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
+    try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
   };
 }
 function afficherCourses() {
