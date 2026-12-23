@@ -8148,6 +8148,7 @@
     html += '<button class="btn-ghost" id="saveSessionBtn"><span class="sym" aria-hidden="true">☆</span>Favori</button>';
     html += '<button class="btn-ghost" id="shareSessionBtn"><span class="sym" aria-hidden="true">✉</span>Envoyer</button>';
     html += '<button class="btn-ghost" id="printBtn"><span class="sym" aria-hidden="true">⎙</span>Imprimer</button>';
+    if(EC_IS_COACH) html += '<button class="btn-ghost" id="toClientBtn" title="Ajouter cette séance dans la fiche d’un client coaching"><span class="sym" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18.5 8v6M15.5 11h6"/></svg></span>Vers un client</button>';
     html += '</div>';
     html += '</div></div>';
 
@@ -9115,6 +9116,22 @@
     return true;
   }
   // Liens séance par séance d'un programme (pour IDO, un agenda…) : même programme, ouvert sur la bonne séance
+  window.ecSessionForClient = function(){
+    var S = lastRenderSession, box = document.getElementById('results'); if(!S || !box) return null;
+    var warm = [], body = [];
+    function grab(sel, into){ box.querySelectorAll('.block.' + sel + ' .exercise').forEach(function(el){
+      var n = el.querySelector('.ex-name'), d = el.querySelector('.ex-dose'); if(!n) return;
+      var name = (n.childNodes[0] && n.childNodes[0].nodeType === 3 ? n.childNodes[0].nodeValue : n.textContent).trim();
+      var dose = d ? d.textContent.replace(/[✎⇄]/g, '').replace(/\s+/g, ' ').trim() : '';
+      // Notation des fiches coaching : 45", 1', 1'30, 12 rép. (le « / tour » est implicite)
+      dose = dose.replace(/\s*\/\s*tour\b/g, '').replace(/(\d+)\s*min\s*(\d+)/g, function(m, a, b){ return a + "'" + ('0' + b).slice(-2); }).replace(/(\d+)\s*min\b/g, "$1'").replace(/(\d+)\s*sec\b/g, '$1"').trim();
+      if(name) into.push([name.slice(0, 80), dose.slice(0, 40)]);
+    }); }
+    grab('echauffement', warm); grab('cardio', body); grab('principal', body); grab('retour_calme', body);
+    if(!warm.length && !body.length) return null;
+    var t = String((document.querySelector('#results .session-title') || {}).textContent || S.title || 'Séance').replace(/\s+/g, ' ').trim();
+    return {ti:t.slice(0, 60), t:Math.max(1, Math.min(10, +S.rounds || 1)), w:warm.length, ex:warm.concat(body)};
+  };
   window.ecProgSessionLinks = function(){
     if(!currentProgram) return [];
     var base = SHARE_BASE_URL || ecCleanBase(), k = window.__ecShareKey, P = currentProgram, out = [];
@@ -9294,7 +9311,7 @@
       box.innerHTML = a.map(function(x){
         return '<div class="ccl-it' + (x.nw ? ' nw' : '') + '" data-ib="' + E(x.id) + '"><span class="imp-k k-' + x.k + '">' + (x.k === 's' ? 'Séance appli' : x.k === 'p' ? 'Programme' : 'Coaching') + '</span>'
           + '<div class="ccl-tx"><b>' + E(x.ti) + '</b><small>' + E(x.sub || '') + (x.cn ? ' · ' + E(x.cn) : '') + ' · ' + when(x.t) + '</small></div>'
-          + '<button type="button" class="ccl-go" data-ib-go>' + (x.k === 'c' ? 'Voir la fiche' : 'Ouvrir') + '</button><button type="button" class="ccl-x" data-ib-x aria-label="Retirer de la liste">&times;</button></div>';
+          + '<span class="ccl-bt">' + (x.k === 's' ? '<button type="button" class="ccl-go ghost" data-ib-cl>Vers un client</button>' : '') + '<button type="button" class="ccl-go" data-ib-go>' + (x.k === 'c' ? 'Voir la fiche' : 'Ouvrir') + '</button></span><button type="button" class="ccl-x" data-ib-x aria-label="Retirer de la liste">&times;</button></div>';
       }).join('');
     }
     function inboxOpen(x){
@@ -9317,6 +9334,7 @@
       var x = inbox().filter(function(y){ return y.id === it.getAttribute('data-ib'); })[0]; if(!x) return;
       if(e.target.closest('[data-ib-x]')){ inboxSave(inbox().filter(function(y){ return y.id !== x.id; })); return; }
       if(e.target.closest('[data-ib-go]')) inboxOpen(x);
+      if(e.target.closest('[data-ib-cl]')){ inboxOpen(x); setTimeout(function(){ if(window.ecToClient) window.ecToClient(); }, 350); }
     });
     document.addEventListener('click', function(e){
       if(!(e.target.closest && e.target.closest('[data-ec-paste]'))) return;
@@ -29599,6 +29617,57 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
       if(e.target.closest('.ec-dialog-ok')){ copy(all, 'Les ' + L.length + ' liens sont copiés'); e.target.textContent = 'Copiés ✓'; }
     });
   });
+})();
+</script>
+
+<style id="ec-tocl-css">
+  .sub-actions:has(#toClientBtn){grid-template-columns:repeat(6, minmax(0,1fr));}
+  @media (max-width:560px){ .sub-actions:has(#toClientBtn){grid-template-columns:repeat(3, minmax(0,1fr));} }
+  .ccl-bt{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+  .ccl-go.ghost{background:transparent; color:#1F4030; box-shadow:inset 0 0 0 1.5px #1F4030;}
+  .tocl-box{max-width:520px; width:calc(100vw - 32px);}
+  .tocl-ex{margin:8px 0 4px; padding:10px 12px; border-radius:14px; background:var(--chip, #F3F1EA); max-height:28vh; overflow:auto; font-size:.86rem;}
+  .tocl-ex li{display:flex; justify-content:space-between; gap:10px; padding:3px 0;} .tocl-ex li.wu{color:var(--stone, #6b6b6b);} .tocl-ex em{font-style:normal; font-weight:700; white-space:nowrap;}
+  .tocl-ex ul{list-style:none; margin:0; padding:0;}
+  .tocl-g{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+</style>
+<script id="ec-tocl-js">
+(function(){
+  function E(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]; }); }
+  function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function toast(m){ try{ if(window.ecToast) window.ecToast(m); }catch(e){} }
+  window.ecToClient = function(){
+    var S = window.ecSessionForClient && window.ecSessionForClient();
+    if(!S){ toast('Ouvre d’abord la séance à envoyer.'); return; }
+    var CL = (window.ecClients && window.ecClients.list) ? window.ecClients.list() : [];
+    var t = new Date(); t.setDate(t.getDate() + 1);
+    var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'toClDlg';
+    w.innerHTML = '<div class="ec-dialog tocl-box" role="dialog" aria-modal="true" aria-label="Vers la fiche d’un client"><p class="ec-dialog-msg">Vers la fiche d’un client</p>'
+      + '<label class="cp-lab" for="toClT">Titre</label><input id="toClT" class="ec-dialog-input" value="' + E(S.ti) + '" maxlength="60">'
+      + '<div class="tocl-ex"><ul>' + S.ex.map(function(l, i){ return '<li' + (i < S.w ? ' class="wu"' : '') + '><span>' + E(l[0]) + '</span><em>' + E(l[1]) + '</em></li>'; }).join('') + '</ul></div>'
+      + '<label class="cp-lab" for="toClC">Pour quel client ?</label><select id="toClC" class="ec-dialog-input">' + (CL.length ? '<option value="">Choisis un client</option>' + CL.map(function(c){ return '<option value="' + E(c.id) + '">' + E(c.nom) + '</option>'; }).join('') : '<option value="">Aucun client : crée-le d’abord dans Coaching</option>') + '</select>'
+      + '<div class="tocl-g"><div><label class="cp-lab" for="toClD">Date</label><input type="date" id="toClD" class="ec-dialog-input" value="' + iso(t) + '"></div>'
+      + '<div><label class="cp-lab" for="toClR">Tours</label><input type="number" id="toClR" class="ec-dialog-input" min="1" max="10" value="' + S.t + '"></div></div>'
+      + '<div class="tocl-g"><div><label class="cp-lab" for="toClH">Heure</label><input type="time" id="toClH" class="ec-dialog-input"></div>'
+      + '<div><label class="cp-lab" for="toClL">Lieu</label><select id="toClL" class="ec-dialog-input"><option>Studio</option><option>Domicile</option><option value="">Autre</option></select></div></div>'
+      + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Annuler</button><button type="button" class="ec-dialog-ok">Ajouter à sa fiche</button></div></div>';
+    document.body.appendChild(w);
+    w.addEventListener('click', function(e){
+      if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); return; }
+      if(!e.target.closest('.ec-dialog-ok')) return;
+      var cid = w.querySelector('#toClC').value; if(!cid){ toast('Choisis le client.'); return; }
+      var d = w.querySelector('#toClD').value || iso(t), h = w.querySelector('#toClH').value, lieu = w.querySelector('#toClL').value;
+      var o = {id:'s' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d:d, t:Math.max(1, Math.min(10, Math.round(+w.querySelector('#toClR').value) || S.t)), r:'', w:S.w, ex:S.ex.map(function(l){ return l.slice(); })};
+      var ti = w.querySelector('#toClT').value.trim(); if(ti) o.ti = ti.slice(0, 60);
+      if(h) o.h = h; if(lieu) o.lieu = lieu;
+      if(!window.ecClients.upsert(cid, o)){ toast('La séance n’a pas pu être ajoutée.'); return; }
+      var nom = ''; CL.forEach(function(c){ if(c.id === cid) nom = c.nom; });
+      w.remove();
+      toast('Séance ajoutée à la fiche de ' + nom.split(/\s+/)[0]);
+      if(window.ecClients.open) window.ecClients.open(cid);
+    });
+  };
+  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#toClientBtn')){ e.preventDefault(); window.ecToClient(); } });
 })();
 </script>
 </body>
