@@ -8739,12 +8739,44 @@
     navigator.share({title: 'Ta séance Ethik\'Coach', text: text, url: url}).catch(function(){});
   });
 
+  // ---------- Lien « séance nouvelle » : le lien contient des réglages (gn), pas des exercices ----------
+  // Chaque ouverture génère une autre séance de récup (yoga, mobilité…), en évitant les postures des 4 dernières fois.
+  function ecGenOpen(data, n){
+    if(!window.ecMobBuild || !window.ecGenReady){ if((n || 0) < 100) setTimeout(function(){ ecGenOpen(data, (n || 0) + 1); }, 50); return; }
+    var g = data.gn, OK = ['matin','mobi','recup','yoga','soir','roul','pist'];
+    var types = (Array.isArray(g.g) ? g.g : [g.g]).filter(function(x){ return OK.indexOf(x) > -1; }); if(!types.length) types = ['mobi'];
+    var vus = {}; try{ vus = JSON.parse(localStorage.getItem('ec_gen_vus') || '{}') || {}; }catch(e){}
+    var last = Array.isArray(vus.m) ? vus.m : [];
+    // Plusieurs types : on change de type à chaque ouverture
+    var i = types.indexOf(vus.g), type = types[i < 0 ? Math.floor(Math.random() * types.length) : (i + 1) % types.length];
+    var d = Math.max(5, Math.min(60, Math.round(+g.d) || 20)), best = null, bs = 1e9;
+    // Réglage « Corps entier » : l'accent change d'une séance à l'autre (jambes, dos, épaules…), pour varier vraiment
+    var z0 = String(g.z || 'full'), p0 = String(g.p || 'sd'), Z = z0 === 'full' ? ['full','bas,dos','bas,haut','dos,haut','bas','dos','haut'] : [z0];
+    var P = /s/.test(p0) && /d/.test(p0) ? [p0, 'd'] : [p0], dz = vus.z || '';
+    for(var k = 0; k < 40; k++){
+      var z = Z[k % Z.length], S = window.ecMobBuild({g:type, d:d, z:z, p:P[Math.random() < 0.3 ? P.length - 1 : 0], l:data.l, m:String(g.m || '')});
+      if(!S.main.length) continue;
+      var sc = 0; S.main.forEach(function(x){ last.forEach(function(ids, r){ if(ids.indexOf(x.id) > -1) sc += [3, 3, 2, 1][r] || 1; }); }); sc = sc / S.main.length + Math.random() * 0.4;
+      if(S.rounds > 1) sc += 0.7 * (S.rounds - 1);                       // plutôt des postures différentes que des passages répétés
+      if(z === dz && Z.length > 1) sc += 0.5;
+      if(Math.abs(sessionSeconds(S) - d * 60) > 150) sc += 3;            // rester proche de la durée demandée
+      if(sc < bs){ bs = sc; best = S; }
+    }
+    if(!best){ showToast('Cette séance n’a pas pu être préparée.', false); return; }
+    last.unshift(best.main.map(function(x){ return x.id; }));
+    try{ localStorage.setItem('ec_gen_vus', JSON.stringify({g:type, z:best.mob.z, m:last.slice(0, 4)})); }catch(e){}
+    best.shared = true; best.sharedBy = data.by || ''; best.coachMsg = data.cm || '';
+    displaySession(best, window.ecGenTitle(best), false);
+    try{ window.scrollTo(0, 0); }catch(e){}
+  }
+
   function loadSharedSessionFromHash(){
     var m = /^#s=([A-Za-z0-9_-]+)/.exec(location.hash || '');
     if(!m) return false;
     var data;
     try{ data = ecLinkParse(m[1]); }catch(e){ showToast("Ce lien de séance est incomplet ou abîmé.", false); return false; }
     if(!data || !LEVEL_LABEL[data.l] || !THEME_LABEL[data.th]) { showToast("Ce lien de séance n'est pas reconnu.", false); return false; }
+    if(data.gn && typeof data.gn === 'object'){ ecGenOpen(data); return true; }   // lien « séance nouvelle » : générée à chaque ouverture
     var mapIds = function(ids){ return (ids || []).map(exById).filter(Boolean); };
     var session = {
       warm: (data.w || []).map(function(id){
@@ -13638,7 +13670,7 @@
       var diff = Math.round(sessionSeconds(S) / 60) - mob.d;
       if(diff < -3) msg.textContent = 'Peu de postures disponibles avec ces réglages : la séance dure ' + Math.round(sessionSeconds(S) / 60) + ' min.' + (mob.z !== 'full' ? ' Choisis « Corps entier » pour plus de choix.' : '');
     }
-    window.ecMobGenerate = generate;
+    window.ecMobGenerate = generate; window.ecGenTitle = titleOf;
     window.ecMobBuild = function(o){ return build({g:o.g, d:o.d, z:o.z, p:normP(o.p), l:o.l, m:o.m || ''}); };
     window.ecMobGet = function(){ return JSON.parse(JSON.stringify(mob)); };
     window.ecMobSet = function(c){ Object.keys(c).forEach(function(k){ mob[k] = c[k]; }); mob.p = normP(mob.p); syncForm(); saveForm(); try{ setMode('mob'); }catch(e){} };
@@ -13827,6 +13859,42 @@
     if(/^#r=/.test(location.hash || '')) setTimeout(function(){ setMode('breath'); }, 0);
     window.addEventListener('hashchange', function(){ if(/^#r=/.test(location.hash || '')) setMode('breath'); });
     ['tabRenfoBtn', 'tabBreathBtn'].forEach(function(id){ document.getElementById(id).addEventListener('click', function(){ setTimeout(place, 0); }); });
+
+    setTimeout(function(){ window.ecGenReady = true; }, 0);
+    // Coach : lien unique qui génère une nouvelle séance à chaque ouverture (à coller dans IDO)
+    (function(){
+      var gb = document.getElementById('mobGenerateBtn'); if(!gb) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ct-btn ghost coach-only'; b.id = 'genLinkBtn'; b.style.cssText = 'width:100%;margin-top:10px'; b.textContent = 'Lien IDO : nouvelle séance à chaque clic';
+      gb.parentNode.insertBefore(b, gb.nextSibling);
+      b.addEventListener('click', function(){
+        var sel = {}; sel[mob.g] = 1; if(mob.g === 'yoga') sel.mobi = 1; if(mob.g === 'mobi') sel.yoga = 1;
+        var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'genLinkDlg';
+        w.innerHTML = '<div class="ec-dialog" role="dialog" aria-modal="true" aria-label="Lien nouvelle séance"><p class="ec-dialog-msg">Nouvelle séance à chaque clic</p>'
+          + '<p class="cp-note">Un seul lien, sans abonnement : l’athlète a une séance différente à chaque ouverture. Réglages actuels : ' + mob.d + ' min · ' + zoneLabel(mob.z) + ' · ' + (LVL[mob.l] || '') + '. Coche un ou plusieurs types, ils alternent.</p>'
+          + ['yoga','mobi','recup','matin','soir'].map(function(k){ return '<label style="display:block;padding:8px 0"><input type="checkbox" value="' + k + '"' + (sel[k] ? ' checked' : '') + '> ' + GOALS[k].l + '</label>'; }).join('')
+          + '<input class="ec-dialog-input" id="genLinkOut" readonly hidden><p class="cp-note" id="genLinkMsg" aria-live="polite"></p>'
+          + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok">Créer le lien</button></div></div>';
+        document.body.appendChild(w);
+        var out = w.querySelector('#genLinkOut'), msg = w.querySelector('#genLinkMsg'), ok = w.querySelector('.ec-dialog-ok');
+        w.addEventListener('change', function(){ out.hidden = true; out.value = ''; msg.textContent = ''; ok.textContent = 'Créer le lien'; });
+        w.addEventListener('click', function(e){
+          if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); return; }
+          if(!e.target.closest('.ec-dialog-ok') || ok.disabled) return;
+          if(out.value){ out.select(); try{ navigator.clipboard.writeText(out.value); }catch(x){ try{ document.execCommand('copy'); }catch(y){} } ok.textContent = 'Copié ✓'; return; }
+          var types = [].map.call(w.querySelectorAll('input[type=checkbox]:checked'), function(c){ return c.value; });
+          if(!types.length){ msg.textContent = 'Coche au moins un type.'; return; }
+          var p = b64urlEncode(JSON.stringify({v:1, t:'Séance nouvelle', l:mob.l, th:'equilibre', by:'Benoît', gn:{g:types, d:mob.d, z:mob.z, p:mob.p, m:mob.m || ''}}));
+          var tail = ecGuestTail(p); if(!tail){ msg.textContent = 'Clé de signature pas encore chargée : vérifie ta connexion, attends quelques secondes et recommence.'; return; }
+          var u = ecShort((SHARE_BASE_URL || 'https://appli.ethikcoach.fr/') + '#s=' + p + tail), id = ecShortId(u);
+          ok.disabled = true; msg.textContent = 'Enregistrement du lien…';
+          (id ? ecShortWait([id]) : Promise.resolve(true)).then(function(r){
+            ok.disabled = false;
+            if(!r){ msg.textContent = 'Le lien n’a pas pu être enregistré. Vérifie ta connexion et recommence.'; return; }
+            out.value = u; out.hidden = false; msg.textContent = 'Lien prêt : colle-le dans la description de ta séance IDO.'; ok.textContent = 'Copier';
+          });
+        });
+      });
+    })();
 
     var _ds = displaySession;
     displaySession = function(S, title, keep){
