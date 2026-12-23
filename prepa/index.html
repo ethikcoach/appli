@@ -383,6 +383,10 @@
   input.effort::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; border-radius: 50%; background: #222; border: 3px solid rgba(255,255,255,.25); box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
   input.effort::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #222; border: 3px solid rgba(255,255,255,.25); box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
   input.effort:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(255,255,255,.6); }
+  .malade-m { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: #fdeceb; color: #4a1714; cursor: pointer; }
+  .malade-m input { width: 20px; height: 20px; margin-top: 2px; accent-color: #c0392b; flex: none; } .malade-m b { display: block; } .malade-m span span { font-size: 13px; }
+  html[data-theme=dark] .malade-m { background: #3a1d1b; color: #f6d5d2; }
+  .malade-ok { background: #fdeceb; color: #4a1714; padding: 8px 12px; border-radius: 10px; }
   .matin .ligne-m { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin: 8px 0; }
   .matin .ligne-m b { font-size: 14px; }
   .matin .mini { display: flex; justify-content: space-between; gap: 4px; }
@@ -5010,7 +5014,8 @@ function renderPlan() {
   (P.alerts || []).forEach(a => {
     const ou = a.zone ? ` (${a.zone.toLowerCase()})` : '';
     if (a.type === 'fatigue_recente') b.push(['alerte', `Tes dernières séances ont été plus dures que prévu, même en tenant compte de leur intensité et des jours précédents.${a.changed ? ` La séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing tranquille.` : ''} Priorité au sommeil et à la récupération.`]);
-    if (a.type === 'absence') b.push(['info', a.reprise ? `Reprise en douceur après ${{ malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure' }[a.motif] || 'ton absence'} : séances raccourcies et sans intensité jusqu’au ${fmt(a.finReprise, { day: 'numeric', month: 'long' })}.${a.motif === 'blessure' ? ' Si la douleur revient, arrête-toi et écris à Benoît.' : ''}` : `Absence notée (${{ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[a.motif]}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté. Reprise en douceur ensuite.`]);
+    if (a.type === 'absence' && !a.reprise && a.motif === 'malade' && a.to === today() && ((S.plan.matin || {})[today()] || {}).malade) { /* déjà dit dans l'encadré « Tu es malade » */ }
+    else if (a.type === 'absence') b.push(['info', a.reprise ? `Reprise en douceur après ${{ malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure' }[a.motif] || 'ton absence'} : séances raccourcies et sans intensité jusqu’au ${fmt(a.finReprise, { day: 'numeric', month: 'long' })}.${a.motif === 'blessure' ? ' Si la douleur revient, arrête-toi et écris à Benoît.' : ''}` : `Absence notée (${{ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[a.motif]}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté. Reprise en douceur ensuite.`]);
     if (a.type === 'charge_haute') b.push(['alerte', `Ta charge d’entraînement des 7 derniers jours est ${String(a.ratio).replace('.', ',')} fois ton habitude${a.forme ? ' et ta forme du matin est moyenne' : ''} : c’est là que les blessures arrivent. Ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''} et les footings sont raccourcis.`]);
     if (a.type === 'forme_tendance') b.push(['alerte', `Ta forme du matin est basse depuis plusieurs jours (${a.lignes && a.lignes.length ? a.lignes.join(', ') : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}) : ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''}. Dors bien et n’hésite pas à écrire à Benoît.`]);
     if (a.type === 'charge_vigilance') b.push(['info', `Ta charge d’entraînement monte vite (${String(a.ratio).replace('.', ',')} fois ton habitude) : reste attentif à tes sensations et note bien ta forme le matin.`]);
@@ -6065,9 +6070,9 @@ function renderMatin(P) {
   const t = today(), m = (P.matin || {})[t];
   const dansPlan = !(t > S.race.date || t < P.weeks[0].monday);
   AUJ.matin = dansPlan ? { fait: !!m, aFaire: !m && S.matinPasse !== t } : null;
-  const adapt = m && (P.alerts || []).find(a => a.type === 'forme_matin');
+  const adapt = m && !m.malade && (P.alerts || []).find(a => a.type === 'forme_matin');
   // en ligne, seulement quand la forme du matin a changé quelque chose
-  $('pMatin').innerHTML = adapt ? `<div class="carte" style="background:#fdf3e2;color:#3a2a10"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : '';
+  $('pMatin').innerHTML = m && m.malade ? `<div class="carte" style="background:#fdeceb;color:#4a1714"><b>Tu es malade aujourd’hui.</b> Ta séance est annulée : repos, hydratation, sommeil. Reprise en douceur ensuite, ton plan s’en occupe. Si ça dure ou s’il y a de la fièvre, pas de sport et consulte.</div>` : adapt ? `<div class="carte" style="background:#fdf3e2;color:#3a2a10"><b>Forme du matin notée${adapt.lignes && adapt.lignes.length ? ' (' + esc(adapt.lignes.join(', ')) + ')' : ''}.</b> ${adapt.changed ? 'Ta séance intense du jour est remplacée par un footing court : récupère bien.' : 'Écoute-toi aujourd’hui et lève le pied si besoin.'}</div>` : '';
   majIcones();
 }
 function ouvrirMatin() {
@@ -6075,13 +6080,14 @@ function ouvrirMatin() {
   if (!AUJ.matin) return;
   if (m) {
     const L = MATIN.map(([k, l]) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bord)"><b>${l}</b><span style="display:flex;align-items:center;gap:8px">${FORME[m[k]] ? FORME[m[k]].txt : ''}<span style="width:30px;height:30px;display:inline-block">${FORME[m[k]] ? visage(FORME[m[k]]) : ''}</span></span></div>`).join('');
-    return feuille(`<h2 style="margin-top:0">Ta forme ce matin</h2><p class="muted" style="margin-top:-4px">Notée, merci ! Ton plan en tient compte.</p>${L}`);
+    return feuille(`<h2 style="margin-top:0">Ta forme ce matin</h2><p class="muted" style="margin-top:-4px">Notée, merci ! Ton plan en tient compte.</p>${m.malade ? '<p class="malade-ok"><b>Malade</b> : repos aujourd’hui, reprise en douceur. Soigne-toi bien.</p>' : ''}${L}`);
   }
   matinRep = {};
   // Les 4 lignes, toujours : on peut bien se sentir et avoir des courbatures, chaque ligne compte
   feuille(`<h2 style="margin-top:0">Ta forme ce matin</h2>
     <p class="muted" style="margin:-4px 0 6px">10 secondes, un visage par ligne : ton plan s’adapte si une ligne ne va pas.</p>
     ${MATIN.map(([k, l, bas, haut]) => `<div class="ligne-m"><b>${l}</b><div class="mini" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button type="button" role="radio" aria-checked="false" aria-label="${l} ${v} sur 5" data-v="${v}">${visage(FORME[v])}</button>`).join('')}</div><div class="aide-m"><span>${bas}</span><span>${haut}</span></div></div>`).join('')}
+    <label class="malade-m"><input type="checkbox" id="matinMalade"><span><b>Je suis malade</b><span>Rhume, fièvre, gastro… Ta séance du jour est annulée et la reprise sera progressive.</span></span></label>
     ${P.answers.cycle ? `<div class="ligne-m"><b>Règles aujourd’hui ?</b><div class="choix" id="matinRegles" style="margin:4px 0 0"><label><input type="radio" name="regles" value="1"><span class="pastille">Oui</span></label><label><input type="radio" name="regles" value="0"><span class="pastille">Non</span></label></div></div>` : ''}
     <div class="erreur" id="errMatin"></div>
     <button class="btn" id="btnMatin" type="button" style="width:100%;margin-top:10px">Envoyer</button>
@@ -6092,10 +6098,12 @@ function ouvrirMatin() {
     const cocher = (g, v) => g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', +x.dataset.v === v ? 'true' : 'false'));
     d.querySelectorAll('.mini').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { matinRep[g.dataset.k] = +b.dataset.v; cocher(g, +b.dataset.v); }));
     $('btnMatinPasse').onclick = () => { S.matinPasse = t; save(); d.close(); renderMatin(P); };
+    $('matinMalade').onchange = e => { matinRep.malade = e.target.checked ? 1 : 0; $('errMatin').textContent = ''; };
     $('btnMatin').onclick = async () => {
-      if (MATIN.some(([k]) => !matinRep[k])) return ($('errMatin').textContent = 'Choisis un visage sur chaque ligne.');
+      if (!matinRep.malade && MATIN.some(([k]) => !matinRep[k])) return ($('errMatin').textContent = 'Choisis un visage sur chaque ligne (ou coche « Je suis malade »).');
+      if (matinRep.malade) MATIN.forEach(([k]) => { if (!matinRep[k]) matinRep[k] = k === 'fatigue' ? 4 : 3; });
       try {
-        if (S.mode === 'demo') { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }
+        if (S.mode === 'demo') { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); if (matinRep.malade && !(S.plan.absences || []).some(x => x.motif === 'malade' && x.from <= t && x.to >= t)) S.plan.absences = (S.plan.absences || []).concat([{ id: 'abdemo', from: t, to: t, motif: 'malade', viaMatin: true }]); PC.applyFeedback(S.plan, S.feedbacks, t); }
         else { const r = await envoyer('/api/matin', matinRep, () => { S.plan.matin = S.plan.matin || {}; S.plan.matin[t] = Object.assign({}, matinRep); PC.applyFeedback(S.plan, S.feedbacks, t); }); if (r) { S.plan = r.plan; S.feedbacks = r.feedbacks; } }
         save(); d.close(); toast('Forme du matin notée, merci !'); renderPlan();
       } catch (e) { $('errMatin').textContent = e.message; }
@@ -6724,6 +6732,8 @@ function conseilDuJour(P, t) {
   const f0 = s0 && S.feedbacks[s0.id];
   let pf = null; try { pf = PC.picForme(P, S.feedbacks, t); } catch (e) {}
   const al = (P.alerts || []).map(a => a.type);
+  const mal = (P.matin && P.matin[t] && P.matin[t].malade) || (s0 && s0.absent === 'malade' && !f0);
+  if (mal) return 'Malade : aujourd’hui, repos complet. Hydrate-toi, dors, mange simple. Reprends seulement quand les symptômes ont disparu, en douceur. Fièvre, toux ou courbatures dans tout le corps : pas de sport, et consulte si ça dure.';
   if (J === 1) return 'Course demain : repas habituel ce soir, sans excès. Prépare tes affaires, vérifie ta frontale et ton ravito, et couche-toi tôt. Le stress, c’est de l’énergie.';
   if (J > 1 && J <= 7) return `J-${J} : la forme est là, il ne reste qu’à la garder. On ne rattrape rien maintenant : dors bien, bois régulièrement et garde des jambes légères.`;
   if (al.includes('douleur') || al.includes('douleur_forte')) return 'Douleur signalée : ton plan est allégé. Écoute-la : si elle augmente pendant la séance, coupe et marche. Mieux vaut un jour de perdu que trois semaines.';
@@ -6802,7 +6812,22 @@ const ASTUCES = [
   ['Pieds', 'Des ongles coupés court et droit évitent les ongles noirs en descente.'],
   ['Plaisir', 'Garde au moins une sortie par semaine sans regarder ta montre : juste pour le plaisir de courir.'],
 ];
-function astuceDuJour(t) { const n = Math.floor(Date.parse(t + 'T12:00:00Z') / 864e5); return ASTUCES[((n % ASTUCES.length) + ASTUCES.length) % ASTUCES.length]; }
+// Astuces « pendant la course à pied » : pas un jour de repos ; astuces trail : seulement si la course est un trail
+const AST_COURSE = ['Technique', 'Respiration', 'Côtes', 'Descente', 'Échauffement', 'Allure', 'Trail', 'Bâtons', 'Froid', 'Chaleur', 'Hydratation', 'Mobilité'];
+const AST_TRAIL = ['Côtes', 'Descente', 'Trail', 'Bâtons', 'Pieds'];
+function astuceDuJour(t, P) {
+  let L = ASTUCES;
+  if (P) {
+    const trail = /^trail_|backyard/.test((P.race || {}).type || '');
+    const du = P.weeks.flatMap(w => w.sessions).filter(x => x.date === t && !x.extra && x.type !== 'course');
+    const court = du.some(x => !x.renfo && !x.recup && !(x.absent && !S.feedbacks[x.id]));
+    const malade = (P.matin && P.matin[t] && P.matin[t].malade) || du.some(x => x.absent === 'malade');
+    L = ASTUCES.filter(([c]) => (trail || !AST_TRAIL.includes(c)) && (court || !AST_COURSE.includes(c)));
+    if (malade) L = ASTUCES.filter(([c, x]) => ['Sommeil', 'Repos', 'Nutrition', 'Protéines', 'Fer', 'Alcool', 'Écoute'].includes(c) && !/séance|sortie|entraînement|course/i.test(x));
+    if (!L.length) L = ASTUCES;
+  }
+  const n = Math.floor(Date.parse(t + 'T12:00:00Z') / 864e5); return L[((n % L.length) + L.length) % L.length];
+}
 function renderConseil(P) {
   const el = $('pConseil'); if (!el) return;
   const t = today();
@@ -6823,7 +6848,7 @@ function renderConseil(P) {
     html = `<div class="ax-bulle"><div class="av"><img src="${logo}" alt=""></div><div class="bl"><b>${k === 'perso' ? 'Un mot de Benoît pour toi' : 'Le mot de Benoît'}</b>${esc(txtFil(m.text))}</div></div>`;
   } else html = '';
   // Toujours un conseil du jour, même quand Benoît a écrit : ce qui concerne ta journée + une astuce différente chaque jour
-  const [cat, ast] = astuceDuJour(t);
+  const [cat, ast] = astuceDuJour(t, P);
   const jour = t <= S.race.date ? conseilDuJour(P, t) : '';
   html += `<div class="ax-bulle"><div class="av idee">${AMPOULE}</div><div class="bl"><b>Conseil du jour</b>${jour ? esc(jour) : ''}<div class="astuce"><span>${esc(cat)}</span>${esc(ast)}</div></div></div>`;
   el.innerHTML = '';
@@ -6861,7 +6886,7 @@ function majIcones() {
   const batterie = m => {
     let n = 0, c = 'currentColor';
     if (m) { const v = MATIN.map(([k]) => +m[k] || 3), moy = v.reduce((a, b) => a + b, 0) / v.length, pire = Math.max(...v);
-      n = Math.max(1, Math.round((5 - moy) / 4 * 4)); if (pire >= 4) n = Math.min(n, 2);
+      n = Math.max(1, Math.round((5 - moy) / 4 * 4)); if (pire >= 4) n = Math.min(n, 2); if (m.malade) n = 1;
       c = n >= 3 ? '#4f9a2f' : n === 2 ? '#d99a12' : '#d4302b'; }
     const barres = [0, 1, 2, 3].map(i => i < n ? `<rect x="${4.5 + i * 4.5}" y="8.5" width="3.3" height="7" rx="1" fill="${c}"/>` : '').join('');
     return `<svg class="sym" viewBox="0 0 26 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="22.5" y="9.5" width="2.5" height="5" rx="1" fill="currentColor"/>${barres}</svg>`;
@@ -6870,7 +6895,7 @@ function majIcones() {
   const bf = $('icMatin');
   if (bf) {
     const Mt = AUJ.matin; bf.hidden = !Mt;
-    if (Mt) { bf.innerHTML = `${batterie(Mt.fait ? (S.plan.matin || {})[t] : null)}<small>${Mt.fait ? 'notée' : 'forme'}</small>`; bf.setAttribute('aria-label', Mt.fait ? 'Ma forme ce matin : notée' : 'Ma forme ce matin : à noter');
+    if (Mt) { bf.innerHTML = `${batterie(Mt.fait ? (S.plan.matin || {})[t] : null)}<small>${Mt.fait ? ((S.plan.matin || {})[t].malade ? 'malade' : 'notée') : 'forme'}</small>`; bf.setAttribute('aria-label', Mt.fait ? 'Ma forme ce matin : notée' : 'Ma forme ce matin : à noter');
       pose('icMatin', Mt.aFaire ? { cle: 'matin' + t, n: '!', rouge: true } : null, 'Note ta forme du matin'); }
   }
   // Météo
