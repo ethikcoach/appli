@@ -581,21 +581,6 @@
       <p class="muted" id="rAide"></p>
       <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
     </div>
-    <div class="carte" id="nOrga">
-      <h2>L’organisateur <span class="muted">(facultatif)</span></h2>
-      <p class="muted" style="margin-top:0">Il touche 15 à 25 % des plans achetés pour sa course selon la part de ses coureurs qui prennent un plan (moins de 2 % des dossards : 15 %, 2 à 5 % : 20 %, plus de 5 % : 25 %), versés sous 10 jours après l’épreuve. Son e-mail sert à lui envoyer le relevé en un toucher.</p>
-      <div class="grille">
-        <div><label for="rPContact">Contact</label><input id="rPContact" placeholder="ex. Julie Martin"></div>
-        <div><label for="rPMail">E-mail</label><input id="rPMail" type="email" placeholder="contact@organisation.fr"></div>
-      </div>
-      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Option plan vendue avec le dossard, association…</summary>
-      <div class="grille">
-        <div><label for="rPrix">Prix de l’option plan (€ TTC)</label><input id="rPrix" type="number" inputmode="decimal"></div>
-        <div><label for="rPart">Ta part par plan (€)</label><input id="rPart" type="number" inputmode="decimal"></div>
-        <div><label for="rAsso">Association bénéficiaire</label><input id="rAsso"></div>
-        <div><label for="rDon">Montant reversé par plan (€)</label><input id="rDon" type="number" inputmode="decimal"></div>
-      </div></details>
-    </div>
     <div class="actions"><button class="btn" id="btnRace" type="button">Créer la course</button></div>
     <div class="msg" id="mRace"></div>
   </section>
@@ -635,6 +620,7 @@
           <div><label for="pMail">E-mail (pour le relevé)</label><input id="pMail" type="email" placeholder="contact@organisation.fr"></div>
           <div><label for="pDos">Dossards <span class="muted">(toutes distances)</span></label><input id="pDos" type="number" inputmode="numeric" min="1" placeholder="à saisir après la course"></div>
           <div><label for="pPct">Taux minimum (%)</label><input id="pPct" type="number" inputmode="numeric" min="0" max="50" value="15"></div>
+          <div><label for="pAsso">Au profit de <span class="muted">(association, facultatif)</span></label><input id="pAsso" placeholder="ex. Over’Côme Syngap1"></div>
         </div>
         <p class="muted">Palier selon la part des dossards qui ont pris un plan : moins de 2 % → 15 %, 2 à 5 % → 20 %, plus de 5 % → 25 %. Sans nombre de dossards, c’est le taux minimum (15 %). Calcul sur le prix payé par l’athlète, remboursements déduits. Versement par virement sous 10 jours après la course. Tu reçois une notification le lendemain de la course, puis un rappel.</p>
         <div class="actions"><button class="btn" id="btnPOrga" type="button">Enregistrer</button></div>
@@ -4192,7 +4178,7 @@ const eur2 = c => ((c || 0) / 100).toFixed(2).replace('.', ',') + ' €';
 function prepNouvelle() {
   const e = D.evtDe;
   $('nH1').textContent = e ? 'Nouvelle distance' : 'Nouvelle course';
-  $('nEvt').hidden = !e; $('nOrga').hidden = !!e;
+  $('nEvt').hidden = !e;
   if (e) {
     $('nEvt').innerHTML = `Ajoutée à <b>${esc(e.evt_nom || e.name)}</b> : même lien, même relevé et même versement que les autres distances. Indique le type de plan, la distance, le D+ et le nom de la distance vu par les coureurs (ex. Trail Test 32 km 1000 D+).`;
     $('rNom').value = e.evt_nom || e.name; $('rDate').value = e.date; $('rOrga').value = e.organizer || ''; if (e.depart) $('rHeure').value = e.depart;
@@ -4220,7 +4206,7 @@ function texteReleve(r, P) {
 }
 async function afficherPartenaire(r) {
   const lien = LIEN_COURSE(r.evt || r.id);
-  $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_base == null ? 15 : r.p_base; $('pDos').value = r.p_dossards || ''; msg('mPart', ''); msg('mPOrga', '');
+  $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_base == null ? 15 : r.p_base; $('pDos').value = r.p_dossards || ''; $('pAsso').value = r.charity || ''; msg('mPart', ''); msg('mPOrga', '');
   $('btnPLien').onclick = () => navigator.clipboard.writeText(lien).then(() => toast('Lien copié : à envoyer à l’organisateur.')).catch(() => { $('pLien').select(); });
   $('btnPPartage').hidden = !navigator.share;
   $('btnPPartage').onclick = () => navigator.share({ title: 'Onyra Coach · ' + r.name, text: `Ton plan de préparation pour ${r.name}, sur mesure jusqu’au jour J :`, url: lien }).catch(() => {});
@@ -4256,7 +4242,7 @@ async function afficherPartenaire(r) {
   };
   $('btnPCopie').onclick = () => navigator.clipboard.writeText(texteReleve(r, P)).then(() => toast('Relevé copié : colle-le dans un mail ou un message.')).catch(() => toast('Copie impossible sur cet appareil.'));
   $('btnPOrga').onclick = async () => {
-    try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
+    try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value, charity: $('pAsso').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
   };
 }
 function afficherCourses() {
@@ -4378,9 +4364,9 @@ adapterForm();
 $('btnRace').onclick = async () => {
   if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
   try {
-    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, price_option: +$('rPrix').value || null, coach_share: +$('rPart').value || null, charity: $('rAsso').value, charity_amount: +$('rDon').value || null, p_contact: $('rPContact').value, p_email: $('rPMail').value, dnom: $('rDNom').value.trim(), evt: D.evtDe ? D.evtDe.evt : null });
+    const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, dnom: $('rDNom').value.trim(), evt: D.evtDe ? D.evtDe.evt : null });
     const ajout = !!D.evtDe; D.evtDe = null;
-    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rPrix', 'rPart', 'rAsso', 'rDon', 'rPContact', 'rPMail', 'rDNom'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
     toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
