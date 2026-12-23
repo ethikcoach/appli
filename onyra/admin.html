@@ -656,10 +656,10 @@
       </div>
       <div class="carte" id="cRemCarte">
         <h2>Codes de réduction pour cette course</h2>
-        <p class="muted">Une réduction en % que l’organisation donne à ses inscrits (mail de confirmation, page Facebook…). Le code ne marche que pour cette course, toutes distances comprises. Le coureur paie le prix réduit, et la part de l’organisation se calcule sur ce qu’il a payé.</p>
+        <p class="muted">Une réduction en % que l’organisation donne à ses inscrits (mail de confirmation, page Facebook…). Le code ne marche que pour cette course, toutes distances comprises. La réduction est prise sur la part de l’organisation : avec un palier à 20 % et un code à -10 %, elle touche 10 % du prix plein et ta part ne change pas. Jusqu’à 25 %.</p>
         <div class="grille">
           <div><label for="crPct">Réduction</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="crChips"></div>
-            <input id="crPct" type="number" min="1" max="99" value="20" style="margin-top:6px" aria-label="Pourcentage de réduction"></div>
+            <input id="crPct" type="number" min="1" max="25" value="10" style="margin-top:6px" aria-label="Pourcentage de réduction"></div>
           <div><label for="crCode">Code <span class="muted" style="font-weight:400">(vide = créé pour toi)</span></label><input id="crCode" type="text" autocapitalize="characters" placeholder="ex. GIVRES20" maxlength="24"></div>
           <div><label for="crMax">Utilisations <span class="muted" style="font-weight:400">(vide = illimité, 1 = code unique)</span></label><input id="crMax" type="number" min="1" placeholder="illimité" inputmode="numeric"></div>
           <div><label for="crExp">Valable jusqu’au <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="crExp" type="date"></div>
@@ -4215,7 +4215,7 @@ function texteReleve(r, P) {
     ...P.distances.filter(d => d.nb).map(d => `${multi ? d.label : 'Plans ' + (TYPES[d.type] || d.type).toLowerCase()} : ${d.nb} plan${d.nb > 1 ? 's' : ''} · ${eur2(d.ca)}`),
     `Total encaissé : ${P.nb} plan${P.nb > 1 ? 's' : ''} · ${eur2(P.ca)}${P.rembourses ? ` (${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''}, non compté${P.rembourses > 1 ? 's' : ''})` : ''}`,
     ...(P.dossards ? [`${P.nb} plan${P.nb > 1 ? 's' : ''} pour ${P.dossards} dossards, soit ${String(Math.round(P.taux * 10) / 10).replace('.', ',')} % de vos coureurs : palier ${P.pct} %`] : []),
-    `Commission (${P.pct} %) : ${eur2(P.com)}`, '',
+    `Commission (${P.pct} %) : ${eur2(P.com)}`, ...(P.reduc ? [`(${P.pct} % du prix plein, moins ${eur2(P.reduc)} offerts aux coureurs en réduction)`] : []), '',
     P.verse ? `Versée le ${fmtA(P.verse)}.` : `Versement par virement au plus tard le ${fmtA(P.echeance)}. Si je n’ai pas encore votre RIB, envoyez-le à contact@ethikcoach.fr.`, '',
     'Benoît Letellier · Ethik’Coach · 06 11 32 32 45'].join('\n');
 }
@@ -4239,7 +4239,7 @@ async function afficherPartenaire(r) {
     <div class="tuile"><b>${eur2(P.ca)}</b><span>encaissé${P.rembourses ? `, ${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''} déduit${P.rembourses > 1 ? 's' : ''}` : ''}</span></div>
     <div class="tuile ${et.k === 'retard' ? 'rouge' : et.k === 'due' ? 'orange' : ''}"><b>${eur2(P.com)}</b><span>commission ${P.pct} %${P.dossards ? ` · ${String(Math.round(P.taux * 10) / 10).replace('.', ',')} % des ${P.dossards} dossards` : ' · dossards à saisir'}</span></div>
     <div class="tuile"><b>${fmtA(P.echeance).replace(/ \d{4}$/, '')}</b><span>versement au plus tard</span></div>`;
-  $('pVentes').innerHTML = P.ventes.length ? `<table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>${multi ? 'Distance' : 'Plan'}</th><th>Payé</th><th>Commission</th></tr></thead><tbody>${P.ventes.slice().reverse().map(v => `<tr><td>${fmtA(v.at.slice(0, 10))}</td><td>${esc(v.nom || '—')}</td><td>${esc(multi ? v.distance : TYPES[v.type] || v.type)}</td><td>${v.rembourse ? '<s>' + eur2(v.montant) + '</s>' : v.montant ? eur2(v.montant) : 'offert'}</td><td>${v.rembourse ? '<span class="etat-v gris">remboursé</span>' : v.montant ? eur2(Math.round(v.montant * P.pct / 100)) : '—'}</td></tr>`).join('')}</tbody></table>`
+  $('pVentes').innerHTML = P.ventes.length ? `<table class="codes ventes"><thead><tr><th>Achat</th><th>Athlète</th><th>${multi ? 'Distance' : 'Plan'}</th><th>Payé</th><th>Commission</th></tr></thead><tbody>${P.ventes.slice().reverse().map(v => `<tr><td>${fmtA(v.at.slice(0, 10))}</td><td>${esc(v.nom || '—')}</td><td>${esc(multi ? v.distance : TYPES[v.type] || v.type)}</td><td>${v.rembourse ? '<s>' + eur2(v.montant) + '</s>' : v.montant ? eur2(v.montant) + (v.rpct ? `<br><span class="muted">code ${esc(v.code || '')} -${v.rpct} %</span>` : '') : 'offert'}</td><td>${v.rembourse ? '<span class="etat-v gris">remboursé</span>' : v.montant ? eur2(v.com) : '—'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="vide">Aucun plan acheté pour cette course pour l’instant. Envoie le lien à l’organisateur !</div>';
   $('btnPVerse').textContent = P.verse ? 'Annuler « versée »' : 'Marquer comme versée';
   $('btnPVerse').className = P.verse ? 'btn second' : 'btn';
@@ -4463,7 +4463,7 @@ const LIEN_REM = (r, c) => LIEN_COURSE(r.evt || r.id) + '&promo=' + encodeURICom
 const etatPromo = x => !x.actif ? ['Désactivé', 'gris'] : x.exp && x.exp < auj() ? ['Expiré', 'gris'] : x.max && x.nb >= x.max ? ['Épuisé', 'gris'] : ['Actif', 'vert'];
 async function afficherRemCourse(r) {
   const E = r.evt || r.id;
-  $('crChips').innerHTML = [10, 15, 20, 25, 30, 50].map(v => `<button type="button" class="chip-p${v === +$('crPct').value ? ' on' : ''}" data-v="${v}">-${v} %</button>`).join('');
+  $('crChips').innerHTML = [5, 10, 15, 20].map(v => `<button type="button" class="chip-p${v === +$('crPct').value ? ' on' : ''}" data-v="${v}">-${v} %</button>`).join('');
   $('crChips').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { $('crPct').value = b.dataset.v; $('crChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
   $('crPct').oninput = () => $('crChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === $('crPct').value));
   msg('mCr', '');
@@ -4478,7 +4478,7 @@ async function afficherRemCourse(r) {
   $('cRemListe').querySelectorAll('[data-cr-sup]').forEach(b => b.onclick = () => supprimer({ quoi: 'promo', code: b.dataset.crSup }, `Supprimer le code ${b.dataset.crSup} ? Il ne marchera plus. Les ventes déjà faites avec ce code restent.`, 'Code supprimé.', () => afficherRemCourse(r)));
   $('btnCr').onclick = async () => {
     const pct = +$('crPct').value;
-    if (!(pct >= 1 && pct <= 99)) return msg('mCr', 'Choisis une réduction entre 1 et 99 %. Pour un plan gratuit, crée plutôt des codes d’accès (option 1).', true);
+    if (!(pct >= 1 && pct <= 25)) return msg('mCr', 'Choisis une réduction entre 1 et 25 % : elle est prise sur la part de l’organisation. Pour un plan gratuit, crée plutôt des codes d’accès (option 1).', true);
     try {
       const x = await call('/api/admin/promos', { race_id: r.id, pct, code: $('crCode').value.trim(), exp: $('crExp').value, max: +$('crMax').value || null, note: $('crNote').value.trim() });
       $('crCode').value = ''; $('crNote').value = ''; $('crMax').value = '';
