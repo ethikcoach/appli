@@ -1093,6 +1093,7 @@
         <div><label for="aKm" id="aKmL">Distance (km)</label><input id="aKm" type="number" inputmode="decimal" step="0.1"></div>
         <div><label for="aDp" id="aDpL">D+ (m)</label><input id="aDp" type="number" inputmode="numeric"></div>
       </div>
+      <p class="muted" id="aKmNote" hidden style="margin-top:4px"></p>
       <div id="aDepB"><label for="aDep">Heure de départ de la 1re boucle</label><input id="aDep" type="time" value="09:00"></div>
       </div>
       <label for="aRem">Code de réduction <span class="muted" style="font-weight:400">(facultatif)</span></label>
@@ -1104,7 +1105,7 @@
       <label class="coche"><input type="checkbox" id="aCgv"> <span>J’accepte les <a href="conditions.html#achat" target="_blank" onclick="event.preventDefault(); window.open(this.href);" style="color:var(--vert-fonce)">conditions</a>. Je demande l’accès immédiat à mon plan et je reconnais perdre mon droit de rétractation dès qu’il est activé.</span></label>
       <div class="erreur" id="errAchat"></div>
       <button class="btn" id="btnPayer" type="button">Payer et recevoir mon plan</button>
-      <p class="muted" id="aPied" style="margin-bottom:0">Paiement sécurisé par Stripe. Plan de 4 mois au plus, jusqu’au jour de ta course.</p>
+      <p class="muted" id="aPied" style="margin-bottom:0">Paiement sécurisé par Stripe. Plan jusqu’au jour de ta course : 4 mois au plus, 6 mois en trail long, ultra et backyard.</p>
     </div>
     <button class="lien" id="btnAchatRetour" type="button">‹ J’ai déjà un code</button>
   </section>
@@ -1652,8 +1653,11 @@ const PC = (() => {
     '10k':       { label: '10 km',                 minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 300, slMax: 80,  trail: false, specZone: 4 },
     semi:        { label: 'Semi-marathon',         minWeeks: 10, maxWeeks: 14, taper: 1, peakMin: 360, slMax: 110, trail: false, specZone: 3 },
     marathon:    { label: 'Marathon',              minWeeks: 14, maxWeeks: 16, taper: 2, peakMin: 480, slMax: 150, trail: false, specZone: 3 },
-    trail_court: { label: 'Trail court (< 30 km)', minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 420, slMax: 150, trail: true,  specZone: 3 },
-    trail_long:  { label: 'Trail long (30 à 50 km)', minWeeks: 12, maxWeeks: 16, taper: 2, peakMin: 600, slMax: 240, trail: true,  specZone: 3 },
+    // Trail (classification française, distance brute) : découverte < 21 km, court 21 à 41 km, long 42 à 79 km, ultra 80 km et plus
+    trail_decouverte: { label: 'Trail découverte (moins de 21 km)', minWeeks: 8,  maxWeeks: 12, taper: 1, peakMin: 300, slMax: 120, trail: true, specZone: 3, kmMax: 21 },
+    trail_court: { label: 'Trail court (21 à 41 km)', minWeeks: 10, maxWeeks: 16, taper: 1, peakMin: 480, slMax: 180, trail: true,  specZone: 3, kmMin: 21, kmMax: 42 },
+    trail_long:  { label: 'Trail long (42 à 79 km)', minWeeks: 16, maxWeeks: 24, taper: 2, peakMin: 660, slMax: 300, trail: true,  specZone: 3, kmMin: 42, kmMax: 80 },
+    trail_ultra: { label: 'Ultra-trail (80 km et plus)', minWeeks: 20, maxWeeks: 26, taper: 3, peakMin: 780, slMax: 360, trail: true,  specZone: 2, kmMin: 80 },
     backyard:    { label: 'Backyard',              minWeeks: 10, maxWeeks: 16, taper: 2, peakMin: 540, slMax: 210, trail: true,  specZone: 2 },
     hyrox:       { label: 'HYROX',                 minWeeks: 8,  maxWeeks: 14, taper: 1, peakMin: 300, slMax: 75,  trail: false, specZone: 4, hyrox: true },
     debut5k:     { label: 'Premier 5 km',          minWeeks: 6,  maxWeeks: 12, taper: 1, peakMin: 120, slMax: 40,  trail: false, specZone: 2, debutant: true },
@@ -1712,11 +1716,17 @@ const PC = (() => {
   const objectifDe = (type, answers) => { const o = OBJECTIFS[type]; if (!o) return null; return o.liste.find(x => x.id === (answers && answers.goal)) || o.liste[Math.floor(o.liste.length / 2)]; };
   // Trail : objectif « finir dans de bonnes conditions ». Réglages par niveau ; speed = km-effort par heure (km + D+/100) pour estimer la durée de course.
   const TRAIL_NIV = {
-    trail_court: { debutant: { label: 'Découverte', nb: 3, peak: 180, sl: 105, dp: 1.0, speed: 6, q: 1, choc: 0 },
-                   intermediaire: { label: 'Intermédiaire', nb: 3, peak: 240, sl: 135, dp: 1.2, speed: 7.5, q: 2, choc: 0 },
-                   confirme: { label: 'Confirmé', nb: 4, peak: 300, sl: 150, dp: 1.5, speed: 9, q: 2, choc: 1, chocMin: [0, 60] }, frac: 0.7 },
-    trail_long:  { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 360, sl: 210, dp: 0.9, speed: 7.5, q: 2, choc: 1, chocMin: [180, 90] },
-                   confirme: { label: 'Confirmé', nb: 4, peak: 420, sl: 240, dp: 1.1, speed: 9, q: 2, choc: 2, chocMin: [210, 120] }, frac: 0.55 },
+    trail_decouverte: { debutant: { label: 'Débutant', nb: 3, peak: 150, sl: 90, dp: 0.8, speed: 6, q: 1, choc: 0 },
+                   intermediaire: { label: 'Intermédiaire', nb: 3, peak: 210, sl: 110, dp: 1.0, speed: 7.5, q: 2, choc: 0 },
+                   confirme: { label: 'Confirmé', nb: 4, peak: 270, sl: 120, dp: 1.3, speed: 9, q: 2, choc: 0 }, frac: 0.8 },
+    trail_court: { debutant: { label: 'Débutant', nb: 3, peak: 210, sl: 135, dp: 1.0, speed: 6, q: 1, choc: 0 },
+                   intermediaire: { label: 'Intermédiaire', nb: 3, peak: 270, sl: 165, dp: 1.2, speed: 7.5, q: 2, choc: 1, chocMin: [0, 60] },
+                   confirme: { label: 'Confirmé', nb: 4, peak: 330, sl: 180, dp: 1.4, speed: 9, q: 2, choc: 1, chocMin: [150, 75] }, frac: 0.65 },
+    trail_long:  { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 390, sl: 240, dp: 0.9, speed: 7, q: 2, choc: 2, chocMin: [180, 90] },
+                   confirme: { label: 'Confirmé', nb: 5, peak: 480, sl: 270, dp: 1.1, speed: 8.5, q: 2, choc: 3, chocMin: [210, 120] }, frac: 0.5 },
+    // ultra : plus de volume, week-ends choc plus nombreux, une sortie de nuit, peu d'intensité (q 1 en intermédiaire)
+    trail_ultra: { intermediaire: { label: 'Intermédiaire', nb: 4, peak: 450, sl: 300, dp: 0.9, speed: 6.5, q: 1, choc: 3, chocMin: [240, 120] },
+                   confirme: { label: 'Confirmé', nb: 5, peak: 540, sl: 360, dp: 1.0, speed: 8, q: 2, choc: 4, chocMin: [270, 150] }, frac: 0.4 },
   };
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
   const dureeTrail = (race, level) => { const n = trailNiv(race.type, level); const ke = (+race.distance_km || 0) + (+race.dplus || 0) / 100; return n && ke > 0 ? ke / n.speed * 60 : null; };
@@ -1732,9 +1742,9 @@ const PC = (() => {
   const BY_OBJ = [
     { id: 'decouverte', label: 'Découverte', max: 6, minWeeks: 8, maxWeeks: 12, taper: 1, peak: 240, sl: 150, sim: 3, choc: 0, nb: 3 },
     { id: 'intermediaire', label: 'Intermédiaire', max: 12, minWeeks: 12, maxWeeks: 16, taper: 2, peak: 360, sl: 210, sim: 4, choc: 1, chocMin: [0, 90], nb: 4 },
-    { id: 'long', label: 'Long', max: 18, minWeeks: 16, maxWeeks: 16, taper: 2, peak: 450, sl: 240, sim: 6, choc: 2, chocMin: [0, 120], nb: 4 },
+    { id: 'long', label: 'Long', max: 18, minWeeks: 16, maxWeeks: 20, taper: 2, peak: 450, sl: 240, sim: 6, choc: 2, chocMin: [0, 120], nb: 4 },
     // 19 à 24 boucles : toute une nuit dehors. Prépa plus longue, plus de volume, simulations jusqu'à 8 boucles, 3 week-ends choc
-    { id: 'ultra', label: '24 heures', max: 24, minWeeks: 18, maxWeeks: 20, taper: 2, peak: 510, sl: 270, sim: 8, choc: 3, chocMin: [0, 150], nb: 5 },
+    { id: 'ultra', label: '24 heures', max: 24, minWeeks: 20, maxWeeks: 24, taper: 2, peak: 510, sl: 270, sim: 8, choc: 3, chocMin: [0, 150], nb: 5 },
   ];
   const byObj = loops => BY_OBJ.find(o => (+loops || 6) <= o.max) || BY_OBJ[BY_OBJ.length - 1];
   function profile(race) {
@@ -1942,7 +1952,7 @@ const PC = (() => {
     ctx = ctx || {};
     const p = clamp(+ctx.p || 0, 0, 1), phase = ctx.phase || '';
     const pick = arr => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
-    const RT = race.type, longT = RT === 'trail_long';
+    const RT = race.type, longT = RT === 'trail_long' || RT === 'trail_ultra';
     // durée estimée d'une répétition en distance (pour le total de la séance) : allure course connue sinon 5'30/km
     const allure = +ctx.pace || 330, vmaPace = ctx.vma ? 3600 / ctx.vma : allure * 0.85;
     const dist = (m, pace) => m / 1000 * pace;   // secondes
@@ -2043,6 +2053,7 @@ const PC = (() => {
         return { title: 'Boucles chronométrées', key: true, blocks: [B('Échauffement', 10, 2), B(`2 boucles de ${km} km en 47 à 50 min, 10' d’arrêt entre les deux`, 106, 2, 'Pars à l’heure pile, marche les montées, et répète ta routine de pause : boire, manger, check-list, repartir.', { n: 2, work: W(null, 2, `Boucle ${km} km (Lap)`), rec: W(600, 1, 'Pause') })] };
       }
       case 'nuit':
+        if (RT !== 'backyard') return { title: 'Sortie de nuit', key: true, blocks: [B('Sortie à la frontale', d, 2, 'Pars à la tombée de la nuit, sur un parcours que tu connais : rythme facile, marche les montées. Teste ta frontale (et sa batterie de secours), ta veste et ton ravito de nuit, comme le jour J.' + SECU_NUIT)] };
         return { title: 'Boucle de nuit', key: true, blocks: [B('1 boucle à la frontale', d, 2, 'Après la tombée de la nuit : 45 à 50 min à ton rythme backyard, marche les montées. Habitue-toi à la frontale et au terrain de nuit.' + SECU_NUIT)] };
       case 'rando':
         return { title: 'Rando-course', key: true, blocks: [B('Rando-course', d, 3, 'Alterne marche active dans les montées et course sur le plat et en descente, comme en course. Bâtons si tu cours avec : entraîne-toi à les sortir et les ranger.')] };
@@ -2444,7 +2455,7 @@ const PC = (() => {
     let total = daysBetween(startMon, raceMon) / 7 + 1;
     if (total < 2) throw new Error('La course est trop proche pour générer un plan (moins de 2 semaines).');
     if (total > 52) throw new Error('La course est dans plus d’un an : reviens un peu plus tard pour générer ton plan.');
-    // Chaque prépa dure au plus 4 mois (maxWeeks). Avant : semaines d'entretien ; pour une prépa plus longue, l'athlète contacte Benoît.
+    // Chaque prépa dure au plus maxWeeks (4 mois, 6 mois en trail long, ultra et backyard 24 h). Avant : semaines d'entretien ; pour une prépa plus longue, l'athlète contacte Benoît.
     const MAXW = R.maxWeeks || 16;
     const G = total > MAXW ? total - MAXW : 0, T = total - G;
     const waitUntil = G ? addDays(startMon, G * 7) : null;
@@ -2475,7 +2486,9 @@ const PC = (() => {
     let iRetest = G + Math.floor(rest / 2);
     while (iRetest < G + rest - 2 && isRecov(iRetest)) iRetest++;
     const choc = new Set();
-    if (CH && CH.choc) for (let i = G + rest - 1; i >= G + base + dev && choc.size < CH.choc; i--) if (!isRecov(i)) choc.add(i);
+    // prépa longue : un week-end choc sur deux (jamais deux de suite), en remontant dans le développement s'il le faut
+    const ecart = rest > 16 && CH && CH.choc >= 2;
+    if (CH && CH.choc) for (let i = G + rest - 1; i >= G + base + (ecart ? Math.floor(dev / 2) : dev) && choc.size < CH.choc; i--) if (!isRecov(i) && !(ecart && choc.has(i + 1))) choc.add(i);
     // nuit (backyard) : boucle de nuit en fin de développement, simulation jour → nuit en spécifique, simulations de nuit les week-ends choc si 4 boucles de nuit ou plus
     let semNuit = -1, semBascule = -1;
     if (nNuit) {
@@ -2484,8 +2497,13 @@ const PC = (() => {
       if (semBascule < 0) for (let i = G + base + dev; i < G + rest && semBascule < 0; i++) if (!isRecov(i)) semBascule = i;
     }
     const nuitChoc = nNuit >= 4;
+    // ultra-trail : une sortie de nuit en fin de développement
+    if (race.type === 'trail_ultra') for (let i = G + base + dev - 1; i >= G + base && semNuit < 0; i--) if (!isRecov(i)) semNuit = i;
     let libre = null;
     const QUAL = ['cotes', 'fartlek', 'seuil', 'vma', 'specifique', 'rando', 'rappel', 'chrono'];
+    // prépa longue (plus de 16 semaines) : montée en charge plus douce, le pic arrive vers 85 % de la prépa au lieu d'un long plateau
+    let nProg = 0; for (let i = G + 1; i < G + rest; i++) if (!isRecov(i)) nProg++;
+    const PROG = rest > 16 ? Math.min(L.prog, Math.max(1.03, Math.pow(peak / start, 1 / Math.max(1, nProg * 0.85)))) : L.prog;
 
     for (let i = 0; i < total; i++) {
       const phase = phaseOf(i);
@@ -2495,7 +2513,7 @@ const PC = (() => {
       if (phase === 'taper') volume = cur * (i === total - 1 ? 0.5 : 0.75);
       else if (recovery) volume = cur * 0.7;
       else if (phase === 'gen') volume = start * 0.9;   // entretien : volume stable
-      else { if (i > G) cur = Math.min(cur * L.prog, peak); volume = cur; }
+      else { if (i > G) cur = Math.min(cur * PROG, peak); volume = cur; }
       const pPh = phLen[phase] > 1 ? (i - phStart[phase]) / (phLen[phase] - 1) : 1;
       const prog = phase === 'gen' ? 0 : phase === 'taper' ? 1 : Math.min(1, (i - G) / progLen / 0.85);
 
@@ -2578,7 +2596,7 @@ const PC = (() => {
       });
       // entraînement croisé : quand il y a déjà beaucoup de course, un footing facile de la semaine devient du vélo
       let veloNote = false;
-      if (ENGIN && !healthFlag && phase !== 'taper' && i < total - 1 && (runDays.length >= 4 || (['trail_long', 'backyard'].includes(race.type) && volume >= 240))) {
+      if (ENGIN && !healthFlag && phase !== 'taper' && i < total - 1 && (runDays.length >= 4 || (['trail_long', 'trail_ultra', 'backyard'].includes(race.type) && volume >= 240))) {
         const sl0 = sessions.find(x => x.type === 'sl' || (BY && x.type === 'specifique'));
         const efs = sessions.filter(x => x.type === 'ef' && x.date >= startDate);
         const ef0 = (sl0 && efs.find(x => x.date === addDays(sl0.date, 1))) || efs[efs.length - 1];
@@ -2608,10 +2626,11 @@ const PC = (() => {
       if (BY && nNuit && i === G + base + dev) notes.push(`Le jour J, ${nNuit} boucle${nNuit > 1 ? 's' : ''} de nuit pour ton objectif (à partir de la boucle ${NUIT.boucles[0]}, coucher du soleil vers ${hTxt(NUIT.coucher)}) : ton plan prévoit de l’entraînement de nuit.`);
       if (tn && +race.dplus > 0 && phase !== 'gen') {
         const f = phase === 'taper' ? 0.5 : (0.4 + 0.6 * prog) * (recovery ? 0.7 : 1);
-        const dp = Math.round(+race.dplus * tn.dp * f / 50) * 50;
+        // plafond réaliste : environ 450 m D+ par heure de course de la semaine (ultra à 10 000 m D+, par exemple)
+        const dp = Math.round(Math.min(+race.dplus * tn.dp * f, volume / 60 * 450) / 50) * 50;
         if (dp >= 100) notes.push(`Dénivelé de la semaine : vise environ ${dp} m D+ au total, sur tes sorties vallonnées.`);
       }
-      if (choc.has(i)) notes.push(BY ? 'Week-end choc : simulation backyard et une 2e sortie sur jambes fatiguées. Récupère bien les jours suivants.' : 'Week-end choc : sortie longue puis une 2e sortie sur jambes fatiguées. Récupère bien les jours suivants.');
+      if (choc.has(i)) notes.push(BY ? 'Week-end choc : simulation backyard et une 2e sortie sur jambes fatiguées. Récupère bien les jours suivants.' : 'Week-end choc : sortie longue puis une 2e sortie sur jambes fatiguées. Récupère bien les jours suivants.' + (['trail_long', 'trail_ultra'].includes(race.type) ? ' Pars avec ton sac et le matériel obligatoire de la course, et mange comme le jour J : c’est le moment de tester.' : ''));
       if (race.type === 'marathon' && i === total - 6) notes.push('Test grandeur nature cette semaine : un semi en course, ou 25 km dont 15 km à allure marathon à la place de ta sortie longue.');
       if (phase === 'gen' && i === 0) notes.push(`Entretien jusqu’au ${frDateCourt(waitUntil)} : footings faciles et renfo. Ta prépa de ${T} semaines démarre ensuite. Pour une prépa plus longue et personnalisée, contacte Benoît.`);
       if (veloNote) notes.push('Un footing facile devient du vélo cette semaine : même travail pour le cœur, sans les chocs pour les jambes.');
@@ -4556,7 +4575,15 @@ if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', lo
 
 // ===== 1 ter. Achat direct (paiement Stripe via le serveur d'abonnement Ethik'Coach) =====
 const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
-let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_court: 3900, trail_long: 4900, backyard: 4900 }, PRIX_OK = false;
+let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_decouverte: 3400, trail_court: 4400, trail_long: 6400, trail_ultra: 7900, backyard: 5900 }, PRIX_OK = false;
+// Trail : prérequis par plan, et le bon plan selon la distance (classification française)
+const PREREQ = { trail_long: 'J’ai déjà fini un trail d’au moins 21 km ou un semi-marathon', trail_ultra: 'J’ai déjà fini un trail d’au moins 42 km' };
+const TRAIL_PAR_KM = km => km < 21 ? 'trail_decouverte' : km < 42 ? 'trail_court' : km < 80 ? 'trail_long' : 'trail_ultra';
+const NIV_TXT = {
+  trail_decouverte: 'Débutant : premier trail, tu cours 45 min sans t’arrêter. Intermédiaire : tu as déjà fini un trail ou un 10 km. Confirmé : tu as déjà fini cette distance.',
+  trail_court: 'Débutant : premier trail de plus de 20 km, tu cours 1 h sans t’arrêter. Intermédiaire : tu as déjà fini un trail plus court. Confirmé : tu as déjà fini cette distance.',
+  trail_long: 'Intermédiaire : premier trail de 42 à 79 km. Confirmé : tu as déjà fini un trail de cette distance.',
+  trail_ultra: 'Intermédiaire : premier ultra (80 km et plus). Confirmé : tu as déjà fini un ultra.' };
 fetch(ABO + '/prepa/tarifs').then(r => r.json()).then(j => { if (j && j.prix) { PRIX = j.prix; PRIX_OK = true; if ($('s-achat').classList.contains('on')) { remplirTypesAchat(); majAchat(); } } }).catch(() => {});
 // un type de plan n'apparaît à l'achat que si le serveur de paiement lui donne un prix
 function remplirTypesAchat() {
@@ -4637,7 +4664,9 @@ function majAchat(nouveau) {
     if (!deb && $('aNom').value === 'Mon premier 5 km' && !PART) $('aNom').value = '';
     let ex = $('aTypeTxt'); if (!ex) { ex = document.createElement('p'); ex.id = 'aTypeTxt'; ex.className = 'muted'; ex.style.marginTop = '4px'; $('aType').insertAdjacentElement('afterend', ex); }
     ex.textContent = hx ? 'Open (solo) ou Doubles, en salle équipée ou à la maison : tu choisis juste après le paiement, dans ton questionnaire. Plan de 8 à 14 semaines selon la date.'
-      : deb ? 'Pour commencer à courir : alternance course et marche, tout au ressenti. Ton point de départ (8, 10 ou 12 semaines) se choisit dans le questionnaire.' : '';
+      : deb ? 'Pour commencer à courir : alternance course et marche, tout au ressenti. Ton point de départ (8, 10 ou 12 semaines) se choisit dans le questionnaire.'
+      : TN && PC.RACES[t] ? `Plan de ${PC.RACES[t].minWeeks} à ${PC.RACES[t].maxWeeks} semaines selon la date${PC.RACES[t].maxWeeks > 16 ? ' (jusqu’à 6 mois)' : ''}.`
+      : by ? 'Plan de 8 à 24 semaines selon ton objectif de boucles et la date.' : '';
     ex.hidden = !ex.textContent; }
   $('aKmL').textContent = by ? 'Longueur de la boucle (km)' : 'Distance (km)'; $('aDpL').textContent = by ? 'D+ par boucle (m)' : 'D+ (m)';
   if (nouveau || $('aObj').dataset.t !== t) {
@@ -4649,7 +4678,7 @@ function majAchat(nouveau) {
   }
   const L = +$('aBoucles').value || 0;
   let contact = (OB && $('aObj').value === 'contact') || (TN && (document.querySelector('input[name=aobj]:checked') || {}).value === 'perf') ;
-  const pre = t === 'trail_long' ? 'J’ai déjà fini un trail d’au moins 20 km ou un semi-marathon' : by && L >= 19 ? PRE_24H : by && L >= 13 ? PRE_LONG : '';
+  const pre = PREREQ[t] ? PREREQ[t] : by && L >= 19 ? PRE_24H : by && L >= 13 ? PRE_LONG : '';
   $('aPreL').hidden = !pre; $('aPreTxt').textContent = pre;
   $('aContact').hidden = !contact; $('aContact').innerHTML = contact ? CONTACT_HTML : '';
   if (cad) { $('aObjR').hidden = $('aObjT').hidden = $('aObjB').hidden = true; $('aPreL').hidden = true; $('aContact').hidden = true; contact = false; }
@@ -4657,7 +4686,7 @@ function majAchat(nouveau) {
   const pf = prixFinal(t);
   $('aPrix').innerHTML = PRIX[t] ? (REM && pf !== PRIX[t] ? `<s>${euros(PRIX[t])}</s>${pf ? euros(pf) : 'Offert'}` : euros(PRIX[t])) : '';
   $('btnPayer').textContent = REM && REM.pct >= 100 ? 'Activer mon plan offert' : cad ? 'Payer et recevoir la carte cadeau' : 'Payer et recevoir mon plan';
-  $('aPied').textContent = REM && REM.pct >= 100 ? 'Aucun paiement : ton plan est offert. Plan de 4 mois au plus, jusqu’au jour de ta course.' : cad ? 'Paiement sécurisé par Stripe. Carte cadeau valable un an.' : 'Paiement sécurisé par Stripe. Plan de 4 mois au plus, jusqu’au jour de ta course.';
+  $('aPied').textContent = REM && REM.pct >= 100 ? 'Aucun paiement : ton plan est offert. Plan jusqu’au jour de ta course : 4 mois au plus, 6 mois en trail long, ultra et backyard.' : cad ? 'Paiement sécurisé par Stripe. Carte cadeau valable un an.' : 'Paiement sécurisé par Stripe. Plan jusqu’au jour de ta course : 4 mois au plus, 6 mois en trail long, ultra et backyard.';
   $('aMail').placeholder = cad ? 'pour recevoir la carte cadeau' : REM && REM.pct >= 100 ? 'pour recevoir ton code (conseillé)' : 'pour recevoir ton code';
 }
 document.querySelectorAll('input[name=apour]').forEach(r => r.onchange = () => { if (REM && REM.pct >= 100 && modeCadeau()) { REM = null; $('aRem').value = ''; $('aRemTxt').textContent = ''; } majAchat(true); majListePart(); });
@@ -4685,7 +4714,16 @@ async function appliquerCode(code) {
 }
 $('btnRem').onclick = () => appliquerCode();
 $('aRem').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); appliquerCode(); } };
-['aType', 'aObj'].forEach(i => $(i).onchange = () => majAchat());
+['aType', 'aObj'].forEach(i => $(i).onchange = () => { $('aKmNote').hidden = true; majAchat(); });
+// distance saisie hors du plan de trail choisi : on bascule sur le bon plan (km et D+ gardés)
+$('aKm').addEventListener('change', () => {
+  const t = $('aType').value, km = +$('aKm').value;
+  if (PART || !PC.TRAIL_NIV[t] || !(km > 0)) return;
+  const bon = TRAIL_PAR_KM(km);
+  if (bon === t || ![...$('aType').options].some(o => o.value === bon) || (REM && REM.type)) return;
+  const dp = $('aDp').value; $('aType').value = bon; majAchat(); $('aKm').value = km; $('aDp').value = dp;
+  $('aKmNote').textContent = `${String(km).replace('.', ',')} km : c’est un ${PC.RACES[bon].label.replace(/ \(.*\)$/, '').toLowerCase()}, ton plan est passé sur celui-ci (${euros(prixFinal(bon))}).`; $('aKmNote').hidden = false;
+});
 $('aBoucles').oninput = () => majAchat();
 $('btnVersAchat').onclick = () => ouvrirAchat();
 $('btnAchatRetour').onclick = () => show('activation');
@@ -4841,7 +4879,7 @@ function openQuestionnaire() {
     document.querySelectorAll('input[name=niv]').forEach(r => r.onchange = majDeb); majDeb();
   }
   const OB = PC.OBJECTIFS[S.race.type], TN = PC.TRAIL_NIV[S.race.type];
-  $('qObjR').hidden = !OB; $('qObjT').hidden = !TN; $('qPrereqL').hidden = S.race.type !== 'trail_long'; $('qPrereq').checked = false;
+  $('qObjR').hidden = !OB; $('qObjT').hidden = !TN; $('qPrereqL').hidden = !PREREQ[S.race.type]; $('qPrereq').checked = false; if (PREREQ[S.race.type]) $('qPrereqL').lastChild.textContent = ' ' + PREREQ[S.race.type];
   if (OB) {
     $('qObj').innerHTML = OB.liste.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('') + `<option value="contact">Plus rapide (${esc(OB.contact)})</option>`;
     $('qObj').value = OB.liste[Math.floor(OB.liste.length / 2)].id;
@@ -4851,7 +4889,7 @@ function openQuestionnaire() {
     $('qObjTrail').innerHTML = [['finir', 'Finir dans de bonnes conditions'], ['perf', 'Un chrono ou une place']].map(([v, l], i) => `<label><input type="radio" name="tobj" value="${v}"${i ? '' : ' checked'}><span class="pastille">${l}</span></label>`).join('');
     $('qNiveau').innerHTML = Object.entries(TN).filter(([k]) => k !== 'frac').map(([k, l]) => `<label><input type="radio" name="niv" value="${k}"${k === 'intermediaire' ? ' checked' : ''}><span class="pastille">${l.label}</span></label>`).join('');
     $('qNivTxt').hidden = false;
-    $('qNivTxt').textContent = S.race.type === 'trail_long' ? 'Intermédiaire : premier trail de 30 à 50 km. Confirmé : tu as déjà fini un trail de cette distance.' : 'Découverte : premier trail, tu cours 45 min sans t’arrêter. Intermédiaire : tu as déjà fini un trail plus court. Confirmé : tu as déjà fini cette distance.';
+    $('qNivTxt').textContent = NIV_TXT[S.race.type] || NIV_TXT.trail_court;
     document.querySelectorAll('input[name=tobj]').forEach(r => r.onchange = majObj);
   } else if (!DEB) $('qNivTxt').hidden = true;
   majObj();
@@ -4904,13 +4942,13 @@ $('btnGenerer').onclick = async () => {
   if (S.race.type === 'backyard' && !(goal >= 1 && goal <= 24)) return ($('errQ').textContent = 'Objectif de boucles attendu entre 1 et 24.');
   if (S.race.type === 'backyard' && goal >= 13 && !$('qByPre').checked) return ($('errQ').innerHTML = `Pour ${goal} boucles, il faut avoir déjà ${goal >= 19 ? 'fini un trail de plus de 60 km, un 100 km ou une backyard d’au moins 12 boucles' : 'fini un marathon, un trail de plus de 40 km ou une backyard d’au moins 8 boucles'}. Vise moins de boucles cette fois, ou écris à Benoît pour en parler.`);
   if (PC.OBJECTIFS[S.race.type] && $('qObj').value === 'contact') return ($('errQ').innerHTML = CONTACT_HTML);
-  if (S.race.type === 'trail_long' && !$('qPrereq').checked) return ($('errQ').innerHTML = 'Le plan trail long demande d’avoir déjà fini un trail d’au moins 20 km ou un semi-marathon. Commence plutôt par un trail court, ou ' + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
+  if (PREREQ[S.race.type] && !$('qPrereq').checked) return ($('errQ').innerHTML = (S.race.type === 'trail_ultra' ? 'Le plan ultra-trail demande d’avoir déjà fini un trail d’au moins 42 km. Commence plutôt par un trail long, ou ' : 'Le plan trail long demande d’avoir déjà fini un trail d’au moins 21 km ou un semi-marathon. Commence plutôt par un trail court, ou ') + CONTACT_HTML.replace('Pour cet objectif, une prépa sur mesure est plus adaptée : ', ''));
   const answers = {
     firstName: $('qPrenom').value.trim().slice(0, 40), lastName: $('qNomFam').value.trim().slice(0, 60),
     phone: $('qTel').value.trim() || null,
     goalLoops: S.race.type === 'backyard' ? goal : null,
     goal: PC.OBJECTIFS[S.race.type] ? $('qObj').value : null,
-    prereq: S.race.type === 'trail_long' ? true : undefined,
+    prereq: PREREQ[S.race.type] ? true : undefined,
     paceRef: ROUTE.includes(S.race.type) && $('qChDist').value && parseTemps($('qChTemps').value) ? { dist: $('qChDist').value, sec: parseTemps($('qChTemps').value) } : null,
     level: document.querySelector('input[name=niv]:checked').value,
     weeklyMinutes: S.race.type === 'debut5k' ? 60 : +$('qVolume').value,
@@ -7390,7 +7428,7 @@ const RECUP_COURSE = {
   moyen: [['J+1 à 2', 'Repos actif : marche, vélo souple, mobilité.'], ['J+3 à 4', 'Footing de 25 à 30 min très facile, seulement si les jambes sont légères.'], ['J+5 à 6', 'Footing de 40 min facile.'], ['J+7', 'Reprise normale, sans séance dure avant 10 jours.']],
   long: [['J+1 à 3', 'Marche, vélo souple, sommeil et repas copieux : ton corps répare.'], ['J+4 à 6', 'Footing de 20 à 30 min si aucune douleur, sinon encore du vélo.'], ['J+7 à 10', 'Retour progressif au volume, pas d’intensité.'], ['J+14', 'Reprise normale. Une douleur qui traîne ? Écris à Benoît.']],
 };
-const famCourse = () => S.race.type === 'backyard' ? 'long' : ['10k', '5k'].includes(S.race.type) ? 'court' : ['semi', 'trail_court'].includes(S.race.type) ? 'moyen' : 'long';
+const famCourse = () => S.race.type === 'backyard' ? 'long' : ['10k', '5k'].includes(S.race.type) ? 'court' : ['semi', 'trail_decouverte'].includes(S.race.type) ? 'moyen' : 'long';
 function renderCourse(P) {
   const t = today(), rw = P.weeks[P.weeks.length - 1], dep = S.race.depart || '';
   let h = '';
