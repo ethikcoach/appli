@@ -1,5 +1,5 @@
-// Ethik'Coach · Prépa Course — service worker « sw-prepa.js » (dossier /prepa/ uniquement, n'interfère pas avec l'appli principale)
-const CACHE = 'prepa-v3';
+// Onyra Coach · Ethik'Coach — service worker « sw-prepa.js » (dossier /prepa/ uniquement, n'interfère pas avec l'appli principale)
+const CACHE = 'prepa-v6';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './conditions.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FICHIERS.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -15,8 +15,8 @@ self.addEventListener('fetch', e => {
 // Notification envoyée par le serveur : rappel de la veille, message de Benoît, séance commentée… (le texte vient du serveur)
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data.json(); } catch (x) { d = { title: 'Prépa Course', body: e.data ? e.data.text() : '' }; }
-  const titre = d.title || d.t || 'Prépa Course', corps = d.body || d.b || '', url = d.url || d.u || './';
+  try { d = e.data.json(); } catch (x) { d = { title: 'Onyra Coach', body: e.data ? e.data.text() : '' }; }
+  const titre = d.title || d.t || 'Onyra Coach', corps = d.body || d.b || '', url = d.url || d.u || './';
   e.waitUntil(self.registration.showNotification(titre, { body: corps, icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url } }));
 });
 self.addEventListener('notificationclick', e => {

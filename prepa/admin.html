@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#26331f">
-<title>Prépa Course · Espace coach</title>
+<title>Onyra Coach · Espace coach</title>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -452,7 +452,7 @@
 <header>
   <div class="barre">
     <img src="icon-192.png" alt="">
-    <div class="nom">Espace coach<small>Ethik'Coach · Prépa Course</small></div>
+    <div class="nom">Espace coach<small>Onyra Coach · Ethik'Coach</small></div>
     <a class="reg" href="/" style="text-decoration:none;margin-left:auto">‹ Appli</a>
     <button class="reg" id="btnReg" type="button" hidden style="margin-left:0" title="Réglages et connexion" aria-label="Réglages"><i data-s="reglages"></i></button>
   </div>
@@ -737,7 +737,7 @@
   </section>
 </main>
 <aside id="rail" hidden>
-  <div class="rail-marque"><img src="icon-192.png" alt=""><div>Espace coach<small>Prépa Course</small></div></div>
+  <div class="rail-marque"><img src="icon-192.png" alt=""><div>Espace coach<small>Onyra Coach</small></div></div>
   <nav id="nav">
     <a href="#accueil" data-r="accueil"><span class="ni" aria-hidden="true"><i data-s="afaire"></i></span><span class="nl">À faire</span><span class="pastille" id="navPast" hidden></span></a>
     <a href="#jour" data-r="jour"><span class="ni" aria-hidden="true"><i data-s="agenda"></i></span><span class="nl">Aujourd’hui</span></a>
@@ -851,7 +851,7 @@
 <div id="toast" hidden></div>
 
 <script>
-// ===== Ethik'Coach Prépa Course — moteur de génération (identique dans l'appli et le serveur) =====
+// ===== Ethik'Coach Onyra Coach — moteur de génération (identique dans l'appli et le serveur) =====
 const PC = (() => {
   const DAY = 864e5;
 
@@ -1006,7 +1006,7 @@ const PC = (() => {
 
   // ---------- séances complémentaires (renfo et récup) ----------
   // Séances de l’appli Ethik’Coach ouvertes en « séance seule » : p = contenu de la séance (format des liens #s= de l’appli).
-  // Le serveur Prépa Course signe le lien au moment de l’envoyer (secret LIEN_KEY) : rien à re-signer quand une séance change.
+  // Le serveur Onyra Coach signe le lien au moment de l’envoyer (secret LIEN_KEY) : rien à re-signer quand une séance change.
   const APP_SESSIONS = {
     "A": {
       "titre": "Renfo : bas du corps et gainage",
@@ -3507,7 +3507,7 @@ const PC = (() => {
     const plie = l => { const out = []; let x = l; while (x.length > 74) { out.push(x.slice(0, 74)); x = ' ' + x.slice(74); } out.push(x); return out.join('\r\n'); };
     const d8 = d => d.replace(/-/g, '');
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ethik Coach//Prepa Course//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ethik Coach//Onyra Coach//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
       'X-WR-CALNAME:' + esc('Prépa ' + (race.name || 'course')), 'X-WR-CALDESC:' + esc('Mon plan Ethik’Coach, mis à jour automatiquement'),
       'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
     const fb = o.feedbacks || {};
@@ -4200,7 +4200,7 @@ function partEtat(r) {
 }
 function texteReleve(r, P) {
   const multi = P.distances.length > 1;
-  return [`Relevé partenaire Prépa Course · ${r.evt_nom || r.name} (${fmtA(P.fin || r.date)})`, '',
+  return [`Relevé partenaire Onyra Coach · ${r.evt_nom || r.name} (${fmtA(P.fin || r.date)})`, '',
     ...P.distances.filter(d => d.nb).map(d => `${multi ? d.label : 'Plans ' + (TYPES[d.type] || d.type).toLowerCase()} : ${d.nb} plan${d.nb > 1 ? 's' : ''} · ${eur2(d.ca)}`),
     `Total encaissé : ${P.nb} plan${P.nb > 1 ? 's' : ''} · ${eur2(P.ca)}${P.rembourses ? ` (${P.rembourses} remboursé${P.rembourses > 1 ? 's' : ''}, non compté${P.rembourses > 1 ? 's' : ''})` : ''}`,
     `Commission (${P.pct} %) : ${eur2(P.com)}`, '',
@@ -4212,7 +4212,7 @@ async function afficherPartenaire(r) {
   $('pLien').value = lien; $('pContact').value = r.p_contact || ''; $('pMail').value = r.p_email || ''; $('pPct').value = r.p_pct; msg('mPart', ''); msg('mPOrga', '');
   $('btnPLien').onclick = () => navigator.clipboard.writeText(lien).then(() => toast('Lien copié : à envoyer à l’organisateur.')).catch(() => { $('pLien').select(); });
   $('btnPPartage').hidden = !navigator.share;
-  $('btnPPartage').onclick = () => navigator.share({ title: 'Prépa Course · ' + r.name, text: `Ton plan de préparation pour ${r.name}, sur mesure jusqu’au jour J :`, url: lien }).catch(() => {});
+  $('btnPPartage').onclick = () => navigator.share({ title: 'Onyra Coach · ' + r.name, text: `Ton plan de préparation pour ${r.name}, sur mesure jusqu’au jour J :`, url: lien }).catch(() => {});
   let P;
   try { P = await call('/api/admin/partenaire?race=' + encodeURIComponent(r.id)); }
   catch (e) { $('pEtat').innerHTML = ''; $('pTuiles').innerHTML = ''; $('pVentes').innerHTML = `<div class="vide">${/inconnue|404/i.test(e.message || '') ? 'Poste la dernière version du serveur (worker-a-copier.txt) pour voir la commission ici.' : esc(e.message)}</div>`; return; }
