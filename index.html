@@ -4671,7 +4671,7 @@
       <div class="ct-hero-h"><small class="ct-hi" id="ctHi">Espace privé</small><h1>Espace coach</h1></div>
       <p>Tes athlètes, tes groupes et tes envois. Visible uniquement avec ta clé coach.</p>
       <div class="ct-hero-stats" id="ctMini"></div>
-      <a class="ct-prepa" href="/prepa/admin.html" title="Prépa Course : courses partenaires, plans, douleurs et retours des athlètes"><span class="ct-prepa-ico" aria-hidden="true">🏁</span><b>Prépa Course</b><span class="ct-prepa-fl" aria-hidden="true">›</span></a>
+      <a class="ct-prepa" href="/onyra/admin.html" title="Onyra Coach : courses partenaires, plans, douleurs et retours des athlètes"><span class="ct-prepa-ico" aria-hidden="true">🏁</span><b>Onyra Coach</b><span class="ct-prepa-fl" aria-hidden="true">›</span></a>
     </div>
 
     <div class="ct-pub" id="ctPub">
@@ -29171,7 +29171,7 @@ button.cl-td-ok.td2-undo.sure{background:#FBE3DD; color:#B23A1E;}
   })();
 </script>
 <style id="ec-prepa-chip">
-  /* Espace coach : accès Prépa Course en petite pastille dans le bandeau (ne prend pas de place) */
+  /* Espace coach : accès Onyra Coach (ex-Prépa Course) en petite pastille dans le bandeau (ne prend pas de place) */
   #coachTools .ct-hero .ct-prepa{order:3; flex:none; display:inline-flex; align-items:center; gap:6px; margin:0 0 0 auto; padding:6px 10px 6px 9px; min-height:0; border-radius:999px;
     background:rgba(255,255,255,.1) !important; border:1px solid rgba(255,255,255,.16); box-shadow:none; color:#fff; text-decoration:none; font:700 .74rem/1 Inter, sans-serif; white-space:nowrap; filter:none;}
   #coachTools .ct-hero .ct-prepa:hover{background:rgba(255,255,255,.18) !important;}
@@ -29568,7 +29568,7 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
   function eur(c){ if(c == null) return '—'; var v = c / 100; return v.toLocaleString('fr-FR', {minimumFractionDigits:v % 1 ? 2 : 0, maximumFractionDigits:2}) + ' €'; }
   function jr(ms){ return new Date(ms).toLocaleDateString('fr-FR', {day:'numeric', month:'short'}); }
   var ST = {paye:'Payé', echoue:'Échec', rembourse:'Remboursé', partiel:'Remb. partiel', litige:'Litige', en_cours:'En cours', avenir:'À venir'};
-  var TY = {abonnement:'Abonnement', cadeau:'Carte cadeau', prepa:'Prépa Course', autre:'Paiement'};
+  var TY = {abonnement:'Abonnement', cadeau:'Carte cadeau', prepa:'Onyra Coach', autre:'Paiement'};
   var M = moisCourant(), CACHE = {}, F = 'tous', LOAD = false, ERR = '';
   function load(force){
     var c = code(); if(!c){ ERR = 'code'; paint(); return; }
@@ -29582,7 +29582,7 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
   }
   function head(D){
     var futur = M >= moisCourant();
-    return '<div class="py-head"><div><h3>💶 Paiements Stripe</h3><small>Abonnements, cartes cadeaux et plans Prépa Course' + (D && D.at ? ' · à jour à ' + new Date(D.at).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '') + (LOAD ? ' · mise à jour…' : '') + '</small></div>'
+    return '<div class="py-head"><div><h3>💶 Paiements Stripe</h3><small>Abonnements, cartes cadeaux et plans Onyra Coach' + (D && D.at ? ' · à jour à ' + new Date(D.at).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) : '') + (LOAD ? ' · mise à jour…' : '') + '</small></div>'
       + '<div class="py-mois" role="group" aria-label="Mois"><button type="button" data-py="prev" aria-label="Mois précédent">‹</button><b>' + esc(moisTxt(M)) + '</b><button type="button" data-py="next" aria-label="Mois suivant"' + (futur ? ' disabled' : '') + '>›</button></div></div>';
   }
   function msg(t, btn){ return '<div class="ct-card">' + head(null) + '<p class="py-empty">' + t + '</p>' + (btn ? '<p style="text-align:center;margin:0"><button type="button" class="cl-btn" data-py="reload">Réessayer</button></p>' : '') + '</div>'; }
