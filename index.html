@@ -9142,15 +9142,25 @@
   };
   window.ecProgSessionLinks = function(){
     if(!currentProgram) return [];
-    var base = SHARE_BASE_URL || ecCleanBase(), k = window.__ecShareKey, P = currentProgram, out = [];
-    if(k && k !== '__guest' && !/^[hg]:/.test(k) && EC_IS_COACH){ try{ var u = new URL(base); u.searchParams.set('acces', k); base = u.toString(); }catch(e){} }
+    // Par défaut : liens « Séance seule » signés. Exception : un athlète choisi dans « Pour qui ? »
+    //  - accès « Ouvrir directement chez » : lien avec son accès ;
+    //  - athlète ou abonné « envoi dans son appli » (h:) : lien simple, il a déjà son code.
+    var base = SHARE_BASE_URL || ecCleanBase(), sk = window.__ecShareKey || '', P = currentProgram, out = [];
+    var mode = (sk && sk !== '__guest' && !/^[hg]:/.test(sk)) ? 'acces' : (/^h:/.test(sk) ? 'code' : 'guest');
+    if(mode === 'guest' && (!EC_IS_COACH || !ecLienKey())){ out.nokey = true; return out; }
+    if(mode === 'acces' && EC_IS_COACH){ try{ var u = new URL(base); u.searchParams.set('acces', sk); base = u.toString(); }catch(e){} }
+    var k = mode === 'guest' ? '__guest' : sk;
+    out.mode = mode;
+    try{ var so = document.querySelector('#shareAthlete option:checked'); out.who = mode === 'guest' ? '' : (so ? so.textContent.trim() : ''); }catch(e){}
     var cmv = ((document.getElementById('shareCoachMsg') || {}).value || '').trim();
     for(var w = 0; w < P.weeks; w++) for(var sl = 0; sl < P.spw; sl++){
       var pl = programPayload(P); pl.op = w + '-' + sl;
       if(EC_IS_COACH) pl.by = 'Benoît';
       if(k === '__guest') delete pl.n;   // jamais de prénom dans un lien invité
       if(cmv) pl.cm = cmv;
-      var pp = b64urlEncode(JSON.stringify(pl)), url = base + '#p=' + pp + (k === '__guest' && EC_IS_COACH ? ecGuestTail(pp) : '');
+      var pp = b64urlEncode(JSON.stringify(pl)), tail = k === '__guest' ? ecGuestTail(pp) : '';
+      if(k === '__guest' && !tail){ var none = []; none.nokey = true; return none; }
+      var url = base + '#p=' + pp + tail;
       try{ if(typeof ecShort === 'function') url = ecShort(url); }catch(e){}
       var tpl = templateFor(w, sl);
       out.push({w:w, s:sl, lab:'Semaine ' + (w + 1) + ' · Séance ' + SLOT_LETTERS[sl], ti:(tpl && tpl.title) ? String(tpl.title).replace(/<[^>]*>/g, '') : (tpl ? ZONE_LABEL[tpl.zone] + ' · ' + THEME_LABEL[tpl.theme] : ''), url:url});
@@ -29610,12 +29620,20 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
     return true;
   }
   b.addEventListener('click', function(){
-    var L = window.ecProgSessionLinks(); if(!L.length) return;
+    var L = window.ecProgSessionLinks();
+    if(L.nokey){
+      var nw = document.createElement('div'); nw.className = 'ec-dialog-backdrop';
+      nw.innerHTML = '<div class="ec-dialog" role="dialog" aria-modal="true"><p class="ec-dialog-msg">Clé de signature pas encore chargée</p><p class="cp-note">Les liens « Séance seule » doivent être signés pour s’ouvrir sans abonnement. La clé de signature n’est pas encore arrivée sur cet appareil : connecte-toi à Internet, ouvre l’Espace coach, attends quelques secondes, puis réessaie. Aucun lien non signé n’a été créé.</p><div class="ec-dialog-actions"><button type="button" class="ec-dialog-ok">Compris</button></div></div>';
+      document.body.appendChild(nw);
+      nw.addEventListener('click', function(e){ if(e.target === nw || e.target.closest('.ec-dialog-ok')) nw.remove(); });
+      return;
+    }
+    if(!L.length) return;
     var title = (window.ecProgTitle ? window.ecProgTitle() : 'Programme');
     var all = L.map(function(x){ return x.lab + (x.ti ? ' — ' + x.ti : '') + '\n' + x.url; }).join('\n\n');
     var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'ecIdoDlg';
     w.innerHTML = '<div class="ec-dialog ido-box" role="dialog" aria-modal="true" aria-label="Liens séance par séance"><p class="ec-dialog-msg">' + E(title) + ' · une séance par lien</p>'
-      + '<p class="cp-note">Colle chaque lien dans la séance IDO du jour (description). L’athlète touche le lien : l’appli ouvre directement la bonne séance, et sa progression dans le programme est gardée. Le choix « Pour qui ? » de l’envoi s’applique à ces liens.</p>'
+      + '<p class="cp-note">' + (L.mode === 'guest' ? '<b>Liens « Séance seule », signés :</b> ils s’ouvrent sans abonnement ni code.' : L.mode === 'acces' ? '<b>Liens pour ' + E(L.who) + '</b>, avec son accès.' : '<b>Liens pour ' + E(L.who) + '</b> : il les ouvre avec son code.') + ' Colle chaque lien dans la séance IDO du jour (description). L’athlète touche le lien : l’appli ouvre directement la bonne séance, et sa progression dans le programme est gardée. Pour d’autres liens, change « Pour qui ? ».</p>'
       + '<div class="ido-list">' + L.map(function(x, i){ return '<div class="ido-row"><b>' + E(x.lab) + (x.ti ? ' · ' + E(x.ti) : '') + '</b><small>' + E(x.url.length > 80 ? x.url.slice(0, 80) + '…' : x.url) + '</small><button type="button" data-i="' + i + '">Copier</button></div>'; }).join('') + '</div>'
       + '<div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Fermer</button><button type="button" class="ec-dialog-ok">Tout copier</button></div></div>';
     document.body.appendChild(w);
