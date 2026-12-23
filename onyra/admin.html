@@ -654,6 +654,21 @@
           <div class="msg" id="mImport"></div>
         </div>
       </div>
+      <div class="carte" id="cRemCarte">
+        <h2>Codes de réduction pour cette course</h2>
+        <p class="muted">Une réduction en % que l’organisation donne à ses inscrits (mail de confirmation, page Facebook…). Le code ne marche que pour cette course, toutes distances comprises. Le coureur paie le prix réduit, et la part de l’organisation se calcule sur ce qu’il a payé.</p>
+        <div class="grille">
+          <div><label for="crPct">Réduction</label><div style="display:flex;gap:6px;flex-wrap:wrap" id="crChips"></div>
+            <input id="crPct" type="number" min="1" max="99" value="20" style="margin-top:6px" aria-label="Pourcentage de réduction"></div>
+          <div><label for="crCode">Code <span class="muted" style="font-weight:400">(vide = créé pour toi)</span></label><input id="crCode" type="text" autocapitalize="characters" placeholder="ex. GIVRES20" maxlength="24"></div>
+          <div><label for="crMax">Utilisations <span class="muted" style="font-weight:400">(vide = illimité, 1 = code unique)</span></label><input id="crMax" type="number" min="1" placeholder="illimité" inputmode="numeric"></div>
+          <div><label for="crExp">Valable jusqu’au <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="crExp" type="date"></div>
+          <div><label for="crNote">Pour qui / pourquoi <span class="muted" style="font-weight:400">(pour toi)</span></label><input id="crNote" type="text" maxlength="80" placeholder="ex. Inscrits avant le 31 janvier"></div>
+        </div>
+        <div class="actions"><button class="btn" id="btnCr" type="button">Créer le code</button></div>
+        <div class="msg" id="mCr"></div>
+        <div id="cRemListe"></div>
+      </div>
       <div class="carte" id="cDepCarte">
         <h2>Nom, départ et lieu</h2>
         <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
@@ -4282,8 +4297,8 @@ async function afficherPromos() {
         <div><label for="pmNote">Pour qui / pourquoi <span class="muted" style="font-weight:400">(pour toi)</span></label><input id="pmNote" type="text" maxlength="80" placeholder="ex. Club de Pont-Audemer, Noël"></div>
       </div>
       <div class="actions"><button class="btn" id="btnPm" type="button">Créer le code</button></div><div class="msg${panne ? ' err' : ''}" id="mPm">${esc(panne)}</div></div>
-    ${P.length ? `<div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Plan</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
-      ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? sym('cadeau') + ' Offert' : '-' + x.pct + ' %'}</td><td>${esc(x.type ? TYPES[x.type] : 'Tous')}</td>
+    ${P.length ? `<div class="carte" style="overflow:auto"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Plan / course</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
+      ${P.map(x => { const [et, c] = etat(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>${x.pct >= 100 ? sym('cadeau') + ' Offert' : '-' + x.pct + ' %'}</td><td>${x.race_id ? `<a href="#course=${encodeURIComponent(x.race_id)}">${esc(x.race_nom || 'Course')}</a>` : esc(x.type ? TYPES[x.type] : 'Tous')}</td>
         <td>${x.nb || 0}${x.max ? ' / ' + x.max : ''}</td><td>${x.exp ? fmtA(x.exp) : '—'}</td><td><span class="etat-v ${c}">${et}</span></td>
         <td style="white-space:nowrap"><button class="lien" type="button" data-pm-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-pm-sup="${esc(x.code)}" style="color:#b4412f">Supprimer</button><br><button class="lien" type="button" data-pm-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button></td></tr>`; }).join('')}
     </tbody></table></div>` : ''}`;
@@ -4438,9 +4453,40 @@ async function afficherCourse(id) {
       toast(x.athletes ? `Course supprimée, avec ${x.athletes} athlète${x.athletes > 1 ? 's' : ''}.` : 'Course supprimée.'); D.athletes = null; await chargerBase(); location.hash = '#courses';
     } catch (e) { msg('mCSup', e.message, true); }
   };
+  afficherRemCourse(r);
   await afficherPartenaire(r);
   ongletCourse(D.ongletCourse || 'inscrits'); D.ongletCourse = null;
   marquerDepuis();
+}
+// ===== Codes de réduction d'une course (toutes ses distances) =====
+const LIEN_REM = (r, c) => LIEN_COURSE(r.evt || r.id) + '&promo=' + encodeURIComponent(c);
+const etatPromo = x => !x.actif ? ['Désactivé', 'gris'] : x.exp && x.exp < auj() ? ['Expiré', 'gris'] : x.max && x.nb >= x.max ? ['Épuisé', 'gris'] : ['Actif', 'vert'];
+async function afficherRemCourse(r) {
+  const E = r.evt || r.id;
+  $('crChips').innerHTML = [10, 15, 20, 25, 30, 50].map(v => `<button type="button" class="chip-p${v === +$('crPct').value ? ' on' : ''}" data-v="${v}">-${v} %</button>`).join('');
+  $('crChips').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { $('crPct').value = b.dataset.v; $('crChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('crPct').oninput = () => $('crChips').querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === $('crPct').value));
+  msg('mCr', '');
+  let P = [];
+  try { P = (await call('/api/admin/promos')).promos.filter(x => x.race_id === E); } catch (e) { $('cRemListe').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+  $('cRemListe').innerHTML = P.length ? `<div style="overflow:auto;margin-top:14px"><table class="codes ventes"><thead><tr><th>Code</th><th>Réduction</th><th>Utilisé</th><th>Jusqu’au</th><th>État</th><th></th></tr></thead><tbody>
+    ${P.map(x => { const [et, c] = etatPromo(x); return `<tr><td><b>${esc(x.code)}</b>${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td>-${x.pct} %</td><td>${x.nb || 0}${x.max ? ' / ' + x.max : ''}</td><td>${x.exp ? fmtA(x.exp) : '—'}</td><td><span class="etat-v ${c}">${et}</span></td>
+      <td style="white-space:nowrap"><button class="lien" type="button" data-cr-lien="${esc(x.code)}">Copier le lien</button><br><button class="lien" type="button" data-cr-etat="${esc(x.code)}" data-actif="${x.actif ? 0 : 1}">${x.actif ? 'Désactiver' : 'Réactiver'}</button><br><button class="lien" type="button" data-cr-sup="${esc(x.code)}" style="color:#b4412f">Supprimer</button></td></tr>`; }).join('')}
+    </tbody></table></div>` : '';
+  $('cRemListe').querySelectorAll('[data-cr-lien]').forEach(b => b.onclick = () => navigator.clipboard.writeText(LIEN_REM(r, b.dataset.crLien)).then(() => toast('Lien copié : le coureur arrive sur la course avec la réduction déjà appliquée.')).catch(() => toast(LIEN_REM(r, b.dataset.crLien))));
+  $('cRemListe').querySelectorAll('[data-cr-etat]').forEach(b => b.onclick = async () => { try { await call('/api/admin/promos/etat', { code: b.dataset.crEtat, actif: b.dataset.actif === '1' }); afficherRemCourse(r); } catch (e) { toast(e.message); } });
+  $('cRemListe').querySelectorAll('[data-cr-sup]').forEach(b => b.onclick = () => supprimer({ quoi: 'promo', code: b.dataset.crSup }, `Supprimer le code ${b.dataset.crSup} ? Il ne marchera plus. Les ventes déjà faites avec ce code restent.`, 'Code supprimé.', () => afficherRemCourse(r)));
+  $('btnCr').onclick = async () => {
+    const pct = +$('crPct').value;
+    if (!(pct >= 1 && pct <= 99)) return msg('mCr', 'Choisis une réduction entre 1 et 99 %. Pour un plan gratuit, crée plutôt des codes d’accès (option 1).', true);
+    try {
+      const x = await call('/api/admin/promos', { race_id: r.id, pct, code: $('crCode').value.trim(), exp: $('crExp').value, max: +$('crMax').value || null, note: $('crNote').value.trim() });
+      $('crCode').value = ''; $('crNote').value = ''; $('crMax').value = '';
+      await afficherRemCourse(r);
+      const L = LIEN_REM(r, x.code); navigator.clipboard && navigator.clipboard.writeText(`Code ${x.code} : -${pct} % sur ton plan Onyra Coach. ${L}`).catch(() => {});
+      msg('mCr', `Code ${x.code} créé (-${pct} %). Le texte et le lien sont copiés pour l’organisation : ${L}`);
+    } catch (e) { msg('mCr', e.message, true); }
+  };
 }
 $('btnCodes').onclick = async () => {
   try {

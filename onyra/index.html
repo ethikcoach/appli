@@ -1095,7 +1095,7 @@
       </div>
       <div id="aDepB"><label for="aDep">Heure de départ de la 1re boucle</label><input id="aDep" type="time" value="09:00"></div>
       </div>
-      <label for="aRem">Code parrainage ou cadeau <span class="muted" style="font-weight:400">(facultatif)</span></label>
+      <label for="aRem">Code de réduction <span class="muted" style="font-weight:400">(facultatif)</span></label>
       <div style="display:flex;gap:8px"><input id="aRem" type="text" autocapitalize="characters" placeholder="ex. JULIE-7K2Q" style="flex:1"><button class="btn second" id="btnRem" type="button" style="margin:0;width:auto;padding:10px 16px">Appliquer</button></div>
       <div class="rem-txt" id="aRemTxt"></div>
       <label for="aMail">Ton e-mail</label>
@@ -4584,6 +4584,7 @@ function ouvrirAchat(mode, part) {
   $('errAchat').textContent = '';
   if (PART && ![...$('aType').options].some(o => o.value === PART.type)) $('aType').insertAdjacentHTML('beforeend', `<option value="${PART.type}">${PC.RACES[PART.type].label}</option>`);
   if (PART && PART.dnom) { const o = [...$('aType').options].find(o => o.value === PART.type); if (o) o.textContent = PART.dnom + ' · plan ' + PC.RACES[PART.type].label.toLowerCase(); }
+  if (PART && PROMO_ATT) { const c = PROMO_ATT; PROMO_ATT = null; setTimeout(() => appliquerCode(c), 0); }
   if (PART) $('aType').value = PART.type; else if ($('aNom').disabled) ['aNom', 'aDate', 'aKm', 'aDp'].forEach(i => { $(i).value = ''; });   // on sort d'une course partenaire
   majAchat(true);
   ['aNom', 'aDate', 'aKm', 'aDp', 'aDep'].forEach(i => { $(i).disabled = !!PART; });
@@ -4597,7 +4598,7 @@ function ouvrirAchat(mode, part) {
   show('achat');
 }
 // Courses partenaires : choisies en un toucher dans l'achat (comme avec leur lien)
-let LISTE_PART = null, LISTE_REPLIEE = false, LISTE_EVT = null;
+let LISTE_PART = null, LISTE_REPLIEE = false, LISTE_EVT = null, PROMO_ATT = null;   // PROMO_ATT : code d'une course, appliqué dès la distance choisie
 async function majListePart(mode) {
   const el = $('aListe');
   if (PART || mode === 'cadeau' || modeCadeau()) { el.hidden = true; return; }
@@ -4665,7 +4666,9 @@ async function appliquerCode(code) {
   if (!c) { REM = null; $('aRemTxt').textContent = ''; return majAchat(); }
   $('aRemTxt').className = 'rem-txt'; $('aRemTxt').textContent = 'Vérification…';
   try {
-    const r = await fetch(API_BASE + '/api/remise?code=' + encodeURIComponent(c) + '&type=' + encodeURIComponent($('aType').value)).then(x => x.json());
+    const ctx = modeCadeau() ? '' : '&nom=' + encodeURIComponent($('aNom').value.trim()) + '&date=' + encodeURIComponent($('aDate').value) + '&km=' + encodeURIComponent($('aKm').value);
+    const r = await fetch(API_BASE + '/api/remise?code=' + encodeURIComponent(c) + '&type=' + encodeURIComponent($('aType').value) + ctx).then(x => x.json());
+    if (!r.ok && r.course && !PART && !modeCadeau()) { PROMO_ATT = c; return ouvrirCourse(r.course); }   // code d'une course : on ouvre sa page
     if (PART && r.type && r.type !== PART.type) { REM = null; $('aRemTxt').className = 'rem-txt ko'; $('aRemTxt').textContent = `Ce code est valable pour un plan ${PC.RACES[r.type] ? PC.RACES[r.type].label.toLowerCase() : ''}, pas pour cette course.`; return majAchat(); }
     if (!r.ok && r.type && PC.RACES[r.type]) { $('aType').value = r.type; return appliquerCode(c); }
     if (!r.ok) { REM = null; $('aRemTxt').className = 'rem-txt ko'; $('aRemTxt').textContent = r.erreur || 'Code inconnu.'; $('aRecu').hidden = true; return majAchat(); }
@@ -4674,7 +4677,7 @@ async function appliquerCode(code) {
     if (r.pct >= 100) { const p = document.querySelector('input[name=apour][value=moi]'); p.checked = true; }
     if (PART && r.sorte === 'cadeau') { $('aRecu').hidden = true; }
     $('aRemTxt').className = 'rem-txt ok';
-    $('aRemTxt').textContent = r.sorte === 'parrain' ? `✓ Code de ${r.nom || 'ton ami'} : -${r.pct} % sur ton plan.` : r.pct >= 100 ? '✓ Plan offert : choisis ta course et ton objectif.' : r.sorte === 'promo' ? `✓ Code promo : -${r.pct} % sur ton plan.` : `✓ Bon de -${r.pct} % appliqué.`;
+    $('aRemTxt').textContent = r.sorte === 'parrain' ? `✓ Code de ${r.nom || 'ton ami'} : -${r.pct} % sur ton plan.` : r.pct >= 100 ? '✓ Plan offert : choisis ta course et ton objectif.' : r.sorte === 'promo' && r.course ? `✓ Code de la course : -${r.pct} % sur ton plan.` : r.sorte === 'promo' ? `✓ Code promo : -${r.pct} % sur ton plan.` : `✓ Bon de -${r.pct} % appliqué.`;
     $('aRecu').hidden = r.sorte !== 'cadeau';
     if (r.sorte === 'cadeau') $('aRecu').innerHTML = `<b>${sym('cadeau')} CARTE CADEAU</b><p>${r.pour ? esc(r.pour) + ', ' : ''}${esc(r.de || 'un proche')} t’offre ton plan ${esc(PC.RACES[r.type] ? PC.RACES[r.type].label.toLowerCase() : '')}.</p>${r.message ? `<p style="font-style:italic">« ${esc(r.message)} »</p>` : ''}`;
     majAchat(true);
@@ -6016,7 +6019,7 @@ window.addEventListener('online', viderFile);
 window.addEventListener('hashchange', () => {
   if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
-  if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1]; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
+  if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1], pm = /[#&]promo=([A-Z0-9-]+)/i.exec(location.hash); PROMO_ATT = pm ? pm[1].toUpperCase() : null; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
   if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   if (/#messages/.test(location.hash) && S.plan) { history.replaceState(null, '', location.pathname); return allerOnglet('messages'); } const m = /#seance=([^&]+)/.exec(location.hash); if (m && S.plan && findSession(decodeURIComponent(m[1]))) { renderSession(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); } });
 
@@ -7690,7 +7693,7 @@ $('prCycle').onchange = async () => {
   else if (S.plan && /#messages/.test(location.hash)) { history.replaceState(null, '', location.pathname); allerOnglet('messages'); }
   else if (/#(parrain|cadeau|promo)=([A-Z0-9-]+)/i.test(location.hash)) { const c = /#(?:parrain|cadeau|promo)=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); ouvrirAchat(); return appliquerCode(c); }
   else if (/#offrir/.test(location.hash)) { history.replaceState(null, '', location.pathname); return ouvrirAchat('cadeau'); }
-  else if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1]; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
+  else if (/#course=([0-9a-f]{6})/.test(location.hash)) { const id = /#course=([0-9a-f]{6})/.exec(location.hash)[1], pm = /[#&]promo=([A-Z0-9-]+)/i.exec(location.hash); PROMO_ATT = pm ? pm[1].toUpperCase() : null; history.replaceState(null, '', location.pathname); return ouvrirCourse(id); }
   else if (/#achat=(cs_[A-Za-z0-9_]+)/.test(location.hash)) return retourAchat(/#achat=(cs_[A-Za-z0-9_]+)/.exec(location.hash)[1]);
   else if (/#code=([A-Z0-9-]+)/i.test(location.hash) && !S.plan) { const c = /#code=([A-Z0-9-]+)/i.exec(location.hash)[1].toUpperCase(); history.replaceState(null, '', location.pathname); show('activation'); $('code').value = c; return activerCode(c).catch(e => { $('errCode').textContent = e.message; }); }
   else if (/#acheter/.test(location.hash) && !S.plan) { history.replaceState(null, '', location.pathname); ouvrirAchat(); }
