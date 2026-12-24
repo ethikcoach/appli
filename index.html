@@ -52,11 +52,7 @@
     var C = CanvasRenderingContext2D.prototype;
     ['fillText', 'strokeText', 'measureText'].forEach(function(f){ var o = C[f]; if(!o) return; C[f] = function(t){ var a = [].slice.call(arguments); a[0] = clean(String(t)); return o.apply(this, a); }; });
   }catch(e){}
-  // Voix
-  try{
-    var ss = window.speechSynthesis;
-    if(ss && ss.speak){ var sp = ss.speak.bind(ss); ss.speak = function(u){ try{ if(u && u.text) u.text = clean(u.text); }catch(e){} return sp(u); }; }
-  }catch(e){}
+  // Voix : le texte est nettoyé dans les fonctions de l'appli qui parlent (speak, say), sans toucher au moteur vocal du téléphone
   // Partage et copie
   try{
     if(navigator.share){ var sh = navigator.share.bind(navigator); navigator.share = function(d){ if(d){ d = Object.assign({}, d); if(d.text) d.text = clean(d.text); if(d.title) d.title = clean(d.title); } return sh(d); }; }
@@ -6730,7 +6726,7 @@
       // Premier exercice d'un tour : « Tour 2 sur 4 »
       if(tw){ var firstOfTour = true; for(var b = i - 1; b >= 0; b--){ var sb = timerState.timeline[b]; if(sb.type === 'work'){ var tb2 = tourOf(sb); firstOfTour = !tb2 || tb2.t !== tw.t; break; } } var tl1 = timerState.timeline; if(firstOfTour && tl1.tourSaid !== tw.t){ tl1.tourSaid = tw.t; parts.unshift(tourWords(tw)); } }
       else if(step.sublabel && step.sublabel !== 'Effort continu' && !/\b1\s*\/\s*1\b/.test(step.sublabel)) parts.push(step.sublabel.replace(/(\d+)\s*\/\s*(\d+)/g, '$1 sur $2'));
-      if(step.manual) parts[parts.length - 1] = step.label;
+      if(step.manual && parts.length > 1 && parts[parts.length - 1] !== step.label) parts.pop();   // en répétitions : pas de « 1 sur 3 », et le nom n'est dit qu'une fois
       parts.push(step.manual ? (step.unit === 'resp' ? 'Tiens la position ' + step.reps + ' respirations lentes' : step.reps + ' répétitions') + (step.ex && step.ex.perSide ? ' par côté' : '') : (step.side ? (durationWords(step.side.secs) + ' par côté') : durationWords(step.duration)));
       speak(parts.join('. ') + '.');
       if(step.manual && !timerState.timeline.repSaid){ timerState.timeline.repSaid = true; speak('À ton rythme. Touche Fait quand tu as terminé.', {queue:true}); }
@@ -27291,7 +27287,7 @@ html.cl-hide #ctMini{visibility:visible;} html.cl-hide #coachTools[data-pane="cl
   var LAT = 350;
   // Timers : plus de voix, seulement des bips. Sur iPhone/iPad, la voix coupait les bips (surtout en récup) et se faisait couper par eux.
   var TM_VOICE = false;
-  function say(t, urgent){ try{ if(!TM_VOICE || !window.speechSynthesis || !t) return; if(urgent && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; var v = frVoice(); if(v) u.voice = v; u.rate = 1.1; u.volume = 1;
+  function say(t, urgent){ try{ if(window.ecNoEmo && typeof t === 'string') t = window.ecNoEmo(t); if(!TM_VOICE || !window.speechSynthesis || !t) return; if(urgent && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; var v = frVoice(); if(v) u.voice = v; u.rate = 1.1; u.volume = 1;
     var t0 = performance.now(); u.onstart = function(){ var d = performance.now() - t0; if(d > 20 && d < 1500) LAT = Math.round(LAT * .7 + d * .3); }; speechSynthesis.speak(u); }catch(e){} }
   function awake(on){ try{ window.ecKeepAwake && window.ecKeepAwake(on); }catch(e){} }
   // Écran allumé tant qu'un interval est ouvert ou qu'un chrono tourne (multi-chronos compris)
