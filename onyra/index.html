@@ -4646,6 +4646,8 @@ if (/^#demo$/.test(location.hash) && API_BASE) history.replaceState(null, '', lo
 
 // ===== 1 ter. Achat direct (paiement Stripe via le serveur d'abonnement Ethik'Coach) =====
 const ABO = 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
+// Version des conditions acceptées à l'achat (date de la page conditions.html) : envoyée avec le paiement, gardée comme preuve
+const CGV_VERSION = '2026-12-24';
 let PRIX = { '10k': 2900, semi: 3400, marathon: 3900, trail_decouverte: 3400, trail_court: 4400, trail_long: 6400, trail_ultra: 7900, backyard: 5900 }, PRIX_OK = false;
 // Trail : prérequis par plan, et le bon plan selon la distance (classification française)
 // Prérequis (toutes les cases à cocher) : trail long et ultra depuis le générateur, backyard selon l'objectif de boucles
@@ -4822,7 +4824,7 @@ $('btnPayer').onclick = async () => {
     if ($('aDmail').value.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('aDmail').value.trim())) return err('L’e-mail du destinataire n’est pas valide (ou laisse-le vide).');
     try {
       $('btnPayer').disabled = true;
-      const r = await fetch(ABO + '/prepa/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: t, cadeau: true, dest: $('aDest').value.trim(), de: $('aDe').value.trim(), dmail: $('aDmail').value.trim(), message: $('aMsg').value.trim(), email: $('aMail').value.trim(), remise: REM ? REM.code : '' }) }).then(x => x.json());
+      const r = await fetch(ABO + '/prepa/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cgv: CGV_VERSION, type: t, cadeau: true, dest: $('aDest').value.trim(), de: $('aDe').value.trim(), dmail: $('aDmail').value.trim(), message: $('aMsg').value.trim(), email: $('aMail').value.trim(), remise: REM ? REM.code : '' }) }).then(x => x.json());
       if (!r.ok || !r.url) throw new Error(r.message || 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.');
       location.href = r.url;
     } catch (e) { err(e.message); $('btnPayer').disabled = false; }
@@ -4850,7 +4852,7 @@ $('btnPayer').onclick = async () => {
   }
   try {
     $('btnPayer').disabled = true;
-    const r = await fetch(ABO + '/prepa/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ remise: REM ? REM.code : '', type: t, nom: $('aNom').value.trim(), date: $('aDate').value, km: +$('aKm').value || null, dplus: +$('aDp').value || null, depart: t === 'backyard' ? $('aDep').value : '', objectif, email: $('aMail').value.trim() }) }).then(x => x.json());
+    const r = await fetch(ABO + '/prepa/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cgv: CGV_VERSION, remise: REM ? REM.code : '', type: t, nom: $('aNom').value.trim(), date: $('aDate').value, km: +$('aKm').value || null, dplus: +$('aDp').value || null, depart: t === 'backyard' ? $('aDep').value : '', objectif, email: $('aMail').value.trim() }) }).then(x => x.json());
     if (!r.ok || !r.url) throw new Error(r.raison === 'date' ? 'Date de course hors plage (entre 2 semaines et 1 an).' : r.raison === 'remise' ? (r.message || 'Code de réduction refusé.') : 'Le paiement n’a pas pu démarrer. Réessaie dans un instant.');
     location.href = r.url;
   } catch (e) { err(e.message); $('btnPayer').disabled = false; }
