@@ -200,6 +200,12 @@
   .jl .et { flex: none; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
   .et.ok { background: #e3f0d3; color: #3d6b10; } .et.moins { background: #fbecd6; color: #96560f; } .et.manquee { background: #fbe1dc; color: #a8301f; } .et.attente { background: #eef0ea; color: #5d6166; } .et.repos { background: #efeaf8; color: #6b55a8; }
   .jl .mt { font-size: 12px; color: var(--gris); }
+  .ia-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
+  .ia-bar button { border: 0; background: none; color: var(--vert-fonce); font-weight: 600; font-size: 14px; cursor: pointer; padding: 6px 0; }
+  .ia-bar .ia-go { background: #eef4dc; border: 1px solid #c9da8a; border-radius: 999px; padding: 7px 14px; }
+  .ia-bar .ia-go[disabled] { opacity: .6; }
+  .ia-bar .muted { font-size: 12.5px; }
+  textarea.ia-forme { border-color: #b5ca2c !important; background: #fbfdf4; }
   .lien-rep { float: right; border: 0; background: none; color: var(--vert-fonce); font-weight: 600; font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
   .msg-bloc { border-top: 1px solid var(--bord); padding: 10px 2px 12px; }
   .msg-bloc:first-child { border-top: 0; }
@@ -810,7 +816,7 @@
   <h2>Échange sur la séance</h2>
   <p class="muted" id="dFilSes"></p>
   <div id="dFilListe" style="max-height:45vh;overflow:auto"></div>
-  <textarea id="dFilTxt" placeholder="Ta réponse…"></textarea>
+  <textarea id="dFilTxt" data-ia placeholder="Ta réponse… (tu peux dicter avec le micro du clavier)"></textarea>
   <div class="reps" data-pour="dFilTxt"></div>
   <div class="actions"><button class="btn" id="dFilOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <p class="muted">Il reçoit une notification s’il a activé les rappels, et voit ta réponse sous la séance.</p>
@@ -3609,6 +3615,13 @@ const PC = (() => {
   }
 
   // ===== Agenda : le plan au format iCalendar (abonnement Apple / Google / Outlook) =====
+  // Détail des séances : visible 14 jours à l'avance ; au-delà, seulement la structure (titre, durée, zone)
+  const DETAIL_JOURS = 14;
+  function detailVisible(s, today) {
+    if (!s || s.horsPlan || s.type === 'course' || s.coachEdit || s.coachNote) return true;
+    const t = today || new Date(Date.now() + 36e5).toISOString().slice(0, 10);
+    return s.date <= addDays(t, DETAIL_JOURS);
+  }
   function icsPlan(plan, race, o) {
     o = o || {};
     const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -3625,7 +3638,7 @@ const PC = (() => {
       const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
       const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
       const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
-      const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
+      const desc = !detailVisible(s, o.today) ? ['Le détail de cette séance s’affiche dans l’appli 2 semaines avant. D’ici là, ton plan s’adapte à tes ressentis.', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n') : [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
         s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
       L.push('BEGIN:VEVENT', 'UID:' + s.id + '-' + (race.id || 'r') + '@prepa.ethikcoach.fr', 'DTSTAMP:' + stamp);
       if (course && race.depart && /^\d\d:\d\d$/.test(race.depart)) {
@@ -3682,7 +3695,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -3722,6 +3735,30 @@ $('dPlus').addEventListener('click', e => { if (e.target === $('dPlus') || e.tar
 setTimeout(() => ['regReps', 'regCron', 'regCoros'].forEach(id => { const c = $(id), h = c && c.querySelector('h2'); if (!h) return;
   const plis = lsA.get('pc_regPlis', {}); c.classList.add('pliable'); c.classList.toggle('ferme', plis[id] !== false);
   h.setAttribute('role', 'button'); h.onclick = () => { const o = c.classList.toggle('ferme') === false; const p = lsA.get('pc_regPlis', {}); p[id] = !o; lsA.set('pc_regPlis', p); }; }));
+// Mise en forme avec Claude : sous chaque zone de réponse [data-ia]. Rien n'est envoyé au coureur : tu relis puis tu appuies sur Envoyer.
+function brancherIA(root) {
+  root.querySelectorAll('textarea[data-ia]').forEach(ta => {
+    const grandir = () => { ta.style.height = 'auto'; ta.style.height = Math.min(420, Math.max(110, ta.scrollHeight + 2)) + 'px'; };
+    ta.oninput = () => { grandir(); if (ta.dataset.orig !== undefined && ta.value !== ta.dataset.forme) { delete ta.dataset.orig; ta.classList.remove('ia-forme'); maj(); } };
+    let bar = ta.nextElementSibling && ta.nextElementSibling.classList.contains('ia-bar') ? ta.nextElementSibling : null;
+    if (!bar) { bar = document.createElement('div'); bar.className = 'ia-bar'; ta.after(bar); }
+    bar.innerHTML = '<button type="button" class="ia-go">✨ Mettre en forme</button><button type="button" class="ia-annul" hidden>↩ Revenir à mon texte</button><span class="muted ia-info"></span>';
+    const go = bar.querySelector('.ia-go'), annul = bar.querySelector('.ia-annul'), info = bar.querySelector('.ia-info');
+    function maj() { annul.hidden = ta.dataset.orig === undefined; info.textContent = ta.dataset.orig !== undefined ? 'Relis avant d’envoyer.' : ''; }
+    go.onclick = async () => {
+      const t = ta.value.trim(); if (!t) { info.textContent = 'Dicte ou écris ta réponse d’abord.'; return; }
+      go.disabled = true; go.textContent = '✨ Mise en forme…'; info.textContent = '';
+      try {
+        const r = await call('/api/admin/ia/forme', { text: ta.dataset.orig !== undefined ? ta.dataset.orig : t, prenom: ta.dataset.prenom || '', contexte: ta.dataset.ctx || '' });
+        if (ta.dataset.orig === undefined) ta.dataset.orig = ta.value;
+        ta.value = r.text; ta.dataset.forme = r.text; ta.classList.add('ia-forme'); grandir(); maj();
+      } catch (e) { info.textContent = e.message; }
+      go.disabled = false; go.textContent = '✨ Mettre en forme';
+    };
+    annul.onclick = () => { ta.value = ta.dataset.orig; delete ta.dataset.orig; ta.classList.remove('ia-forme'); grandir(); maj(); ta.focus(); };
+    maj();
+  });
+}
 async function call(path, body) {
   let res;
   try {
@@ -3862,7 +3899,7 @@ function afficherAccueil() {
   $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">${sym('message')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
       <div class="msg-act0"><button class="btn petit" type="button" data-ouvrir-rep="${i}">Répondre</button><button class="vu txt" type="button" data-lu="${i}">✓ Traité sans répondre</button></div>
-      <div class="rep-zone" id="rz${i}" hidden><textarea id="rep${i}" placeholder="Ta réponse à ${esc(m.athlete)}…"></textarea>
+      <div class="rep-zone" id="rz${i}" hidden><textarea id="rep${i}" data-ia data-prenom="${esc(prenomDe(m.athlete))}" data-ctx="${esc(f.textes.join(' / ').slice(0, 1500))}" placeholder="Ta réponse à ${esc(m.athlete)}… (tu peux dicter avec le micro du clavier)"></textarea>
       <details class="reps-d"><summary>Réponses toutes prêtes</summary><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div></details>
       <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="lien-rep" type="button" data-fermer-rep="${i}" style="float:none">Annuler</button></div></div></div>`; }).join('')
     || '<div class="vide">Aucun message en attente.</div>';
@@ -3894,6 +3931,7 @@ function afficherAccueil() {
     catch (e) { toast(e.message); }
   });
   brancherReponses(document.getElementById('v-accueil'));
+  brancherIA(document.getElementById('v-accueil'));
   const pts = m => ['sommeil', 'fatigue', 'courbatures', 'stress'].map(k => `${k} ${m[k]}/5`).join(' · ');
   $('lForme').innerHTML = su.forme.map(m => `<div class="ligne-w"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil"><span class="ico orange">${sym('soleil')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)} · forme du matin ${m.lignes && m.lignes.length ? esc(m.lignes.join(', ')) : String(m.moyenne).replace('.', ',') + '/5 en moyenne'}</span> <span class="muted">· ${fmt(m.date)}</span><br><span class="muted">${pts(m)}</span></span><span class="fl">›</span></a>
@@ -4789,6 +4827,9 @@ function ouvrirFil(id) {
   $('dFilTxt').value = ''; msg('mDFil', ''); D.filSes = id;
   const zr = $('dFil').querySelector('.reps'), dern = h.filter(m => m.auteur !== 'coach').pop();
   zr.dataset.prenom = prenomDe(D.athlete.athlete.nom); zr.dataset.theme = dern ? themeDe(dern.text) : '';
+  Object.assign($('dFilTxt').dataset, { prenom: prenomDe(D.athlete.athlete.nom), ctx: h.filter(m => m.auteur !== 'coach').slice(-3).map(m => txtFil(m.text)).join(' / ').slice(0, 1500) });
+  delete $('dFilTxt').dataset.orig; $('dFilTxt').classList.remove('ia-forme'); $('dFilTxt').style.height = '';
+  brancherIA($('dFil'));
   brancherReponses($('dFil'));
   $('dFil').showModal();
 }
