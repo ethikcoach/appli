@@ -45,6 +45,10 @@
   header button { white-space: nowrap; flex: none; margin-left: auto; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; min-height: 40px; }
   main { max-width: 560px; margin: 0 auto; padding: 16px 14px 96px; }
   section { display: none; } section.on { display: block; }
+  .loin #sAvance, .loin #sNutri, .loin #sRenfo, .loin #btnGo, .loin #sMontre, .loin #sMeteo, .loin #sEtapes, .loin #hrmL { display: none !important; }
+  .detail-loin { display: flex; gap: 12px; align-items: flex-start; background: #f3f6e8; border: 1px dashed #b5ca2c; border-radius: 14px; padding: 14px 16px; font-size: 14.5px; line-height: 1.45; color: var(--gris); }
+  .detail-loin .cad { font-size: 20px; flex: none; } .detail-loin b { display: block; color: var(--texte); font-size: 15.5px; margin-bottom: 3px; }
+  .sem-loin { font-size: 13px; color: var(--gris); margin: 8px 0 0; line-height: 1.4; }
   .ap-lien-p { margin: 2px 0 0; text-align: center; } .ap-lien-p .lien { font-size: 14px; font-weight: 500; padding: 6px 0; }
   #aCourse .ap-lien-p { text-align: left; }
   .ap-reglages .choix { margin-bottom: 6px; }
@@ -1514,6 +1518,7 @@
       <div class="erreur" id="errPrep"></div>
       <ul class="liste-p" id="cpListe"></ul>
     </div>
+    <div class="carte" id="prTpCarte" data-pr="trailplanner" hidden><div id="prTp"></div></div>
     <div class="carte" data-pr="contact">
       <h2 style="margin-top:0">Me contacter</h2>
       <label for="prTel">Mon numéro de téléphone (WhatsApp)</label>
@@ -4420,6 +4425,13 @@ const PC = (() => {
   }
 
   // ===== Agenda : le plan au format iCalendar (abonnement Apple / Google / Outlook) =====
+  // Détail des séances : visible 14 jours à l'avance ; au-delà, seulement la structure (titre, durée, zone)
+  const DETAIL_JOURS = 14;
+  function detailVisible(s, today) {
+    if (!s || s.horsPlan || s.type === 'course' || s.coachEdit || s.coachNote) return true;
+    const t = today || new Date(Date.now() + 36e5).toISOString().slice(0, 10);
+    return s.date <= addDays(t, DETAIL_JOURS);
+  }
   function icsPlan(plan, race, o) {
     o = o || {};
     const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
@@ -4436,7 +4448,7 @@ const PC = (() => {
       const dur = s.durationMin ? ` (${s.durationMin >= 60 ? Math.floor(s.durationMin / 60) + ' h' + (s.durationMin % 60 ? String(s.durationMin % 60).padStart(2, '0') : '') : s.durationMin + ' min'})` : '';
       const ico = course ? '🏁' : s.renfo ? '💪' : s.recup ? '🧘' : s.type === 'velo' ? '🚴' : s.type === 'test_vma' ? '⏱️' : '🏃';
       const fait = fb[s.id] && fb[s.id].done ? '✓ ' : '';
-      const desc = [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
+      const desc = !detailVisible(s, o.today) ? ['Le détail de cette séance s’affiche dans l’appli 2 semaines avant. D’ici là, ton plan s’adapte à tes ressentis.', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n') : [s.extra ? 'Séance en plus, si tu veux.' : '', ...(s.blocks || []).map(b => `• ${b.label}${b.min ? ' – ' + b.min + ' min' : ''}${b.zone ? ' – Z' + b.zone : ''}${b.detail ? ' : ' + b.detail : ''}`),
         s.note ? '' : '', o.lien ? 'Ouvrir dans l’appli : ' + o.lien + '#seance=' + s.id : ''].filter(Boolean).join('\n');
       L.push('BEGIN:VEVENT', 'UID:' + s.id + '-' + (race.id || 'r') + '@prepa.ethikcoach.fr', 'DTSTAMP:' + stamp);
       if (course && race.depart && /^\d\d:\d\d$/.test(race.depart)) {
@@ -4493,7 +4505,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -5286,7 +5298,8 @@ function renderPlan() {
     const prevu = course.reduce((x, s) => x + s.durationMin, 0), faites = course.filter(s => S.feedbacks[s.id] && S.feedbacks[s.id].done);
     const fait = faites.reduce((x, s) => x + ((S.feedbacks[s.id].minutes) || s.durationMin), 0);
     const avenir = W.monday > t;
-    $('pSemVol').innerHTML = avenir ? `<div class="l"><span>${course.length} séance${course.length > 1 ? 's' : ''} de course prévue${course.length > 1 ? 's' : ''}</span><b>≈ ${hm(prevu)}</b></div>`
+    const loinW = W.sessions.some(x => !PC.detailVisible(x, t)), dDet = W.sessions.map(x => x.date).filter(d => d > PC.addDays(t, PC.DETAIL_JOURS)).sort()[0];
+    $('pSemVol').innerHTML = avenir ? `<div class="l"><span>${course.length} séance${course.length > 1 ? 's' : ''} de course prévue${course.length > 1 ? 's' : ''}</span><b>≈ ${hm(prevu)}</b></div>${loinW && dDet ? `<p class="sem-loin">🔒 Le détail des séances arrive 2 semaines avant, à partir du ${esc(fmt(PC.addDays(dDet, -PC.DETAIL_JOURS), { day: 'numeric', month: 'long' }))}. La structure est déjà là, le contenu se précise selon tes ressentis.</p>` : ''}`
       : `<div class="l"><span><b>${faites.length}/${course.length}</b> séance${course.length > 1 ? 's' : ''} de course faite${course.length > 1 ? 's' : ''}</span><span><b>${hm(fait)}</b> / ${hm(prevu)}</span></div><u><em style="width:${Math.min(100, fait / Math.max(prevu, 1) * 100).toFixed(0)}%"></em></u>`;
     if (sel !== cw) $('pSemVol').innerHTML += `<button class="lien retour" type="button" id="nsRetour">← Revenir à cette semaine</button>`;
     const rt = $('nsRetour'); if (rt) rt.onclick = () => { S.selWeek = null; save(); renderPlan(); };
@@ -5573,6 +5586,13 @@ function renderSession(id) {
   $('sCom').value = f.comment || '';
   $('errS').textContent = '';
   toggleDetails();
+  // Séance lointaine : la structure seulement, le détail arrive 14 jours avant
+  const loin = !PC.detailVisible(s, today());
+  $('s-seance').classList.toggle('loin', loin);
+  if (loin) {
+    $('sFrise').hidden = true;
+    $('sBlocs').innerHTML = `<div class="detail-loin"><span class="cad">🔒</span><div><b>Le détail arrive le ${esc(fmt(PC.addDays(s.date, -PC.DETAIL_JOURS), { weekday: 'long', day: 'numeric', month: 'long' }))}</b>Échauffement, blocs, allures et consignes s’affichent 2 semaines avant la séance. D’ici là, ton plan s’adapte à tes ressentis : cette séance peut encore évoluer.</div></div>`;
+  }
   show('seance');
 }
 function updRpe() {
@@ -5936,6 +5956,7 @@ $('btnMenu').onclick = () => {
   $('prFc').value = S.plan.fcmax || ''; $('prRepos').value = S.plan.fcrepos || ''; $('errPr').textContent = ''; $('errPg').textContent = '';
   $('pgBy').hidden = S.race.type !== 'backyard';
   $('prAllCarte').hidden = !ROUTE.includes(S.race.type);
+  { const tr = /^trail_/.test(S.race.type) && today() <= PC.addDays(S.race.date, 7); $('prTpCarte').hidden = !tr; $('prTp').innerHTML = tr ? tpHTML('Allures, temps de passage, ravitos : prépare ton plan de course dans le Trail Planner Ethik’Coach, et teste-le pendant tes sorties longues.') : ''; }
   $('prTel').value = (S.plan.answers && S.plan.answers.phone) || ''; $('errTel').textContent = '';
   listesProfil();
   const pr = S.plan.answers.paceRef; $('prChDist').value = pr ? pr.dist : ''; $('prChTemps').value = pr ? (pr.dist === 'cooper' ? pr.m : tempsTxt(pr.sec)) : ''; majChPh(); $('errAll').textContent = ''; montrerAllures();
@@ -6162,7 +6183,7 @@ const ouvrirProfilSur = id => { $('btnMenu').click(); prOuvrir($(id)); setTimeou
 // ===== Profil rangé en rubriques =====
 const PR = {
   programme: ['agenda', 'Mon programme', 'prepa'], fc: ['coeur', 'Mes fréquences cardiaques', 'prepa'], allures: ['chrono', 'Mes allures', 'prepa'],
-  absence: ['thermo', 'Je ne peux pas m’entraîner', 'prepa'], prep: ['drapeau', 'Mes courses préparatoires', 'prepa'],
+  absence: ['thermo', 'Je ne peux pas m’entraîner', 'prepa'], prep: ['drapeau', 'Mes courses préparatoires', 'prepa'], trailplanner: ['chrono', 'Trail Planner', 'prepa'],
   montre: ['montre', 'Connecter ma montre', 'prepa'], agenda: ['agenda', 'Mon plan dans mon agenda', 'prepa'], rappels: ['cloche', 'Rappels', 'reglages'], meteo: ['eclaircie', 'Conseils météo', 'reglages'], contact: ['tel', 'Me contacter', 'reglages'], cycle: ['lune', 'Suivi du cycle', 'reglages'],
   affichage: ['palette', 'Affichage', 'reglages'], install: ['installer', 'Installer l’appli', 'reglages'], parrain: ['cadeau', 'Parrainer ou offrir', 'partager'],
 };
@@ -6193,6 +6214,7 @@ function majResumesProfil() {
   if (!S || !S.plan) return;
   const A = S.plan.answers || {}, J = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], NIV = { debutant: 'Débutant', decouverte: 'Découverte', intermediaire: 'Intermédiaire', confirme: 'Confirmé' };
   const set = (k, t) => { const e = $('prRes-' + k); if (e) e.textContent = t; };
+  set('trailplanner', 'Allures, passages, ravitos');
   set('programme', [NIV[A.level] || '', A.sessionsPerWeek ? A.sessionsPerWeek + ' séances/sem.' : '', (A.days || []).map(d => J[d]).join(' ')].filter(Boolean).join(' · '));
   set('fc', S.plan.fcmax ? `FC max ${S.plan.fcmax}${S.plan.fcrepos ? ' · repos ' + S.plan.fcrepos : ''}` : 'À renseigner pour des zones précises');
   const pr = A.paceRef; set('allures', pr ? (pr.dist === 'cooper' ? 'Test demi-Cooper' : 'Chrono ' + pr.dist) + ' enregistré' : 'Aucun chrono enregistré');
@@ -7549,7 +7571,7 @@ const AIDE = [
     <p>Pour les séances vélo, lance une activité vélo sur ta montre : les fourchettes de FC sont déjà ajustées.</p>` },
   { id: 'course', ico: 'drapeau', t: 'Semaine de course et après', h: `
     <p><b>À partir de J-7</b>, une grande carte passe en tête d’Aujourd’hui : la consigne du jour et du lendemain (affûtage, recharge en glucides pour les courses longues, sac, veille, jour J), les heures de lever et de petit-déjeuner calculées sur l’heure de départ, la météo prévue sur place et ta check-list « Mon sac » (avec le matériel obligatoire de ta course, si l’organisation l’a indiqué).</p>
-    <p><b>En trail</b>, prépare ton plan de course (allures, passages, ravitos) dans le Trail Planner Ethik’Coach. <b>En backyard</b>, ton tableau de boucles et de ravitos est dans ton plan.</p>
+    <p><b>En trail</b>, prépare ton plan de course (allures, passages, ravitos) dans le Trail Planner Ethik’Coach : il est accessible dès le début de ta prépa dans « Mon plan › Stats » et dans « Profil », jusqu’à une semaine après ta course. <b>En backyard</b>, ton tableau de boucles et de ravitos est dans ton plan.</p>
     <p><b>Le lendemain de la course</b> : ton bilan en 2 minutes (résultat, ressenti, ce qui a marché ou coincé). Tu reçois ta <b>semaine de récupération</b> jour par jour, ta carte de fin de prépa à partager, et un <b>code fidélité</b> pour ton prochain plan.</p>` },
   { id: 'options', ico: 'reglages', t: 'Agenda, météo, affichage', h: `
     <ul><li><b>Mon plan dans mon agenda</b> (Profil) : toutes tes séances dans le calendrier de ton iPhone, Google Agenda ou Outlook. L’agenda se met à jour tout seul quand ton plan change (parfois avec quelques heures de décalage).</li>
@@ -7739,6 +7761,7 @@ function renderStats(P) {
     <button type="button" data-aller="cTemps"><b>${taux} %</b><span>séances faites</span></button></div>`;
   $('vStats').innerHTML = resume + `
     ${chronoCarteHTML(P, t)}
+    ${/^trail_/.test(S.race.type) && t <= PC.addDays(S.race.date, 7) ? `<div class="carte" id="cTp" data-cle="tp"><h2 style="margin-top:0">Ta stratégie de course</h2>${tpHTML('Allures, temps de passage, ravitos : prépare ton plan de course dans le Trail Planner Ethik’Coach, et teste-le pendant tes sorties longues.')}</div>` : ''}
     <div class="carte pliable" id="cPicForme" data-cle="forme"><h2 style="margin-top:0">Ta forme jusqu’au jour J</h2>${PC.picFormeHTML(PC.picForme(P, S.feedbacks, t))}</div>
     ${semS ? `<div class="carte pliable" id="cSemaine" data-cle="semaine"><h2 style="margin-top:0">Volume et intensité</h2>${semS}</div>` : ''}
     <div class="tuiles tuiles2"><div><b>${hm(minFaites)}</b><span>de course</span></div><div><b>${completes}</b><span>semaine${completes > 1 ? 's' : ''} complète${completes > 1 ? 's' : ''}</span></div></div>
@@ -7757,7 +7780,7 @@ function renderStats(P) {
   if (!document.getElementById('pfCss')) { const st = document.createElement('style'); st.id = 'pfCss'; st.textContent = PC.PF_CSS; document.head.appendChild(st); }
   PC.picFormeBind($('cPicForme'), PC.picForme(P, S.feedbacks, t));
   // cartes repliables (choix mémorisé) : forme et semaine ouvertes par défaut, le reste replié
-  const OUV = ['forme', 'chrono'];
+  const OUV = ['forme', 'chrono', 'tp'];
   $('vStats').querySelectorAll('[data-aller]').forEach(b => b.onclick = () => { const c = $(b.dataset.aller); if (!c) return; if (c.classList.contains('ferme')) c.querySelector(':scope > h2').click(); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   let etat = {}; try { etat = JSON.parse(localStorage.getItem('pc_stats_plis') || '{}'); } catch (e) {}
   $('vStats').querySelectorAll(':scope > .carte').forEach((c, i) => {
