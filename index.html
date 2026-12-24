@@ -6502,6 +6502,10 @@
   var ecDuckT = null;
   function ecDuck(ms){
     var AS = navigator.audioSession; if(!AS) return;
+    // iPhone en silencieux : en session « ambient » ou « transient », iOS coupe la voix (enregistrée ou du téléphone) et les bips.
+    // Avec « Son en silencieux » (activé par défaut) et sans musique en fond, on passe en « lecture » le temps du chrono,
+    // comme les autres chronos de l'appli. (L'iPad n'a pas d'interrupteur silencieux : c'est pour ça qu'il parlait.)
+    if(!ecMusic() && window.ecLoudOn && window.ecLoudOn() && window.ecLoud){ window.ecLoud(); return; }
     if(window.ecRecVoice && window.ecRecVoice()){ try{ if(AS.type !== 'ambient') AS.type = 'ambient'; }catch(e){} return; }
     try{ if(AS.type !== 'transient') AS.type = 'transient'; }catch(e){}
     clearTimeout(ecDuckT); ecDuckT = setTimeout(function(){ try{ AS.type = 'ambient'; }catch(e){} }, ms || 1500);
