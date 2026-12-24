@@ -45,6 +45,26 @@
   header button { white-space: nowrap; flex: none; margin-left: auto; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; min-height: 40px; }
   main { max-width: 560px; margin: 0 auto; padding: 16px 14px 96px; }
   section { display: none; } section.on { display: block; }
+  .ap-lien-p { margin: 2px 0 0; text-align: center; } .ap-lien-p .lien { font-size: 14px; font-weight: 500; padding: 6px 0; }
+  #aCourse .ap-lien-p { text-align: left; }
+  .ap-reglages .choix { margin-bottom: 6px; }
+  .ap-frise { display: flex; height: 26px; border-radius: 9px; overflow: hidden; margin: 14px 0 4px; }
+  .ap-frise div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .ap-leg { font-size: 12px; color: var(--gris); margin: 0 2px 10px; }
+  .ap-s { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid #edf0e4; }
+  .ap-s:first-of-type { border-top: 0; }
+  .ap-s .j { font-size: 12px; color: var(--gris); line-height: 1.1; text-transform: capitalize; } .ap-s .j b { display: block; font-family: var(--titre); font-size: 17px; color: var(--texte); }
+  .ap-s .t { font-weight: 700; font-size: 15px; line-height: 1.2; } .ap-s .t small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 400; color: var(--gris); font-size: 12.5px; margin-top: 2px; }
+  .ap-s .d { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .ap-tot { display: flex; justify-content: space-between; font-size: 13px; color: var(--gris); margin-top: 8px; padding-top: 8px; border-top: 1px solid #edf0e4; }
+  .ap-suite { position: relative; margin: 14px 0 6px; }
+  .ap-w { display: grid; grid-template-columns: 44px minmax(0, 1fr) 54px; gap: 10px; align-items: center; background: var(--carte); border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
+  .ap-w b { font-family: var(--titre); font-size: 15px; } .ap-w .ph { font-size: 12px; color: var(--gris); }
+  .ap-w .flou { display: flex; gap: 4px; filter: blur(3px); opacity: .7; } .ap-w .flou i { height: 16px; border-radius: 5px; flex: 1; }
+  .ap-w .v { font-size: 12.5px; text-align: right; color: var(--gris); }
+  .ap-suite .ap-w:nth-child(3) { opacity: .6; } .ap-suite .ap-w:nth-child(4) { opacity: .3; }
+  .ap-cache { text-align: center; font-weight: 700; color: var(--foret); font-size: 14.5px; margin-top: 10px; }
+  .ap-note { font-size: 13px; margin: 10px 2px 14px; }
   h1 { font-family: var(--titre); font-weight: 700; font-size: 30px; line-height: 1.05; margin: 8px 0 6px; text-wrap: balance; }
   h2 { font-family: var(--titre); font-weight: 700; font-size: 21px; margin: 20px 0 8px; }
   p { line-height: 1.5; margin: 6px 0; } .muted { color: var(--gris); font-size: 14px; }
@@ -1058,6 +1078,7 @@
       <b>Pas de code ?</b>
       <p class="muted" style="margin:4px 0 10px">Achète ton plan pour la course de ton choix : premier 5 km, 10 km, semi, marathon, trail, backyard ou HYROX.</p>
       <button class="btn second" id="btnVersAchat" type="button">Acheter mon plan</button>
+      <p class="ap-lien-p"><button class="lien" id="btnApExemple" type="button">👀 Voir un exemple de 1re semaine</button></p>
     </div>
     <button class="lien" id="btnDemo" type="button" hidden>Tester en mode démo</button>
   </section>
@@ -1095,6 +1116,8 @@
       <label for="aDate">Date de la course</label>
       <input id="aDate" type="date">
       <p class="muted" id="aDateNote" hidden style="margin-top:4px"></p>
+      <p class="ap-lien-p"><button class="lien" id="btnApercu" type="button">👀 Voir ma 1re semaine avant de payer</button></p>
+      <div class="erreur" id="errApercu"></div>
       <div class="grille2" id="aDist">
         <div><label for="aKm" id="aKmL">Distance (km)</label><input id="aKm" type="number" inputmode="decimal" step="0.1"></div>
         <div><label for="aDp" id="aDpL">D+ (m)</label><input id="aDp" type="number" inputmode="numeric"></div>
@@ -1117,6 +1140,30 @@
   </section>
 
   <!-- 1 quater. Retour de paiement -->
+  <section id="s-apercu">
+    <button class="lien" id="btnApRetour" type="button">‹ Retour</button>
+    <h1>Ta 1<sup>re</sup> semaine</h1>
+    <p class="muted" id="apIntro"></p>
+    <div class="carte ap-reglages">
+      <label>Ton niveau</label>
+      <div class="choix" id="apNiv">
+        <label><input type="radio" name="apniv" value="debutant"><span class="pastille">Je débute</span></label>
+        <label><input type="radio" name="apniv" value="intermediaire" checked><span class="pastille">Régulier</span></label>
+        <label><input type="radio" name="apniv" value="confirme"><span class="pastille">Confirmé</span></label>
+      </div>
+      <label>Séances par semaine</label>
+      <div class="choix" id="apNb">
+        <label><input type="radio" name="apnb" value="3"><span class="pastille">3</span></label>
+        <label><input type="radio" name="apnb" value="4" checked><span class="pastille">4</span></label>
+        <label><input type="radio" name="apnb" value="5"><span class="pastille">5</span></label>
+      </div>
+    </div>
+    <div class="ap-frise" id="apFrise"></div>
+    <div class="carte" id="apSem"></div>
+    <div class="ap-suite" id="apSuite"></div>
+    <p class="muted ap-note">Aperçu calculé avec des réglages simples. Ton vrai plan tient compte de toutes tes réponses : tes jours disponibles, ton temps par jour, ton chrono de référence, ta FC, tes absences… Et il s’adapte chaque semaine à tes ressentis.</p>
+    <button class="btn" id="btnApPayer" type="button"></button>
+  </section>
   <section id="s-paye">
     <h1>Merci !</h1>
     <div class="carte"><p id="payeTxt">Paiement reçu. Préparation de ton plan…</p><div class="erreur" id="errPaye"></div></div>
@@ -4813,6 +4860,58 @@ $('aKm').addEventListener('change', () => {
 $('aBoucles').oninput = () => majAchat();
 $('btnVersAchat').onclick = () => ouvrirAchat();
 $('btnAchatRetour').onclick = () => show('activation');
+// ===== Aperçu gratuit de la 1re semaine, avant le paiement (calculé dans l'appli, rien n'est envoyé) =====
+const AP_TYPES_REPOS = ['renfo', 'recup', 'mobilite', 'etirements', 'respi', 'gainage'];
+const AP_PH_COUL = { gen: '#9aa38a', base: '#2a7fd4', dev: '#3fa34d', spec: '#f28c18', taper: '#8fa61e' };
+function apAnswers(t) {
+  const level = (document.querySelector('input[name=apniv]:checked') || {}).value || 'intermediaire';
+  const n = +((document.querySelector('input[name=apnb]:checked') || {}).value || 4);
+  const base = { debutant: 150, intermediaire: 210, confirme: 300 }[level];
+  const plus = t === 'trail_ultra' ? 120 : t === 'trail_long' || t === 'marathon' || t === 'backyard' ? 60 : 0;
+  return { firstName: '', level, sessionsPerWeek: n, days: [[2, 4, 6], [2, 4, 6, 0], [1, 2, 4, 6, 0]][n - 3], restDay: null,
+    weeklyMinutes: base + plus, renfoPerWeek: 1, recupPerWeek: 1, consent: true, prereq: true,
+    goal: PC.OBJECTIFS[t] ? $('aObj').value : null, goalLoops: t === 'backyard' ? Math.max(1, Math.min(24, +$('aBoucles').value || 6)) : null };
+}
+// l'aperçu montre une semaine complète : celle qui commence lundi prochain
+const apLundi = () => { const d = new Date(localToday() + 'T12:00:00'), k = (8 - d.getDay()) % 7 || 7; return PC.addDays(localToday(), k); };
+const apDuree = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
+let AP_EX = false;   // vrai quand l'aperçu vient de l'accueil : course d'exemple
+function apercuRendre() {
+  const t = AP_EX ? 'trail_court' : $('aType').value;
+  const race = AP_EX ? { id: 'apercu', name: 'Exemple : trail de 30 km, 1 000 m D+', type: t, date: PC.addDays(apLundi(), 7 * 14 + 5), distance_km: 30, dplus: 1000 }
+    : { id: 'apercu', name: $('aNom').value.trim(), type: t, date: $('aDate').value, distance_km: +$('aKm').value || null, dplus: +$('aDp').value || null, depart: $('aDep').value };
+  let P; try { P = PC.generatePlan({ race, answers: apAnswers(t), startDate: apLundi() }); } catch (e) { $('apSem').innerHTML = '<p class="muted">L’aperçu n’a pas pu être calculé pour cette course.</p>'; return; }
+  const W = P.weeks, w1 = W[0], nb = W.length;
+  $('apIntro').innerHTML = `${esc(race.name)}${AP_EX ? '' : ' · ' + race.date.split('-').reverse().join('/')} · <b>${nb} semaine${nb > 1 ? 's' : ''} de prépa</b>. ${AP_EX ? 'Voici à quoi ressemble une première semaine. Indique ta course pour voir la tienne.' : 'Voici ta première semaine, telle que l’appli la prépare.'}`;
+  // frise des phases
+  const ph = []; W.forEach(w => { const l = ph[ph.length - 1]; if (l && l.p === w.phase) l.n++; else ph.push({ p: w.phase, lab: w.phaseLabel || w.phase, n: 1 }); });
+  $('apFrise').innerHTML = ph.map(x => `<div style="flex:${x.n};background:${AP_PH_COUL[x.p] || '#6a9a1f'}">${x.n >= 4 ? esc(x.lab) : ''}</div>`).join('');
+  const tot = w1.sessions.reduce((a, s) => a + (s.durationMin || 0), 0);
+  $('apSem').innerHTML = `<p class="ap-leg" style="margin-top:0">Semaine 1 · ${esc(w1.phaseLabel || '')} · à partir du lundi ${new Date(w1.sessions[0] ? apLundi() + 'T12:00:00' : Date.now()).getDate()}</p>` + w1.sessions.map(s => {
+    const d = new Date(s.date + 'T12:00:00'), repos = AP_TYPES_REPOS.includes(s.type);
+    const b = (s.blocks || []).find(x => x.detail) || {};
+    return `<div class="ap-s"><div class="j">${d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}<b>${d.getDate()}</b></div>${icone(Object.assign({}, s, { renfo: s.type === 'renfo' || s.type === 'gainage', recup: ['recup', 'mobilite', 'etirements', 'respi'].includes(s.type) }))}<div class="t">${esc(s.title)}${b.detail ? `<small>${esc(b.detail)}</small>` : ''}</div><div class="d">${apDuree(s.durationMin || 0)}</div></div>`;
+  }).join('') + `<div class="ap-tot"><span>${w1.sessions.filter(s => !AP_TYPES_REPOS.includes(s.type)).length} séances de course + ${w1.sessions.filter(s => AP_TYPES_REPOS.includes(s.type)).length} à côté</span><b>${apDuree(tot)}</b></div>`;
+  const reste = W.slice(1, 5);
+  $('apSuite').innerHTML = reste.map(w => {
+    const v = w.sessions.reduce((a, s) => a + (s.durationMin || 0), 0);
+    return `<div class="ap-w"><b>S${w.index}</b><div><div class="ph">${esc(w.phaseLabel || '')}${w.recovery ? ' · allégée' : ''}</div><div class="flou">${w.sessions.slice(0, 6).map(s => `<i style="background:var(--z${Math.min(5, s.mainZone || 2)})"></i>`).join('')}</div></div><div class="v">${apDuree(v)}</div></div>`;
+  }).join('') + `<div class="ap-cache">🔒 Et ${nb - 1} semaines de plus, jusqu’au jour J</div>`;
+  $('btnApPayer').textContent = AP_EX ? 'Voir avec ma course' : `Recevoir mon plan complet · ${euros(prixFinal(t))}`;
+}
+$('btnApercu').onclick = () => {
+  const e = m => { $('errApercu').innerHTML = m; }; e('');
+  if (!$('aNom').value.trim()) return e('Indique d’abord le nom de ta course.');
+  if (!$('aDate').value) return e('Indique d’abord la date de ta course.');
+  const j = (Date.parse($('aDate').value) - Date.now()) / 864e5;
+  if (j < 13 || j > 366) return e('La date doit être entre 2 semaines et un an.');
+  if (PC.TRAIL_NIV[$('aType').value] && !(+$('aKm').value > 0)) return e('Indique d’abord la distance de ta course.');
+  AP_EX = false; apercuRendre(); show('apercu'); scrollTo(0, 0);
+};
+$('btnApExemple').onclick = () => { AP_EX = true; apercuRendre(); show('apercu'); scrollTo(0, 0); };
+document.querySelectorAll('input[name=apniv], input[name=apnb]').forEach(r => r.onchange = apercuRendre);
+$('btnApRetour').onclick = () => { if (AP_EX) show('activation'); else show('achat'); };
+$('btnApPayer').onclick = () => { if (AP_EX) { AP_EX = false; ouvrirAchat(); setTimeout(() => $('aNom').focus(), 80); return; } show('achat'); setTimeout(() => $('aMail').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); };
 $('btnPayer').onclick = async () => {
   const t = $('aType').value, err = m => { $('errAchat').innerHTML = m; };
   err('');
@@ -7344,7 +7443,7 @@ $('agCopier').onclick = async () => { try { const u = await lienAgenda(); if (!u
 // ===== Aide d'utilisation (bouton ? de l'en-tête) =====
 const AIDE = [
   { id: 'demarrer', ico: 'depart', t: 'Bien démarrer', h: `
-    <p><b>1. Ton code.</b> Saisis le code reçu avec ton inscription (ou par e-mail après ton achat) sur l’écran d’accueil, puis touche « Activer mon plan ». Pas de code ? « Acheter mon plan » : tu choisis ta course, ton objectif, et tu arrives directement sur ton questionnaire après le paiement.</p>
+    <p><b>1. Ton code.</b> Saisis le code reçu avec ton inscription (ou par e-mail après ton achat) sur l’écran d’accueil, puis touche « Activer mon plan ». Pas de code ? « Acheter mon plan » : tu choisis ta course, ton objectif, et tu arrives directement sur ton questionnaire après le paiement. Avant de payer, « Voir ma 1re semaine » te montre gratuitement ta première semaine pour ta course.</p>
     <p><b>2. Le questionnaire.</b> Ton niveau, tes jours disponibles, ton temps par semaine, ta FC max si tu la connais, un chrono récent, le vélo si tu en fais… Ton plan est calculé avec ces réponses. Tout se modifie ensuite dans <b>Profil › Mon programme</b>.</p>
     <p><b>3. Installe l’appli sur ton écran d’accueil</b> : c’est indispensable pour les rappels sur iPhone.</p>
     <ul><li><b>iPhone / iPad</b> : dans Safari, touche Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».</li>
