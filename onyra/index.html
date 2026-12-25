@@ -541,7 +541,8 @@
   .pl-r .tg { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 9px; margin: 3px 0 1px; }
   .pl-r .tg.mal { background: #fdeceb; color: #b23a2e; } .pl-r .tg.rep { background: #fff0d9; color: #9a5a05; }
   html[data-theme=dark] .pl-r .tg.mal { background: #4a2220; color: #ffb4ab; } html[data-theme=dark] .pl-r .tg.rep { background: #4a3514; color: #ffcf8a; }
-  .pl-r.annule { opacity: 1 !important; } .pl-r.annule .t { text-decoration: line-through; opacity: .55; }
+  .pl-r.annule { opacity: 1 !important; } .pl-r.annule .t { text-decoration: line-through; text-decoration-color: #e0574b; text-decoration-thickness: 2px; color: #6f746b; }
+  .pl-r .cause { display: block; color: #c0392b; font-weight: 700; font-size: 14px; margin-top: 3px; } html[data-theme=dark] .pl-r .cause { color: #ff8a7d; } html[data-theme=dark] .pl-r.annule .t { color: #9aa093; }
   .ax-hero.malade { background: linear-gradient(160deg, #4a1f1c 0%, #2e1514 60%, #1f0f0e 100%); } .ax-hero.malade::before { background: radial-gradient(circle, rgba(255,120,100,.25), transparent 70%); }
   .ax-tag.mal { color: #ffab9f; } .ax-hero.malade h2 { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .75; }
   .ax-rep { margin-top: 10px; background: rgba(245,161,66,.14); border: 1px solid rgba(255,194,122,.35); border-radius: 14px; padding: 10px 12px; font-size: 14.5px; line-height: 1.4; color: #ffe2bd; } .ax-rep b { color: #ffc27a; display: block; }
@@ -5355,7 +5356,7 @@ function renderPlan() {
     const garde = o => F === 'tout' || (F === 'afaire' ? ['afaire', 'avenir'].includes(o.e) || (o.e === 'passe' && false) : F === 'faites' ? ['fait', 'moins'].includes(o.e) : o.e === 'plus');
     const sous = (x, e) => {
       const r = realise(x), f = S.feedbacks[x.id];
-      if (x.absent && !f) return `<span class="tg mal">${x.absent === 'malade' ? '🤒 Annulée · malade' : '⏸ Mise de côté · ' + esc({ vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[x.absent] || x.absent)}</span>`;
+      if (x.absent && !f) { const pa = x.date < today(), cause = { malade: pa ? 'tu étais malade' : 'tu es malade', vacances: 'vacances', blessure: pa ? 'tu étais blessé(e)' : 'tu es blessé(e)', perso: 'tu n’étais pas disponible' }[x.absent] || 'absence'; return `<span class="cause">${x.absent === 'malade' ? '🤒' : x.absent === 'blessure' ? '🩹' : '⏸'} Annulée : ${esc(cause)}</span>`; }
       const tgRep = estReprise(x) ? `<span class="tg rep">↘ Reprise après ${esc(ABS_TXT[motifRep(x)] || 'absence')}${avantRep(x).titre !== titreCourt(x) ? ' · au lieu de ' + esc(avantRep(x).titre) : ''}</span>` : '';
       if (e === 'plus') return `<span class="s">${esc(r ? r.txt : '')}${ressentiHTML(x, true) ? ' · ' + ressentiHTML(x, true) : ''}</span>`;
       if (r) return `<span class="s ${e === 'moins' ? 'ec' : 'ok'}">${x.durationMin && !x.renfo && !x.recup ? 'Prévu ' + hm(x.durationMin) + ' · fait ' : 'Fait '}${esc(r.txt)}</span>${ressentiHTML(x, true) ? `<span class="s">${ressentiHTML(x, true)}</span>` : ''}`;
