@@ -5367,7 +5367,7 @@ function renderPlan() {
     const IC = { fait: '✓', moins: '!', manq: '✕', plus: '+', course: '⚑', afaire: '', avenir: '', passe: '', absent: '' };
     const ligne = ({ x, e }) => {
       const cl = x.renfo || x.recup ? 'compl' + (e === 'fait' ? ' fait' : '') : e === 'passe' ? 'avenir' : e;
-      if (x.renfo || x.recup) return `<button type="button" class="pl-r ${cl}" data-id="${x.id}"><span class="q"><span class="t">${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</span></span><span class="ic">${e === 'fait' ? '✓' : ''}</span></button>`;
+      if (x.renfo || x.recup) return `<button type="button" class="pl-r ${cl}${estAnnulee(x) ? ' annule' : ''}" data-id="${x.id}"><span class="q"><span class="t">${esc(titreCourt(x))}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</span>${estAnnulee(x) ? sous(x, e) : ''}</span><span class="ic">${e === 'fait' ? '✓' : ''}</span></button>`;
       return `<button type="button" class="pl-r ${cl}${estAnnulee(x) ? ' annule' : ''}" data-id="${x.id}">${!x.horsPlan && x.mainZone && e !== 'plus' ? `<span class="zb" style="background:${estAnnulee(x) ? '#e0574b' : 'var(--z' + x.mainZone + ')'}"></span>` : ''}<span class="q"><span class="t">${e === 'plus' ? '+ ' : ''}${esc(titreCourt(x))}</span>${sous(x, e)}</span><span class="ic">${IC[e] || ''}</span></button>`;
     };
     let html = '';
