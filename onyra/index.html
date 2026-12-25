@@ -343,6 +343,12 @@
   .pt { width: 18px; height: 18px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 700; }
   .pt svg { width: 12px; height: 12px; }
   .pt.absent { background: #c9cdc4 !important; opacity: .7; }
+  .pt.annule { background: #e0574b !important; font-size: 12px; font-weight: 900; }
+  .pt.rep { box-shadow: 0 0 0 2.5px #f5a142; }
+  .cal-j.annule { background: #fdeceb !important; border-color: #f2b8b2 !important; } html[data-theme=dark] .cal-j.annule { background: #3a1d1b !important; border-color: #6b302b !important; }
+  .sem-abs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; } .sem-abs .tg { display: inline-block; font-size: 13px; font-weight: 800; border-radius: 999px; padding: 4px 11px; }
+  .sem-abs .tg.mal { background: #fdeceb; color: #b23a2e; } .sem-abs .tg.rep { background: #fff0d9; color: #9a5a05; }
+  html[data-theme=dark] .sem-abs .tg.mal { background: #4a2220; color: #ffb4ab; } html[data-theme=dark] .sem-abs .tg.rep { background: #4a3514; color: #ffcf8a; }
   .pt.ok { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--vert); }
   .cal-tot { font-size: 11px; color: var(--gris); display: flex; align-items: center; justify-content: flex-end; text-align: right; line-height: 1.1; white-space: nowrap; }
   #player { position: fixed; inset: 0; z-index: 20; overflow: hidden; color: #fff; background: var(--plc, var(--foret));
@@ -5375,7 +5381,9 @@ function renderPlan() {
     }
     const cpt = W.monday > t ? '' : `<div class="pl-cpt"><div class="v"><b>${nb.fait}</b>faite${nb.fait > 1 ? 's' : ''}</div><div class="l"><b>${nb.afaire}</b>à faire</div><div class="r"><b>${nb.manq}</b>manquée${nb.manq > 1 ? 's' : ''}</div><div class="p"><b>${nb.plus}</b>en plus</div></div>`;
     const filtre = `<div class="pl-filtre" role="group">${[['tout', 'Tout'], ['afaire', 'À faire'], ['faites', 'Faites'], ['plus', 'En plus']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${F === k}">${l}</button>`).join('')}</div>`;
-    $('pSeances').innerHTML = cpt + filtre + (html || `<div class="pl-vide">${F === 'plus' ? 'Aucune séance en plus du plan cette semaine.' : F === 'faites' ? 'Aucune séance faite pour l’instant.' : 'Rien à faire : tout est fait 👏'}</div>`);
+    const nAnn = W.sessions.filter(estAnnulee), nRep = W.sessions.filter(estReprise);
+    const resAbs = nAnn.length || nRep.length ? `<div class="sem-abs">${nAnn.length ? `<span class="tg mal">${nAnn.some(x => x.absent === 'malade') ? '🤒' : '⏸'} ${nAnn.length} séance${nAnn.length > 1 ? 's' : ''} annulée${nAnn.length > 1 ? 's' : ''}${nAnn.every(x => x.absent === 'malade') ? ' · malade' : ''}</span>` : ''}${nRep.length ? `<span class="tg rep">↘ ${nRep.length} adaptée${nRep.length > 1 ? 's' : ''} pour ta reprise</span>` : ''}</div>` : '';
+    $('pSeances').innerHTML = cpt + resAbs + filtre + (html || `<div class="pl-vide">${F === 'plus' ? 'Aucune séance en plus du plan cette semaine.' : F === 'faites' ? 'Aucune séance faite pour l’instant.' : 'Rien à faire : tout est fait 👏'}</div>`);
     $('pSeances').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.planFiltre = b.dataset.f; save(); renderPlan(); });
     $('pSeances').querySelectorAll('.pl-r[data-id]').forEach(el => el.onclick = () => renderSession(el.dataset.id));
   }
@@ -5415,7 +5423,8 @@ function renderEnsemble(P, cw) {
   // calendrier : une ligne par semaine, une colonne par jour
   const t0 = today();
   const pt = x => {
-    if (x.absent && !S.feedbacks[x.id]) return `<span class="pt absent" title="Absent">${x.renfo ? ICO.renfo : x.recup ? ICO.recup : ICO.run}</span>`;
+    if (x.absent && !S.feedbacks[x.id]) return `<span class="pt annule" title="Annulée${x.absent === 'malade' ? ' : malade' : ''}">✕</span>`;
+    if (estReprise(x)) return `<span class="pt rep" style="background:var(--z${x.mainZone || 2})" title="Reprise">${ICO.run}</span>`;
     const ok = S.feedbacks[x.id] && S.feedbacks[x.id].done ? ' ok' : '';
     if (x.type === 'course') return `<span class="pt${ok}" style="background:var(--lime);color:var(--foret)">${ICO.course}</span>`;
     if (x.renfo) return `<span class="pt${ok}" style="background:#8b9096">${ICO.renfo}</span>`;
@@ -5432,9 +5441,9 @@ function renderEnsemble(P, cw) {
     for (let d = 0; d < 7; d++) {
       const date = PC.addDays(w.monday, d), ses = w.sessions.filter(x => x.date === date);
       const off = d === P.restDay && date >= P.createdAt && date < S.race.date && !ses.length;
-      const cls = `cal-j${ses.length ? '' : off ? ' off' : ' vide'}${date < t0 ? ' passe' : ''}${date === t0 ? ' auj' : ''}`;
+      const cls = `cal-j${ses.length ? '' : off ? ' off' : ' vide'}${date < t0 ? ' passe' : ''}${date === t0 ? ' auj' : ''}${ses.length && ses.every(x => estAnnulee(x) || x.extra || x.renfo || x.recup) && ses.some(estAnnulee) ? ' annule' : ''}`;
       cells += ses.length
-        ? `<button type="button" class="${cls}" data-id="${ses[0].id}" aria-label="${esc(ses.map(x => x.title).join(', '))}, ${fmt(date)}"><small>${+date.slice(8)}</small><span class="pts">${ses.map(pt).join('')}</span></button>`
+        ? `<button type="button" class="${cls}" data-id="${ses[0].id}" aria-label="${esc(ses.map(x => titreCourt(x) + (estAnnulee(x) ? ' (annulée)' : estReprise(x) ? ' (reprise)' : '')).join(', '))}, ${fmt(date)}"><small>${+date.slice(8)}</small><span class="pts">${ses.map(pt).join('')}</span></button>`
         : `<span class="${cls}"><small>${+date.slice(8)}</small>${off ? '<em>OFF</em>' : ''}</span>`;
     }
     cal += `<div class="cal-sem${i === cw ? ' actuelle' : ''}" style="--phc:${col}"><button type="button" class="cal-num" data-w="${i}" aria-label="Semaine ${numSemP(P, w)}">${numSemP(P, w)}</button>${cells}<span class="cal-tot">${hm(vols[i])}</span></div>`;
@@ -5453,7 +5462,7 @@ function renderEnsemble(P, cw) {
     <svg class='relief-sep' viewBox='0 0 400 22' preserveAspectRatio='none' aria-hidden='true'><path d='M0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9' fill='none' stroke='#b5ca2c' stroke-width='2' stroke-linejoin='round'/><path d='M0 22 L0 18 L40 14 L70 16 L110 7 L140 12 L175 3 L210 11 L245 8 L280 15 L315 6 L350 12 L400 9 L400 22Z' fill='#b5ca2c' fill-opacity='.14'/></svg>
     <h2 style="margin:4px 0 2px">Calendrier</h2>
     <p class="muted">Touche un jour pour ouvrir sa séance, ou le numéro de semaine pour la voir en entier. Les séances faites sont cerclées de vert.</p>
-    <div class="legende" style="margin-top:8px"><span><i style="background:var(--z2)"></i>Course (couleur de la zone)</span><span><i style="background:#8b9096"></i>Renfo</span><span><i style="background:#3f7d74"></i>Récup</span>${P.weeks.some(w => w.sessions.some(x => x.type === 'velo')) ? '<span>' + sym('velo') + ' Vélo</span>' : ''}<span><i style="background:#c9bde8"></i>Repos (OFF)</span></div>
+    <div class="legende" style="margin-top:8px"><span><i style="background:var(--z2)"></i>Course (couleur de la zone)</span><span><i style="background:#8b9096"></i>Renfo</span><span><i style="background:#3f7d74"></i>Récup</span>${P.weeks.some(w => w.sessions.some(estAnnulee)) ? '<span><i style="background:#e0574b"></i>Annulée</span>' : ''}${P.weeks.some(w => w.sessions.some(estReprise)) ? '<span><i style="background:#fff;box-shadow:0 0 0 2.5px #f5a142 inset"></i>Reprise</span>' : ''}${P.weeks.some(w => w.sessions.some(x => x.type === 'velo')) ? '<span>' + sym('velo') + ' Vélo</span>' : ''}<span><i style="background:#c9bde8"></i>Repos (OFF)</span></div>
     <div class="cal">
       <div class="cal-tete"><span></span>${JOURS.map(j => `<span>${j}</span>`).join('')}<span></span></div>
       ${cal}
