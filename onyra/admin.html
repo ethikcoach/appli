@@ -2419,6 +2419,7 @@ const PC = (() => {
         if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; } continue; }
         if (ab.leve || x.date <= ab.to || x.date > finB || x.repriseAdjusted === ab.id) continue;
         const phaseA = x.date <= finA, f = phaseA ? R.fa : R.fb;
+        const avant = { titre: x.title.replace(/ \(.*\)$/, ''), min: x.durationMin, type: x.type };
         if (phaseA && (INTENSE.includes(x.type) || x.type === 'specifique')) {
           Object.assign(x, makeSession(x.id, x.date, 'ef', Math.max(25, x.durationMin * f), plan.race)); x.title = `Footing (reprise après ${R.txt})`;
         } else if (['ef', 'ef_court', 'sl'].includes(x.type)) {
@@ -2426,7 +2427,7 @@ const PC = (() => {
         } else if (phaseA && R.doux && x.renfo) {
           Object.assign(x, makeSession(x.id, x.date, 'recup', 'R1', plan.race)); x.title = APP_SESSIONS.R1.titre + ' (à la place du renfo : reprise)';
         } else continue;
-        x.repriseAdjusted = ab.id;
+        x.repriseAdjusted = ab.id; x.repriseDe = x.repriseDe || avant; x.reprise = ab.motif; x.repriseFin = finB; x.repriseFort = phaseA;
       }
       if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
     }

@@ -525,6 +525,20 @@
   .ax-pt button { all: unset; cursor: pointer; font-size: 13.5px; color: #a9b3a0; }
   .ax-montre { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 9px 12px; border-radius: 14px; background: rgba(67,192,207,.14); font-size: 13.5px; color: #e9f4f5; }
   .ax-montre b { color: #6fd6e2; } .ax-montre .ac { margin-left: auto; font-weight: 800; color: #6fd6e2; white-space: nowrap; }
+  .adapt-b { display: flex; gap: 12px; align-items: flex-start; border-radius: 16px; padding: 14px 16px; margin: 12px 0; font-size: 15px; line-height: 1.45; }
+  .adapt-b .ic { font-size: 22px; line-height: 1; flex: none; margin-top: 1px; } .adapt-b b { display: block; font-size: 16.5px; margin-bottom: 4px; }
+  .adapt-b.mal { background: #fdeceb; color: #4a1714; border: 1.5px solid #f2b8b2; }
+  .adapt-b.rep { background: #fff3e2; color: #4d2e05; border: 1.5px solid #f5c98a; }
+  .adapt-b .av, .adapt-b .ap { display: block; font-size: 14.5px; } .adapt-b .av { color: #8a6a3d; } .adapt-b .ap { font-weight: 700; margin-bottom: 6px; }
+  html[data-theme=dark] .adapt-b.mal { background: #3a1d1b; color: #f6d5d2; border-color: #6b302b; } html[data-theme=dark] .adapt-b.rep { background: #3a2a12; color: #f6e2c4; border-color: #6b4e20; } html[data-theme=dark] .adapt-b .av { color: #cfb387; }
+  .annulee #sFrise, .annulee #sBlocs { opacity: .4; filter: grayscale(.6); } .annulee #btnGo, .annulee #sMontre, .annulee #sMeteo, .annulee #hrmL, .annulee #sEtapes { display: none !important; }
+  .pl-r .tg { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 9px; margin: 3px 0 1px; }
+  .pl-r .tg.mal { background: #fdeceb; color: #b23a2e; } .pl-r .tg.rep { background: #fff0d9; color: #9a5a05; }
+  html[data-theme=dark] .pl-r .tg.mal { background: #4a2220; color: #ffb4ab; } html[data-theme=dark] .pl-r .tg.rep { background: #4a3514; color: #ffcf8a; }
+  .pl-r.annule { opacity: 1 !important; } .pl-r.annule .t { text-decoration: line-through; opacity: .55; }
+  .ax-hero.malade { background: linear-gradient(160deg, #4a1f1c 0%, #2e1514 60%, #1f0f0e 100%); } .ax-hero.malade::before { background: radial-gradient(circle, rgba(255,120,100,.25), transparent 70%); }
+  .ax-tag.mal { color: #ffab9f; } .ax-hero.malade h2 { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .75; }
+  .ax-rep { margin-top: 10px; background: rgba(245,161,66,.14); border: 1px solid rgba(255,194,122,.35); border-radius: 14px; padding: 10px 12px; font-size: 14.5px; line-height: 1.4; color: #ffe2bd; } .ax-rep b { color: #ffc27a; display: block; }
   .ax-adapte { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #ffc27a; background: rgba(245,161,66,.16); border-radius: 999px; padding: 5px 10px; }
   .ax-ck { position: absolute !important; right: 18px; top: 18px; width: 44px; height: 44px; border-radius: 50%; background: #46b05a; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 900; }
   .ax-ck.non { background: #e0574b; }
@@ -1360,6 +1374,7 @@
       <h1 id="sTitre"></h1>
       <p class="muted" id="sSous"></p>
     </div>
+    <div id="sAdapt"></div>
     <div id="sBut"></div>
     <div id="sPrevuReal"></div>
     <div id="sBenoit"></div>
@@ -3229,6 +3244,7 @@ const PC = (() => {
         if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; } continue; }
         if (ab.leve || x.date <= ab.to || x.date > finB || x.repriseAdjusted === ab.id) continue;
         const phaseA = x.date <= finA, f = phaseA ? R.fa : R.fb;
+        const avant = { titre: x.title.replace(/ \(.*\)$/, ''), min: x.durationMin, type: x.type };
         if (phaseA && (INTENSE.includes(x.type) || x.type === 'specifique')) {
           Object.assign(x, makeSession(x.id, x.date, 'ef', Math.max(25, x.durationMin * f), plan.race)); x.title = `Footing (reprise après ${R.txt})`;
         } else if (['ef', 'ef_court', 'sl'].includes(x.type)) {
@@ -3236,7 +3252,7 @@ const PC = (() => {
         } else if (phaseA && R.doux && x.renfo) {
           Object.assign(x, makeSession(x.id, x.date, 'recup', 'R1', plan.race)); x.title = APP_SESSIONS.R1.titre + ' (à la place du renfo : reprise)';
         } else continue;
-        x.repriseAdjusted = ab.id;
+        x.repriseAdjusted = ab.id; x.repriseDe = x.repriseDe || avant; x.reprise = ab.motif; x.repriseFin = finB; x.repriseFort = phaseA;
       }
       if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
     }
@@ -5333,18 +5349,19 @@ function renderPlan() {
     const garde = o => F === 'tout' || (F === 'afaire' ? ['afaire', 'avenir'].includes(o.e) || (o.e === 'passe' && false) : F === 'faites' ? ['fait', 'moins'].includes(o.e) : o.e === 'plus');
     const sous = (x, e) => {
       const r = realise(x), f = S.feedbacks[x.id];
-      if (x.absent && !f) return `<span class="s">Absent (${esc({ malade: 'malade', vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[x.absent] || x.absent)})</span>`;
+      if (x.absent && !f) return `<span class="tg mal">${x.absent === 'malade' ? '🤒 Annulée · malade' : '⏸ Mise de côté · ' + esc({ vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' }[x.absent] || x.absent)}</span>`;
+      const tgRep = estReprise(x) ? `<span class="tg rep">↘ Reprise après ${esc(ABS_TXT[motifRep(x)] || 'absence')}${avantRep(x).titre !== titreCourt(x) ? ' · au lieu de ' + esc(avantRep(x).titre) : ''}</span>` : '';
       if (e === 'plus') return `<span class="s">${esc(r ? r.txt : '')}${ressentiHTML(x, true) ? ' · ' + ressentiHTML(x, true) : ''}</span>`;
       if (r) return `<span class="s ${e === 'moins' ? 'ec' : 'ok'}">${x.durationMin && !x.renfo && !x.recup ? 'Prévu ' + hm(x.durationMin) + ' · fait ' : 'Fait '}${esc(r.txt)}</span>${ressentiHTML(x, true) ? `<span class="s">${ressentiHTML(x, true)}</span>` : ''}`;
       if (e === 'manq') return `<span class="s" style="color:#e0574b">${f ? 'Pas faite' : 'Pas notée'} · ${esc(prevuTxt(x))}</span>`;
       const dep = x.moved === 'absence' && x.deplaceDe ? ` · ↔ ${x.deplaceDe > x.date ? 'avancée' : 'décalée'} du ${fmt(x.deplaceDe, { weekday: 'short', day: 'numeric' })}` : '';
-      return `<span class="s">${esc(prevuTxt(x))}${e === 'afaire' ? ' · aujourd’hui' : ''}${x.pasAuTop ? ' · adaptée' : ''}${esc(dep)}</span>`;
+      return `<span class="s">${esc(prevuTxt(x))}${e === 'afaire' ? ' · aujourd’hui' : ''}${x.pasAuTop ? ' · adaptée' : ''}${esc(dep)}</span>${tgRep}`;
     };
     const IC = { fait: '✓', moins: '!', manq: '✕', plus: '+', course: '⚑', afaire: '', avenir: '', passe: '', absent: '' };
     const ligne = ({ x, e }) => {
       const cl = x.renfo || x.recup ? 'compl' + (e === 'fait' ? ' fait' : '') : e === 'passe' ? 'avenir' : e;
       if (x.renfo || x.recup) return `<button type="button" class="pl-r ${cl}" data-id="${x.id}"><span class="q"><span class="t">${esc(x.title)}${x.durationMin ? ' · ' + hm(x.durationMin) : ''}</span></span><span class="ic">${e === 'fait' ? '✓' : ''}</span></button>`;
-      return `<button type="button" class="pl-r ${cl}" data-id="${x.id}">${!x.horsPlan && x.mainZone && e !== 'plus' ? `<span class="zb" style="background:var(--z${x.mainZone})"></span>` : ''}<span class="q"><span class="t">${e === 'plus' ? '+ ' : ''}${esc(x.title)}</span>${sous(x, e)}</span><span class="ic">${IC[e] || ''}</span></button>`;
+      return `<button type="button" class="pl-r ${cl}${estAnnulee(x) ? ' annule' : ''}" data-id="${x.id}">${!x.horsPlan && x.mainZone && e !== 'plus' ? `<span class="zb" style="background:${estAnnulee(x) ? '#e0574b' : 'var(--z' + x.mainZone + ')'}"></span>` : ''}<span class="q"><span class="t">${e === 'plus' ? '+ ' : ''}${esc(titreCourt(x))}</span>${sous(x, e)}</span><span class="ic">${IC[e] || ''}</span></button>`;
     };
     let html = '';
     for (let k = 0; k < 7; k++) {
@@ -5503,10 +5520,29 @@ function chronoCarteHTML(P, t) {
     <p class="chr-j">${gain >= 30 ? `Si tu suis ton plan (${c.suivi} % des séances faites jusqu’ici), tu peux gagner environ ${gain >= 3600 ? PC.hms(gain) : Math.round(gain / 60) + ' min'} d’ici le jour J.` : c.suivi < 60 ? `Tu as fait ${c.suivi} % des séances prévues : en suivant mieux le plan, ce chrono peut descendre.` : 'Ce chrono suppose une course bien gérée, dans de bonnes conditions.'}</p>
     ${barHTML}<p class="muted" style="font-size:13px">Calculé d’après ${esc(c.d)}.${c.trail ? ' En trail, le terrain, la météo et la gestion font varier le temps : c’est un repère, pas un objectif.' : ' Il se met à jour après chaque test VMA ou chrono récent renseigné.'}</p></div>`;
 }
+// ===== Séances touchées par une absence (malade, vacances, blessure) : lisible partout =====
+const ABS_TXT = { malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure', perso: 'ton absence' };
+const ABS_LIB = { malade: 'malade', vacances: 'en vacances', blessure: 'blessé(e)', perso: 'indisponible' };
+const titreCourt = s => String(s.title || '').replace(/ \((reprise après [^)]*|à la place du renfo : reprise)\)$/, '');
+const estAnnulee = s => !!(s && s.absent && !S.feedbacks[s.id]);
+const estReprise = s => !!(s && (s.reprise || / \((reprise après [^)]*|à la place du renfo : reprise)\)$/.test(s.title || '')) && !S.feedbacks[s.id]);
+const motifRep = s => s.reprise || ({ maladie: 'malade', vacances: 'vacances', blessure: 'blessure' })[(/reprise après (maladie|vacances|blessure)/.exec(s.title || '') || [])[1]] || 'perso';
+const avantRep = s => s.repriseDe || { titre: titreCourt(s), min: 0 };
+function adaptHTML(s) {
+  if (estAnnulee(s)) return `<div class="adapt-b mal"><span class="ic">${s.absent === 'malade' ? '🤒' : '⏸'}</span><div><b>${s.absent === 'malade' ? 'Séance annulée : tu es malade' : 'Séance mise de côté : tu es ' + esc(ABS_LIB[s.absent] || 'absent')}</b>${s.absent === 'malade' ? 'Repos complet ce jour-là : hydrate-toi, dors, mange simple. Ne la rattrape pas : ton plan prévoit une reprise en douceur.' : s.absent === 'blessure' ? 'Pas de course ce jour-là. Ton plan prévoit une reprise très progressive ensuite.' : 'Rien à rattraper : ton plan s’est réorganisé.'}</div></div>`;
+  if (estReprise(s)) {
+    const a = avantRep(s), change = a.titre !== titreCourt(s), fin = s.repriseFin ? fmt(PC.addDays(s.repriseFin, 1), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    return `<div class="adapt-b rep"><span class="ic">↘</span><div><b>Séance adaptée : reprise après ${esc(ABS_TXT[motifRep(s)] || 'ton absence')}</b>
+      ${a.min ? `<span class="av">Prévue : <s>${esc(a.titre)}${a.min ? ' · ' + hm(a.min) : ''}</s></span><span class="ap">Maintenant : ${esc(titreCourt(s))}${s.durationMin ? ' · ' + hm(s.durationMin) : ''}</span>` : ''}
+      ${change ? 'Pas d’intensité les premiers jours : ton corps récupère encore, même si tu te sens bien.' : 'Même séance, en plus court et plus facile : on reprend progressivement.'}${fin ? ` Retour au plan normal à partir du ${esc(fin)}.` : ''}</div></div>`;
+  }
+  return '';
+}
 function renderSession(id) {
   const s = curSession = findSession(id);
   const fc = S.plan.fcmax;
-  $('sTitre').textContent = s.title;
+  $('sTitre').textContent = titreCourt(s);
+  $('sAdapt').innerHTML = adaptHTML(s); $('s-seance').classList.toggle('annulee', estAnnulee(s));
   { const bt = PC.butSeance(s); $('sBut').innerHTML = bt ? `<div class="but-seance">${sym('cible')}<div><b>À quoi ça sert</b>${esc(bt)}</div></div>` : ''; }
   const nu = PC.nutrition(s, S.race);
   $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner ? tpHTML('Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}${S.race.type === 'backyard' && ['course', 'specifique', 'sl'].includes(s.type) ? btnTableau() : ''}</div>` : '';
@@ -6891,10 +6927,13 @@ function renderAujourdhui(P) {
     } else if (f) {
       h = `<div class="ax-hero"><div class="ax-ck non">✕</div>${montreL}<span class="ax-tag non">Pas faite</span><h2 data-voir="${s0.id}">${esc(s0.title)}</h2><div class="ax-m">C’est noté : ton plan en tient compte.</div>${compl ? `<div class="ax-chips">${compl}</div>` : ''}<div class="ax-go"><button type="button" class="ax-b2" data-voir="${s0.id}">Voir la séance</button></div></div>`;
     } else if (absent) {
-      h = `<div class="ax-hero repos"><span class="ax-tag rp">Absent</span><h2 data-voir="${s0.id}">${esc(s0.title)}</h2><div class="ax-m">Séance mise de côté pendant ton absence. Ton plan s’est réorganisé.</div>${montreL ? `<div style="margin-top:14px">${montreL}</div>` : ''}</div>`;
+      const nx = toutes.filter(x => x.date > t && !x.extra && !x.absent && !x.renfo && !x.recup).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+      h = s0.absent === 'malade' ? `<div class="ax-hero malade"><span class="ax-tag mal">🤒 Malade · séance annulée</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m" style="opacity:1">Repos complet aujourd’hui. Ne la rattrape pas.</div>${nx ? `<div class="ax-rep"><b>Ta reprise en douceur</b>${esc(quandTxt(nx.date)).replace(/^./, c => c.toUpperCase())} : ${esc(titreCourt(nx))}${nx.durationMin ? ' · ' + hm(nx.durationMin) : ''}${estReprise(nx) && avantRep(nx).titre !== titreCourt(nx) ? ` (au lieu de ${esc(avantRep(nx).titre)})` : ''}</div>` : ''}<div class="ax-go"><button type="button" class="ax-b2" data-voir="${nx ? nx.id : s0.id}">Voir ma reprise</button></div></div>`
+        : `<div class="ax-hero repos"><span class="ax-tag rp">Absent</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m">Séance mise de côté pendant ton absence. Ton plan s’est réorganisé.</div>${montreL ? `<div style="margin-top:14px">${montreL}</div>` : ''}</div>`;
     } else {
       const bt = PC.butSeance(s0);
-      h = `<div class="ax-hero">${montreL}<span class="ax-tag">${s0.renfo ? 'Renfo du jour' : s0.recup ? 'Récup du jour' : s0.type === 'course' ? 'Course' : 'Séance du jour'}</span><h2 data-voir="${s0.id}">${esc(s0.title)}</h2><div class="ax-m">${meta}</div>
+      h = `<div class="ax-hero">${montreL}<span class="ax-tag">${s0.renfo ? 'Renfo du jour' : s0.recup ? 'Récup du jour' : s0.type === 'course' ? 'Course' : 'Séance du jour'}</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m">${meta}</div>
+        ${estReprise(s0) ? `<div class="ax-rep"><b>↘ Adaptée : reprise après ${esc(ABS_TXT[motifRep(s0)] || 'ton absence')}</b>${avantRep(s0).titre !== titreCourt(s0) ? `Au lieu de ${esc(avantRep(s0).titre)}${avantRep(s0).min ? ' · ' + hm(avantRep(s0).min) : ''} : pas d’intensité pour l’instant.` : `Plus courte et plus facile que prévu${avantRep(s0).min ? ' (' + hm(avantRep(s0).min) + ')' : ''} : on reprend progressivement.`}</div>` : ''}
         ${s0.pasAuTop ? `<span class="ax-adapte">Adaptée : ${({ fatigue: 'tu es fatigué(e)', douleur: 'douleur', temps: 'peu de temps' })[s0.pasAuTop]}</span>` : ''}
         ${structHTML(s0)}
         ${bt ? `<p class="ax-pq">${esc(bt)}</p>` : ''}${compl ? `<div class="ax-chips">${compl}</div>` : ''}

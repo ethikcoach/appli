@@ -1,5 +1,5 @@
 // Onyra Coach · Ethik'Coach — service worker « sw-prepa.js » (dossier /onyra/ uniquement, n'interfère pas avec l'appli principale)
-const CACHE = 'onyra-v14';
+const CACHE = 'onyra-v15';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './conditions.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FICHIERS.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
