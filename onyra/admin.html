@@ -714,7 +714,7 @@
       <p class="muted">Il s’affiche en haut du plan de chaque inscrit. Un nouveau mot remplace le précédent (et réapparaît chez ceux qui avaient fermé l’ancien).</p>
       <div id="cMotActuel"></div>
       <label for="cMot">Nouveau mot</label>
-      <textarea id="cMot" placeholder="Bienvenue à tous ! …"></textarea>
+      <textarea id="cMot" data-ia="groupe" placeholder="Bienvenue à tous ! …"></textarea>
       <div class="actions"><button class="btn" id="btnMot" type="button">Publier</button></div>
       <div class="msg" id="mMot"></div>
     </div>
@@ -784,7 +784,7 @@
   <h2>Un mot pour <span id="dMotNom"></span></h2>
   <p class="muted">Il s’affiche en haut de son plan. Un nouveau mot remplace le précédent.</p>
   <div id="dMotActuel"></div>
-  <textarea id="dMotTxt" placeholder="Super régularité, continue comme ça !"></textarea>
+  <textarea id="dMotTxt" data-ia="mot" placeholder="Super régularité, continue comme ça !"></textarea>
   <div class="actions"><button class="btn" id="dMotOk" type="button">Envoyer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div class="msg" id="mDMot"></div>
 </div></dialog>
@@ -792,7 +792,7 @@
   <h2 id="dAnT">Analyse de la séance</h2>
   <div id="dAnC"></div>
   <label for="dAnNote" style="font-weight:600;display:block;margin-top:6px">Ton commentaire sur cette séance <span class="muted" style="font-weight:400">(il le voit sous l’analyse)</span></label>
-  <textarea id="dAnNote" placeholder="ex. Belles répétitions, la dérive en fin de sortie longue montre qu’il faut boire plus tôt."></textarea>
+  <textarea id="dAnNote" data-ia="analyse" placeholder="ex. Belles répétitions, la dérive en fin de sortie longue montre qu’il faut boire plus tôt."></textarea>
   <div class="reps" data-pour="dAnNote"></div>
   <div class="actions"><button class="btn valider" id="dAnVal" type="button" hidden>✓ Valider, rien à signaler</button><button class="btn" id="dAnOk" type="button">Enregistrer et prévenir</button><button class="btn second danger" id="dAnSup" type="button" hidden>Effacer mon commentaire</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
   <div class="msg" id="mDAn"></div>
@@ -804,7 +804,7 @@
   <div id="repForm">
     <b id="repFormT">Nouvelle pastille</b>
     <label for="repNom">Nom de la pastille</label><input id="repNom" maxlength="40" placeholder="ex. Côte du Mont">
-    <label for="repTxt">Réponse complète <span class="muted">({p} = prénom de l’athlète)</span></label><textarea id="repTxt" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea>
+    <label for="repTxt">Réponse complète <span class="muted">({p} = prénom de l’athlète)</span></label><textarea id="repTxt" data-ia="modele" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea>
     <label for="repTh">Ranger dans</label><select id="repTh"></select>
     <div class="actions"><button class="btn petit" id="repEnr" type="button">Ajouter la pastille</button><button class="btn petit gris" id="repAnn" type="button" hidden>Annuler la modification</button></div>
   </div>
@@ -842,7 +842,7 @@
   <label for="dEditMin">Durée (min)</label><input id="dEditMin" type="number" inputmode="numeric" min="15" max="240">
   </details>
   <label for="dEditNote">Consigne pour lui <span class="muted">(facultatif)</span></label>
-  <textarea id="dEditNote" placeholder="Ex. : fais-la sur la côte de la rue des Bigards, 6 à 8 répétitions"></textarea>
+  <textarea id="dEditNote" data-ia="consigne" placeholder="Ex. : fais-la sur la côte de la rue des Bigards, 6 à 8 répétitions"></textarea>
   <div class="actions"><button class="btn" id="dEditOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <p class="muted">Il reçoit une notification s’il a activé les rappels. « Ça va mieux : remettre le plan normal » ou un changement de ses réglages reconstruisent les séances à venir : tes modifications seraient alors perdues.</p>
   <div class="msg" id="mDEdit"></div>
@@ -3739,6 +3739,7 @@ setTimeout(() => ['regReps', 'regCron', 'regCoros'].forEach(id => { const c = $(
 // Mise en forme avec Claude : sous chaque zone de réponse [data-ia]. Rien n'est envoyé au coureur : tu relis puis tu appuies sur Envoyer.
 function brancherIA(root) {
   root.querySelectorAll('textarea[data-ia]').forEach(ta => {
+    if (!ta.value.trim()) { delete ta.dataset.orig; ta.classList.remove('ia-forme'); }
     const grandir = () => { ta.style.height = 'auto'; ta.style.height = Math.min(420, Math.max(110, ta.scrollHeight + 2)) + 'px'; };
     ta.oninput = () => { grandir(); if (ta.dataset.orig !== undefined && ta.value !== ta.dataset.forme) { delete ta.dataset.orig; ta.classList.remove('ia-forme'); maj(); } };
     let bar = ta.nextElementSibling && ta.nextElementSibling.classList.contains('ia-bar') ? ta.nextElementSibling : null;
@@ -3750,7 +3751,7 @@ function brancherIA(root) {
       const t = ta.value.trim(); if (!t) { info.textContent = 'Dicte ou écris ta réponse d’abord.'; return; }
       go.disabled = true; go.textContent = '✨ Mise en forme…'; info.textContent = '';
       try {
-        const r = await call('/api/admin/ia/forme', { text: ta.dataset.orig !== undefined ? ta.dataset.orig : t, prenom: ta.dataset.prenom || '', contexte: ta.dataset.ctx || '' });
+        const r = await call('/api/admin/ia/forme', { text: ta.dataset.orig !== undefined ? ta.dataset.orig : t, genre: ta.dataset.ia || 'reponse', prenom: ta.dataset.prenom || (['groupe', 'modele'].includes(ta.dataset.ia) ? '' : D.athlete && D.athlete.athlete ? prenomDe(D.athlete.athlete.nom) : ''), contexte: ta.dataset.ctx || '' });
         if (ta.dataset.orig === undefined) ta.dataset.orig = ta.value;
         ta.value = r.text; ta.dataset.forme = r.text; ta.classList.add('ia-forme'); grandir(); maj();
       } catch (e) { info.textContent = e.message; }
@@ -3977,11 +3978,11 @@ async function ouvrirAnalyse(sid, o) {
   const A = o.aid ? { athlete: { id: o.aid }, activites: null } : D.athlete, x = !o.aid && A.plan ? A.plan.weeks.flatMap(w => w.sessions).find(z => z.id === sid) : null;
   $('dAnT').textContent = o.aid ? `${o.nom ? o.nom + ' · ' : ''}${o.titre || 'Séance'}${o.date ? ' · ' + fmt(o.date) : ''}` : `${x ? x.title : 'Séance'}${x ? ' · ' + fmt(x.date) : ''}`; $('dAnC').innerHTML = '<p class="muted">Chargement…</p>'; msg('mDAn', ''); $('dAnNote').value = '';
   const zr = $('dAn').querySelector('.reps'); zr.dataset.prenom = prenomDe(o.aid ? o.nom : A.athlete && A.athlete.nom); zr.dataset.theme = 'analyse';
-  $('dAn').showModal(); brancherReponses($('dAn'));
+  $('dAn').showModal(); brancherReponses($('dAn')); brancherIA($('dAn'));
   try {
     const r = await call('/api/admin/activite?athlete_id=' + encodeURIComponent(A.athlete.id) + '&session_id=' + encodeURIComponent(sid));
     let vma = null; try { vma = !o.aid && A.plan && A.plan.answers ? PC.vmaDe(A.plan.answers.paceRef) : null; } catch (e) {}
-    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie, { vma }); $('dAnNote').value = r.coach || ''; $('dAnSup').hidden = !r.coach;
+    $('dAnC').innerHTML = PC.activiteHTML(r.resume, r.serie, { vma }); $('dAnNote').value = r.coach || ''; brancherIA($('dAn')); $('dAnSup').hidden = !r.coach;
     $('dAnSup').onclick = () => { if (!confirm('Effacer ton commentaire sur cette séance ?')) return; $('dAnNote').value = ''; $('dAnSup').hidden = true; $('dAnOk').click(); };
   } catch (e) { $('dAnC').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
   $('dAnVal').hidden = !o.cle;
@@ -4152,13 +4153,14 @@ async function brancherReponses(racine) {
       z.innerHTML = `<div class="rep-themes" aria-label="Réponses toutes prêtes">${themes.map(x => `<button type="button" data-th="${x.k}" class="${x.k === ouvert ? 'on' : ''}" aria-expanded="${x.k === ouvert}">${sym(x.ico)} ${esc(x.t)}</button>`).join('')}<button type="button" class="rep-gerer" data-ajout title="Ajouter ma pastille">＋ Ma pastille</button></div>`
         + (ajout ? `<div class="rep-form"><b>Nouvelle pastille</b>
             <label>Nom de la pastille<input data-f="nom" maxlength="40" placeholder="ex. Côte du Mont"></label>
-            <label>Réponse complète<textarea data-f="txt" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea></label>
+            <label>Réponse complète<textarea data-f="txt" data-ia="modele" maxlength="500" placeholder="ex. Fais tes montées sur la côte du Mont, {p} : 6 × 2 min en Z4."></textarea></label>
             <label>Ranger dans<select data-f="th">${themes.filter(x => x.k !== 'mes').map(x => `<option value="${x.k}" ${x.k === ouvert ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}<option value="mes" ${!ouvert || ouvert === 'mes' ? 'selected' : ''}>Mes réponses</option></select></label>
             <p class="muted" style="margin:0">Écris {p} pour mettre le prénom de l’athlète.</p>
             <div class="rep-form-act"><button type="button" class="btn petit" data-ok>Enregistrer la pastille</button><button type="button" class="btn petit gris" data-annule>Annuler</button><button type="button" class="lien" data-gerer-rep>Modifier ou supprimer mes pastilles</button></div><div class="msg"></div></div>` : '')
         + (th && !ajout ? `<div class="rep-choix">${th.r.map((r, i) => `<button type="button" data-i="${i}" class="${r[2] ? 'mine' : ''}" aria-label="${esc(perso(r[0]) + ' : ' + perso(r[1]))}">${r[2] ? sym('etoile') + ' ' : ''}${esc(perso(r[0]))}</button>`).join('')}
             <button type="button" class="rep-plus" data-ajout>＋ Ajouter une pastille ici</button>
             <div class="rep-apercu" aria-live="polite"><span class="muted">${aide}</span></div></div>` : '');
+      if (ajout) brancherIA(z);
       z.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { ouvert = ouvert === b.dataset.th ? '' : b.dataset.th; ajout = false; dessiner(); });
       z.querySelectorAll('[data-ajout]').forEach(b => b.onclick = () => { ajout = !ajout; dessiner(); if (ajout) z.querySelector('[data-f=nom]').focus(); });
       if (ajout) {
@@ -4662,7 +4664,7 @@ $('btnTp').onclick = async () => {
 };
 $('btnMot').onclick = async () => {
   const t = $('cMot').value.trim(); if (!t) return msg('mMot', 'Écris ton mot avant de publier.', true);
-  try { await call('/api/admin/message', { race_id: D.course.id, text: t }); $('cMot').value = ''; msg('mMot', ''); toast('Mot publié pour tous les inscrits.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('mot'); }
+  try { await call('/api/admin/message', { race_id: D.course.id, text: t }); $('cMot').value = ''; brancherIA($('cMot').parentElement); msg('mMot', ''); toast('Mot publié pour tous les inscrits.'); await chargerBase(); await afficherCourse(D.course.id); ongletCourse('mot'); }
   catch (e) { msg('mMot', e.message, true); }
 };
 
@@ -4888,7 +4890,7 @@ function ouvrirEdit(id) {
   const editable = x.blocks && x.blocks.length && !x.renfo && !x.recup && x.type !== 'course';
   $('edZone').hidden = !editable; $('edRempl').open = !editable;
   if (editable) { D.ed = JSON.parse(JSON.stringify(x.blocks)); D.edTitre = x.title; $('edTitre').value = x.title; D.edChange = false; dessinerEd(); }
-  $('dEdit').showModal();
+  $('dEdit').showModal(); brancherIA($('dEdit'));
 }
 function majLabelN(b, avant, apres) { if (avant !== apres) b.label = b.label.replace(new RegExp('(^|\\D)' + avant + '(\\s*[×x])'), '$1' + apres + '$2'); }
 function majLabelSec(b, avant, apres) { if (avant && apres && avant !== apres) b.label = b.label.replace(fmtSec(avant), fmtSec(apres)); }
@@ -4988,7 +4990,7 @@ $('btnAMot').onclick = () => {
   const m = D.athlete.messages && D.athlete.messages.perso;
   $('dMotActuel').innerHTML = m && m.text ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(txtFil(m.text))}<br><button class="sup-x" type="button" id="btnMotSup">Retirer ce mot</button></div>` : '';
   if (m && m.text) $('btnMotSup').onclick = () => supprimer({ quoi: 'mot', athlete_id: D.athlete.athlete.id }, 'Retirer le mot affiché en haut de son plan ?', 'Mot retiré.', async () => { $('dMot').close(); await afficherAthlete(D.athlete.athlete.id); });
-  $('dMot').showModal();
+  $('dMot').showModal(); brancherIA($('dMot'));
 };
 $('dMotOk').onclick = async () => {
   const t = $('dMotTxt').value.trim(); if (!t) return msg('mDMot', 'Écris ton mot.', true);
@@ -5024,6 +5026,9 @@ function majNotifCoach() {
   z.innerHTML = `<div class="notif-c ok">${sym('cloche')} Les alertes Prépa arrivent sur ton iPhone et ton iPad par l’appli Ethik’Coach (espace coach › Abonnés › « Alertes sur cet appareil »). <button class="lien-c" type="button" id="ncTest">Tester</button></div>`;
   $('ncTest').onclick = async () => { try { const r = await call('/api/admin/coach-push', { action: 'test' }); toast(r.envoyees ? `Alerte envoyée sur ${r.envoyees} appareil${r.envoyees > 1 ? 's' : ''}.` : 'Aucun appareil prévenu : active « Alertes sur cet appareil » dans l’appli Ethik’Coach (espace coach › Abonnés).'); } catch (e) { toast(e.message); } };
 }
+
+// Mise en forme IA sur toutes les zones de message du coach (les zones créées plus tard sont branchées à leur ouverture)
+try { brancherIA(document); } catch (e) {}
 </script>
 </body>
 </html>
