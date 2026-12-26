@@ -252,6 +252,14 @@
   .cal-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; } .cal-acts .btn { width: 100%; }
   .cc .ct { display: none; }
   @media (max-width: 640px) { .cg { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 2px; } .cg .cj { min-height: 64px; padding: 2px; } .cc { padding: 5px 2px 5px 4px; font-size: 12px; border-left-width: 4px; text-align: center; } .cc b, .cc .m { display: none; } .cc .ct { display: block; font-weight: 800; font-size: 12.5px; } .cc.compl .ct { font-size: 10.5px; font-weight: 700; color: #6b7266; } .cc.fait::after { top: -2px; right: 1px; font-size: 10px; } .cg .sw { font-size: 9.5px; border-radius: 6px; } .cg .sw small { display: none; } }
+  .adp { border-left: 5px solid #f28c18; } .adp h2 { margin: 0 0 2px; font-size: 18px; } .adp-s { font-size: 13px; margin: 0 0 6px; }
+  .adp-l { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #edf0e6; font-size: 14.5px; line-height: 1.45; } .adp-l:first-of-type { border-top: 0; }
+  .adp-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+  @media (max-width: 640px) { .adp-l { flex-wrap: wrap; } .adp-b { width: 100%; justify-content: flex-start; padding-left: 22px; } }
+  .adp-i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #f28c18; } .adp-i.rouge { background: #e0574b; } .adp-t { flex: 1; min-width: 0; } .adp-l .btn { flex: none; }
+  .bandeau.gris { background: #f1f3ec; border-color: #dfe4d4; color: #3f463a; }
+  .tg-rep { display: inline-block; font-size: 11.5px; font-weight: 800; color: #9a5a05; background: #fff0d9; border-radius: 999px; padding: 1px 8px; }
+  .plus-g { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #7b8274; margin: 6px 2px 0; }
   .ligne-ret { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid #e8ebe0; font-size: 14.5px; } .ligne-ret:first-child { border-top: 0; }
   .ia-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .ia-bar button { border: 0; background: none; color: var(--vert-fonce); font-weight: 600; font-size: 14px; cursor: pointer; padding: 6px 0; }
@@ -786,17 +794,19 @@
       <div class="a-id"><span class="a-av" id="aAv"></span><div><h1 id="aNom"></h1><p class="sous" id="aInfo"></p></div><span id="aStatut"></span></div>
     <div class="actions a-actions">
       <button class="btn" type="button" id="btnAOuvrir">✏️ Ouvrir son appli</button>
-      <button class="btn second" type="button" id="btnAMot">Écrire un mot</button>
-      <button class="btn second" type="button" id="btnAMove">Déplacer une séance</button>
+      <button class="btn second" type="button" id="btnAMove" hidden>Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
       <button class="btn second" type="button" id="btnAPlus" aria-haspopup="dialog">⋯ Plus</button>
       <dialog id="dPlus" class="feuille" aria-label="Plus d’actions"><div class="plus-tete"><b>Plus d’actions</b><button type="button" class="plus-x" aria-label="Fermer">×</button></div><div class="plus-liste">
-<button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
-        <button class="btn second" type="button" id="btnAAbs">Absence</button>
-        <button class="btn second" type="button" id="btnAPrep">Course préparatoire</button>
-        <button class="btn second" type="button" id="btnARet">Rétablir une séance annulée</button>
-        <button class="btn second" type="button" id="btnAReinit">Remettre le plan initial</button>
+<span class="plus-g">Son plan</span>
+        <button class="btn second" type="button" id="btnAMot">Écrire un mot en haut de son plan</button>
+        <button class="btn second" type="button" id="btnAAbs">Ajouter une absence</button>
+        <button class="btn second" type="button" id="btnAPrep">Ajouter une course préparatoire</button>
+        <button class="btn second" type="button" id="btnATab" hidden>Son tableau nutrition</button>
+        <button class="btn second" type="button" id="btnAReinit" hidden>Remettre le plan initial</button>
+        <button class="btn second" type="button" id="btnARet" hidden>Rétablir une séance annulée</button>
+        <span class="plus-g">Compte</span>
         <button class="btn second" type="button" id="btnAPush">Tester ses notifications</button>
         <button class="btn second" type="button" id="btnASuppr" style="color:#b4412f;border-color:#e7b8ae">Supprimer ses données</button>
       </div></dialog>
@@ -807,13 +817,13 @@
     <div class="tuiles a-tuiles" id="aTuiles"></div>
     <div class="a-onglets" id="aOnglets" role="tablist">
       <button type="button" data-ao="suivi" role="tab">Suivi</button>
-      <button type="button" data-ao="messages" role="tab">Messages<span class="nb" id="aoNbMsg" hidden></span></button>
       <button type="button" data-ao="cal" role="tab">Calendrier</button>
-      <button type="button" data-ao="plan" role="tab">Plan</button>
+      <button type="button" data-ao="messages" role="tab">Messages<span class="nb" id="aoNbMsg" hidden></span></button>
+      <button type="button" data-ao="plan" role="tab" hidden>Plan</button>
       <button type="button" data-ao="analyses" role="tab">Analyses<span class="nb gris" id="aoNbAn" hidden></span></button>
       <button type="button" data-ao="infos" role="tab">Infos</button>
     </div>
-    <div class="a-vue" data-vue="suivi"><div id="aTuilesPlace"></div><div id="aSemaine"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
+    <div class="a-vue" data-vue="suivi"><div id="aTuilesPlace"></div><div id="aProch"></div><div id="aSemaine"></div><div id="aMatin"></div><div id="aForme"></div><div id="aSuiviVide"></div></div>
     <div class="a-vue" data-vue="messages"><div id="aMsgs"></div></div>
     <div class="a-vue" data-vue="cal"><div class="carte cal-c"><div class="cal-tb"><h2>Calendrier</h2><span class="cal-nav"><button type="button" id="calPrec" aria-label="Semaines précédentes">‹</button><button type="button" id="calAuj">Cette semaine</button><button type="button" id="calSuiv" aria-label="Semaines suivantes">›</button></span></div><p class="muted cal-aide">Glisse une séance sur un autre jour pour la déplacer (au doigt : appui long, puis glisse). Si le jour est pris, les deux s’échangent. Touche une séance pour la modifier.</p><div id="aCal"></div></div></div>
     <div class="a-vue" data-vue="plan"><div class="carte" id="aPlanC"><h2>Son plan</h2><div id="aPlan"></div></div></div>
@@ -929,8 +939,8 @@
   <div class="actions"><button class="btn" type="button" id="dTabRep">Lui répondre</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
 </div></dialog>
 <dialog id="dAbs"><div class="in">
-  <h2>Absence</h2>
-  <p class="muted">Ses séances sont mises de côté sur ces jours, puis la reprise se fait en douceur.</p>
+  <h2 id="dAbsT">Absence</h2>
+  <p class="muted">Ses séances sont mises de côté sur ces jours. Après une maladie ou une blessure, la reprise se fait en douceur.</p>
   <div class="grille"><div><label for="dAbDu">Du</label><input id="dAbDu" type="date"></div><div><label for="dAbAu">Au</label><input id="dAbAu" type="date"></div></div>
   <label for="dAbMotif">Motif</label><select id="dAbMotif"><option value="perso">Week-end, famille, déplacement</option><option value="malade">Malade</option><option value="vacances">Vacances</option><option value="blessure">Blessure</option></select>
   <div class="actions"><button class="btn" id="dAbsOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
@@ -4531,11 +4541,12 @@ function prochainesHTML(P, F, t) {
   const L = P.weeks.flatMap(w => w.sessions).filter(s => s.date >= t && !s.extra && s.type !== 'repos').sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
   if (!L.length) return '';
   return `<div class="carte a-proch"><h2>Ses prochaines séances</h2>${L.map(s => { const ab = s.absent && !F[s.id], dt = new Date(s.date + 'T12:00:00');
-    return `<div class="ap-l${ab ? ' ab' : ''}"><span class="d">${dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}<b>${dt.getDate()} ${MOIS[dt.getMonth()]}</b></span><span class="t">${esc(s.title)}${s.durationMin ? ` <span class="muted">· ${s.durationMin} min</span>` : ''}${ab ? ' <span class="muted">· annulée</span>' : ''}${s.coachNote ? ' <span class="muted">· ✏️ consigne</span>' : ''}</span>
-      <span class="b">${s.type === 'course' ? '' : `<button class="btn second petit" type="button" data-ap-edit="${esc(s.id)}">Modifier</button><button class="btn second petit" type="button" data-ap-move="${esc(s.id)}">Déplacer</button>`}</span></div>`; }).join('')}</div>`;
+    return `<div class="ap-l${ab ? ' ab' : ''}"><span class="d">${dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}<b>${dt.getDate()} ${MOIS[dt.getMonth()]}</b></span><span class="t">${esc(s.title.replace(/ \((reprise après [^)]*|à la place du renfo : reprise)\)$/, ''))}${s.durationMin ? ` <span class="muted">· ${s.durationMin} min</span>` : ''}${ab ? ' <span class="muted">· annulée</span>' : ''}${/ \(reprise après|: reprise\)$/.test(s.title) || s.reprise ? ' <span class="tg-rep">↘ reprise</span>' : ''}${s.coachNote ? ' <span class="muted">· ✏️ consigne</span>' : ''}</span>
+      <span class="b">${s.type === 'course' ? '' : ab ? `<button class="btn second petit" type="button" data-ap-ret="${esc(s.date)}">Rétablir</button>` : `<button class="btn second petit" type="button" data-ap-edit="${esc(s.id)}">Modifier</button><button class="btn second petit" type="button" data-ap-move="${esc(s.id)}">Déplacer</button>`}</span></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', e => {
-  const ed = e.target.closest('[data-ap-edit]'), mv = e.target.closest('[data-ap-move]');
+  const ed = e.target.closest('[data-ap-edit]'), mv = e.target.closest('[data-ap-move]'), rt = e.target.closest('[data-ap-ret]');
+  if (rt) { rt.disabled = true; call('/api/admin/athlete/retablir', { athlete_id: D.athlete.athlete.id, date: rt.dataset.apRet }).then(() => { toast('Séance rétablie.'); return afficherAthlete(D.athlete.athlete.id); }).catch(err => { rt.disabled = false; toast(err.message); }); }
   if (ed) ouvrirEdit(ed.dataset.apEdit);
   if (mv) { $('btnAMove').click(); setTimeout(() => { const o = [...$('dSes').options].find(x => x.value === mv.dataset.apMove); if (o) $('dSes').value = o.value; $('dDate').focus(); }, 30); }
 });
@@ -4908,18 +4919,42 @@ async function afficherAthlete(id) {
   if (!P) { $('aInfo').textContent = `Code ${r.athlete.code} · questionnaire pas encore rempli`; ['aBandeaux', 'aSemaine', 'aTuiles', 'aApres', 'aPlan', 'aAnalyses', 'aMsgs', 'aMatin', 'aForme', 'aInfos'].forEach(i => { $(i).innerHTML = ''; }); return; }
   $('aInfo').textContent = [P.race.name, fmtA(P.race.date), jx(P.race.date), P.objectif && P.race.type !== 'backyard' ? 'objectif ' + P.objectif.label.replace(' (finir)', '') : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
-  const btnLever = '<br><button class="btn second petit" type="button" data-lever>Ça va mieux : remettre le plan normal</button>';
-  $('aBandeaux').innerHTML = al.map(a => a.type.startsWith('douleur')
-      ? `<div class="bandeau rouge"><b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b> · plan allégé automatiquement jusqu’au ${fmt(a.until).replace(/\.$/, '')}.${btnLever}</div>`
-      : a.type === 'fatigue_recente' ? `<div class="bandeau orange"><b>Fatigue récente</b> · une séance intense a été remplacée par un footing.${btnLever}</div>`
-      : a.type === 'charge_haute' ? `<div class="bandeau rouge"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b>${a.forme ? ` et forme du matin ${String(a.forme).replace('.', ',')}/5` : ''} · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -20 %.${btnLever}</div>`
-      : a.type === 'forme_tendance' ? `<div class="bandeau orange"><b>Forme du matin basse sur ${a.jours} jours</b> (${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) + ' mauvais' : String(a.moyenne).replace('.', ',') + '/5'}) · plan allégé automatiquement cette semaine${a.changed ? ' (séance intense du ' + fmt(a.changed).replace(/\.$/, '') + ' → footing)' : ''}, footings -15 %.${btnLever}</div>`
-      : a.type === 'charge_vigilance' ? `<div class="bandeau orange"><b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée à l’athlète, plan inchangé.</div>`
-      : a.type === 'absence' ? `<div class="bandeau ${a.motif === 'blessure' ? 'rouge' : 'orange'}"><b>${{ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Week-end, indispo' }[a.motif]}</b> du ${fmt(a.from).replace(/\.$/, '')} au ${fmt(a.to).replace(/\.$/, '')} · ${a.reprise ? 'reprise progressive jusqu’au ' + fmt(a.finReprise).replace(/\.$/, '') : 'séances mises de côté, reprise progressive ensuite'}.</div>`
-      : a.type === 'forme_matin' ? `<div class="bandeau orange"><b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}</b> · ${a.changed ? 'séance intense du jour remplacée par un footing court.' : 'pas de séance intense aujourd’hui.'}${a.changed ? btnLever : ''}</div>` : '').join('')
-    + (P.depassements || []).filter(d => d.date >= addJ(t, -7) && d.coach !== false && !(r.vus || []).includes('an-' + d.sid) && !((r.activites || {})[d.sid] || {}).coach).map(d => `<div class="bandeau orange"><b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fmt(d.date).replace(/\.$/, '')}) : ${esc(d.txt.join(' '))}</div>`).join('')
-    + prochainesHTML(P, F, t)
-    + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '');
+  // ===== « Son plan est adapté » : chaque changement automatique, avec de quoi l'annuler =====
+  const LIBA = { malade: '🤒 Malade', vacances: '🏖 Vacances', blessure: '🩹 Blessure', perso: '🏡 Week-end, famille, indispo' };
+  const fr = d => fmt(d).replace(/\.$/, '');
+  const abs = (P.absences || []).filter(ab => ab.to >= addJ(t, -14)).map(ab => {
+    const enCours = ab.from <= t && ab.to >= t, aVenir = ab.from > t, alr = al.find(a => a.type === 'absence' && a.from === ab.from && a.to === ab.to);
+    if (!enCours && !aVenir && !alr) return '';
+    const rep = !ab.leve && ['malade', 'blessure'].includes(ab.motif) || (!ab.leve && alr && alr.finReprise);
+    return `<div class="adp-l"><span class="adp-i ${ab.motif === 'blessure' || ab.motif === 'malade' ? 'rouge' : 'orange'}"></span><div class="adp-t"><b>${LIBA[ab.motif] || 'Absence'}</b> du ${fr(ab.from)} au ${fr(ab.to)}<span class="muted">${aVenir ? ' · à venir : ses séances de ces jours seront annulées' : enCours ? ' · ses séances sont annulées' : ''}${alr && alr.finReprise && !ab.leve ? `, puis reprise progressive jusqu’au ${fr(alr.finReprise)}` : ab.leve ? ', sans reprise progressive' : ''}</span></div>
+      <span class="adp-b"><button class="btn second petit" type="button" data-adp-mod="${esc(ab.id)}">Modifier</button>${rep ? `<button class="btn second petit" type="button" data-adp-rep="${esc(ab.id)}" title="Garder l’absence, mais reprendre le plan normal juste après">Sans reprise</button>` : ''}<button class="btn second petit" type="button" data-adp-abs="${esc(ab.id)}" data-adp-lib="${esc((LIBA[ab.motif] || 'Absence').replace(/^\S+ /, ''))}">Annuler</button></span></div>`;
+  }).join('');
+  const LIBL = a => a.type.startsWith('douleur') ? `<b>Douleur${a.zone ? ' ' + esc(a.zone) : ''}${a.level != null ? ' ' + a.level + '/10' : ''}</b><span class="muted"> · séances allégées jusqu’au ${fr(a.until)}</span>`
+    : a.type === 'fatigue_recente' ? '<b>Fatigue récente</b><span class="muted"> · une séance intense remplacée par un footing</span>'
+    : a.type === 'charge_haute' ? `<b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b><span class="muted"> · semaine allégée${a.changed ? ', séance intense du ' + fr(a.changed) + ' → footing' : ''}, footings −15 %</span>`
+    : a.type === 'forme_tendance' ? `<b>Forme du matin basse sur ${a.jours} jours</b><span class="muted"> · semaine allégée${a.changed ? ', séance intense du ' + fr(a.changed) + ' → footing' : ''}</span>`
+    : a.type === 'forme_matin' && a.changed ? `<b>Forme du matin : ${a.lignes && a.lignes.length ? esc(a.lignes.join(', ')) : String(a.moyenne).replace('.', ',') + '/5'}</b><span class="muted"> · séance intense du jour remplacée par un footing court</span>` : '';
+  const alg = al.map(a => LIBL(a)).filter(Boolean);
+  const adapte = abs + (alg.length ? `<div class="adp-l"><span class="adp-i orange"></span><div class="adp-t">${alg.join('<br>')}</div><button class="btn second petit" type="button" data-lever>Annuler ${alg.length > 1 ? 'ces allègements' : 'l’allègement'}</button></div>` : '');
+  const infos = al.filter(a => a.type === 'charge_vigilance' || (a.type === 'forme_matin' && !a.changed)).map(a => a.type === 'charge_vigilance' ? `<b>Charge ${String(a.ratio).replace('.', ',')} × l’habitude</b> · mise en garde envoyée, plan inchangé.` : `<b>Forme du matin moyenne</b> · pas de séance intense aujourd’hui.`)
+    .concat((P.depassements || []).filter(d => d.date >= addJ(t, -7) && d.coach !== false && !(r.vus || []).includes('an-' + d.sid) && !((r.activites || {})[d.sid] || {}).coach).map(d => `<b>Au-dessus du prévu</b> · ${esc(d.titre)} (${fr(d.date)}) : ${esc(d.txt.join(' '))}`));
+  $('aBandeaux').innerHTML = (adapte ? `<div class="carte adp"><h2>Absences et adaptations</h2><p class="muted adp-s">Chaque ligne se règle à part : « Modifier » change les dates ou le motif, « Sans reprise » garde l’absence mais reprend le plan normal juste après, « Annuler » remet les séances prévues. Les autres absences ne bougent pas.</p>${adapte}</div>` : '')
+    + (P.healthFlag ? '<div class="bandeau orange"><b>Questionnaire santé</b> · son plan est limité à l’endurance. Une fois vérifié avec lui (certificat, avis médical), utilise « Débloquer le plan complet ».</div>' : '')
+    + (infos.length ? `<div class="bandeau gris">${infos.join('<br>')}</div>` : '');
+  $('aProch').innerHTML = prochainesHTML(P, F, t);
+  $('aBandeaux').querySelectorAll('[data-adp-mod]').forEach(b => b.onclick = () => {
+    const ab = (P.absences || []).find(x => x.id === b.dataset.adpMod); if (!ab) return;
+    D.absEdit = ab.id; msg('mDAbs', ''); listesCoach(); $('dAbDu').value = ab.from; $('dAbAu').value = ab.to; $('dAbMotif').value = ab.motif;
+    $('dAbsT').textContent = 'Modifier l’absence'; $('dAbsOk').textContent = 'Enregistrer les changements'; $('dAbs').showModal();
+  });
+  $('aBandeaux').querySelectorAll('[data-adp-rep]').forEach(b => b.onclick = async () => {
+    if (!confirm('Garder l’absence, mais sans reprise progressive ?\n\nLes jours d’absence restent annulés ; dès le lendemain, ses séances redeviennent celles prévues.')) return;
+    b.disabled = true; if (await planCoach({ action: 'absence-reprise', id: b.dataset.adpRep }, 'mA')) toast('Reprise progressive retirée.'); else b.disabled = false;
+  });
+  $('aBandeaux').querySelectorAll('[data-adp-abs]').forEach(b => b.onclick = async () => {
+    if (!confirm(`Annuler cette absence (${b.dataset.adpLib.toLowerCase()}) ?\n\nSes séances prévues reviennent, sans reprise progressive. Il le voit tout de suite dans son appli.`)) return;
+    b.disabled = true; if (await planCoach({ action: 'absence-', id: b.dataset.adpAbs }, 'mA')) toast('Absence annulée : son plan est revenu comme prévu.'); else b.disabled = false;
+  });
   const all = P.weeks.flatMap(w => w.sessions).filter(x => x.type !== 'course' && x.type !== 'repos');
   const passees = all.filter(x => x.date < t), faites = passees.filter(x => F[x.id] && F[x.id].done);
   const j = jours(P.race.date);
@@ -4993,7 +5028,7 @@ async function afficherAthlete(id) {
   // Sommaire de la fiche : on saute directement à ce qu'on cherche
   afficherMsgsAthlete();
   const nonLus = (r.fil || []).filter(m => m.auteur === 'athlete' && !m.lu).length, nbAn = Object.keys(r.activites || {}).length, aCom = Object.entries(r.activites || {}).filter(([id, R]) => !R.coach && !(r.vus || []).includes('an-' + id) && PC.aRegarder((P.weeks || []).flatMap(w => w.sessions).find(z => z.id === id), R, F[id], (r.fil || []).filter(m => m.auteur === 'athlete' && m.session_id === id).length).length).length;
-  if (nonLus) $('aBandeaux').insertAdjacentHTML('beforeend', `<div class="bandeau orange"><b>${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}</b> · <button class="lien" type="button" data-aller-ao="messages">Lire</button></div>`);
+  // (messages non lus : la pastille de l’onglet Messages suffit)
   $('aoNbMsg').hidden = !nonLus; $('aoNbMsg').textContent = nonLus;
   $('aoNbAn').hidden = !nbAn; $('aoNbAn').textContent = aCom ? aCom + ' à regarder' : nbAn; $('aoNbAn').className = 'nb' + (aCom ? '' : ' gris');
   if (!nbAn) $('aAnalyses').innerHTML = '<div class="carte"><div class="vide">Pas encore de séance analysée : elles arrivent quand il importe le fichier de sa montre.</div></div>';
@@ -5023,7 +5058,7 @@ async function afficherAthlete(id) {
     document.querySelectorAll('#v-athlete .a-vue').forEach(x => { x.hidden = x.dataset.vue !== v; }); };
   document.querySelectorAll('#aOnglets [data-ao]').forEach(b => b.onclick = () => ao(b.dataset.ao));
   document.querySelectorAll('#aBandeaux [data-aller-ao]').forEach(b => b.onclick = () => { ao(b.dataset.allerAo); $('aMsgs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  ao(D.ouvrirFilVu ? 'plan' : D.aId === id && D.aOnglet ? D.aOnglet : nonLus ? 'messages' : 'suivi'); D.aId = id; D.ouvrirFilVu = false;
+  ao(D.ouvrirFilVu ? 'cal' : D.aId === id && D.aOnglet ? D.aOnglet : nonLus ? 'messages' : 'suivi'); D.aId = id; D.ouvrirFilVu = false;
 }
 // ---------- Calendrier de l'athlète : glisser pour déplacer, toucher pour modifier ----------
 function lundiDe(d) { const x = new Date(d + 'T12:00:00'), k = (x.getDay() + 6) % 7; return addJ(d, -k); }
@@ -5174,9 +5209,9 @@ function listesCoach() {
   $('dAbsListe').querySelectorAll('[data-ab]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'absence-', id: b.dataset.ab }, 'mDAbs')) { listesCoach(); toast('Absence retirée.'); } });
   $('dPrepListe').querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'prep-', id: b.dataset.cp }, 'mDPrep')) { listesCoach(); toast('Course retirée.'); } });
 }
-$('btnAAbs').onclick = () => { if (!D.athlete.plan) return; msg('mDAbs', ''); listesCoach(); $('dAbs').showModal(); };
+$('btnAAbs').onclick = () => { if (!D.athlete.plan) return; D.absEdit = null; $('dAbsT').textContent = 'Ajouter une absence'; $('dAbsOk').textContent = 'Enregistrer'; msg('mDAbs', ''); listesCoach(); $('dPlus').close(); $('dAbs').showModal(); };
 $('btnAPrep').onclick = () => { if (!D.athlete.plan) return; msg('mDPrep', ''); listesCoach(); $('dPrep').showModal(); };
-$('dAbsOk').onclick = async () => { if (await planCoach({ action: 'absence', from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }, 'mDAbs')) { $('dAbs').close(); toast('Absence enregistrée, plan adapté.'); } };
+$('dAbsOk').onclick = async () => { const b = { from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }; if (await planCoach(D.absEdit ? Object.assign({ action: 'absence~', id: D.absEdit }, b) : Object.assign({ action: 'absence' }, b), 'mDAbs')) { $('dAbs').close(); toast(D.absEdit ? 'Absence modifiée, plan adapté.' : 'Absence enregistrée, plan adapté.'); D.absEdit = null; } };
 $('dPrepOk').onclick = async () => { if (await planCoach({ action: 'prep', name: $('dCpNom').value, date: $('dCpDate').value, km: +$('dCpKm').value || null, dplus: +$('dCpDp').value || null }, 'mDPrep')) { $('dPrep').close(); toast('Course préparatoire ajoutée.'); } };
 
 // ---------- Modifier une séance : structure bloc par bloc ----------

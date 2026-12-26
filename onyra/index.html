@@ -7980,10 +7980,10 @@ function bandeauCoach(mc) {
   let b = $('bCoach');
   if (!b) {
     b = document.createElement('div'); b.id = 'bCoach'; b.setAttribute('role', 'status');
-    b.innerHTML = `<span class="bc-t">✏️ <b>Mode coach</b> · <span id="bcNom"></span></span><span class="bc-a"><button type="button" id="bcInit">Plan initial</button><button type="button" id="bcQuit">Quitter</button></span>`;
+    b.innerHTML = `<span class="bc-t">✏️ <b>Mode coach</b> · <span id="bcNom"></span></span><span class="bc-a"><button type="button" id="bcQuit">Quitter</button></span>`;
     document.body.prepend(b); document.body.classList.add('mode-coach');
     $('bcQuit').onclick = () => { try { sessionStorage.removeItem('pc_coach'); sessionStorage.removeItem('pc_state_coach'); } catch (e) {} window.close(); setTimeout(() => { location.href = './admin.html'; }, 150); };
-    $('bcInit').onclick = async () => {
+    if ($('bcInit')) $('bcInit').onclick = async () => {
       if (!confirm('Remettre le plan initial ?\n\nÀ partir d’aujourd’hui : absences à venir retirées, allègements levés, prochaines séances recalculées depuis son questionnaire. Tes modifications de séances à venir sont perdues. Le passé ne change pas.')) return;
       try { const r = await api('/api/reinit', {}); S.plan = r.plan; S.feedbacks = r.feedbacks || S.feedbacks; save(); renderPlan(); toast('Plan initial remis.'); } catch (e) { toast(e.message); }
     };
