@@ -533,6 +533,15 @@
   .ax-montre b { color: #6fd6e2; } .ax-montre .ac { margin-left: auto; font-weight: 800; color: #6fd6e2; white-space: nowrap; }
   #bCoach { position: sticky; top: 0; z-index: 60; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #f28c18; color: #2a1600; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top)); font-size: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
   #bCoach .bc-a { display: flex; gap: 8px; } #bCoach button { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px; background: rgba(255,255,255,.85); color: #2a1600; cursor: pointer; } #bCoach #bcQuit { background: #2a1600; color: #fff; }
+  .db small { display: block; font-size: 12.5px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; } .db h2 { margin: 4px 0 10px; font-size: 24px; }
+  .db-ok h2 { color: #3f7d12; } .db-alerte h2 { color: #c4570f; } .db-info h2 { color: #2a6fb0; }
+  .db ul { list-style: none; padding: 0; margin: 0 0 10px; } .db li { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid #eef0e8; font-size: 15px; line-height: 1.4; } .db li:first-child { border-top: 0; }
+  .db li > span:first-child { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; background: #eef4dc; color: #4e7a12; }
+  .db-c { background: #f4f6ee; border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.45; margin: 4px 0 12px; }
+  .db-nx { border: 1.5px solid #dfe6cc; border-radius: 14px; padding: 10px 14px; } .db-nx b { display: block; font-size: 16px; margin-top: 2px; } .db-nx span { display: block; font-size: 14px; color: var(--gris); } .db-nx span::first-letter { text-transform: uppercase; }
+  .db-co { margin-top: 12px; background: #fff6ea; border: 1.5px solid #f5c98a; border-radius: 14px; padding: 12px 14px; } .db-co p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; } .db-co .btn { width: 100%; }
+  .db-pc { font-size: 13.5px; margin-top: 10px; }
+  html[data-theme=dark] .db li > span:first-child { background: #2b3a1c; color: #c9e38a; } html[data-theme=dark] .db-c { background: #23291e; } html[data-theme=dark] .db-co { background: #3a2a12; border-color: #6b4e20; } html[data-theme=dark] .db-nx { border-color: #3a4530; }
   .adapt-b { display: flex; gap: 12px; align-items: flex-start; border-radius: 16px; padding: 14px 16px; margin: 12px 0; font-size: 15px; line-height: 1.45; }
   .adapt-b .ic { font-size: 22px; line-height: 1; flex: none; margin-top: 1px; } .adapt-b b { display: block; font-size: 16.5px; margin-bottom: 4px; }
   .adapt-b.mal { background: #fdeceb; color: #4a1714; border: 1.5px solid #f2b8b2; }
@@ -4570,6 +4579,7 @@ const store = COACH ? {
   set(v) { try { localStorage.setItem('pc_state', JSON.stringify(v)); } catch (e) {} },
 };
 let S = store.get();
+if (S && S.plan && !/#(seance|messages|aide|course|acheter)/.test(location.hash)) S.onglet = 'accueil';   // à chaque ouverture : Aujourd'hui
 const save = () => store.set(S);
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const today = () => (S.mode === 'demo' && S.fakeToday) || localToday();
@@ -5695,13 +5705,55 @@ $('btnEnvoyer').onclick = async () => {
       const r = await envoyer('/api/feedback', Object.assign({ sessionId: curSession.id }, fb), () => { S.feedbacks[curSession.id] = fb; PC.applyFeedback(S.plan, S.feedbacks, today()); });
       if (r) { S.plan = r.plan; S.feedbacks = r.feedbacks; }
     }
-    save(); renderPlan();
+    save(); const sid = curSession.id; renderPlan(); debrief(sid);
   } catch (e) { $('errS').textContent = e.message; }
   finally { $('btnEnvoyer').disabled = false; }
 };
 $('btnRetour').onclick = () => renderPlan();
 $('sAvance').onclick = () => { $('sAvance').hidden = true; $('sRetour').style.display = ''; $('sRetour').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
+// ===== Débrief juste après avoir noté une séance : ce qui s'est passé, ce qui vient, et Benoît seulement si c'est utile =====
+function debrief(id) {
+  const s = findSession(id), f = s && S.feedbacks[id]; if (!s || !f || s.extra) return;
+  const t = today(), toutes = S.plan.weeks.flatMap(w => w.sessions);
+  const nx = toutes.filter(x => x.date > s.date && x.date >= t && !x.extra && !x.renfo && !x.recup && !(x.absent && !S.feedbacks[x.id]) && x.type !== 'repos').sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const quand = x => fmt(x.date, { weekday: 'long', day: 'numeric' });
+  const L = [];   // lignes [icône, texte]
+  let titre, ton, conseil = '';
+  if (!f.done) {
+    titre = 'Pas faite : ce n’est pas grave'; ton = 'neutre';
+    L.push(['↷', 'Ne la rattrape pas : ton plan continue normalement, sans rien empiler.']);
+  } else if (s.renfo || s.recup) {
+    titre = s.renfo ? 'Renfo fait 💪' : 'Récup faite 🧘'; ton = 'ok';
+    L.push(['✓', s.renfo ? 'Ce travail protège tes articulations et rend ta foulée plus économique.' : 'Ce temps de récup aide ton corps à assimiler les séances de course.']);
+  } else {
+    const a = PC.analyse(S.plan, S.feedbacks, id);
+    const rz = (() => { try { return PC.realisation(S.plan, S.feedbacks, s, t); } catch (e) { return null; } })();
+    titre = !a ? 'Séance notée ✓' : a.verdict === 'plus_dur' ? 'Plus dur que prévu' : a.verdict === 'plus_facile' ? 'Plus facile que prévu' : 'Exactement ce qu’on voulait 👏';
+    ton = !a || a.verdict === 'conforme' ? 'ok' : a.verdict === 'plus_dur' ? 'alerte' : 'info';
+    if (f.minutes && s.durationMin) { const d = f.minutes - s.durationMin; L.push([Math.abs(d) <= Math.max(5, s.durationMin * .1) ? '✓' : d < 0 ? '↘' : '↗', `Durée : ${hm(f.minutes)} pour ${hm(s.durationMin)} prévues${Math.abs(d) <= Math.max(5, s.durationMin * .1) ? ', dans le plan.' : d < 0 ? ', un peu plus court.' : ', un peu plus long : garde ce qui est prévu, le plus n’apporte rien.'}`]); }
+    if (a && f.rpe) { const lo = Math.max(1, Math.floor(a.rpeAttendu - .5)), hi = Math.min(10, Math.ceil(a.rpeAttendu + .5)); L.push([f.rpe > hi ? '↗' : f.rpe < lo ? '↘' : '✓', `Effort : ${f.rpe}/10 pour ${lo} à ${hi} attendu${f.rpe > hi ? ', au-dessus de la cible.' : f.rpe < lo ? ', en dessous : tu assimiles bien.' : ', dans la cible.'}`]); }
+    if (rz && rz.txt && /\d/.test(rz.txt)) L.push([rz.k === 'ok' ? '✓' : rz.k === 'moins' ? '↘' : '↗', esc(rz.txt)]);
+    conseil = !a ? '' : a.verdict === 'plus_dur' ? 'Pour la suite : reste bien dans tes allures, quitte à ralentir. Dors bien et hydrate-toi. Si ça se répète, ton plan s’allégera tout seul.'
+      : a.verdict === 'plus_facile' ? 'Pour la suite : ne cherche pas à aller plus vite. Garde ces sensations, c’est la régularité qui fait progresser.'
+      : 'Pour la suite : continue comme ça, même allure, même sérieux.';
+    if (f.pain) { titre = 'Séance notée, douleur signalée'; ton = 'alerte'; conseil = 'Pour la suite : écoute cette douleur. Si elle augmente pendant une séance, coupe et marche : mieux vaut un jour de perdu que trois semaines.'; }
+  }
+  if (f.pain) L.push(['!', `Douleur ${esc(f.painZone || '')}${f.painLevel != null ? ' ' + f.painLevel + '/10' : ''} : ton plan s’allège, et Benoît est prévenu automatiquement.`]);
+  // Écrire à Benoît : proposé seulement quand c'est vraiment utile (et pas plus d'une fois par semaine hors douleur)
+  const dur7 = toutes.filter(x => x.date <= t && x.date > PC.addDays(t, -8) && S.feedbacks[x.id] && S.feedbacks[x.id].done).map(x => PC.analyse(S.plan, S.feedbacks, x.id)).filter(a => a && a.verdict === 'plus_dur').length;
+  const raison = f.pain && f.painLevel >= 6 ? 'Ta douleur est forte : si tu veux, explique-lui en deux mots comment c’est arrivé.'
+    : dur7 >= 2 ? 'C’est la deuxième séance plus dure que prévu cette semaine : dis-lui ce qui se passe (sommeil, travail, sensations).'
+    : f.done && f.rpe >= 9 && !(s.type || '').match(/vma|seuil|course/) ? 'Effort très élevé pour ce type de séance : un mot à Benoît peut l’aider à ajuster.'
+    : (f.comment || '').length > 120 ? 'Tu as laissé un long commentaire : Benoît le lit, et il te répondra s’il y a besoin.' : '';
+  const dernier = lsGet('pc_debrief_contact'), propose = raison && !/long commentaire/.test(raison) && (f.pain && f.painLevel >= 6 || !dernier || dernier < PC.addDays(t, -6));
+  const html = `<div class="db db-${ton}"><small>Ton débrief · ${esc(titreCourt(s))}</small><h2>${titre}</h2>
+    <ul>${L.map(([i, x]) => `<li><span>${i}</span><span>${x}</span></li>`).join('')}</ul>
+    ${conseil ? `<p class="db-c">${conseil}</p>` : ''}
+    ${nx ? `<div class="db-nx"><small>Prochaine séance</small><b>${esc(titreCourt(nx))}</b><span>${esc(quand(nx))}${nx.durationMin ? ' · ' + hm(nx.durationMin) : ''}</span></div>` : ''}
+    ${propose ? `<div class="db-co"><p>${raison}</p><button class="btn second" type="button" data-fil="${esc(id)}">Écrire à Benoît</button></div>` : raison && /long commentaire/.test(raison) ? `<p class="muted db-pc">${raison}</p>` : ''}</div>`;
+  feuille(html, d => { lierConseil(d); const b = d.querySelector('[data-fil]'); if (b) b.addEventListener('click', () => lsSet('pc_debrief_contact', t)); });
+}
 // ===== Lecture du retour en contexte (intensité de la séance + jours précédents) =====
 function lectureHTML(a, s) {
   if (!a) return '';
@@ -6908,7 +6960,7 @@ function ouvrirRessentiRapide(P, liste) {
         if (A[s.id]) A[s.id].ressentiAuto = false;
         save();
         if (++i < L.length) return etape();
-        d.close(); toast('Merci, c’est noté !');
+        d.close(); if (L.length === 1) setTimeout(() => debrief(s.id), 250); else toast('Merci, c’est noté !');
       } catch (e) { $('errRq').textContent = e.message || 'Impossible d’enregistrer pour l’instant. Réessaie.'; $('rqOk').disabled = false; }
     };
   };
@@ -8001,6 +8053,12 @@ async function rafraichir() {
   catch (e) { return false; /* hors ligne : on garde la copie locale */ }
 }
 // L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient
+// Revenue après 30 min en arrière-plan : on repart sur Aujourd'hui (sauf séance guidée en cours ou fenêtre ouverte)
+let cacheeA = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { cacheeA = Date.now(); return; }
+  if (cacheeA && Date.now() - cacheeA > 30 * 60000 && S.plan && $('player').hidden && !document.querySelector('dialog[open]') && !$('s-questionnaire')?.classList.contains('on')) { S.onglet = 'accueil'; save(); if ($('s-plan').classList.contains('on') || $('s-seance').classList.contains('on')) allerOnglet('accueil'); }
+});
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || Date.now() - dernierRafraichi < 20000) return;
   if (await rafraichir() && $('s-plan').classList.contains('on')) renderPlan();
