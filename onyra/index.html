@@ -531,6 +531,8 @@
   .ax-pt button { all: unset; cursor: pointer; font-size: 13.5px; color: #a9b3a0; }
   .ax-montre { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 9px 12px; border-radius: 14px; background: rgba(67,192,207,.14); font-size: 13.5px; color: #e9f4f5; }
   .ax-montre b { color: #6fd6e2; } .ax-montre .ac { margin-left: auto; font-weight: 800; color: #6fd6e2; white-space: nowrap; }
+  #bCoach { position: sticky; top: 0; z-index: 60; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #f28c18; color: #2a1600; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top)); font-size: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  #bCoach .bc-a { display: flex; gap: 8px; } #bCoach button { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px; background: rgba(255,255,255,.85); color: #2a1600; cursor: pointer; } #bCoach #bcQuit { background: #2a1600; color: #fff; }
   .adapt-b { display: flex; gap: 12px; align-items: flex-start; border-radius: 16px; padding: 14px 16px; margin: 12px 0; font-size: 15px; line-height: 1.45; }
   .adapt-b .ic { font-size: 22px; line-height: 1; flex: none; margin-top: 1px; } .adapt-b b { display: block; font-size: 16.5px; margin-bottom: 4px; }
   .adapt-b.mal { background: #fdeceb; color: #4a1714; border: 1.5px solid #f2b8b2; }
@@ -4551,7 +4553,19 @@ const PRE_LONG = 'J’ai déjà fini un marathon, un trail de plus de 40 km ou u
 const PRE_24H = 'J’ai déjà fini un trail de plus de 60 km, un 100 km ou une backyard d’au moins 12 boucles';
 const txtFil = t => String(t || '').replace(/^(?:\u{1FA79}|\u2753|\u{1F50D}|\u{1F3C1}|\u{1F4AC})\uFE0F? /u, '');   // anciens messages : préfixe emoji retiré
 document.querySelectorAll('i[data-s]').forEach(i => { i.outerHTML = sym(i.dataset.s); });   // symboles du HTML statique
-const store = {
+// ===== Mode coach : l'espace coach ouvre l'appli d'un athlète dans un onglet à part (jeton de 4 h).
+// Tout est rangé dans la mémoire de cet onglet : ni le compte du coach ni celui de l'athlète ne sont touchés.
+const COACH = (() => {
+  try {
+    const m = /#coach=(co_[a-z0-9]+)/.exec(location.hash);
+    if (m) { sessionStorage.setItem('pc_coach', m[1]); sessionStorage.setItem('pc_state_coach', JSON.stringify({ token: m[1], mode: 'api' })); history.replaceState(null, '', location.pathname); }
+    return sessionStorage.getItem('pc_coach');
+  } catch (e) { return null; }
+})();
+const store = COACH ? {
+  get() { try { return JSON.parse(sessionStorage.getItem('pc_state_coach')) || { token: COACH, mode: 'api' }; } catch (e) { return { token: COACH, mode: 'api' }; } },
+  set(v) { try { sessionStorage.setItem('pc_state_coach', JSON.stringify(v)); } catch (e) {} },
+} : {
   get() { try { return JSON.parse(localStorage.getItem('pc_state')) || {}; } catch (e) { return {}; } },
   set(v) { try { localStorage.setItem('pc_state', JSON.stringify(v)); } catch (e) {} },
 };
@@ -5552,7 +5566,8 @@ function renderSession(id) {
   const s = curSession = findSession(id);
   const fc = S.plan.fcmax;
   $('sTitre').textContent = titreCourt(s);
-  $('sAdapt').innerHTML = adaptHTML(s); $('s-seance').classList.toggle('annulee', estAnnulee(s));
+  $('sAdapt').innerHTML = adaptHTML(s) + (COACH && estAnnulee(s) ? `<button type="button" class="btn second" id="btnRetablir" style="margin:-4px 0 12px">↩ Rétablir les séances de ce jour</button>` : ''); $('s-seance').classList.toggle('annulee', estAnnulee(s));
+  if ($('btnRetablir')) $('btnRetablir').onclick = async () => { $('btnRetablir').disabled = true; if (await retablirJour(s.date)) { const n = (S.plan.weeks.flatMap(w => w.sessions).find(x => x.date === s.date && x.type === s.type && !x.absent) || {}).id; if (n) renderSession(n); else show('plan'); } else $('btnRetablir').disabled = false; };
   { const bt = PC.butSeance(s); $('sBut').innerHTML = bt ? `<div class="but-seance">${sym('cible')}<div><b>À quoi ça sert</b>${esc(bt)}</div></div>` : ''; }
   const nu = PC.nutrition(s, S.race);
   $('sNutri').innerHTML = nu ? `<div class="nutri"><h3>${esc(nu.titre)}</h3><ul>${nu.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${nu.trailPlanner ? tpHTML('Ta stratégie de course complète (produits, quantités, horaires de prise) se prépare dans le Trail Planner Ethik’Coach.') : ''}${S.race.type === 'backyard' && ['course', 'specifique', 'sl'].includes(s.type) ? btnTableau() : ''}</div>` : '';
@@ -7947,7 +7962,7 @@ async function regPrepa() {
 if (SW_OK) regPrepa().then(() => resyncNotif()).catch(() => {});
 // L'abonnement aux notifications est redonné au serveur une fois par jour (appareil changé, abonnement renouvelé par le téléphone…)
 async function resyncNotif() {
-  if (!SW_OK || S.mode !== 'api' || !S.token || !('PushManager' in window) || Notification.permission !== 'granted') return;
+  if (COACH || !SW_OK || S.mode !== 'api' || !S.token || !('PushManager' in window) || Notification.permission !== 'granted') return;
   let jour = ''; try { jour = localStorage.getItem('pc_pushsync') || ''; } catch (e) {}
   if (jour === today()) return;
   try {
@@ -7961,10 +7976,28 @@ async function resyncNotif() {
 // ===== Démarrage =====
 // Récupère la dernière version du plan (mot du coach, séances déplacées par le coach…)
 let dernierRafraichi = 0;
+function bandeauCoach(mc) {
+  let b = $('bCoach');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'bCoach'; b.setAttribute('role', 'status');
+    b.innerHTML = `<span class="bc-t">✏️ <b>Mode coach</b> · <span id="bcNom"></span></span><span class="bc-a"><button type="button" id="bcInit">Plan initial</button><button type="button" id="bcQuit">Quitter</button></span>`;
+    document.body.prepend(b); document.body.classList.add('mode-coach');
+    $('bcQuit').onclick = () => { try { sessionStorage.removeItem('pc_coach'); sessionStorage.removeItem('pc_state_coach'); } catch (e) {} window.close(); setTimeout(() => { location.href = './admin.html'; }, 150); };
+    $('bcInit').onclick = async () => {
+      if (!confirm('Remettre le plan initial ?\n\nÀ partir d’aujourd’hui : absences à venir retirées, allègements levés, prochaines séances recalculées depuis son questionnaire. Tes modifications de séances à venir sont perdues. Le passé ne change pas.')) return;
+      try { const r = await api('/api/reinit', {}); S.plan = r.plan; S.feedbacks = r.feedbacks || S.feedbacks; save(); renderPlan(); toast('Plan initial remis.'); } catch (e) { toast(e.message); }
+    };
+  }
+  $('bcNom').textContent = mc && mc.nom ? `tu modifies l’appli de ${mc.nom}` : 'session expirée : rouvre depuis l’espace coach';
+}
+async function retablirJour(date) {
+  try { const r = await api('/api/retablir', { date }); S.plan = r.plan; S.feedbacks = r.feedbacks || S.feedbacks; save(); renderPlan(); toast('Séance rétablie.'); return true; }
+  catch (e) { toast(e.message); return false; }
+}
 async function rafraichir() {
   if (S.mode !== 'api' || !S.token) return false;
   await viderFile();
-  try { const r = await api('/api/plan'); if (r.race) S.race = Object.assign({}, S.race, r.race); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; if (r.activites) S.activites = r.activites; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; if (r.tpCode !== undefined) S.tpCode = r.tpCode; if (r.plan && r.plan.byTab && !S.byTab) S.byTab = r.plan.byTab; save(); dernierRafraichi = Date.now(); return true; }
+  try { const r = await api('/api/plan'); if (COACH) bandeauCoach(r.modeCoach); if (r.race) S.race = Object.assign({}, S.race, r.race); S.plan = r.plan; S.feedbacks = r.feedbacks || {}; if (r.activites) S.activites = r.activites; S.messages = r.messages; S.postrace = r.postrace; S.fil = r.fil || S.fil || []; if (r.tpCode !== undefined) S.tpCode = r.tpCode; if (r.plan && r.plan.byTab && !S.byTab) S.byTab = r.plan.byTab; save(); dernierRafraichi = Date.now(); return true; }
   catch (e) { return false; /* hors ligne : on garde la copie locale */ }
 }
 // L'appli installée reste ouverte en arrière-plan : on la remet à jour quand on y revient
