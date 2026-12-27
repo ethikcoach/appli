@@ -204,6 +204,7 @@
   .af-item { border-top: 1px solid #edf0e6; } .af-item:first-child { border-top: 0; } .af-item > .ligne-w { border-top: 0 !important; }
   .zr-w { padding: 0 0 12px 50px; } .zr-act0 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .zr-w .rep-zone { margin-top: 6px; }
   .repos-ch { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 13.5px; font-weight: 700; color: #a2392c; margin-left: 4px; }
+  .repos-ch select { border: 1.5px solid #e7b8ae; background: #fff; color: #a2392c; border-radius: 999px; padding: 5px 8px; font: inherit; font-weight: 800; font-size: 13px; }
   .repos-ch button { border: 1.5px solid #e7b8ae; background: #fff; color: #a2392c; border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
   .af-lot { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
   @media (max-width: 640px) { .zr-w { padding-left: 0; } }
@@ -942,7 +943,7 @@
   <h2 id="dAbsT">Absence</h2>
   <p class="muted">Ses séances sont mises de côté sur ces jours. Après une maladie ou une blessure, la reprise se fait en douceur.</p>
   <div class="grille"><div><label for="dAbDu">Du</label><input id="dAbDu" type="date"></div><div><label for="dAbAu">Au</label><input id="dAbAu" type="date"></div></div>
-  <label for="dAbMotif">Motif</label><select id="dAbMotif"><option value="perso">Week-end, famille, déplacement</option><option value="malade">Malade</option><option value="vacances">Vacances</option><option value="blessure">Blessure</option></select>
+  <label for="dAbMotif">Motif</label><select id="dAbMotif"><option value="perso">Week-end, famille, déplacement</option><option value="malade">Malade</option><option value="vacances">Vacances</option><option value="blessure">Blessure</option><option value="fatigue">Repos décidé par moi (fatigue)</option></select>
   <div class="actions"><button class="btn" id="dAbsOk" type="button">Enregistrer</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
   <div id="dAbsListe"></div>
   <div class="msg" id="mDAbs"></div>
@@ -2432,6 +2433,7 @@ const PC = (() => {
     vacances: { a: 2, fa: 0.8, b: 5, fb: 0.9, txt: 'vacances' },
     malade: { a: 3, fa: 0.7, b: 4, fb: 0.85, txt: 'maladie' },
     blessure: { a: 7, fa: 0.7, b: 7, fb: 0.85, txt: 'blessure', doux: true },
+    fatigue: { a: 2, fa: 0.75, b: 3, fb: 0.9, txt: 'repos' },   // mise au repos par le coach
     perso: { a: 0, fa: 1, b: 0, fb: 1, txt: 'ton absence' },   // week-end en famille, déplacement : pas de reprise
   };
   const ABS_COURTE = 6;   // jours max (au-delà : pas de décalage des séances clés)
@@ -2501,7 +2503,7 @@ const PC = (() => {
       const finA = addDays(ab.to, R.a * long), finB = addDays(finA, R.b * long);
       for (const x of allSessions(plan)) {
         if (x.type === 'course' || feedbacks[x.id]) continue;
-        if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; } continue; }
+        if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; if (ab.coach) x.absentCoach = 1; } continue; }
         if (ab.leve || x.date <= ab.to || x.date > finB || x.repriseAdjusted === ab.id) continue;
         const phaseA = x.date <= finA, f = phaseA ? R.fa : R.fb;
         const avant = { titre: x.title.replace(/ \(.*\)$/, ''), min: x.durationMin, type: x.type };
@@ -2514,16 +2516,16 @@ const PC = (() => {
         } else continue;
         x.repriseAdjusted = ab.id; x.repriseDe = x.repriseDe || avant; x.reprise = ab.motif; x.repriseFin = finB; x.repriseFort = phaseA;
       }
-      if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
+      if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push(Object.assign({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB }, ab.coach ? { coach: 1 } : {}));
     }
   }
-  function declareAbsence(plan, { from, to, motif }, today) {
+  function declareAbsence(plan, { from, to, motif, coach }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '')) return 'Dates manquantes';
     if (to < from) return 'La date de fin est avant la date de début';
     if (to < addDays(today, -14)) return 'Cette absence est trop ancienne';
     if (from >= plan.race.date) return 'Cette absence est après la course';
     if (daysBetween(from, to) > 42) return 'Absence trop longue : écris à ton coach pour revoir ton plan';
-    plan.absences = (plan.absences || []).concat([{ id: 'ab' + Date.now().toString(36), from, to, motif: REPRISE[motif] ? motif : 'vacances' }]);
+    plan.absences = (plan.absences || []).concat([Object.assign({ id: 'ab' + Date.now().toString(36), from, to, motif: REPRISE[motif] ? motif : 'vacances' }, coach ? { coach: 1 } : {})]);
     return null;
   }
 
@@ -3750,7 +3752,15 @@ const PC = (() => {
     const tmin = Math.round(Math.min(...v('temperature_2m'))), tmax = Math.round(Math.max(...v('temperature_2m')));
     const ress = v('apparent_temperature'), rmax = Math.max(...ress), rmin = Math.min(...ress);
     const pluie = Math.max(0, ...v('precipitation_probability')), vent = Math.round(Math.max(0, ...v('wind_speed_10m'))), raf = Math.round(Math.max(0, ...v('wind_gusts_10m')));
-    const codes = v('weather_code'), code = codes.length ? codes.sort((a, b) => b - a)[Math.floor(codes.length / 3)] : 0;
+    // temps du jour = ce qui domine entre 8 h et 20 h (et pas le pire moment) : orage ou pluie seulement s'ils durent
+    const codes = idx.filter(i => { const h = +H.time[i].slice(11, 13); return h >= 8 && h <= 20; }).map(i => H.weather_code ? H.weather_code[i] : null).filter(x => x != null);
+    const cat = c => c === 0 ? 'soleil' : c <= 2 ? 'eclaircie' : c === 3 ? 'nuage' : c <= 48 ? 'brume' : c <= 57 ? 'averse' : c <= 67 ? 'pluie' : c <= 77 ? 'neige' : c <= 82 ? 'averse' : c <= 86 ? 'neige' : 'orage';
+    const N = {}; codes.forEach(c => { N[cat(c)] = (N[cat(c)] || 0) + 1; });
+    const REP = { soleil: 0, eclaircie: 2, nuage: 3, brume: 45, averse: 80, pluie: 63, neige: 73, orage: 95 };
+    const humide = (N.pluie || 0) + (N.averse || 0);
+    const k0 = !codes.length ? 'soleil' : (N.orage || 0) >= 2 ? 'orage' : (N.neige || 0) >= 3 ? 'neige' : humide >= 5 ? ((N.pluie || 0) >= (N.averse || 0) ? 'pluie' : 'averse') : humide >= 3 ? 'averse'
+      : ['soleil', 'eclaircie', 'nuage', 'brume'].sort((a, b) => (N[b] || 0) - (N[a] || 0))[0];
+    const code = REP[k0];
     // meilleur créneau de 2 h : peu de pluie, température la plus proche de 12 °C, vent faible
     let best = null;
     for (let k = 0; k + 1 < idx.length; k++) {
@@ -3973,7 +3983,7 @@ function afficherAccueil() {
   const vu = x => x.session_id && x.athlete_id ? `<button class="vu" type="button" data-a="${esc(x.athlete_id)}" data-s="${esc(x.session_id)}" title="Marquer comme traité">✓ Traité</button>` : '';
   $('lDouleurs').innerHTML = D.alerts.map((x, i) => `<div class="af-item"><div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico rouge">!</span><span class="corps">
       <span class="titre">${esc(x.athlete)} · ${esc(x.painZone || 'douleur')}${x.painLevel != null ? ' ' + esc(x.painLevel) + '/10' : ''}</span><br>
-      <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>${zoneRepHTML('d' + i, { a: x.athlete_id, s: x.session_id, nom: x.athlete, ctx: [x.painZone, x.comment].filter(Boolean).join(' · '), theme: 'douleur', vu: { athlete_id: x.athlete_id, session_id: x.session_id }, boutons: reposHTML('d' + i) })}</div>`).join('')
+      <span class="muted">${esc(x.race)} · ${esc(x.seance)} · ${ilya(x.at)}</span>${x.comment ? `<span class="com">« ${esc(x.comment)} »</span>` : ''}</span><span class="fl">›</span></a>${vu(x)}</div>${zoneRepHTML('d' + i, { a: x.athlete_id, s: x.session_id, nom: x.athlete, ctx: [x.painZone, x.comment].filter(Boolean).join(' · '), theme: 'douleur', vu: { athlete_id: x.athlete_id, session_id: x.session_id }, boutons: reposHTML('d' + i, 'blessure') })}</div>`).join('')
     || '<div class="vide">Aucune douleur à traiter.</div>';
   $('lRetours').innerHTML = D.retours.map(x => `<div class="ligne-w"><a class="ligne" ${lien(x)}><span class="ico ${x.lecture === 'plus dur que prévu' ? 'orange' : 'vert'}">${x.lecture === 'plus dur que prévu' ? '↑' : '✎'}</span><span class="corps">
       <span class="titre">${esc(x.athlete)}</span> <span class="muted">· ${esc(x.seance)} · ${ilya(x.at)}</span><br>
@@ -4115,14 +4125,23 @@ function brancherZR(root) {
     catch (e) { b.disabled = false; toast(e.message); }
   });
   root.querySelectorAll('[data-repos]').forEach(z => z.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
-    const o = ZR[z.dataset.repos]; try { if (await mettreRepos(o.a, o.nom, +b.dataset.rn)) { await chargerBase(); afficherAccueil(); } } catch (e) { toast(e.message); } }));
+    const k = z.dataset.repos, o = ZR[k]; try { const m = await mettreRepos(o.a, o.nom, +b.dataset.rn, z.querySelector('[data-rm]').value); if (m) { await chargerBase(); afficherAccueil(); setTimeout(() => preparerMsg(k, m), 60); } } catch (e) { toast(e.message); } }));
   brancherReponses(root); brancherIA(root);
 }
-const reposHTML = k => `<span class="repos-ch" data-repos="${k}">🩹 Repos blessure ${[2, 3, 5, 7].map(n => `<button type="button" data-rn="${n}">${n} j</button>`).join('')}</span>`;
-async function mettreRepos(aid, nom, n) {
-  if (!confirm(`Mettre ${nom} au repos ${n} jours (blessure), à partir d’aujourd’hui ?\n\nSes séances de ces ${n} jours sont annulées, puis son plan reprend progressivement. Il le voit tout de suite dans son appli.`)) return false;
-  await call('/api/admin/athlete/plan', { athlete_id: aid, action: 'absence', from: auj(), to: addJ(auj(), n - 1), motif: 'blessure' });
-  toast(`Repos de ${n} jours ajouté pour ${nom}.`); return true;
+// Mise au repos décidée par le coach : motif au choix, puis le nombre de jours ; un message à envoyer est préparé
+const REPOS_M = { fatigue: 'Fatigue', blessure: 'Douleur, blessure', malade: 'Maladie' };
+const reposHTML = (k, def) => `<span class="repos-ch" data-repos="${k}">😴 Mettre au repos <select data-rm aria-label="Raison du repos">${Object.entries(REPOS_M).map(([v, l]) => `<option value="${v}"${v === (def || 'fatigue') ? ' selected' : ''}>${l}</option>`).join('')}</select>${[2, 3, 5, 7].map(n => `<button type="button" data-rn="${n}">${n} j</button>`).join('')}</span>`;
+const msgRepos = (prenom, n, motif, fin) => `Salut ${prenom}, je te mets au repos ${n} jours ${{ fatigue: 'pour que tu récupères bien de ta fatigue', blessure: 'pour laisser ta douleur se calmer', malade: 'le temps de te soigner' }[motif] || 'pour récupérer'}. Tes séances sont mises de côté jusqu’au ${fmt(fin)}, puis ton plan reprend en douceur. Dis-moi comment tu te sens d’ici là.`;
+async function mettreRepos(aid, nom, n, motif) {
+  motif = REPOS_M[motif] ? motif : 'fatigue';
+  if (!confirm(`Mettre ${nom} au repos ${n} jours (${REPOS_M[motif].toLowerCase()}), à partir d’aujourd’hui ?\n\nSes séances de ces ${n} jours sont mises de côté, puis son plan reprend progressivement. Dans son appli, c’est affiché comme un repos décidé par toi. Un message pour le prévenir est préparé ensuite : tu le relis avant de l’envoyer.`)) return false;
+  const fin = addJ(auj(), n - 1);
+  await call('/api/admin/athlete/plan', { athlete_id: aid, action: 'absence', from: auj(), to: fin, motif, repos: true });
+  toast(`${nom} est au repos ${n} jours.`); return msgRepos(prenomDe(nom), n, motif, fin);
+}
+function preparerMsg(k, txt) {   // ouvre la zone de réponse et y met le message proposé
+  const o = document.querySelector(`[data-zr-ouvrir="${k}"]`); if (o) o.click();
+  const ta = $('zr_' + k); if (ta && !ta.value.trim()) { ta.value = txt; ta.focus(); }
 }
 const msgRelance = prenom => `Coucou ${prenom}, tout va bien ? Je ne vois pas tes séances notées depuis quelques jours. Note-les dans l’appli, même rapidement : ça me permet d’adapter ton plan. Et si quelque chose coince, dis-le-moi.`;
 async function ouvrirAppliAthlete(id) {
@@ -4164,7 +4183,7 @@ function suiteAfficher() {
     <details class="reps-d"><summary>Réponses toutes prêtes</summary><div class="reps" data-pour="zr_su" data-prenom="${esc(prenomDe(x.nom))}" data-theme="${esc(x.theme || '')}"></div></details>
     <div class="su-act"><button class="btn" type="button" id="suEnv">Envoyer et suivant</button><button class="btn second" type="button" id="suOk">✓ Traité, suivant</button>
       ${x.k === 'silence' ? '<button class="btn second" type="button" id="suRel">Relancer et suivant</button>' : ''}${x.k === 'analyse' ? '<button class="btn second" type="button" id="suAn">Voir l’analyse</button>' : ''}</div>
-    ${x.k === 'douleur' || x.k === 'forme' || x.k === 'charge' ? `<div class="su-act">${reposHTML('su')}</div>` : ''}
+    ${x.k === 'douleur' || x.k === 'forme' || x.k === 'charge' ? `<div class="su-act">${reposHTML('su', x.k === 'douleur' ? 'blessure' : 'fatigue')}</div>` : ''}
     <div class="su-plus"><a href="#athlete=${encodeURIComponent(x.a)}" id="suFiche">Ouvrir sa fiche ›</a><button type="button" id="suAppli">✏️ Ouvrir son appli</button></div>`;
   const marquer = async () => { if (x.lu) await call('/api/admin/fil/lu', { athlete_id: x.a, session_id: x.s }); else if (x.vu) await call('/api/admin/vu', x.vu); };
   const garde = async (b, f) => { b.disabled = true; try { await f(); } catch (e) { b.disabled = false; toast(e.message); } };
@@ -4173,7 +4192,7 @@ function suiteAfficher() {
   $('suOk').onclick = () => garde($('suOk'), async () => { await marquer(); suiteSuivant(true); });
   if ($('suRel')) $('suRel').onclick = () => garde($('suRel'), async () => { await call('/api/admin/fil', { athlete_id: x.a, session_id: 'race', text: msgRelance(prenomDe(x.nom)) }); await marquer(); toast('Relance envoyée.'); suiteSuivant(true); });
   if ($('suAn')) $('suAn').onclick = () => ouvrirAnalyse(x.an.session_id, { aid: x.a, nom: x.nom, titre: x.an.titre, date: x.an.date, cle: x.an.cle, apres: async () => suiteSuivant(true) });
-  $('suG').querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { try { if (await mettreRepos(x.a, x.nom, +b.dataset.rn)) suiteAfiche2(); } catch (e) { toast(e.message); } });
+  $('suG').querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { try { const z = b.closest('[data-repos]'), m = await mettreRepos(x.a, x.nom, +b.dataset.rn, z && z.querySelector('[data-rm]').value); if (m) { suiteAfiche2(); setTimeout(() => preparerMsg('su', m), 60); } } catch (e) { toast(e.message); } });
   $('suAppli').onclick = () => ouvrirAppliAthlete(x.a);
   $('suFiche').onclick = () => { D.depuis = 'accueil'; $('dSuite').close(); };
   brancherReponses($('suG')); brancherIA($('suG'));
@@ -4920,7 +4939,7 @@ async function afficherAthlete(id) {
   $('aInfo').textContent = [P.race.name, fmtA(P.race.date), jx(P.race.date), P.objectif && P.race.type !== 'backyard' ? 'objectif ' + P.objectif.label.replace(' (finir)', '') : '', P.race.goalLoops ? `objectif ${P.race.goalLoops} boucles` : ''].filter(Boolean).join(' · ');
   const al = (P.alerts || []).filter(a => !a.until || a.until >= t);
   // ===== « Son plan est adapté » : chaque changement automatique, avec de quoi l'annuler =====
-  const LIBA = { malade: '🤒 Malade', vacances: '🏖 Vacances', blessure: '🩹 Blessure', perso: '🏡 Week-end, famille, indispo' };
+  const LIBA = { malade: '🤒 Malade', vacances: '🏖 Vacances', blessure: '🩹 Blessure', fatigue: '😴 Repos (fatigue)', perso: '🏡 Week-end, famille, indispo' };
   const fr = d => fmt(d).replace(/\.$/, '');
   const abs = (P.absences || []).filter(ab => ab.to >= addJ(t, -14)).map(ab => {
     const enCours = ab.from <= t && ab.to >= t, aVenir = ab.from > t, alr = al.find(a => a.type === 'absence' && a.from === ab.from && a.to === ab.to);
@@ -5036,7 +5055,7 @@ async function afficherAthlete(id) {
   if (!$('aMsgs').innerHTML.trim()) $('aMsgs').innerHTML = '<div class="carte"><div class="vide">Pas encore de message échangé. « Écrire un mot » affiche un message en haut de son plan.</div></div>';
   // Infos : tout ce qu'il a répondu, ses coordonnées, ses absences
   { const A = P.answers || {}, JS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], ligne = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
-    const abs = (P.absences || []).map(a => `${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Indispo' }[a.motif] || a.motif)} du ${fmt(a.from)} au ${fmt(a.to)}`).join('<br>');
+    const abs = (P.absences || []).map(a => `${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', fatigue: 'Repos fatigue', perso: 'Indispo' }[a.motif] || a.motif)} du ${fmt(a.from)} au ${fmt(a.to)}`).join('<br>');
     const cps = (P.coursesPrep || []).map(c => `${esc(c.name || 'Course')} le ${fmt(c.date)}${c.km ? ' · ' + c.km + ' km' : ''}`).join('<br>');
     $('aInfos').innerHTML = `<div class="carte"><h2>${sym('profil')} Ses infos</h2><dl class="a-infos">
       ${ligne('Course', `${esc(P.race.name)} · ${PC.RACES[P.race.type] ? PC.RACES[P.race.type].label : ''} · ${fmtA(P.race.date)}${P.race.depart ? ' à ' + esc(P.race.depart) : ''}`)}
@@ -5204,14 +5223,14 @@ async function planCoach(body, msgId) {
 }
 function listesCoach() {
   const P = D.athlete.plan, t = auj();
-  $('dAbsListe').innerHTML = (P.absences || []).map(a => `<div class="ligne"><span class="corps">${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', perso: 'Week-end, indispo' }[a.motif])} · du ${fmt(a.from)} au ${fmt(a.to)}</span>${a.to >= t ? `<button class="btn gris petit" type="button" data-ab="${esc(a.id)}">Retirer</button>` : ''}</div>`).join('');
+  $('dAbsListe').innerHTML = (P.absences || []).map(a => `<div class="ligne"><span class="corps">${esc({ malade: 'Malade', vacances: 'Vacances', blessure: 'Blessure', fatigue: 'Repos (fatigue)', perso: 'Week-end, indispo' }[a.motif])} · du ${fmt(a.from)} au ${fmt(a.to)}</span>${a.to >= t ? `<button class="btn gris petit" type="button" data-ab="${esc(a.id)}">Retirer</button>` : ''}</div>`).join('');
   $('dPrepListe').innerHTML = (P.coursesPrep || []).map(c => `<div class="ligne"><span class="corps">${esc(c.name)} · ${fmt(c.date)}${c.km ? ' · ' + c.km + ' km' : ''}</span>${c.date >= t ? `<button class="btn gris petit" type="button" data-cp="${esc(c.id)}">Retirer</button>` : ''}</div>`).join('');
   $('dAbsListe').querySelectorAll('[data-ab]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'absence-', id: b.dataset.ab }, 'mDAbs')) { listesCoach(); toast('Absence retirée.'); } });
   $('dPrepListe').querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { if (await planCoach({ action: 'prep-', id: b.dataset.cp }, 'mDPrep')) { listesCoach(); toast('Course retirée.'); } });
 }
 $('btnAAbs').onclick = () => { if (!D.athlete.plan) return; D.absEdit = null; $('dAbsT').textContent = 'Ajouter une absence'; $('dAbsOk').textContent = 'Enregistrer'; msg('mDAbs', ''); listesCoach(); $('dPlus').close(); $('dAbs').showModal(); };
 $('btnAPrep').onclick = () => { if (!D.athlete.plan) return; msg('mDPrep', ''); listesCoach(); $('dPrep').showModal(); };
-$('dAbsOk').onclick = async () => { const b = { from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }; if (await planCoach(D.absEdit ? Object.assign({ action: 'absence~', id: D.absEdit }, b) : Object.assign({ action: 'absence' }, b), 'mDAbs')) { $('dAbs').close(); toast(D.absEdit ? 'Absence modifiée, plan adapté.' : 'Absence enregistrée, plan adapté.'); D.absEdit = null; } };
+$('dAbsOk').onclick = async () => { const b = { from: $('dAbDu').value, to: $('dAbAu').value || $('dAbDu').value, motif: $('dAbMotif').value }; if (b.motif === 'fatigue') b.repos = true; if (await planCoach(D.absEdit ? Object.assign({ action: 'absence~', id: D.absEdit }, b) : Object.assign({ action: 'absence' }, b), 'mDAbs')) { $('dAbs').close(); toast(D.absEdit ? 'Absence modifiée, plan adapté.' : 'Absence enregistrée, plan adapté.'); D.absEdit = null; } };
 $('dPrepOk').onclick = async () => { if (await planCoach({ action: 'prep', name: $('dCpNom').value, date: $('dCpDate').value, km: +$('dCpKm').value || null, dplus: +$('dCpDp').value || null }, 'mDPrep')) { $('dPrep').close(); toast('Course préparatoire ajoutée.'); } };
 
 // ---------- Modifier une séance : structure bloc par bloc ----------
@@ -5358,7 +5377,7 @@ function joursAnnules() {
 }
 $('btnARet').onclick = () => {
   if (!D.athlete.plan) return; $('dPlus').close(); msg('mDRet', '');
-  const L = joursAnnules(), lib = { malade: 'malade', vacances: 'vacances', blessure: 'blessure', perso: 'indisponible' };
+  const L = joursAnnules(), lib = { malade: 'malade', vacances: 'vacances', blessure: 'blessure', fatigue: 'repos fatigue', perso: 'indisponible' };
   $('dRetL').innerHTML = L.length ? L.map(j => `<div class="ligne-ret"><div><b>${esc(new Date(j.d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}</b><span class="muted"> · ${esc(lib[j.ses[0].absent] || j.ses[0].absent)}</span><br>${j.ses.map(x => esc(x.title)).join(' + ')}</div><button class="btn petit" type="button" data-ret="${j.d}">Rétablir</button></div>`).join('') : '<p class="muted">Aucune séance annulée dans son plan.</p>';
   $('dRetL').querySelectorAll('[data-ret]').forEach(b => b.onclick = async () => {
     b.disabled = true;

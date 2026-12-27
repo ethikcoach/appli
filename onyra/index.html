@@ -3199,6 +3199,7 @@ const PC = (() => {
     vacances: { a: 2, fa: 0.8, b: 5, fb: 0.9, txt: 'vacances' },
     malade: { a: 3, fa: 0.7, b: 4, fb: 0.85, txt: 'maladie' },
     blessure: { a: 7, fa: 0.7, b: 7, fb: 0.85, txt: 'blessure', doux: true },
+    fatigue: { a: 2, fa: 0.75, b: 3, fb: 0.9, txt: 'repos' },   // mise au repos par le coach
     perso: { a: 0, fa: 1, b: 0, fb: 1, txt: 'ton absence' },   // week-end en famille, déplacement : pas de reprise
   };
   const ABS_COURTE = 6;   // jours max (au-delà : pas de décalage des séances clés)
@@ -3268,7 +3269,7 @@ const PC = (() => {
       const finA = addDays(ab.to, R.a * long), finB = addDays(finA, R.b * long);
       for (const x of allSessions(plan)) {
         if (x.type === 'course' || feedbacks[x.id]) continue;
-        if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; } continue; }
+        if (x.date >= ab.from && x.date <= ab.to) { if (!x.absent) { x.absent = ab.motif; if (ab.coach) x.absentCoach = 1; } continue; }
         if (ab.leve || x.date <= ab.to || x.date > finB || x.repriseAdjusted === ab.id) continue;
         const phaseA = x.date <= finA, f = phaseA ? R.fa : R.fb;
         const avant = { titre: x.title.replace(/ \(.*\)$/, ''), min: x.durationMin, type: x.type };
@@ -3281,16 +3282,16 @@ const PC = (() => {
         } else continue;
         x.repriseAdjusted = ab.id; x.repriseDe = x.repriseDe || avant; x.reprise = ab.motif; x.repriseFin = finB; x.repriseFort = phaseA;
       }
-      if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB });
+      if (today >= ab.from && today <= finB && !ab.leve && R.a) alerts.push(Object.assign({ type: 'absence', motif: ab.motif, from: ab.from, to: ab.to, reprise: today > ab.to, finReprise: finB }, ab.coach ? { coach: 1 } : {}));
     }
   }
-  function declareAbsence(plan, { from, to, motif }, today) {
+  function declareAbsence(plan, { from, to, motif, coach }, today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '')) return 'Dates manquantes';
     if (to < from) return 'La date de fin est avant la date de début';
     if (to < addDays(today, -14)) return 'Cette absence est trop ancienne';
     if (from >= plan.race.date) return 'Cette absence est après la course';
     if (daysBetween(from, to) > 42) return 'Absence trop longue : écris à ton coach pour revoir ton plan';
-    plan.absences = (plan.absences || []).concat([{ id: 'ab' + Date.now().toString(36), from, to, motif: REPRISE[motif] ? motif : 'vacances' }]);
+    plan.absences = (plan.absences || []).concat([Object.assign({ id: 'ab' + Date.now().toString(36), from, to, motif: REPRISE[motif] ? motif : 'vacances' }, coach ? { coach: 1 } : {})]);
     return null;
   }
 
@@ -5335,7 +5336,8 @@ function renderPlan() {
     const ou = a.zone ? ` (${a.zone.toLowerCase()})` : '';
     if (a.type === 'fatigue_recente') b.push(['alerte', `Tes dernières séances ont été plus dures que prévu, même en tenant compte de leur intensité et des jours précédents.${a.changed ? ` La séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing tranquille.` : ''} Priorité au sommeil et à la récupération.`]);
     if (a.type === 'absence' && !a.reprise && a.motif === 'malade' && a.to === today() && ((S.plan.matin || {})[today()] || {}).malade) { /* déjà dit dans l'encadré « Tu es malade » */ }
-    else if (a.type === 'absence') b.push(['info', a.reprise ? `Reprise en douceur après ${{ malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure' }[a.motif] || 'ton absence'} : séances raccourcies et sans intensité jusqu’au ${fmt(a.finReprise, { day: 'numeric', month: 'long' })}.${a.motif === 'blessure' ? ' Si la douleur revient, arrête-toi et écris à Benoît.' : ''}` : `Absence notée (${{ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[a.motif]}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté. Reprise en douceur ensuite.`]);
+    else if (a.type === 'absence' && a.coach && !a.reprise) b.push(['info', `Ton coach t’a mis au repos (${REPOS_LIB[a.motif] || 'récupération'}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté, profites-en pour bien récupérer. Ton plan reprend en douceur ensuite. Si tu as une question, écris à Benoît dans Messages.`]);
+    else if (a.type === 'absence') b.push(['info', a.reprise ? `Reprise en douceur après ${{ malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure', fatigue: a.coach ? 'ta mise au repos' : 'ta fatigue' }[a.motif] || 'ton absence'} : séances raccourcies et sans intensité jusqu’au ${fmt(a.finReprise, { day: 'numeric', month: 'long' })}.${a.motif === 'blessure' ? ' Si la douleur revient, arrête-toi et écris à Benoît.' : ''}` : `Absence notée (${{ malade: 'malade', vacances: 'vacances', blessure: 'blessure' }[a.motif]}) jusqu’au ${fmt(a.to, { day: 'numeric', month: 'long' })} : tes séances sont mises de côté. Reprise en douceur ensuite.`]);
     if (a.type === 'charge_haute') b.push(['alerte', `Ta charge d’entraînement des 7 derniers jours est ${String(a.ratio).replace('.', ',')} fois ton habitude${a.forme ? ' et ta forme du matin est moyenne' : ''} : c’est là que les blessures arrivent. Ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''} et les footings sont raccourcis.`]);
     if (a.type === 'forme_tendance') b.push(['alerte', `Ta forme du matin est basse depuis plusieurs jours (${a.lignes && a.lignes.length ? a.lignes.join(', ') : String(a.moyenne).replace('.', ',') + '/5 en moyenne'}) : ton plan s’allège un peu cette semaine${a.changed ? ` (la séance intense du ${fmt(a.changed, { weekday: 'long', day: 'numeric' })} devient un footing)` : ''}. Dors bien et n’hésite pas à écrire à Benoît.`]);
     if (a.type === 'charge_vigilance') b.push(['info', `Ta charge d’entraînement monte vite (${String(a.ratio).replace('.', ',')} fois ton habitude) : reste attentif à tes sensations et note bien ta forme le matin.`]);
@@ -5397,7 +5399,7 @@ function renderPlan() {
     const garde = o => F === 'tout' || (F === 'afaire' ? ['afaire', 'avenir'].includes(o.e) || (o.e === 'passe' && false) : F === 'faites' ? ['fait', 'moins'].includes(o.e) : o.e === 'plus');
     const sous = (x, e) => {
       const r = realise(x), f = S.feedbacks[x.id];
-      if (x.absent && !f) { const pa = x.date < today(), cause = { malade: pa ? 'tu étais malade' : 'tu es malade', vacances: 'vacances', blessure: pa ? 'tu étais blessé(e)' : 'tu es blessé(e)', perso: 'tu n’étais pas disponible' }[x.absent] || 'absence'; return `<span class="cause">${x.absent === 'malade' ? '🤒' : x.absent === 'blessure' ? '🩹' : '⏸'} Annulée : ${esc(cause)}</span>`; }
+      if (x.absent && !f) { let pa = x.date < today(), cause = { malade: pa ? 'tu étais malade' : 'tu es malade', vacances: 'vacances', blessure: pa ? 'tu étais blessé(e)' : 'tu es blessé(e)', fatigue: 'repos', perso: 'tu n’étais pas disponible' }[x.absent] || 'absence'; if (x.absentCoach) cause = 'repos décidé par ton coach (' + (REPOS_LIB[x.absent] || 'récupération') + ')'; return `<span class="cause">${x.absentCoach ? '😴' : x.absent === 'malade' ? '🤒' : x.absent === 'blessure' ? '🩹' : '⏸'} Annulée : ${esc(cause)}</span>`; }
       const tgRep = estReprise(x) ? `<span class="tg rep">↘ Reprise après ${esc(ABS_TXT[motifRep(x)] || 'absence')}${avantRep(x).titre !== titreCourt(x) ? ' · au lieu de ' + esc(avantRep(x).titre) : ''}</span>` : '';
       if (e === 'plus') return `<span class="s">${esc(r ? r.txt : '')}${ressentiHTML(x, true) ? ' · ' + ressentiHTML(x, true) : ''}</span>`;
       if (r) return `<span class="s ${e === 'moins' ? 'ec' : 'ok'}">${x.durationMin && !x.renfo && !x.recup ? 'Prévu ' + hm(x.durationMin) + ' · fait ' : 'Fait '}${esc(r.txt)}</span>${ressentiHTML(x, true) ? `<span class="s">${ressentiHTML(x, true)}</span>` : ''}`;
@@ -5572,14 +5574,16 @@ function chronoCarteHTML(P, t) {
     ${barHTML}<p class="muted" style="font-size:13px">Calculé d’après ${esc(c.d)}.${c.trail ? ' En trail, le terrain, la météo et la gestion font varier le temps : c’est un repère, pas un objectif.' : ' Il se met à jour après chaque test VMA ou chrono récent renseigné.'}</p></div>`;
 }
 // ===== Séances touchées par une absence (malade, vacances, blessure) : lisible partout =====
-const ABS_TXT = { malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure', perso: 'ton absence' };
-const ABS_LIB = { malade: 'malade', vacances: 'en vacances', blessure: 'blessé(e)', perso: 'indisponible' };
+const ABS_TXT = { malade: 'ta maladie', vacances: 'tes vacances', blessure: 'ta blessure', fatigue: 'ton repos', perso: 'ton absence' };
+const ABS_LIB = { malade: 'malade', vacances: 'en vacances', blessure: 'blessé(e)', fatigue: 'au repos', perso: 'indisponible' };
+const REPOS_LIB = { fatigue: 'fatigue', blessure: 'douleur ou blessure', malade: 'maladie' };
 const titreCourt = s => String(s.title || '').replace(/ \((reprise après [^)]*|à la place du renfo : reprise)\)$/, '');
 const estAnnulee = s => !!(s && s.absent && !S.feedbacks[s.id]);
 const estReprise = s => !!(s && (s.reprise || / \((reprise après [^)]*|à la place du renfo : reprise)\)$/.test(s.title || '')) && !S.feedbacks[s.id]);
 const motifRep = s => s.reprise || ({ maladie: 'malade', vacances: 'vacances', blessure: 'blessure' })[(/reprise après (maladie|vacances|blessure)/.exec(s.title || '') || [])[1]] || 'perso';
 const avantRep = s => s.repriseDe || { titre: titreCourt(s), min: 0 };
 function adaptHTML(s) {
+  if (estAnnulee(s) && s.absentCoach) return `<div class="adapt-b mal"><span class="ic">😴</span><div><b>Séance mise de côté : ton coach t’a mis au repos (${esc(REPOS_LIB[s.absent] || 'récupération')})</b>Ne la rattrape pas : ton plan reprend en douceur ensuite. Une question ? Écris à Benoît dans Messages.</div></div>`;
   if (estAnnulee(s)) return `<div class="adapt-b mal"><span class="ic">${s.absent === 'malade' ? '🤒' : '⏸'}</span><div><b>${s.absent === 'malade' ? 'Séance annulée : tu es malade' : 'Séance mise de côté : tu es ' + esc(ABS_LIB[s.absent] || 'absent')}</b>${s.absent === 'malade' ? 'Repos complet ce jour-là : hydrate-toi, dors, mange simple. Ne la rattrape pas : ton plan prévoit une reprise en douceur.' : s.absent === 'blessure' ? 'Pas de course ce jour-là. Ton plan prévoit une reprise très progressive ensuite.' : 'Rien à rattraper : ton plan s’est réorganisé.'}</div></div>`;
   if (estReprise(s)) {
     const a = avantRep(s), change = a.titre !== titreCourt(s), fin = s.repriseFin ? fmt(PC.addDays(s.repriseFin, 1), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -7023,7 +7027,7 @@ function renderAujourdhui(P) {
     } else if (absent) {
       const nx = toutes.filter(x => x.date > t && !x.extra && !x.absent && !x.renfo && !x.recup).sort((a, b) => a.date < b.date ? -1 : 1)[0];
       h = s0.absent === 'malade' ? `<div class="ax-hero malade"><span class="ax-tag mal">🤒 Malade · séance annulée</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m" style="opacity:1">Repos complet aujourd’hui. Ne la rattrape pas.</div>${nx ? `<div class="ax-rep"><b>Ta reprise en douceur</b>${esc(quandTxt(nx.date)).replace(/^./, c => c.toUpperCase())} : ${esc(titreCourt(nx))}${nx.durationMin ? ' · ' + hm(nx.durationMin) : ''}${estReprise(nx) && avantRep(nx).titre !== titreCourt(nx) ? ` (au lieu de ${esc(avantRep(nx).titre)})` : ''}</div>` : ''}<div class="ax-go"><button type="button" class="ax-b2" data-voir="${nx ? nx.id : s0.id}">Voir ma reprise</button></div></div>`
-        : `<div class="ax-hero repos"><span class="ax-tag rp">Absent</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m">Séance mise de côté pendant ton absence. Ton plan s’est réorganisé.</div>${montreL ? `<div style="margin-top:14px">${montreL}</div>` : ''}</div>`;
+        : `<div class="ax-hero repos"><span class="ax-tag rp">${s0.absentCoach ? 'Au repos · décidé par ton coach' : 'Absent'}</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m">${s0.absentCoach ? `Séance mise de côté : ton coach t’a mis au repos (${esc(REPOS_LIB[s0.absent] || 'récupération')}). Repose-toi, ton plan reprend en douceur ensuite.` : 'Séance mise de côté pendant ton absence. Ton plan s’est réorganisé.'}</div>${montreL ? `<div style="margin-top:14px">${montreL}</div>` : ''}</div>`;
     } else {
       const bt = PC.butSeance(s0);
       h = `<div class="ax-hero">${montreL}<span class="ax-tag">${s0.renfo ? 'Renfo du jour' : s0.recup ? 'Récup du jour' : s0.type === 'course' ? 'Course' : 'Séance du jour'}</span><h2 data-voir="${s0.id}">${esc(titreCourt(s0))}</h2><div class="ax-m">${meta}</div>
