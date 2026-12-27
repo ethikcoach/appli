@@ -252,6 +252,8 @@
   .cc-fant { position: fixed; z-index: 9999; pointer-events: none; transform: rotate(-2deg) scale(1.05); box-shadow: 0 8px 22px rgba(0,0,0,.25); width: 130px; }
   .cal-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; } .cal-acts .btn { width: 100%; }
   .cc .ct { display: none; }
+  .cc .pz { display: flex; align-items: flex-end; gap: 1px; height: 18px; margin: 3px 0 2px; } .cc .pz i { display: block; min-width: 2px; border-radius: 2px 2px 0 0; }
+  .cc.annule .pz { opacity: .35; } .cc-fant .pz { height: 14px; }
   @media (max-width: 640px) { .cg { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 2px; } .cg .cj { min-height: 64px; padding: 2px; } .cc { padding: 5px 2px 5px 4px; font-size: 12px; border-left-width: 4px; text-align: center; } .cc b, .cc .m { display: none; } .cc .ct { display: block; font-weight: 800; font-size: 12.5px; } .cc.compl .ct { font-size: 10.5px; font-weight: 700; color: #6b7266; } .cc.fait::after { top: -2px; right: 1px; font-size: 10px; } .cg .sw { font-size: 9.5px; border-radius: 6px; } .cg .sw small { display: none; } }
   .adp { border-left: 5px solid #f28c18; } .adp h2 { margin: 0 0 2px; font-size: 18px; } .adp-s { font-size: 13px; margin: 0 0 6px; }
   .adp-l { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #edf0e6; font-size: 14.5px; line-height: 1.45; } .adp-l:first-of-type { border-top: 0; }
@@ -5081,6 +5083,19 @@ async function afficherAthlete(id) {
 }
 // ---------- Calendrier de l'athlète : glisser pour déplacer, toucher pour modifier ----------
 function lundiDe(d) { const x = new Date(d + 'T12:00:00'), k = (x.getDay() + 6) % 7; return addJ(d, -k); }
+// Profil de la séance en petites barres : une barre par bloc (répétitions dépliées), hauteur et couleur selon la zone
+function profilMini(x) {
+  if (x.renfo || x.recup || x.type === 'course') return '';
+  const B = (x.blocks || []).filter(b => b.min || b.rep), H = { 1: 28, 2: 42, 3: 60, 4: 80, 5: 100 }, bars = [];
+  B.forEach(b => {
+    if (b.rep && b.rep.n && b.rep.work) { const n = Math.min(b.rep.n, 20), w = (b.rep.work.sec || 60) / 60, r = b.rep.rec ? (b.rep.rec.sec || 0) / 60 : 0;
+      for (let k = 0; k < n; k++) { bars.push([w, b.rep.work.zone || b.zone || 3]); if (r && k < n - 1) bars.push([r, b.rep.rec.zone || 1]); } }
+    else bars.push([b.min || 1, b.zone || x.mainZone || 2]);
+  });
+  if (!bars.length) bars.push([1, x.mainZone || 2]);
+  const tot = bars.reduce((a, v) => a + v[0], 0) || 1;
+  return `<span class="pz" aria-hidden="true">${bars.map(([m, z]) => `<i style="flex:${(m / tot * 100).toFixed(2)} 0 0;height:${H[z] || 42}%;background:${Z[z] || '#9aa'}"></i>`).join('')}</span>`;
+}
 function dessinerCal() {
   const r = D.athlete, P = r && r.plan; if (!P) return;
   const F = r.feedbacks || {}, t = auj(), all = P.weeks.flatMap(w => w.sessions);
@@ -5096,7 +5111,7 @@ function dessinerCal() {
       h += `<div class="cj${d === t ? ' auj' : ''}${d < t ? ' passe' : ''}${hors ? ' hors' : ''}" data-cd="${d}"><span class="n">${dt.getDate()}${dt.getDate() === 1 || (k === 0 && j === 0) ? ' ' + MOIS[dt.getMonth()] : ''}</span>${L.map(x => {
         const f = F[x.id], ann = x.absent && !f, compl = x.renfo || x.recup, mob = d >= t && x.type !== 'course' && !x.horsPlan;
         const cl = ['cc', mob ? 'mobile' : '', f && f.done ? 'fait' : '', ann ? 'annule' : '', compl ? 'compl' : '', x.type === 'course' ? 'course' : '', !f && !ann && d < t && !compl && x.type !== 'course' ? 'manq' : ''].filter(Boolean).join(' ');
-        return `<div class="${cl}" data-cs="${esc(x.id)}" style="${compl || x.type === 'course' ? '' : 'border-left-color:' + (Z[x.mainZone] || '#9aa')}" title="${esc(x.title)}"><b>${esc(x.title.replace(/ \(.*\)$/, ''))}</b><span class="ct">${x.type === 'course' ? '🏁' : x.renfo ? '🏋️' : x.recup ? '🧘' : (x.durationMin || '') + '’'}</span><span class="m">${x.durationMin ? x.durationMin + ' min' : ''}${x.coachNote ? ' · ✏️' : ''}</span></div>`; }).join('')}</div>`;
+        return `<div class="${cl}" data-cs="${esc(x.id)}" style="${compl || x.type === 'course' ? '' : 'border-left-color:' + (Z[x.mainZone] || '#9aa')}" title="${esc(x.title)}"><b>${esc(x.title.replace(/ \(.*\)$/, ''))}</b>${profilMini(x)}<span class="ct">${x.type === 'course' ? '🏁' : x.renfo ? '🏋️' : x.recup ? '🧘' : (x.durationMin || '') + '’'}</span><span class="m">${x.durationMin ? x.durationMin + ' min' : ''}${x.coachNote ? ' · ✏️' : ''}</span></div>`; }).join('')}</div>`;
     }
   }
   $('aCal').innerHTML = h + '</div>';
