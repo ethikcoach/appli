@@ -7341,6 +7341,7 @@ function majIcones() {
 }
 function vuAuj(k, cle) { S.vusAuj = Object.assign({}, S.vusAuj || {}, { [k]: cle }, k === 'meteo' ? { meteoJ: today() } : {}); save(); majIcones(); }
 async function chargerMeteoJour(P, t) {
+  if (await actualiserPosition()) AUJ.meteo = null;
   const pos = await nommerPosition(meteoPos()); if (!pos) { AUJ.meteo = null; return majIcones(); }
   const s = P.weeks.flatMap(w => w.sessions).filter(x => x.date === t && !x.extra)[0] || null;
   const sOk = s && !s.renfo && !s.recup && !(s.absent && !S.feedbacks[s.id]) && t !== S.race.date ? s : null;
@@ -7531,6 +7532,20 @@ const lsJ = (k, v) => { try { if (v === undefined) return JSON.parse(localStorag
 const meteoPos = () => lsJ('pc_meteo_pos');
 // Nom du lieu de la prévision : ville choisie, ou commune trouvée à partir de la position du téléphone
 const lieuMeteo = p => (p = p || meteoPos()) ? (p.ville ? p.nom : p.nom && p.nom !== 'ta position' ? p.nom + ' (ta position)' : 'ta position') : '';
+// Position du téléphone : remise à jour en silence (au plus toutes les 2 h), seulement si l'autorisation est déjà donnée
+let posEnCours = null;
+async function actualiserPosition() {
+  const p = meteoPos(); if (!p || p.ville || !navigator.geolocation || (p.at && Date.now() - p.at < 2 * 3600e3)) return false;
+  if (posEnCours) return posEnCours;
+  return (posEnCours = (async () => {
+    try { if (navigator.permissions) { const st = await navigator.permissions.query({ name: 'geolocation' }); if (st.state !== 'granted') return false; } } catch (e) { /* pas d'API : on tente quand même */ }
+    const c = await new Promise(ok => navigator.geolocation.getCurrentPosition(x => ok(x.coords), () => ok(null), { timeout: 10000, maximumAge: 30 * 60e3 }));
+    const cur = meteoPos(); if (!c || !cur || cur.ville) return false;
+    const lat = +c.latitude.toFixed(2), lon = +c.longitude.toFixed(2), bouge = Math.abs(lat - cur.lat) > 0.02 || Math.abs(lon - cur.lon) > 0.03;   // ~2-3 km
+    lsJ('pc_meteo_pos', bouge ? { lat, lon, nom: 'ta position', at: Date.now() } : Object.assign({}, cur, { at: Date.now() }));
+    return bouge;
+  })().finally(() => { posEnCours = null; }));
+}
 async function nommerPosition(p) {
   if (!p || p.ville || (p.nom && p.nom !== 'ta position')) return p;
   try {
@@ -7606,7 +7621,7 @@ function demanderMeteoHTML() {
 }
 function activerPosition(apres) {
   if (!navigator.geolocation) { toast('Ta position n’est pas disponible : indique ta ville dans Profil › Conseils météo.'); return; }
-  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position' }); AUJ.meteo = null; const p0 = meteoPos(); nommerPosition(p0).then(v => { toast('Météo réglée sur ' + lieuMeteo(v)); if (apres) apres(); }); },
+  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position', at: Date.now() }); AUJ.meteo = null; const p0 = meteoPos(); nommerPosition(p0).then(v => { toast('Météo réglée sur ' + lieuMeteo(v)); if (apres) apres(); }); },
     () => { toast('Position refusée : indique plutôt ta ville dans Profil › Conseils météo.'); }, { timeout: 12000, maximumAge: 6 * 3600e3 });
 }
 $('mtPos').onclick = () => activerPosition(() => majResumesProfil());
