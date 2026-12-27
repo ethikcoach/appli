@@ -872,9 +872,18 @@
   .demarrer h2 button.dm-t { background: none; border: 0; font: inherit; color: inherit; padding: 0; cursor: pointer; text-align: left; flex: 1; display: flex; align-items: center; gap: 8px; }
   .demarrer .dm-n { font-size: 12.5px; font-weight: 700; background: var(--vert); color: #fff; border-radius: 999px; padding: 2px 8px; }
   /* v2 : imprévus en 3 raccourcis */
-  .imprevu { margin-top: 14px; }
-  .imprevu .imp-grille { grid-template-columns: repeat(3, 1fr); }
-  .imprevu .imp-b { flex-direction: column; text-align: center; gap: 6px; padding: 10px 6px; font-size: 12.5px; font-weight: 600; line-height: 1.2; justify-content: flex-start; }
+  .imprevu { margin: 10px 0 0; }
+  .imprevu .imp-grille { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .imprevu .imp-b { flex-direction: row; text-align: left; gap: 8px; padding: 7px 9px; font-size: 12.5px; font-weight: 700; line-height: 1.15; border-radius: 12px; min-height: 46px; }
+  .imprevu .imp-i { width: 28px; height: 28px; border-radius: 8px; } .imprevu .imp-i .sym { width: 16px; height: 16px; }
+  @media (max-width: 420px) { .imprevu .imp-b { flex-direction: column; text-align: center; gap: 4px; padding: 7px 4px; font-size: 11.5px; } }
+  .ax-suiv { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border-top: 1px solid rgba(125,133,144,.18); }
+  .ax-suiv .bz { width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
+  .ax-suiv .ico { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+  .ax-suiv .q { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ax-suiv small { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--gris); }
+  .ax-suiv b { font-size: 16px; color: var(--texte); } .ax-suiv .q > span { font-size: 13.5px; color: var(--gris); }
+  .ax-suiv .fl { font-size: 20px; color: var(--gris); }
   /* Mon plan et Messages : en-tête compact (le détail reste sur l'accueil) */
   .entete-course.compact { padding: 12px 16px; gap: 12px; flex-wrap: nowrap; }
   .entete-course.compact .hx-course, .entete-course.compact .hx-sem, .entete-course.compact svg.profil, .entete-course.compact .prog { display: none; }
@@ -1339,6 +1348,14 @@
     </div>
     <div id="vAccueil">
     <div id="pHello"></div>
+    <div class="imprevu">
+      <div class="imp-grille">
+        <button class="imp-b" type="button" id="btnAbsence"><span class="imp-i"><i data-s="thermo"></i></span><span>Je ne peux pas m’entraîner</span></button>
+        <button class="imp-b" type="button" id="btnPrepLien"><span class="imp-i"><i data-s="drapeau"></i></span><span>Course prépa&shy;ratoire</span></button>
+        <label class="imp-b" style="cursor:pointer"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip" style="display:none"><span class="imp-i"><i data-s="montre"></i></span><span>Ajouter une séance faite</span></label>
+      </div>
+      <div class="erreur" id="errImp"></div>
+    </div>
     <div id="pFil"></div>
     <div id="pBandeaux"></div>
     <div id="pCourse"></div>
@@ -1351,14 +1368,6 @@
     </div>
     <div id="pDemarrer"></div>
     <div id="pMots"></div>
-    <div class="imprevu">
-      <div class="imp-grille">
-        <button class="imp-b" type="button" id="btnAbsence"><span class="imp-i"><i data-s="thermo"></i></span><span>Je ne peux pas m’entraîner</span></button>
-        <button class="imp-b" type="button" id="btnPrepLien"><span class="imp-i"><i data-s="drapeau"></i></span><span>Course prépa&shy;ratoire</span></button>
-        <label class="imp-b" style="cursor:pointer"><input type="file" id="impFichier" accept=".fit,.gpx,.tcx,.zip,application/octet-stream,application/gpx+xml,application/zip" style="display:none"><span class="imp-i"><i data-s="montre"></i></span><span>Ajouter une séance faite</span></label>
-      </div>
-      <div class="erreur" id="errImp"></div>
-    </div>
     </div>
     <div id="vPlan" hidden>
     <div class="onglets" role="tablist"><button type="button" data-v="semaine" role="tab"><i data-s="agenda"></i><span>Semaine</span></button><button type="button" data-v="ensemble" role="tab"><i data-s="progres"></i><span>Ensemble</span></button><button type="button" data-v="stats" role="tab"><i data-s="stats"></i><span>Stats</span></button></div>
@@ -4587,7 +4596,7 @@ const store = COACH ? {
   set(v) { try { localStorage.setItem('pc_state', JSON.stringify(v)); } catch (e) {} },
 };
 let S = store.get();
-if (S && S.plan && !/#(seance|messages|aide|course|acheter)/.test(location.hash)) S.onglet = 'accueil';   // à chaque ouverture : Aujourd'hui
+if (S && S.plan && !/#(seance|messages|aide|course|acheter)/.test(location.hash)) { S.onglet = 'accueil'; S.view = 'semaine'; }   // à chaque ouverture : Aujourd'hui
 const save = () => store.set(S);
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const today = () => (S.mode === 'demo' && S.fakeToday) || localToday();
@@ -7388,7 +7397,9 @@ function renderAvenir(P) {
   const sous = x => [x.durationMin ? hm(x.durationMin) : '', x.mainZone ? PC.ZONES[x.mainZone].nom : ''].filter(Boolean).join(' · ');
   const carte = (x, lib) => `<button type="button" class="demain" data-id="${x.id}">${icone(x)}<span class="q"><small>${lib}</small><b>${esc(x.title)}</b><span>${esc(sous(x))}${dem.length > 1 && x === main ? ' + ' + dem.filter(y => y !== main).map(y => y.renfo ? 'renfo' : y.recup ? 'récup' : y.title).join(', ') : ''}</span></span><span class="fl">›</span></button>`;
   const x = main || pro, quand = main ? 'Demain' : pro ? fmt(pro.date, { weekday: 'long' }).replace(/^./, c => c.toUpperCase()) : '';
-  $('pAvenir').innerHTML = x ? `<button type="button" class="ax-dem" data-id="${x.id}"><span class="q">${esc(quand)} · <b>${esc(x.title)}</b>${x.durationMin ? ' · ' + hm(x.durationMin) : ''}${main && dem.length > 1 ? ' + ' + dem.filter(y => y !== main).map(y => y.renfo ? 'renfo' : y.recup ? 'récup' : y.title).join(', ') : ''}</span><span class="fl">›</span></button>`
+  const date = x ? fmt(x.date, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, c => c.toUpperCase()) : '';
+  const plus = main && dem.length > 1 ? ' + ' + dem.filter(y => y !== main).map(y => y.renfo ? 'renfo' : y.recup ? 'récup' : y.title).join(', ') : '';
+  $('pAvenir').innerHTML = x ? `<button type="button" class="ax-suiv" data-id="${x.id}"><i class="bz" style="background:var(--z${x.mainZone || 2})"></i>${icone(x)}<span class="q"><small>À suivre · ${esc(main ? 'demain, ' + date.replace(/^\S+ /, '') : date)}</small><b>${esc(titreCourt(x))}</b><span>${esc(sous(x))}${esc(plus)}</span></span><span class="fl">›</span></button>`
     : '';
   $('pAvenir').querySelectorAll('[data-id]').forEach(b => b.onclick = () => renderSession(b.dataset.id));
 }
@@ -8083,7 +8094,7 @@ async function rafraichir() {
 let cacheeA = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { cacheeA = Date.now(); return; }
-  if (cacheeA && Date.now() - cacheeA > 30 * 60000 && S.plan && $('player').hidden && !document.querySelector('dialog[open]') && !$('s-questionnaire')?.classList.contains('on')) { S.onglet = 'accueil'; save(); if ($('s-plan').classList.contains('on') || $('s-seance').classList.contains('on')) allerOnglet('accueil'); }
+  if (cacheeA && Date.now() - cacheeA > 30 * 60000 && S.plan && $('player').hidden && !document.querySelector('dialog[open]') && !$('s-questionnaire')?.classList.contains('on')) { S.onglet = 'accueil'; S.view = 'semaine'; save(); if ($('s-plan').classList.contains('on') || $('s-seance').classList.contains('on')) allerOnglet('accueil'); }
 });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || Date.now() - dernierRafraichi < 20000) return;
