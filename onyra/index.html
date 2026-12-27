@@ -1617,7 +1617,7 @@
       <p class="muted" style="margin-top:0">Sur ta séance du jour : chaleur, froid, pluie, vent et le meilleur créneau pour courir. Ta position reste sur ton téléphone : seule une position arrondie (à 1 km près) est envoyée au service météo Open-Meteo, sans ton nom.</p>
       <p id="mtEtat" style="font-weight:600"></p>
       <button class="btn" type="button" id="mtPos"><i data-s="lieu"></i> Utiliser ma position</button>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="mtVille" type="text" placeholder="ou ta ville, ex. Pont-Audemer" style="flex:1"><button class="btn second" id="mtVilleOk" type="button" style="margin:0;width:auto;padding:10px 16px">OK</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="mtVille" type="text" placeholder="ou ta ville, ex. Pont-Audemer" enterkeyhint="done" autocomplete="address-level2" style="flex:1"><button class="btn second" id="mtVilleOk" type="button" style="margin:0;width:auto;padding:10px 16px">OK</button></div>
       <div class="erreur" id="mtErr"></div>
       <button class="lien" type="button" id="mtOff" style="display:block;margin:10px auto 0">Désactiver les conseils météo</button>
     </div>
@@ -4508,7 +4508,15 @@ const PC = (() => {
     const tmin = Math.round(Math.min(...v('temperature_2m'))), tmax = Math.round(Math.max(...v('temperature_2m')));
     const ress = v('apparent_temperature'), rmax = Math.max(...ress), rmin = Math.min(...ress);
     const pluie = Math.max(0, ...v('precipitation_probability')), vent = Math.round(Math.max(0, ...v('wind_speed_10m'))), raf = Math.round(Math.max(0, ...v('wind_gusts_10m')));
-    const codes = v('weather_code'), code = codes.length ? codes.sort((a, b) => b - a)[Math.floor(codes.length / 3)] : 0;
+    // temps du jour = ce qui domine entre 8 h et 20 h (et pas le pire moment) : orage ou pluie seulement s'ils durent
+    const codes = idx.filter(i => { const h = +H.time[i].slice(11, 13); return h >= 8 && h <= 20; }).map(i => H.weather_code ? H.weather_code[i] : null).filter(x => x != null);
+    const cat = c => c === 0 ? 'soleil' : c <= 2 ? 'eclaircie' : c === 3 ? 'nuage' : c <= 48 ? 'brume' : c <= 57 ? 'averse' : c <= 67 ? 'pluie' : c <= 77 ? 'neige' : c <= 82 ? 'averse' : c <= 86 ? 'neige' : 'orage';
+    const N = {}; codes.forEach(c => { N[cat(c)] = (N[cat(c)] || 0) + 1; });
+    const REP = { soleil: 0, eclaircie: 2, nuage: 3, brume: 45, averse: 80, pluie: 63, neige: 73, orage: 95 };
+    const humide = (N.pluie || 0) + (N.averse || 0);
+    const k0 = !codes.length ? 'soleil' : (N.orage || 0) >= 2 ? 'orage' : (N.neige || 0) >= 3 ? 'neige' : humide >= 5 ? ((N.pluie || 0) >= (N.averse || 0) ? 'pluie' : 'averse') : humide >= 3 ? 'averse'
+      : ['soleil', 'eclaircie', 'nuage', 'brume'].sort((a, b) => (N[b] || 0) - (N[a] || 0))[0];
+    const code = REP[k0];
     // meilleur créneau de 2 h : peu de pluie, température la plus proche de 12 °C, vent faible
     let best = null;
     for (let k = 0; k + 1 < idx.length; k++) {
@@ -6340,7 +6348,7 @@ function majResumesProfil() {
   set('install', 'Sur ton écran d’accueil, comme une vraie appli');
   montreResume();
   set('agenda', 'iPhone, Google Agenda, Outlook : mis à jour tout seul');
-  const mp = meteoPos(); set('meteo', mp ? 'Activés · ' + mp.nom : 'Désactivés'); if ($('mtEtat')) $('mtEtat').textContent = mp ? '✓ Conseils activés pour ' + mp.nom : 'Conseils désactivés';
+  const mp = meteoPos(); set('meteo', mp ? 'Activés · ' + mp.nom : 'Désactivés'); if ($('mtEtat')) $('mtEtat').textContent = mp ? (mp.ville ? '✓ Météo de ' + mp.nom + ' (ville choisie, ta position n’est pas utilisée)' : '✓ Météo de ta position actuelle') : 'Conseils désactivés';
   set('parrain', 'Ton code : -20 % pour un ami, un bon pour toi');
   const nom = S.firstName || A.firstName || '';
   const w = S.plan.weeks, cw = typeof currentWeek === 'function' ? currentWeek(S.plan) : -1;
@@ -7506,10 +7514,13 @@ async function prevision(lat, lon) {
   return F;
 }
 async function geocoder(nom) {
-  const c = lsJ('pc_geo_' + nom); if (c) return c;
-  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=' + encodeURIComponent(nom)).then(x => x.json());
-  const g = r && r.results && r.results[0]; if (!g) return null;
-  const v = { lat: g.latitude, lon: g.longitude, nom: g.name }; lsJ('pc_geo_' + nom, v); return v;
+  const c = lsJ('pc_geo2_' + nom); if (c) return c;
+  const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=fr&name=' + encodeURIComponent(nom)).then(x => x.json());
+  const L = (r && r.results) || [];
+  // en priorité la France (puis Belgique, Suisse…), et la commune la plus peuplée à nom égal
+  const g = L.find(x => x.country_code === 'FR') || L.find(x => ['BE', 'CH', 'LU'].includes(x.country_code)) || L[0]; if (!g) return null;
+  const v = { lat: g.latitude, lon: g.longitude, nom: g.name + (g.admin2 && g.admin2 !== g.name ? ' (' + g.admin2 + ')' : g.country_code && g.country_code !== 'FR' ? ' (' + g.country + ')' : ''), ville: 1 };
+  lsJ('pc_geo2_' + nom, v); return v;
 }
 // Visuel de la météo du jour : petite scène SVG animée (soleil, nuages, pluie, neige, brume, orage, vent)
 function meteoScene(M) {
@@ -7556,15 +7567,16 @@ function demanderMeteoHTML() {
 }
 function activerPosition(apres) {
   if (!navigator.geolocation) { toast('Ta position n’est pas disponible : indique ta ville dans Profil › Conseils météo.'); return; }
-  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position' }); toast('Conseils météo activés'); if (apres) apres(); },
+  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position' }); AUJ.meteo = null; toast('Météo réglée sur ta position'); if (apres) apres(); },
     () => { toast('Position refusée : indique plutôt ta ville dans Profil › Conseils météo.'); }, { timeout: 12000, maximumAge: 6 * 3600e3 });
 }
 $('mtPos').onclick = () => activerPosition(() => majResumesProfil());
 $('mtVilleOk').onclick = async () => {
   const v = $('mtVille').value.trim(); $('mtErr').textContent = ''; if (!v) return;
-  try { const g = await geocoder(v); if (!g) { $('mtErr').textContent = 'Ville introuvable : vérifie l’orthographe.'; return; } lsJ('pc_meteo_pos', g); $('mtVille').value = ''; toast('Conseils météo activés pour ' + g.nom); majResumesProfil(); }
+  try { const g = await geocoder(v); if (!g) { $('mtErr').textContent = 'Ville introuvable : vérifie l’orthographe.'; return; } lsJ('pc_meteo_pos', g); $('mtVille').value = ''; $('mtVille').blur(); toast('Météo réglée sur ' + g.nom); AUJ.meteo = null; majResumesProfil(); }
   catch (e) { $('mtErr').textContent = 'Pas de réseau pour l’instant.'; }
 };
+$('mtVille').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mtVilleOk').click(); } });
 $('mtOff').onclick = () => { lsJ('pc_meteo_pos', null); lsJ('pc_meteo_non', 1); majResumesProfil(); toast('Conseils météo désactivés'); };
 
 // ===== Agenda : abonnement au plan (se met à jour tout seul) =====
