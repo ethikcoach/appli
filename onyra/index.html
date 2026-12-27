@@ -6348,7 +6348,7 @@ function majResumesProfil() {
   set('install', 'Sur ton écran d’accueil, comme une vraie appli');
   montreResume();
   set('agenda', 'iPhone, Google Agenda, Outlook : mis à jour tout seul');
-  const mp = meteoPos(); set('meteo', mp ? 'Activés · ' + mp.nom : 'Désactivés'); if ($('mtEtat')) $('mtEtat').textContent = mp ? (mp.ville ? '✓ Météo de ' + mp.nom + ' (ville choisie, ta position n’est pas utilisée)' : '✓ Météo de ta position actuelle') : 'Conseils désactivés';
+  const mp = meteoPos(); set('meteo', mp ? 'Activés · ' + lieuMeteo(mp) : 'Désactivés'); if ($('mtEtat')) $('mtEtat').textContent = mp ? (mp.ville ? '✓ Météo de ' + mp.nom + ' (ville choisie, ta position n’est pas utilisée)' : '✓ Météo de ta position actuelle' + (mp.nom && mp.nom !== 'ta position' ? ' : ' + mp.nom : '')) : 'Conseils désactivés';
   set('parrain', 'Ton code : -20 % pour un ami, un bon pour toi');
   const nom = S.firstName || A.firstName || '';
   const w = S.plan.weeks, cw = typeof currentWeek === 'function' ? currentWeek(S.plan) : -1;
@@ -7298,7 +7298,7 @@ function majIcones() {
   if (bm) {
     const M = AUJ.meteo && AUJ.meteo.M;
     bm.innerHTML = M ? `${M.ico}<small>${Math.round(M.tmax)}°</small>` : `${sym('eclaircie')}<small>météo</small>`;
-    bm.setAttribute('aria-label', M ? `Météo du jour : ${Math.round(M.tmax)}°` : 'Météo du jour');
+    bm.setAttribute('aria-label', M ? `Météo du jour à ${lieuMeteo(AUJ.meteo.pos)} : ${Math.round(M.tmax)}°` : 'Météo du jour');
     let et = null, tip = '';
     if (!meteoPos() && !lsJ('pc_meteo_non')) { et = { cle: 'activer', vert: true }; tip = 'Active la météo'; }
     else if (M) { const c = signe(t + '|' + M.code + '|' + Math.round(M.tmax / 2) + '|' + (M.pluie >= 50) + '|' + (M.vent >= 30) + '|' + M.conseils.length); AUJ.meteo.cle = c;
@@ -7318,7 +7318,7 @@ function majIcones() {
 }
 function vuAuj(k, cle) { S.vusAuj = Object.assign({}, S.vusAuj || {}, { [k]: cle }, k === 'meteo' ? { meteoJ: today() } : {}); save(); majIcones(); }
 async function chargerMeteoJour(P, t) {
-  const pos = meteoPos(); if (!pos) { AUJ.meteo = null; return majIcones(); }
+  const pos = await nommerPosition(meteoPos()); if (!pos) { AUJ.meteo = null; return majIcones(); }
   const s = P.weeks.flatMap(w => w.sessions).filter(x => x.date === t && !x.extra)[0] || null;
   const sOk = s && !s.renfo && !s.recup && !(s.absent && !S.feedbacks[s.id]) && t !== S.race.date ? s : null;
   try { const M = PC.meteoJour(await prevision(pos.lat, pos.lon), t, sOk); AUJ.meteo = M ? { M, s: sOk, pos } : null; } catch (e) { AUJ.meteo = null; }
@@ -7333,7 +7333,7 @@ function ouvrirMeteoJour() {
   }
   feuille(`<div id="dMeteoIn"><p class="muted">Chargement de la météo…</p></div>`);
   const A = AUJ.meteo;
-  remplirMeteo($('dMeteoIn'), today(), A ? A.s : null, 'Météo du jour · ' + meteoPos().nom).then(() => { if ($('dMeteoIn') && !$('dMeteoIn').innerHTML) $('dMeteoIn').innerHTML = '<p class="muted">Météo indisponible pour l’instant.</p>'; });
+  remplirMeteo($('dMeteoIn'), today(), A ? A.s : null, 'Météo du jour · ' + lieuMeteo()).then(() => { if ($('dMeteoIn') && !$('dMeteoIn').innerHTML) $('dMeteoIn').innerHTML = '<p class="muted">Météo indisponible pour l’instant.</p>'; });
   if (A && A.cle) vuAuj('meteo', A.cle);
 }
 function ouvrirConseilJour() {
@@ -7504,6 +7504,20 @@ function renderMots() {
 // ===== Météo (Open-Meteo, gratuit, sans clé ; la position reste sur le téléphone) =====
 const lsJ = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
 const meteoPos = () => lsJ('pc_meteo_pos');
+// Nom du lieu de la prévision : ville choisie, ou commune trouvée à partir de la position du téléphone
+const lieuMeteo = p => (p = p || meteoPos()) ? (p.ville ? p.nom : p.nom && p.nom !== 'ta position' ? p.nom + ' (ta position)' : 'ta position') : '';
+async function nommerPosition(p) {
+  if (!p || p.ville || (p.nom && p.nom !== 'ta position')) return p;
+  try {
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lon}&localityLanguage=fr`);
+    const g = await r.json(), c = g.city || g.locality;
+    if (!c) return p;
+    const adm = ((g.localityInfo || {}).administrative || []).find(a => a.adminLevel === 6);
+    const d = adm && adm.name && adm.name !== c ? adm.name : '';
+    const cur = meteoPos(); if (!cur || cur.ville || cur.lat !== p.lat || cur.lon !== p.lon) return cur;
+    const v = Object.assign({}, cur, { nom: c + (d ? ' (' + d + ')' : '') }); lsJ('pc_meteo_pos', v); return v;
+  } catch (e) { return p; }
+}
 const PREV_CACHE = {};
 async function prevision(lat, lon) {
   const cle = lat.toFixed(2) + ',' + lon.toFixed(2), c = PREV_CACHE[cle] || lsJ('pc_meteo_' + cle);
@@ -7545,7 +7559,7 @@ function meteoScene(M) {
 }
 function meteoHTML(M, titre) {
   if (!M) return '';
-  return `<div class="meteo">${meteoScene(M)}<div class="meteo-l"><span>${titre}<br><span class="muted">${M.pluie >= 20 ? 'pluie ' + M.pluie + ' %' : 'pas de pluie prévue'} · vent ${M.vent} km/h</span></span></div>
+  return `<div class="meteo">${meteoScene(M)}<div class="meteo-l"><span>${esc(titre)}<br><span class="muted">${M.pluie >= 20 ? 'pluie ' + M.pluie + ' %' : 'pas de pluie prévue'} · vent ${M.vent} km/h</span></span></div>
     ${M.conseils.map(c => `<div class="meteo-c"><span>${c[0]}</span><span>${esc(c[1])}</span></div>`).join('') || '<div class="meteo-c"><span>' + sym('ok') + '</span><span>Conditions agréables : profite !</span></div>'}</div>`;
 }
 async function remplirMeteo(el, date, s, titre, pos) {
@@ -7558,7 +7572,7 @@ async function remplirMeteo(el, date, s, titre, pos) {
         : `Chaleur (${M.chaleur.ressenti}° ressentis) : oublie l’allure, cale-toi sur ta FC et ton souffle. À effort égal, tu iras environ ${String(M.chaleur.pct).replace('.', ',')} % moins vite, c’est normal.`;
       M.conseils.unshift([sym('chaud'), txt]);
     }
-    el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : fmt(date, { weekday: 'long' })) + ' · ' + pos.nom)); }
+    el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : fmt(date, { weekday: 'long' })) + ' · ' + lieuMeteo(pos))); }
   catch (e) { el.innerHTML = ''; }
 }
 function demanderMeteoHTML() {
@@ -7567,7 +7581,7 @@ function demanderMeteoHTML() {
 }
 function activerPosition(apres) {
   if (!navigator.geolocation) { toast('Ta position n’est pas disponible : indique ta ville dans Profil › Conseils météo.'); return; }
-  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position' }); AUJ.meteo = null; toast('Météo réglée sur ta position'); if (apres) apres(); },
+  navigator.geolocation.getCurrentPosition(p => { lsJ('pc_meteo_pos', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nom: 'ta position' }); AUJ.meteo = null; const p0 = meteoPos(); nommerPosition(p0).then(v => { toast('Météo réglée sur ' + lieuMeteo(v)); if (apres) apres(); }); },
     () => { toast('Position refusée : indique plutôt ta ville dans Profil › Conseils météo.'); }, { timeout: 12000, maximumAge: 6 * 3600e3 });
 }
 $('mtPos').onclick = () => activerPosition(() => majResumesProfil());
