@@ -204,6 +204,9 @@
   .af-item { border-top: 1px solid #edf0e6; } .af-item:first-child { border-top: 0; } .af-item > .ligne-w { border-top: 0 !important; }
   .zr-w { padding: 0 0 12px 50px; } .zr-act0 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .zr-w .rep-zone { margin-top: 6px; }
   .repos-ch { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 13.5px; font-weight: 700; color: #a2392c; margin-left: 4px; }
+  .repos-b { border: 1.5px solid #c9b6e8; background: #f4effb; color: #5b3f8f; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; margin-left: 4px; }
+  .repos-j { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; } .repos-j button { border: 1.5px solid #d5dbc9; background: #fff; border-radius: 999px; padding: 7px 13px; font: inherit; font-weight: 800; cursor: pointer; } .repos-j button.on { background: #5b3f8f; border-color: #5b3f8f; color: #fff; }
+  #dRepos textarea { width: 100%; box-sizing: border-box; }
   .repos-ch select { border: 1.5px solid #e7b8ae; background: #fff; color: #a2392c; border-radius: 999px; padding: 5px 8px; font: inherit; font-weight: 800; font-size: 13px; }
   .repos-ch button { border: 1.5px solid #e7b8ae; background: #fff; color: #a2392c; border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
   .af-lot { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
@@ -800,6 +803,7 @@
       <button class="btn second" type="button" id="btnAMove" hidden>Déplacer une séance</button>
       <a class="btn wa" id="btnAWa" target="_blank" rel="noopener" hidden>WhatsApp</a>
       <button class="btn orange" type="button" id="btnAUnlock" hidden>Débloquer le plan complet</button>
+      <button class="btn second" type="button" id="btnARepos">😴 Mettre au repos</button>
       <button class="btn second" type="button" id="btnAPlus" aria-haspopup="dialog">⋯ Plus</button>
       <dialog id="dPlus" class="feuille" aria-label="Plus d’actions"><div class="plus-tete"><b>Plus d’actions</b><button type="button" class="plus-x" aria-label="Fermer">×</button></div><div class="plus-liste">
 <span class="plus-g">Son plan</span>
@@ -940,6 +944,15 @@
   <p class="muted" id="dTabInfo"></p>
   <div style="overflow:auto;max-height:60vh"><table class="codes" id="dTabT" style="font-family:Inter,sans-serif"></table></div>
   <div class="actions"><button class="btn" type="button" id="dTabRep">Lui répondre</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+</div></dialog>
+<dialog id="dRepos"><div class="in">
+  <h2>😴 Mettre au repos</h2>
+  <p class="muted" id="dReposQui"></p>
+  <label for="dReposM">Raison</label><select id="dReposM"><option value="fatigue">Fatigue</option><option value="blessure">Douleur, blessure</option><option value="malade">Maladie</option></select>
+  <label>Durée, à partir d’aujourd’hui</label><div class="repos-j" id="dReposJ"></div>
+  <label for="dReposT">Message pour le prévenir <span class="muted" style="font-weight:400">(tu peux le modifier)</span></label><textarea id="dReposT" data-ia rows="5"></textarea>
+  <div class="actions"><button class="btn" id="dReposOk" type="button">Mettre au repos et envoyer</button><button class="btn second" id="dReposSans" type="button">Sans message</button><button class="btn gris" type="button" data-fermer>Annuler</button></div>
+  <div class="msg" id="mDRepos"></div>
 </div></dialog>
 <dialog id="dAbs"><div class="in">
   <h2 id="dAbsT">Absence</h2>
@@ -3999,7 +4012,7 @@ function afficherAccueil() {
   su.messages.forEach(m => { const k = m.athlete_id + '|' + m.session_id; let f = fils.find(x => x.k === k); if (!f) { f = { k, m, textes: [] }; fils.push(f); } f.textes.unshift(txtFil(m.text)); });
   $('lMessages').innerHTML = fils.map((f, i) => { const m = f.m; return `<div class="msg-bloc"><a class="ligne" href="#athlete=${encodeURIComponent(m.athlete_id)}" data-depuis="accueil" data-fil="${esc(m.session_id)}"><span class="ico orange">${sym('message')}</span><span class="corps">
       <span class="titre">${esc(m.athlete)}</span> <span class="muted">· ${esc(m.race)} · ${ilya(m.at)}</span>${f.textes.map(t => `<span class="com">« ${esc(t)} »</span>`).join('')}</span><span class="fl">›</span></a>
-      <div class="msg-act0"><button class="btn petit" type="button" data-ouvrir-rep="${i}">Répondre</button><button class="vu txt" type="button" data-lu="${i}">✓ Traité sans répondre</button></div>
+      <div class="msg-act0"><button class="btn petit" type="button" data-ouvrir-rep="${i}">Répondre</button>${(ZR['m' + i] = { a: m.athlete_id, nom: m.athlete }, reposHTML('m' + i, themeDe(f.textes.join(' ')) === 'douleur' ? 'blessure' : 'fatigue'))}<button class="vu txt" type="button" data-lu="${i}">✓ Traité sans répondre</button></div>
       <div class="rep-zone" id="rz${i}" hidden><textarea id="rep${i}" data-ia data-prenom="${esc(prenomDe(m.athlete))}" data-ctx="${esc(f.textes.join(' / ').slice(0, 1500))}" placeholder="Ta réponse à ${esc(m.athlete)}… (tu peux dicter avec le micro du clavier)"></textarea>
       <details class="reps-d"><summary>Réponses toutes prêtes</summary><div class="reps" data-pour="rep${i}" data-prenom="${esc(prenomDe(m.athlete))}" data-theme="${themeDe(f.textes.join(' '))}"></div></details>
       <div class="msg-act"><button class="btn petit" type="button" data-envoi="${i}">Envoyer</button><button class="lien-rep" type="button" data-fermer-rep="${i}" style="float:none">Annuler</button></div></div></div>`; }).join('')
@@ -4126,25 +4139,38 @@ function brancherZR(root) {
     try { await call('/api/admin/fil', { athlete_id: o.a, session_id: o.s || 'race', text: t }); if (o.vu) await call('/api/admin/vu', o.vu); toast('Réponse envoyée à ' + o.nom + '.'); await chargerBase(); afficherAccueil(); }
     catch (e) { b.disabled = false; toast(e.message); }
   });
-  root.querySelectorAll('[data-repos]').forEach(z => z.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
-    const k = z.dataset.repos, o = ZR[k]; try { const m = await mettreRepos(o.a, o.nom, +b.dataset.rn, z.querySelector('[data-rm]').value); if (m) { await chargerBase(); afficherAccueil(); setTimeout(() => preparerMsg(k, m), 60); } } catch (e) { toast(e.message); } }));
+  root.querySelectorAll('[data-repos]').forEach(b => b.onclick = () => { const o = ZR[b.dataset.repos]; if (o) ouvrirRepos(o.a, o.nom, b.dataset.rdef, async () => { await chargerBase(); afficherAccueil(); }); });
   brancherReponses(root); brancherIA(root);
 }
 // Mise au repos décidée par le coach : motif au choix, puis le nombre de jours ; un message à envoyer est préparé
 const REPOS_M = { fatigue: 'Fatigue', blessure: 'Douleur, blessure', malade: 'Maladie' };
-const reposHTML = (k, def) => `<span class="repos-ch" data-repos="${k}">😴 Mettre au repos <select data-rm aria-label="Raison du repos">${Object.entries(REPOS_M).map(([v, l]) => `<option value="${v}"${v === (def || 'fatigue') ? ' selected' : ''}>${l}</option>`).join('')}</select>${[2, 3, 5, 7].map(n => `<button type="button" data-rn="${n}">${n} j</button>`).join('')}</span>`;
+const reposHTML = (k, def) => `<button type="button" class="repos-b" data-repos="${k}" data-rdef="${def || 'fatigue'}">😴 Mettre au repos</button>`;
+// Fenêtre « Mettre au repos » : raison, durée, message prêt (modifiable) ; envoi en une fois
+const RP = { n: 3 };
+function ouvrirRepos(aid, nom, def, apres) {
+  Object.assign(RP, { aid, nom, apres, n: 3, edite: false });
+  $('dReposQui').textContent = `${nom} : ses séances sont mises de côté pendant ces jours, puis son plan reprend en douceur. Dans son appli, c’est affiché comme un repos décidé par toi.`;
+  $('dReposM').value = REPOS_M[def] ? def : 'fatigue';
+  $('dReposJ').innerHTML = [1, 2, 3, 5, 7, 10].map(n => `<button type="button" data-rj="${n}">${n} j</button>`).join('');
+  const maj = () => { $('dReposJ').querySelectorAll('[data-rj]').forEach(b => b.classList.toggle('on', +b.dataset.rj === RP.n)); if (!RP.edite) $('dReposT').value = msgRepos(prenomDe(nom), RP.n, $('dReposM').value, addJ(auj(), RP.n - 1)); };
+  $('dReposJ').querySelectorAll('[data-rj]').forEach(b => b.onclick = () => { RP.n = +b.dataset.rj; maj(); });
+  $('dReposM').onchange = maj; $('dReposT').oninput = () => { RP.edite = true; };
+  RP.edite = false; maj(); msg('mDRepos', ''); $('dRepos').showModal(); brancherIA($('dRepos'));
+}
+async function validerRepos(avecMsg) {
+  const motif = $('dReposM').value, fin = addJ(auj(), RP.n - 1), txt = $('dReposT').value.trim();
+  if (avecMsg && !txt) return msg('mDRepos', 'Écris un message, ou touche « Sans message ».');
+  try {
+    await call('/api/admin/athlete/plan', { athlete_id: RP.aid, action: 'absence', from: auj(), to: fin, motif, repos: true });
+    if (avecMsg) await call('/api/admin/fil', { athlete_id: RP.aid, session_id: 'race', text: txt });
+    $('dRepos').close(); toast(`${RP.nom} est au repos ${RP.n} jour${RP.n > 1 ? 's' : ''}${avecMsg ? ', message envoyé' : ''}.`);
+    if (RP.apres) await RP.apres();
+  } catch (e) { msg('mDRepos', e.message); }
+}
+const btnAttente = (b, f) => async () => { if (b.disabled) return; b.disabled = true; try { await f(); } finally { b.disabled = false; } };
+$('dReposOk').onclick = btnAttente($('dReposOk'), () => validerRepos(true));
+$('dReposSans').onclick = btnAttente($('dReposSans'), () => validerRepos(false));
 const msgRepos = (prenom, n, motif, fin) => `Salut ${prenom}, je te mets au repos ${n} jours ${{ fatigue: 'pour que tu récupères bien de ta fatigue', blessure: 'pour laisser ta douleur se calmer', malade: 'le temps de te soigner' }[motif] || 'pour récupérer'}. Tes séances sont mises de côté jusqu’au ${fmt(fin)}, puis ton plan reprend en douceur. Dis-moi comment tu te sens d’ici là.`;
-async function mettreRepos(aid, nom, n, motif) {
-  motif = REPOS_M[motif] ? motif : 'fatigue';
-  if (!confirm(`Mettre ${nom} au repos ${n} jours (${REPOS_M[motif].toLowerCase()}), à partir d’aujourd’hui ?\n\nSes séances de ces ${n} jours sont mises de côté, puis son plan reprend progressivement. Dans son appli, c’est affiché comme un repos décidé par toi. Un message pour le prévenir est préparé ensuite : tu le relis avant de l’envoyer.`)) return false;
-  const fin = addJ(auj(), n - 1);
-  await call('/api/admin/athlete/plan', { athlete_id: aid, action: 'absence', from: auj(), to: fin, motif, repos: true });
-  toast(`${nom} est au repos ${n} jours.`); return msgRepos(prenomDe(nom), n, motif, fin);
-}
-function preparerMsg(k, txt) {   // ouvre la zone de réponse et y met le message proposé
-  const o = document.querySelector(`[data-zr-ouvrir="${k}"]`); if (o) o.click();
-  const ta = $('zr_' + k); if (ta && !ta.value.trim()) { ta.value = txt; ta.focus(); }
-}
 const msgRelance = prenom => `Coucou ${prenom}, tout va bien ? Je ne vois pas tes séances notées depuis quelques jours. Note-les dans l’appli, même rapidement : ça me permet d’adapter ton plan. Et si quelque chose coince, dis-le-moi.`;
 async function ouvrirAppliAthlete(id) {
   const w = window.open('about:blank', '_blank');   // ouverte tout de suite, sinon Safari la bloque
@@ -4185,7 +4211,7 @@ function suiteAfficher() {
     <details class="reps-d"><summary>Réponses toutes prêtes</summary><div class="reps" data-pour="zr_su" data-prenom="${esc(prenomDe(x.nom))}" data-theme="${esc(x.theme || '')}"></div></details>
     <div class="su-act"><button class="btn" type="button" id="suEnv">Envoyer et suivant</button><button class="btn second" type="button" id="suOk">✓ Traité, suivant</button>
       ${x.k === 'silence' ? '<button class="btn second" type="button" id="suRel">Relancer et suivant</button>' : ''}${x.k === 'analyse' ? '<button class="btn second" type="button" id="suAn">Voir l’analyse</button>' : ''}</div>
-    ${x.k === 'douleur' || x.k === 'forme' || x.k === 'charge' ? `<div class="su-act">${reposHTML('su', x.k === 'douleur' ? 'blessure' : 'fatigue')}</div>` : ''}
+    ${x.k === 'douleur' || x.k === 'forme' || x.k === 'charge' || x.k === 'message' ? `<div class="su-act">${reposHTML('su', x.k === 'douleur' || x.theme === 'douleur' ? 'blessure' : 'fatigue')}</div>` : ''}
     <div class="su-plus"><a href="#athlete=${encodeURIComponent(x.a)}" id="suFiche">Ouvrir sa fiche ›</a><button type="button" id="suAppli">✏️ Ouvrir son appli</button></div>`;
   const marquer = async () => { if (x.lu) await call('/api/admin/fil/lu', { athlete_id: x.a, session_id: x.s }); else if (x.vu) await call('/api/admin/vu', x.vu); };
   const garde = async (b, f) => { b.disabled = true; try { await f(); } catch (e) { b.disabled = false; toast(e.message); } };
@@ -4194,7 +4220,7 @@ function suiteAfficher() {
   $('suOk').onclick = () => garde($('suOk'), async () => { await marquer(); suiteSuivant(true); });
   if ($('suRel')) $('suRel').onclick = () => garde($('suRel'), async () => { await call('/api/admin/fil', { athlete_id: x.a, session_id: 'race', text: msgRelance(prenomDe(x.nom)) }); await marquer(); toast('Relance envoyée.'); suiteSuivant(true); });
   if ($('suAn')) $('suAn').onclick = () => ouvrirAnalyse(x.an.session_id, { aid: x.a, nom: x.nom, titre: x.an.titre, date: x.an.date, cle: x.an.cle, apres: async () => suiteSuivant(true) });
-  $('suG').querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => { try { const z = b.closest('[data-repos]'), m = await mettreRepos(x.a, x.nom, +b.dataset.rn, z && z.querySelector('[data-rm]').value); if (m) { suiteAfiche2(); setTimeout(() => preparerMsg('su', m), 60); } } catch (e) { toast(e.message); } });
+  $('suG').querySelectorAll('[data-repos]').forEach(b => b.onclick = () => ouvrirRepos(x.a, x.nom, b.dataset.rdef, async () => { await marquer(); suiteSuivant(true); }));
   $('suAppli').onclick = () => ouvrirAppliAthlete(x.a);
   $('suFiche').onclick = () => { D.depuis = 'accueil'; $('dSuite').close(); };
   brancherReponses($('suG')); brancherIA($('suG'));
@@ -5356,6 +5382,7 @@ $('dEditOk').onclick = async () => {
 function waNum(t) { let d = String(t || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '33' + d.slice(1); return /^\d{10,15}$/.test(d) ? d : ''; }
 const addJ = (s, n) => { const d = d0(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('btnARepos').onclick = () => { const a = D.athlete && D.athlete.athlete; if (a) ouvrirRepos(a.id, a.nom || 'Athlète', 'fatigue', () => afficherAthlete(a.id)); };
 $('btnAMot').onclick = () => {
   $('dMotNom').textContent = D.athlete.athlete.nom; $('dMotTxt').value = ''; msg('mDMot', '');
   const m = D.athlete.messages && D.athlete.messages.perso;
