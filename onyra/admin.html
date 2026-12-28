@@ -658,7 +658,7 @@
         <div><label for="rDNom">Nom de la distance <span class="muted">(facultatif)</span></label><input id="rDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div>
       </div>
       <p class="muted" id="rAide"></p>
-      <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
+      <label for="rFormat">Précisions <span class="muted">(facultatif, pour toi : le plan suit les cases « Particularités du parcours » ci-dessous, cochées automatiquement si tu en parles ici)</span></label><input id="rFormat" placeholder=""><p class="muted" id="rFormatAuto" style="margin:4px 0 0;font-size:13px" hidden></p>
       <label for="rLieu">Lieu du départ <span class="muted">(ville : sert à la météo du jour J)</span></label><input id="rLieu" maxlength="80" placeholder="ex. Pont-Audemer">
     </div>
     <div class="carte" id="nParc">
@@ -5000,6 +5000,24 @@ function adapterForm() {
   if (defAuto || !$('rKm').value) { $('rKm').value = f.def; defAuto = true; }
 }
 $('rType').onchange = adapterForm;
+// Précisions en texte libre : on coche les particularités dont elles parlent (le plan ne lit que les cases)
+const FMT_AUTO = new Set();
+$('rFormat').oninput = () => {
+  const t = $('rFormat').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), vu = [];
+  const sansBatons = /batons? (interdit|non autoris|pas autoris)|(pas de|sans|interdiction des?) batons?/.test(t);
+  const R = [[/techni|single|monotrace|rocail|racine|cailloux|pierr|eboul|sentier etroit/, 'npTech', 'parcours technique'], [sansBatons ? /(?!)/ : /baton/, 'npBatons', 'bâtons autorisés'],
+    [/nuit|nocturne|frontale/, 'npNuit', 'départ ou arrivée de nuit'], [/materiel|obligatoire|\bsac\b/, 'npMat', 'matériel obligatoire']];
+  for (const [re, id, lib] of R) {
+    const ok = re.test(t) && !$(id).closest('label').hidden;
+    if (ok && (!$(id).checked || FMT_AUTO.has(id))) { $(id).checked = true; FMT_AUTO.add(id); vu.push(lib); }
+    else if (!ok && FMT_AUTO.has(id)) { $(id).checked = false; FMT_AUTO.delete(id); }
+  }
+  let m = vu.length ? '✓ Coché d’après tes précisions : ' + vu.join(', ') + '. Vérifie dans « Particularités du parcours ».' : '';
+  if (/barriere|ecretage|horaire/.test(t) && !lireBar('n').length) m += (m ? ' ' : '') + 'Tu parles de barrières : indique-les ci-dessous (km et heure), sinon l’appli ne peut pas les calculer.';
+  $('rFormatAuto').hidden = !m; $('rFormatAuto').textContent = m;
+};
+['npTech', 'npBatons', 'npNuit', 'npMat'].forEach(id => $(id).addEventListener('change', () => FMT_AUTO.delete(id)));
+
 $('rKm').oninput = () => { defAuto = false; };
 adapterForm();
 $('btnRace').onclick = async () => {
@@ -5013,7 +5031,7 @@ $('btnRace').onclick = async () => {
       barrieres: lireBar('n') };
     const aParc = parcours && (parcours.tech || parcours.batons || parcours.nuit || parcours.materiel || parcours.barrieres.length);
     if (aParc || $('rLieu').value.trim()) { try { await call('/api/admin/race/depart', { race_id: r.id, depart: $('rHeure').value, lieu: $('rLieu').value.trim(), dnom: $('rDNom').value.trim(), parcours: parcours || {} }); } catch (e) { toast('Course créée, mais le parcours n’a pas été enregistré : complète-le dans l’onglet Parcours.'); } }
-    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom', 'rLieu', 'npMatTxt'].forEach(i => { $(i).value = ''; }); ['npTech', 'npBatons', 'npNuit', 'npMat'].forEach(i => { $(i).checked = false; }); npBarVide(); msg('mRace', ''); defAuto = true; adapterForm();
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom', 'rLieu', 'npMatTxt'].forEach(i => { $(i).value = ''; }); ['npTech', 'npBatons', 'npNuit', 'npMat'].forEach(i => { $(i).checked = false; }); FMT_AUTO.clear(); $('rFormatAuto').hidden = true; npBarVide(); msg('mRace', ''); defAuto = true; adapterForm();
     toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
