@@ -1902,13 +1902,17 @@ const PC = (() => {
   // Barrières horaires : passage estimé au km de la barrière (temps proportionnel aux km-effort) comparé au temps disponible depuis le départ
   function barrieres(plan, ch) {
     const r = plan && plan.race, PA = parcoursDe(r), L = Array.isArray(PA.barrieres) ? PA.barrieres : [];
-    if (!L.length || !ch || !r.depart || !(+r.distance_km > 0)) return [];
-    const [H0, M0] = r.depart.split(':').map(Number);
-    return L.filter(b => +b.km > 0 && /^\d{1,2}:\d{2}$/.test(b.h || '')).map(b => {
-      const [H, M] = b.h.split(':').map(Number); let dispo = (H * 60 + M - H0 * 60 - M0) * 60; if (dispo <= 0) dispo += 86400;
-      const f = Math.min(1, +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
+    if (!L.length || !ch || !(+r.distance_km > 0)) return [];
+    const dep = /^\d{1,2}:\d{2}$/.test(r.depart || '') ? r.depart.split(':').map(Number) : null;
+    const keTot = +r.distance_km + (+r.dplus || 0) / 100;
+    return L.filter(b => +b.km > 0 && (/^\d{1,2}:\d{2}$/.test(b.t || '') || (dep && /^\d{1,2}:\d{2}$/.test(b.h || '')))).map(b => {
+      let dispo;
+      if (b.t) { const [h, m] = b.t.split(':').map(Number); dispo = (h * 60 + m) * 60; }
+      else { const [H, M] = b.h.split(':').map(Number); dispo = (H * 60 + M - dep[0] * 60 - dep[1]) * 60; if (dispo <= 0) dispo += 86400; }
+      // part du parcours faite à la barrière : en km-effort si on connaît le D+ jusque-là (une grosse montée avant la barrière compte), sinon en km
+      const f = Math.min(1, +b.dp > 0 && +r.dplus > 0 ? (+b.km + Math.min(+b.dp, +r.dplus) / 100) / keTot : +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
       const etat = lent <= dispo * 0.9 ? 'ok' : estime <= dispo * 0.95 ? 'juste' : 'risque';
-      return { km: +b.km, h: b.h, dispo, estime: Math.round(estime), etat };
+      return { km: +b.km, h: b.h || null, t: b.t || null, dp: +b.dp || null, dispo, estime: Math.round(estime), etat, lib: b.t ? `en ${b.t.replace(':', ' h ')} max` : `avant ${b.h.replace(':', ' h ')}` };
     });
   }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
@@ -4430,7 +4434,22 @@ const PC = (() => {
   }
 
   // Chrono estimé : sur route d'après la VMA (chrono récent ou test), en trail en km-effort (km + D+/100) ; une fourchette, et la projection si le plan est suivi
-  function chronoEstime(plan, feedbacks, today) {
+  // Sorties longues réelles (fichiers de montre, 8 dernières semaines) : vitesse en km-effort par heure, ramenée à la durée de la course
+  //   - sortie longue = au moins 75 min de mouvement, à pied, de type sortie longue (ou toute sortie de 1 h 30 et plus)
+  //   - durée : loi de Riegel (vitesse × (durée sortie / durée course)^0,06, 0,08 en trail long et ultra : fatigue, nuit, ravitos), intensité de course un peu plus haute qu'en sortie longue
+  function sortiesLongues(plan, activites, today, tCourse) {
+    const r = plan.race, INT = { trail_decouverte: 1.12, trail_court: 1.08, trail_long: 1.03, trail_ultra: 1.0 }[r.type] || 1.05;
+    const L = Object.values(activites || {}).filter(a => a && !a.velo && a.date && a.date <= today && daysBetween(a.date, today) <= 56 && a.duree >= 4500 && a.dist > 5000
+      && (a.type === 'sl' || a.duree >= 5400)).map(a => {
+        const ke = a.dist / 1000 + (a.dplus || 0) / 100, v = ke / (a.duree / 3600);
+        return { date: a.date, v: v * Math.pow(a.duree / tCourse, /long|ultra/.test(r.type) ? 0.08 : 0.06) * INT, h: a.duree / 3600, ke };
+      }).filter(x => x.v > 2 && x.v < 20).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6);
+    if (!L.length) return null;
+    // plus de poids aux plus récentes et aux plus longues (les plus proches du jour J)
+    let sw = 0, sv = 0; L.forEach((x, i) => { const w = Math.pow(0.85, i) * Math.min(2, x.h / 1.5); sw += w; sv += w * x.v; });
+    return { v: sv / sw, n: L.length, hMax: Math.max(...L.map(x => x.h)) };
+  }
+  function chronoEstime(plan, feedbacks, today, activites) {
     const r = plan && plan.race; if (!r || r.type === 'backyard') return null;
     const A = plan.answers || {}, vma = vmaDe(A.paceRef), fait = Object.values(feedbacks || {}).filter(f => f && f.done).length;
     const passees = allSessions(plan).filter(x => x.date < today && !x.extra && x.type !== 'course' && !x.absent).length;
@@ -4444,8 +4463,16 @@ const PC = (() => {
       d = A.paceRef.dist === 'cooper' || A.paceRef.dist === 'vma' ? `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h)` : `ton chrono récent (${{ '5k': '5 km', '10k': '10 km', semi: 'semi', marathon: 'marathon' }[A.paceRef.dist]} en ${hms(A.paceRef.sec)})`;
     } else if (/^trail/.test(r.type)) {
       const ke = (+r.distance_km || +r.km || 0) + (+r.dplus || 0) / 100; if (!(ke > 0)) return null;
-      if (vma) { const v = vma * (r.type === 'trail_long' ? 0.62 : 0.78); base = ke / v * 3600; bas = base * 0.9; haut = base * 1.12; d = `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h) et ${Math.round(ke)} km-effort (km + D+/100)`; }
+      if (vma) { const v = vma * ({ trail_decouverte: 0.78, trail_court: 0.72, trail_long: 0.62, trail_ultra: 0.52 }[r.type] || 0.72); base = ke / v * 3600; bas = base * 0.9; haut = base * 1.12; d = `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h) et ${Math.round(ke)} km-effort (km + D+/100)`; }
       else { const m = dureeTrail(r, A.level); if (!m) return null; base = m * 60; bas = base * 0.85; haut = base * 1.15; d = `ton niveau et ${Math.round(ke)} km-effort (km + D+/100) ; indique un chrono récent pour plus de précision`; }
+      // les sorties longues réelles affinent l'estimation, surtout en trail long et ultra où elles ressemblent au jour J
+      const SL = sortiesLongues(plan, activites, today, base);
+      if (SL) {
+        const wMax = { trail_long: 0.75, trail_ultra: 0.8 }[r.type] || 0.5, w = Math.min(wMax, 0.2 * SL.n + (SL.hMax >= 3 ? 0.15 : 0)), tSL = ke / SL.v * 3600;
+        const nb = base * (1 - w) + tSL * w; const ec = Math.abs(tSL - base) / base;
+        base = nb; bas = base * (vma ? 0.93 : 0.9); haut = base * (1.08 + Math.min(0.06, ec / 2));
+        d += ` · affiné avec tes ${SL.n} dernière${SL.n > 1 ? 's' : ''} sortie${SL.n > 1 ? 's' : ''} longue${SL.n > 1 ? 's' : ''} (${String(Math.round(SL.v * 10) / 10).replace('.', ',')} km-effort/h ramenés à la course)`;
+      }
     } else return null;
     return { base: Math.round(base), bas: Math.round(bas), haut: Math.round(haut), jourJ: Math.round(base * (1 - gain)), gain, suivi: Math.round(suivi * 100), d, trail: /^trail/.test(r.type) };
   }
@@ -5456,7 +5483,7 @@ function enteteInfos(P, t) {
   const fin = t > S.race.date, avant = t < P.weeks[0].monday;
   let pf = null; try { pf = !fin && !avant ? PC.picForme(P, S.feedbacks || {}, t) : null; } catch (e) {}
   const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
-  let CH = null; try { CH = !fin ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  let CH = null; try { CH = !fin ? PC.chronoEstime(P, S.feedbacks || {}, t, S.activites || {}) : null; } catch (e) {}
   const st = [km ? `<div>Distance<b>${String(Math.round(km * 10) / 10).replace('.', ',')} km</b></div>` : '', dp ? `<div>D+<b>${dp.toLocaleString('fr-FR')} m</b></div>` : '', obj ? `<div>Objectif<b>${esc(obj)}</b></div>` : '', CH ? `<button type="button" id="pChrono">Chrono estimé ›<b>≈ ${PC.hms(CH.jourJ)}</b></button>` : '',
     E ? `<button type="button" id="pForme" title="${esc(E.txt)}">Forme ›<b><i style="background:${E.c}"></i>${esc(E.nom.replace('En construction', 'En travail'))}</b></button>` : ''].filter(Boolean);
   $('pCourseInfo').innerHTML = st.join('');
@@ -5493,9 +5520,9 @@ function renderPlan() {
   enteteInfos(P, t);
   const b = [];
   if (P.healthFlag) b.push(['alerte', 'Ton questionnaire santé signale un point d’attention : ton plan ne contient que de l’endurance. Consulte un médecin avant toute séance intense ; ton coach peut ensuite débloquer le plan complet.']);
-  { let chB = null; try { chB = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  { let chB = null; try { chB = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t, S.activites || {}) : null; } catch (e) {}
     const br = chB ? PC.barrieres(P, chB).filter(x => x.etat !== 'ok') : [];
-    if (br.length) b.push(['alerte', `Barrière horaire ${br[0].etat === 'risque' ? 'à risque' : 'juste'} au km ${String(br[0].km).replace('.', ',')} (avant ${br[0].h.replace(':', ' h ')}) avec ton niveau actuel : regarde ton chrono estimé dans « Stats », et écris à Benoît si tu veux en parler.`]); }
+    if (br.length) b.push(['alerte', `Barrière horaire ${br[0].etat === 'risque' ? 'à risque' : 'juste'} au km ${String(br[0].km).replace('.', ',')} (${br[0].lib}) avec ton niveau actuel : regarde ton chrono estimé dans « Stats », et écris à Benoît si tu veux en parler.`]); }
   if (P.short) b.push(['alerte', `La course est dans moins de ${P.minWeeks} semaines : ce plan t’aide à arriver en forme, sans viser une grosse progression.`]);
   if (P.waitUntil && t < P.waitUntil) b.push(['info', `Entretien jusqu’au ${fmt(P.waitUntil)} : footings faciles et renfo. Ta prépa de ${P.weeks.filter(w => w.phase !== 'gen').length} semaines démarre ensuite (4 mois au plus). Pour une prépa plus longue et sur mesure, contacte Benoît.`]);
   const route = ROUTE.includes(S.race.type), al = allures();
@@ -5745,11 +5772,11 @@ async function envoyerPasAuTop(b) {
   } catch (e) { if ($('errPasTop')) $('errPasTop').textContent = 'Impossible d’adapter la séance pour l’instant. Vérifie ta connexion et réessaie.'; }
 }
 function chronoCarteHTML(P, t) {
-  let c = null; try { c = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  let c = null; try { c = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t, S.activites || {}) : null; } catch (e) {}
   if (!c) return '';
   const gain = c.base - c.jourJ;
   const BAR = PC.barrieres(P, c), ETB = { ok: ['vert', 'large'], juste: ['orange', 'juste'], risque: ['rouge', 'à risque'] };
-  const barHTML = BAR.length ? `<div class="bar-l"><b>Barrières horaires</b>${BAR.map(b => `<div class="bar-i"><span>Km ${String(b.km).replace('.', ',')} avant ${b.h.replace(':', ' h ')}</span><span>passage estimé ≈ ${PC.hms(b.estime)} sur ${PC.hms(b.dispo)} dispo · <span class="etat-v ${ETB[b.etat][0]}">${ETB[b.etat][1]}</span></span></div>`).join('')}${BAR.some(b => b.etat !== 'ok') ? '<p class="muted" style="font-size:13px;margin:6px 0 0">Ton allure actuelle te met juste par rapport à une barrière : suis bien ton plan, travaille la marche active en montée et parles-en à Benoît depuis l’onglet Messages.</p>' : ''}</div>` : '';
+  const barHTML = BAR.length ? `<div class="bar-l"><b>Barrières horaires</b>${BAR.map(b => `<div class="bar-i"><span>Km ${String(b.km).replace('.', ',')} ${b.lib}</span><span>passage estimé ≈ ${PC.hms(b.estime)} sur ${PC.hms(b.dispo)} dispo · <span class="etat-v ${ETB[b.etat][0]}">${ETB[b.etat][1]}</span></span></div>`).join('')}${BAR.some(b => b.etat !== 'ok') ? '<p class="muted" style="font-size:13px;margin:6px 0 0">Ton allure actuelle te met juste par rapport à une barrière : suis bien ton plan, travaille la marche active en montée et parles-en à Benoît depuis l’onglet Messages.</p>' : ''}</div>` : '';
   return `<div class="carte pliable chrono-c" id="cChrono" data-cle="chrono"><h2 style="margin-top:0">Ton chrono estimé <span class="res">≈ ${PC.hms(c.jourJ)}</span></h2>
     <div class="chr-v">≈ ${PC.hms(c.jourJ)}</div><div class="chr-f">fourchette ${PC.hms(c.bas)} – ${PC.hms(c.haut)} · aujourd’hui ≈ ${PC.hms(c.base)}</div>
     <p class="chr-j">${gain >= 30 ? `Si tu suis ton plan (${c.suivi} % des séances faites jusqu’ici), tu peux gagner environ ${gain >= 3600 ? PC.hms(gain) : Math.round(gain / 60) + ' min'} d’ici le jour J.` : c.suivi < 60 ? `Tu as fait ${c.suivi} % des séances prévues : en suivant mieux le plan, ce chrono peut descendre.` : 'Ce chrono suppose une course bien gérée, dans de bonnes conditions.'}</p>
@@ -7296,7 +7323,7 @@ function renderHello(P) {
   const J = PC.daysBetween(t, S.race.date);
   let pf = null; try { pf = PC.picForme(P, S.feedbacks, t); } catch (e) {}
   const E = pf && pf.nbRetours >= 3 && PC.ETATS_FORME[pf.etat];
-  let CH = null; try { CH = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t) : null; } catch (e) {}
+  let CH = null; try { CH = t <= S.race.date ? PC.chronoEstime(P, S.feedbacks || {}, t, S.activites || {}) : null; } catch (e) {}
   const k1 = `<button type="button" data-k="course"><small>Course</small><b>${J > 0 ? 'J-' + J : J === 0 ? 'Jour J' : 'Terminée'}</b><em>${esc(S.race.name)}</em></button>`;
   const k2 = `<button type="button" data-k="forme" class="k-forme" aria-label="Ma forme : ${E ? esc(E.nom) + '. ' + esc(E.txt) : 'disponible après 3 séances notées'}"><small>Forme</small>${jaugeForme(pf, E)}</button>`;
   const k3 = CH ? `<button type="button" data-k="chrono"><small>Chrono estimé</small><b>${PC.hms(CH.jourJ)}</b><em>${CH.gain ? 'si tu suis ton plan' : 'fourchette ' + PC.hms(CH.bas).replace(/\u00a0/g, ' ') }</em></button>`

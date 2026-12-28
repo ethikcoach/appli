@@ -204,6 +204,9 @@
   .af-item { border-top: 1px solid #edf0e6; } .af-item:first-child { border-top: 0; } .af-item > .ligne-w { border-top: 0 !important; }
   .zr-w { padding: 0 0 12px 50px; } .zr-act0 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .zr-w .rep-zone { margin-top: 6px; }
   .repos-ch { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 13.5px; font-weight: 700; color: #a2392c; margin-left: 4px; }
+  .bar-plus { margin-top: 8px; font-weight: 700; }
+  .bar-ent, .bar-l2 { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr 1.2fr; gap: 6px; margin-top: 6px; align-items: center; } .bar-ent { font-size: 12.5px; font-weight: 700; color: #6b7266; } .bar-ent i { font-weight: 400; font-style: normal; } .bar-l2 input, .bar-l2 select { margin: 0; min-width: 0; }
+  @media (max-width: 560px) { .bar-ent { display: none; } .bar-l2 { grid-template-columns: 1fr 1fr; } }
   .repos-b { border: 1.5px solid #c9b6e8; background: #f4effb; color: #5b3f8f; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; margin-left: 4px; }
   .repos-j { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; } .repos-j button { border: 1.5px solid #d5dbc9; background: #fff; border-radius: 999px; padding: 7px 13px; font: inherit; font-weight: 800; cursor: pointer; } .repos-j button.on { background: #5b3f8f; border-color: #5b3f8f; color: #fff; }
   #dRepos textarea { width: 100%; box-sizing: border-box; }
@@ -656,6 +659,18 @@
       </div>
       <p class="muted" id="rAide"></p>
       <label for="rFormat">Précisions <span class="muted">(facultatif)</span></label><input id="rFormat" placeholder="">
+      <label for="rLieu">Lieu du départ <span class="muted">(ville : sert à la météo du jour J)</span></label><input id="rLieu" maxlength="80" placeholder="ex. Pont-Audemer">
+    </div>
+    <div class="carte" id="nParc">
+      <h2>Particularités du parcours</h2>
+      <p class="muted" style="margin-top:0">Tout est facultatif et modifiable ensuite (onglet « Parcours » de la course). Chaque case change les plans des inscrits.</p>
+      <label class="coche" data-trail><input type="checkbox" id="npTech"> <b>Parcours technique</b> <span class="muted">· sorties longues sur sentiers techniques, équilibre et proprioception</span></label>
+      <label class="coche" data-trail><input type="checkbox" id="npBatons"> <b>Bâtons autorisés</b> <span class="muted">· rando-course et montées avec bâtons</span></label>
+      <label class="coche"><input type="checkbox" id="npNuit"> <b>Départ ou arrivée de nuit</b> <span class="muted">· une sortie de nuit à la frontale dans la prépa</span></label>
+      <label class="coche"><input type="checkbox" id="npMat"> <b>Matériel obligatoire</b> <span class="muted">· sorties longues avec le sac complet, liste à cocher la semaine de course</span></label>
+      <textarea id="npMatTxt" rows="2" maxlength="300" placeholder="Liste séparée par des virgules : couverture de survie, frontale, veste imperméable, réserve d’eau 1 L, sifflet…" style="margin-top:6px"></textarea>
+      <label style="margin-top:14px">Barrières horaires <span class="muted">(heure limite de passage, ou temps max depuis le départ)</span></label>
+      <div id="npBar"></div>
     </div>
     <div class="actions"><button class="btn" id="btnRace" type="button">Créer la course</button></div>
     <div class="msg" id="mRace"></div>
@@ -668,6 +683,7 @@
     <div class="tuiles" id="cTuiles"></div>
     <div class="onglets" id="cOnglets">
       <button type="button" data-o="inscrits" class="on">Inscrits</button>
+      <button type="button" data-o="parcours">Parcours</button>
       <button type="button" data-o="acces">Donner des accès</button>
       <button type="button" data-o="mot">Mot à tous</button>
       <button type="button" data-o="part">Partenaire</button>
@@ -745,23 +761,6 @@
         <div class="msg" id="mCr"></div>
         <div id="cRemListe"></div>
       </div>
-      <div class="carte" id="cDepCarte">
-        <h2>Nom, départ, lieu et parcours</h2>
-        <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
-        <div class="grille"><div><label for="cDNom">Nom de la distance <span class="muted">(vu par les coureurs)</span></label><input id="cDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
-        <div id="cParc">
-          <h3 style="margin:22px 0 4px">Particularités du parcours</h3>
-          <p class="muted" style="margin-top:0">Chaque case cochée change les plans des inscrits (les plans déjà en cours sont mis à jour pour les semaines à venir).</p>
-          <label class="coche"><input type="checkbox" id="pcTech"> <b>Parcours technique</b> <span class="muted">· sorties longues sur sentiers techniques, équilibre et proprioception</span></label>
-          <label class="coche"><input type="checkbox" id="pcBatons"> <b>Bâtons autorisés</b> <span class="muted">· rando-course et montées avec bâtons</span></label>
-          <label class="coche"><input type="checkbox" id="pcNuit"> <b>Départ ou arrivée de nuit</b> <span class="muted">· une sortie de nuit à la frontale dans la prépa</span></label>
-          <label class="coche"><input type="checkbox" id="pcMat"> <b>Matériel obligatoire</b> <span class="muted">· sorties longues avec le sac complet, liste à cocher la semaine de course</span></label>
-          <textarea id="pcMatTxt" rows="2" maxlength="300" placeholder="Liste séparée par des virgules : couverture de survie, frontale, veste imperméable, réserve d’eau 1 L, sifflet…" style="margin-top:6px"></textarea>
-          <label style="margin-top:14px">Barrières horaires <span class="muted">(km et heure limite de passage ; il faut l’heure de départ)</span></label>
-          <div id="pcBar" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
-        </div>
-        <div class="actions"><button class="btn" id="btnDep" type="button">Enregistrer</button></div>
-      </div>
       <div class="carte" id="cTpCarte">
         <h2>Trail Planner pour les inscrits</h2>
         <p class="muted">Le code est créé automatiquement avec la course, valable jusqu’à 7 jours après. Tous les inscrits le voient dans leur appli, avec un bouton qui ouvre directement le Trail Planner. S’il manque (Trail Planner injoignable), il est recréé dans la nuit. Tu peux aussi en coller un autre ici.</p>
@@ -776,6 +775,23 @@
       </div>
     </div>
 
+    <div class="carte" id="cDepCarte" data-p="parcours" hidden>
+        <h2>Nom, départ, lieu et parcours</h2>
+        <p class="muted" id="cDepTxt">L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.</p>
+        <div class="grille"><div><label for="cDNom">Nom de la distance <span class="muted">(vu par les coureurs)</span></label><input id="cDNom" maxlength="60" placeholder="ex. Trail Test 32 km 1000 D+"></div><div><label for="cDep">Heure de départ</label><input id="cDep" type="time"></div><div><label for="cLieu">Lieu (ville)</label><input id="cLieu" type="text" placeholder="ex. Pont-Audemer"></div></div>
+        <div id="cParc">
+          <h3 style="margin:22px 0 4px">Particularités du parcours</h3>
+          <p class="muted" style="margin-top:0">Chaque case cochée change les plans des inscrits (les plans déjà en cours sont mis à jour pour les semaines à venir).</p>
+          <label class="coche"><input type="checkbox" id="pcTech"> <b>Parcours technique</b> <span class="muted">· sorties longues sur sentiers techniques, équilibre et proprioception</span></label>
+          <label class="coche"><input type="checkbox" id="pcBatons"> <b>Bâtons autorisés</b> <span class="muted">· rando-course et montées avec bâtons</span></label>
+          <label class="coche"><input type="checkbox" id="pcNuit"> <b>Départ ou arrivée de nuit</b> <span class="muted">· une sortie de nuit à la frontale dans la prépa</span></label>
+          <label class="coche"><input type="checkbox" id="pcMat"> <b>Matériel obligatoire</b> <span class="muted">· sorties longues avec le sac complet, liste à cocher la semaine de course</span></label>
+          <textarea id="pcMatTxt" rows="2" maxlength="300" placeholder="Liste séparée par des virgules : couverture de survie, frontale, veste imperméable, réserve d’eau 1 L, sifflet…" style="margin-top:6px"></textarea>
+          <label style="margin-top:14px">Barrières horaires <span class="muted">(heure limite de passage, ou temps max depuis le départ)</span></label>
+          <div id="pcBar"></div>
+        </div>
+        <div class="actions"><button class="btn" id="btnDep" type="button">Enregistrer</button></div>
+      </div>
     <div class="carte" data-p="mot" hidden>
       <h2>Mot à tous les inscrits</h2>
       <p class="muted">Il s’affiche en haut du plan de chaque inscrit. Un nouveau mot remplace le précédent (et réapparaît chez ceux qui avaient fermé l’ancien).</p>
@@ -1129,13 +1145,17 @@ const PC = (() => {
   // Barrières horaires : passage estimé au km de la barrière (temps proportionnel aux km-effort) comparé au temps disponible depuis le départ
   function barrieres(plan, ch) {
     const r = plan && plan.race, PA = parcoursDe(r), L = Array.isArray(PA.barrieres) ? PA.barrieres : [];
-    if (!L.length || !ch || !r.depart || !(+r.distance_km > 0)) return [];
-    const [H0, M0] = r.depart.split(':').map(Number);
-    return L.filter(b => +b.km > 0 && /^\d{1,2}:\d{2}$/.test(b.h || '')).map(b => {
-      const [H, M] = b.h.split(':').map(Number); let dispo = (H * 60 + M - H0 * 60 - M0) * 60; if (dispo <= 0) dispo += 86400;
-      const f = Math.min(1, +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
+    if (!L.length || !ch || !(+r.distance_km > 0)) return [];
+    const dep = /^\d{1,2}:\d{2}$/.test(r.depart || '') ? r.depart.split(':').map(Number) : null;
+    const keTot = +r.distance_km + (+r.dplus || 0) / 100;
+    return L.filter(b => +b.km > 0 && (/^\d{1,2}:\d{2}$/.test(b.t || '') || (dep && /^\d{1,2}:\d{2}$/.test(b.h || '')))).map(b => {
+      let dispo;
+      if (b.t) { const [h, m] = b.t.split(':').map(Number); dispo = (h * 60 + m) * 60; }
+      else { const [H, M] = b.h.split(':').map(Number); dispo = (H * 60 + M - dep[0] * 60 - dep[1]) * 60; if (dispo <= 0) dispo += 86400; }
+      // part du parcours faite à la barrière : en km-effort si on connaît le D+ jusque-là (une grosse montée avant la barrière compte), sinon en km
+      const f = Math.min(1, +b.dp > 0 && +r.dplus > 0 ? (+b.km + Math.min(+b.dp, +r.dplus) / 100) / keTot : +b.km / +r.distance_km), estime = ch.jourJ * f, lent = ch.haut * f;
       const etat = lent <= dispo * 0.9 ? 'ok' : estime <= dispo * 0.95 ? 'juste' : 'risque';
-      return { km: +b.km, h: b.h, dispo, estime: Math.round(estime), etat };
+      return { km: +b.km, h: b.h || null, t: b.t || null, dp: +b.dp || null, dispo, estime: Math.round(estime), etat, lib: b.t ? `en ${b.t.replace(':', ' h ')} max` : `avant ${b.h.replace(':', ' h ')}` };
     });
   }
   const trailNiv = (type, level) => { const t = TRAIL_NIV[type]; if (!t) return null; return t[level] || t.intermediaire; };
@@ -3657,7 +3677,22 @@ const PC = (() => {
   }
 
   // Chrono estimé : sur route d'après la VMA (chrono récent ou test), en trail en km-effort (km + D+/100) ; une fourchette, et la projection si le plan est suivi
-  function chronoEstime(plan, feedbacks, today) {
+  // Sorties longues réelles (fichiers de montre, 8 dernières semaines) : vitesse en km-effort par heure, ramenée à la durée de la course
+  //   - sortie longue = au moins 75 min de mouvement, à pied, de type sortie longue (ou toute sortie de 1 h 30 et plus)
+  //   - durée : loi de Riegel (vitesse × (durée sortie / durée course)^0,06, 0,08 en trail long et ultra : fatigue, nuit, ravitos), intensité de course un peu plus haute qu'en sortie longue
+  function sortiesLongues(plan, activites, today, tCourse) {
+    const r = plan.race, INT = { trail_decouverte: 1.12, trail_court: 1.08, trail_long: 1.03, trail_ultra: 1.0 }[r.type] || 1.05;
+    const L = Object.values(activites || {}).filter(a => a && !a.velo && a.date && a.date <= today && daysBetween(a.date, today) <= 56 && a.duree >= 4500 && a.dist > 5000
+      && (a.type === 'sl' || a.duree >= 5400)).map(a => {
+        const ke = a.dist / 1000 + (a.dplus || 0) / 100, v = ke / (a.duree / 3600);
+        return { date: a.date, v: v * Math.pow(a.duree / tCourse, /long|ultra/.test(r.type) ? 0.08 : 0.06) * INT, h: a.duree / 3600, ke };
+      }).filter(x => x.v > 2 && x.v < 20).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6);
+    if (!L.length) return null;
+    // plus de poids aux plus récentes et aux plus longues (les plus proches du jour J)
+    let sw = 0, sv = 0; L.forEach((x, i) => { const w = Math.pow(0.85, i) * Math.min(2, x.h / 1.5); sw += w; sv += w * x.v; });
+    return { v: sv / sw, n: L.length, hMax: Math.max(...L.map(x => x.h)) };
+  }
+  function chronoEstime(plan, feedbacks, today, activites) {
     const r = plan && plan.race; if (!r || r.type === 'backyard') return null;
     const A = plan.answers || {}, vma = vmaDe(A.paceRef), fait = Object.values(feedbacks || {}).filter(f => f && f.done).length;
     const passees = allSessions(plan).filter(x => x.date < today && !x.extra && x.type !== 'course' && !x.absent).length;
@@ -3671,8 +3706,16 @@ const PC = (() => {
       d = A.paceRef.dist === 'cooper' || A.paceRef.dist === 'vma' ? `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h)` : `ton chrono récent (${{ '5k': '5 km', '10k': '10 km', semi: 'semi', marathon: 'marathon' }[A.paceRef.dist]} en ${hms(A.paceRef.sec)})`;
     } else if (/^trail/.test(r.type)) {
       const ke = (+r.distance_km || +r.km || 0) + (+r.dplus || 0) / 100; if (!(ke > 0)) return null;
-      if (vma) { const v = vma * (r.type === 'trail_long' ? 0.62 : 0.78); base = ke / v * 3600; bas = base * 0.9; haut = base * 1.12; d = `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h) et ${Math.round(ke)} km-effort (km + D+/100)`; }
+      if (vma) { const v = vma * ({ trail_decouverte: 0.78, trail_court: 0.72, trail_long: 0.62, trail_ultra: 0.52 }[r.type] || 0.72); base = ke / v * 3600; bas = base * 0.9; haut = base * 1.12; d = `ta VMA (${String(Math.round(vma * 10) / 10).replace('.', ',')} km/h) et ${Math.round(ke)} km-effort (km + D+/100)`; }
       else { const m = dureeTrail(r, A.level); if (!m) return null; base = m * 60; bas = base * 0.85; haut = base * 1.15; d = `ton niveau et ${Math.round(ke)} km-effort (km + D+/100) ; indique un chrono récent pour plus de précision`; }
+      // les sorties longues réelles affinent l'estimation, surtout en trail long et ultra où elles ressemblent au jour J
+      const SL = sortiesLongues(plan, activites, today, base);
+      if (SL) {
+        const wMax = { trail_long: 0.75, trail_ultra: 0.8 }[r.type] || 0.5, w = Math.min(wMax, 0.2 * SL.n + (SL.hMax >= 3 ? 0.15 : 0)), tSL = ke / SL.v * 3600;
+        const nb = base * (1 - w) + tSL * w; const ec = Math.abs(tSL - base) / base;
+        base = nb; bas = base * (vma ? 0.93 : 0.9); haut = base * (1.08 + Math.min(0.06, ec / 2));
+        d += ` · affiné avec tes ${SL.n} dernière${SL.n > 1 ? 's' : ''} sortie${SL.n > 1 ? 's' : ''} longue${SL.n > 1 ? 's' : ''} (${String(Math.round(SL.v * 10) / 10).replace('.', ',')} km-effort/h ramenés à la course)`;
+      }
     } else return null;
     return { base: Math.round(base), bas: Math.round(bas), haut: Math.round(haut), jourJ: Math.round(base * (1 - gain)), gain, suivi: Math.round(suivi * 100), d, trail: /^trail/.test(r.type) };
   }
@@ -4925,8 +4968,34 @@ const FORM = {
   backyard:    { km: 'Distance de la boucle (km)', dp: 'D+ de la boucle (m)', def: 6.6, aide: 'Une boucle toutes les heures : indique seulement la boucle. Chaque inscrit choisit son objectif de boucles dans son questionnaire.', ph: 'Départ toutes les heures pile, ravito au camp de base' },
 };
 let defAuto = true;
+// Barrières horaires : km, D+ cumulé jusque-là (facultatif), et soit l'heure limite, soit le temps max depuis le départ
+const BAR_MAX = 10, barNb = (type, B) => Math.min(BAR_MAX, Math.max(type === 'trail_ultra' ? 8 : 3, ((B || []).length || 0) + 1));
+function barLigne(pre, i, b) {
+  b = b || {}; const mode = b.t ? 't' : 'h';
+  return `<div class="bar-l2" data-${pre}b="${i}"><input type="number" step="0.1" min="0" inputmode="decimal" placeholder="km" data-k value="${b.km || ''}" aria-label="Barrière ${i + 1} : km">`
+    + `<input type="number" min="0" inputmode="numeric" placeholder="m D+" data-d value="${b.dp || ''}" aria-label="Barrière ${i + 1} : D+ cumulé">`
+    + `<select data-m aria-label="Barrière ${i + 1} : type de limite"><option value="h"${mode === 'h' ? ' selected' : ''}>Heure limite</option><option value="t"${mode === 't' ? ' selected' : ''}>Temps max</option></select>`
+    + `<input type="time" data-h value="${b.h || ''}" aria-label="Barrière ${i + 1} : heure limite"${mode === 't' ? ' hidden' : ''}><input type="text" inputmode="numeric" placeholder="ex. 6:30" data-t value="${b.t || ''}" aria-label="Barrière ${i + 1} : temps max depuis le départ"${mode === 'h' ? ' hidden' : ''}></div>`;
+}
+function barLignes(pre, B, type) {
+  B = B || []; const n = barNb(type, B);
+  return `<div class="bar-ent"><span>Km</span><span>D+ jusqu’ici <i>(facultatif)</i></span><span>Limite</span><span></span></div><div class="bar-rows">` + Array.from({ length: n }, (_, i) => barLigne(pre, i, B[i])).join('') + `</div><button type="button" class="lien bar-plus" data-bar-plus="${pre}"${n >= BAR_MAX ? ' hidden' : ''}>+ Ajouter une barrière</button>`;
+}
+function brancherBar(root) {
+  root.querySelectorAll('.bar-l2 [data-m]').forEach(sel => sel.onchange = () => { const l = sel.closest('.bar-l2'); l.querySelector('[data-h]').hidden = sel.value === 't'; l.querySelector('[data-t]').hidden = sel.value !== 't'; });
+  const bp = root.querySelector('[data-bar-plus]'); if (bp) bp.onclick = () => { const rows = root.querySelector('.bar-rows'), i = rows.children.length; if (i >= BAR_MAX) return; rows.insertAdjacentHTML('beforeend', barLigne(bp.dataset.barPlus, i)); brancherBar(root); bp.hidden = i + 1 >= BAR_MAX; rows.lastElementChild.querySelector('[data-k]').focus(); };
+}
+function lireBar(pre) {
+  return [...document.querySelectorAll(`[data-${pre}b]`)].map(l => { const m = l.querySelector('[data-m]').value, km = +l.querySelector('[data-k]').value, dp = +l.querySelector('[data-d]').value;
+    const v = m === 't' ? l.querySelector('[data-t]').value.trim().replace(/\s*h\s*/i, ':') : l.querySelector('[data-h]').value;
+    return Object.assign({ km }, dp > 0 ? { dp } : {}, m === 't' ? { t: /^\d{1,2}$/.test(v) ? v + ':00' : v } : { h: v }); }).filter(b => b.km > 0 && (b.h || b.t));
+}
+const npBarVide = () => { $('npBar').innerHTML = barLignes('n', [], $('rType').value); brancherBar($('npBar')); };
+npBarVide();
 function adapterForm() {
-  const f = FORM[$('rType').value];
+  const f = FORM[$('rType').value], ty = $('rType').value, trail = /^trail_/.test(ty) || ty === 'backyard';
+  { const cur = lireBar('n'); $('npBar').innerHTML = barLignes('n', cur, ty); brancherBar($('npBar')); }
+  $('nParc').hidden = ty === 'debut5k' || ty === 'hyrox'; document.querySelectorAll('#nParc [data-trail]').forEach(l => { l.hidden = !trail; });
   $('lKm').textContent = f.km; $('lDp').textContent = f.dp; $('rAide').textContent = f.aide; $('rFormat').placeholder = f.ph;
   if (defAuto || !$('rKm').value) { $('rKm').value = f.def; defAuto = true; }
 }
@@ -4935,10 +5004,16 @@ $('rKm').oninput = () => { defAuto = false; };
 adapterForm();
 $('btnRace').onclick = async () => {
   if (!$('rNom').value.trim() || !$('rDate').value) return msg('mRace', 'Indique au moins le nom et la date.', true);
+  if (lireBar('n').some(b => b.h) && !$('rHeure').value) return msg('mRace', 'Indique l’heure de départ : elle sert à calculer le temps dispo jusqu’aux barrières avec une heure limite.', true);
   try {
     const r = await call('/api/admin/races', { name: $('rNom').value.trim(), date: $('rDate').value, type: $('rType').value, distance_km: +$('rKm').value || null, dplus: +$('rDp').value || null, format: $('rFormat').value, organizer: $('rOrga').value, depart: $('rHeure').value, dnom: $('rDNom').value.trim(), evt: D.evtDe ? D.evtDe.evt : null });
     const ajout = !!D.evtDe; D.evtDe = null;
-    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom'].forEach(i => { $(i).value = ''; }); msg('mRace', ''); defAuto = true; adapterForm();
+    // lieu et particularités : enregistrés tout de suite sur la nouvelle course
+    const parcours = $('nParc').hidden ? null : { tech: $('npTech').checked, batons: $('npBatons').checked, nuit: $('npNuit').checked, materiel: $('npMat').checked, materielTxt: $('npMatTxt').value.trim(),
+      barrieres: lireBar('n') };
+    const aParc = parcours && (parcours.tech || parcours.batons || parcours.nuit || parcours.materiel || parcours.barrieres.length);
+    if (aParc || $('rLieu').value.trim()) { try { await call('/api/admin/race/depart', { race_id: r.id, depart: $('rHeure').value, lieu: $('rLieu').value.trim(), dnom: $('rDNom').value.trim(), parcours: parcours || {} }); } catch (e) { toast('Course créée, mais le parcours n’a pas été enregistré : complète-le dans l’onglet Parcours.'); } }
+    ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom', 'rLieu', 'npMatTxt'].forEach(i => { $(i).value = ''; }); ['npTech', 'npBatons', 'npNuit', 'npMat'].forEach(i => { $(i).checked = false; }); npBarVide(); msg('mRace', ''); defAuto = true; adapterForm();
     toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
@@ -4989,13 +5064,13 @@ async function afficherCourse(id) {
     $('btnCopier').hidden = !D.codesLibres.length;
     $('cCodes').innerHTML = cod.codes.length ? `<table class="codes"><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody>${cod.codes.map(c => `<tr><td>${esc(c.code)}</td><td style="font-family:Inter,sans-serif">${esc(c.first_name || c.email || '—')}</td><td style="font-family:Inter,sans-serif">${c.activated_at ? '<span class="ok">activé</span>' : '<span class="ko">libre</span>'}</td><td>${c.activated_at ? '' : `<button class="sup-x" type="button" data-sup-code="${esc(c.code)}" aria-label="Supprimer le code ${esc(c.code)}">✕</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="vide">Aucun code pour l’instant.</div>';
   } else { $('btnCopier').hidden = true; $('cCodes').innerHTML = '<div class="vide">Mets à jour le code du serveur pour voir la liste des codes ici.</div>'; }
-  $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDNom').value = r.dnom || ''; $('cDepCarte').hidden = false;
+  $('cDep').value = r.depart || ''; $('cLieu').value = r.lieu || ''; $('cDNom').value = r.dnom || '';
   { let pa = {}; try { pa = r.parcours ? JSON.parse(r.parcours) : {}; } catch (e) { pa = {}; }
     const trail = /^trail_/.test(r.type) || r.type === 'backyard'; $('cParc').hidden = r.type === 'debut5k' || r.type === 'hyrox';
     $('pcTech').checked = !!pa.tech; $('pcBatons').checked = !!pa.batons; $('pcNuit').checked = !!pa.nuit; $('pcMat').checked = !!pa.materiel; $('pcMatTxt').value = pa.materielTxt || '';
     $('pcTech').closest('label').hidden = $('pcBatons').closest('label').hidden = !trail;
     const B = pa.barrieres || [];
-    $('pcBar').innerHTML = [0, 1, 2].map(i => `<div style="display:flex;gap:6px"><input type="number" step="0.1" min="0" inputmode="decimal" placeholder="km" data-bkm="${i}" value="${B[i] ? B[i].km : ''}" style="width:45%"><input type="time" data-bh="${i}" value="${B[i] ? B[i].h : ''}" style="width:55%"></div>`).join(''); }
+    $('pcBar').innerHTML = barLignes('c', B, r.type); brancherBar($('pcBar')); }
   $('cDepTxt').textContent = r.type === 'backyard' ? 'L’heure sert à calculer les boucles de nuit de chaque inscrit (si tu la changes, leurs plans sont recalculés) et aux conseils de la semaine de course. Le lieu donne la météo prévue le jour J.' : 'L’heure sert aux conseils de la semaine de course (lever, petit-déjeuner) et apparaît dans l’agenda des inscrits. Le lieu donne la météo prévue le jour J.';
   $('cTp').value = r.tp_code || ''; msg('mTp', ''); $('cTpCarte').hidden = !/^trail_/.test(r.type);
   $('cMotActuel').innerHTML = r.mot ? `<div class="bandeau vert"><b>Mot actuel :</b> ${esc(r.mot)}<br><button class="sup-x" type="button" id="btnCMotSup">Retirer ce mot</button></div>` : '';
@@ -5070,8 +5145,8 @@ $('btnImport').onclick = async () => {
 };
 $('btnDep').onclick = async () => {
   const parcours = { tech: $('pcTech').checked, batons: $('pcBatons').checked, nuit: $('pcNuit').checked, materiel: $('pcMat').checked, materielTxt: $('pcMatTxt').value.trim(),
-    barrieres: [0, 1, 2].map(i => ({ km: +document.querySelector(`[data-bkm="${i}"]`).value, h: document.querySelector(`[data-bh="${i}"]`).value })).filter(b => b.km > 0 && b.h) };
-  if (parcours.barrieres.length && !$('cDep').value) return toast('Indique l’heure de départ : elle sert à calculer le temps dispo jusqu’aux barrières.');
+    barrieres: lireBar('c') };
+  if (parcours.barrieres.some(b => b.h) && !$('cDep').value) return toast('Indique l’heure de départ : elle sert à calculer le temps dispo jusqu’aux barrières.');
   try { const r = await call('/api/admin/race/depart', { race_id: D.course.id, depart: $('cDep').value, lieu: $('cLieu').value.trim(), dnom: $('cDNom').value.trim(), parcours }); toast(`Enregistré${r.plans ? ' : ' + r.plans + ' plan' + (r.plans > 1 ? 's' : '') + ' recalculé' + (r.plans > 1 ? 's' : '') : ''}.`); await chargerBase(); } catch (e) { toast(e.message); }
 };
 $('btnTp').onclick = async () => {
