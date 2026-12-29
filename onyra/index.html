@@ -651,6 +651,13 @@
   #cChrono:not(.ferme) > h2 .res { display: none; }
   .chrono-c .chr-f { color: var(--gris); font-size: 14px; }
   .chrono-c .chr-j { margin-top: 8px; font-size: 14.5px; }
+  .ph-info { background: var(--carte, #fff); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .ph-info summary { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; list-style: none; font-size: 14.5px; line-height: 1.35; }
+  .ph-info summary::-webkit-details-marker { display: none; }
+  .ph-info summary::after { content: '›'; margin-left: auto; font-size: 20px; line-height: 1; color: var(--gris, #8a8e86); transition: transform .2s; }
+  .ph-info[open] summary::after { transform: rotate(90deg); }
+  .ph-dot { flex: 0 0 10px; height: 10px; border-radius: 50%; margin-top: 5px; }
+  .ph-but { color: var(--texte); } .ph-info p { margin: 8px 0 2px 20px; font-size: 14px; line-height: 1.45; } .ph-all { color: #7a5fb5; }
   .pf-ctx { background: var(--vert-clair); color: var(--texte); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
   .consigne { background: #fff7e0; border-left: 4px solid var(--lime, #b5ca2c); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
   .benoit-seance { background: #e6f1d4; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; border-left: 4px solid var(--vert); }
@@ -1400,6 +1407,7 @@
     <div class="sem-bloc">
     <div class="semaines" id="pSemaines"></div>
     <div class="nav-sem" id="pSemNav"><button type="button" class="ns-f" id="nsPrec" aria-label="Semaine précédente">‹</button><div class="ns-c"><h2 id="pSemTitre"></h2><span id="pSemSous"></span></div><button type="button" class="ns-f" id="nsSuiv" aria-label="Semaine suivante">›</button></div>
+    <details class="ph-info" id="pPhase" hidden></details>
     <div class="ns-prog" id="pSemVol"></div>
     <div id="pNotes"></div>
     </div>
@@ -2633,6 +2641,47 @@ const PC = (() => {
       short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: R.maxWeeks, waitUntil, healthFlag, weeks, alerts: [],
       objectif: { id: div, label: 'HYROX ' + HYROX_DIV[div].label + ' · ' + (mat === 'maison' ? 'maison' : 'salle') }, nuit: null, niveauTrail: null, testType: 'test_vma', hyrox: { div, mat },
     };
+  }
+
+  // ---------- Explication des phases : à quoi sert la phase, ce qu'on y fait ----------
+  function phaseInfo(raceType, phase) {
+    const t = raceType || '', trail = /^trail_/.test(t), longT = t === 'trail_long' || t === 'trail_ultra';
+    if (t === 'debut5k') return {
+      gen: ['Prendre l’habitude de bouger', 'De la marche active et un peu de course très douce, pour que ton corps (tendons, articulations) s’habitue avant de vraiment démarrer.'],
+      base: ['Découvrir la course sans te faire mal', 'Course et marche en alternance, toujours à l’aise. Les temps de course s’allongent petit à petit, les temps de marche raccourcissent.'],
+      dev: ['Courir plus longtemps sans t’arrêter', 'Les blocs de course deviennent plus longs, et quelques jeux de rythme (un peu plus vite, jamais à fond) apparaissent.'],
+      spec: ['Enchaîner les 5 km en courant', 'Des sorties en course continue, de plus en plus longues : tu te rapproches de la distance et de la durée du jour J.'],
+      taper: ['Arriver frais et confiant', 'Peu de volume, une petite sortie pour garder les jambes, et du repos avant ton premier 5 km.'],
+    }[phase] || null;
+    if (t === 'hyrox') return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance, force et découverte des ateliers, sans pression. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le moteur et la force', 'Endurance, 1 km à allure HYROX, séances de vitesse, force (squats, fentes, tirage) et apprentissage du geste sur les 8 ateliers.'],
+      dev: ['Apprendre à courir sur jambes lourdes', 'Place aux courses compromises (1 km juste après un atelier) : c’est le cœur du HYROX. La vitesse progresse avec les 400 et 800 m.'],
+      spec: ['Répéter la course', 'Deux simulations, dans l’ordre de la course, et des courses compromises plus longues. Tu notes tes temps : ce sont tes repères pour le jour J.'],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, tu gardes un petit rappel d’allure et tu dors. La forme se construit maintenant en récupérant.'],
+    }[phase] || null;
+    if (t === 'backyard') return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille et régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond', 'Beaucoup d’endurance facile, des côtes pour les jambes, du renfo. Le volume monte doucement.'],
+      dev: ['Durer et enchaîner', 'Sorties longues avec des montées en Z3, week-ends chocs (deux sorties d’affilée) et premières boucles à ton allure backyard.'],
+      spec: ['Répéter le format', 'Simulations de plusieurs boucles d’une heure, de jour puis de nuit : rythme, ravito, pause, matériel. Tout se teste ici, pas le jour J.'],
+      taper: ['Arriver frais et reposé', 'Le volume baisse, une boucle de rappel, du sommeil. Tu gardes le rythme sans te fatiguer.'],
+    }[phase] || null;
+    if (trail) return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille et régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond et les jambes', 'Surtout de l’endurance (80 % du temps facile), des côtes pour renforcer, du renfo. Le volume monte doucement, semaine après semaine.'],
+      dev: ['Développer le moteur', 'Seuil vallonné, côtes plus longues, fractionné : tu montes plus vite et plus longtemps. La sortie longue s’allonge avec des montées en Z3.'],
+      spec: ['Se préparer au terrain du jour J', longT ? 'Sorties longues proches de la course (dénivelé, sac, ravito, matériel), week-ends chocs, marche active en montée. Tu testes tout ce que tu utiliseras le jour J.' : 'Séances au rythme et sur le terrain de la course : montées, descentes, relances. Tu testes ton ravito et ton matériel.'],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, tu gardes un peu d’intensité pour le tonus. La fatigue s’en va, la forme reste.'],
+    }[phase] || null;
+    const nom = { '10k': '10 km', semi: 'semi', marathon: 'marathon' }[t] || 'course';
+    return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille, un peu de fartlek, de la régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond', 'Surtout de l’endurance (80 % du temps facile), des côtes et du fartlek pour la force et la foulée, du renfo. Le volume monte doucement.'],
+      dev: ['Développer le moteur', 'Seuil et VMA : tu repousses ta vitesse et ton endurance à allure soutenue. C’est la phase la plus exigeante.'],
+      spec: [`Se caler sur l’allure ${nom}`, `Séances à ton allure ${nom}, pour que ce rythme devienne naturel. La sortie longue atteint son maximum.`],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, un rappel d’allure garde le tonus. La fatigue s’en va, la forme reste.'],
+    }[phase] || null;
   }
 
   function generatePlan({ race, answers, startDate }) {
@@ -4777,7 +4826,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { suiteAnalyse, propositionAllures, accepterRattrapage, refuserRattrapage, DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { phaseInfo, suiteAnalyse, propositionAllures, accepterRattrapage, refuserRattrapage, DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 
@@ -5186,7 +5235,7 @@ function feuilleRoute(P) {
     const cles = [...new Set(S.filter(s => s.key && s.type !== 'sl' && !/^test/.test(s.type) && !/test/i.test(s.title || '')).map(s => String(s.title).replace(/ \(.*\)$/, '')))].slice(0, 3);
     const sl = Math.max(0, ...S.filter(s => s.type === 'sl').map(s => s.durationMin || 0));
     const a = x.ws[0].index, b = x.ws[x.ws.length - 1].index;
-    return `<div class="fr-p"><span class="fr-c" style="background:${AP_PH_COUL[x.p] || '#6a9a1f'}"></span><div><b>${esc(x.lab)}</b> <span class="muted">· ${a === b ? 'semaine ' + a : 'semaines ' + a + ' à ' + b}</span><p>${esc(BUT[x.p] || '')}</p>${cles.length || sl ? `<p class="fr-k">${cles.map(esc).join(' · ')}${sl ? (cles.length ? ' · ' : '') + 'sortie longue jusqu’à ' + apDuree(sl) : ''}</p>` : ''}</div></div>`;
+    return `<div class="fr-p"><span class="fr-c" style="background:${AP_PH_COUL[x.p] || '#6a9a1f'}"></span><div><b>${esc(x.lab)}</b> <span class="muted">· ${a === b ? 'semaine ' + a : 'semaines ' + a + ' à ' + b}</span><p>${esc((PC.phaseInfo(P.race && P.race.type, x.p) || [])[1] || BUT[x.p] || '')}</p>${cles.length || sl ? `<p class="fr-k">${cles.map(esc).join(' · ')}${sl ? (cles.length ? ' · ' : '') + 'sortie longue jusqu’à ' + apDuree(sl) : ''}</p>` : ''}</div></div>`;
   }).join('');
   const tst = W.slice(0, 3).flatMap(w => w.sessions).find(s => /test/i.test(s.title || ''));
   const recs = W.filter(w => w.recovery).map(w => 'S' + w.index);
@@ -5599,6 +5648,11 @@ function renderPlan() {
   { const prepa = P.weeks.filter(w => w.phase !== 'gen'), k = prepa.indexOf(W) + 1;
     $('pSemTitre').innerHTML = `${W.phase === 'gen' ? 'Entretien · semaine ' + numSem(W).slice(1) : `Semaine ${k} sur ${prepa.length}`}${sel === cw ? '<span class="pill cette">cette semaine</span>' : ''}`;
     $('pSemSous').innerHTML = `${esc(fmt(W.monday, { day: 'numeric', month: 'short' }))} – ${esc(fmt(PC.addDays(W.monday, 6), { day: 'numeric', month: 'short' }))} · ${esc(W.phase === 'gen' ? 'Entretien' : W.phaseLabel)}${W.recovery ? '<span class="pill">allégée</span>' : ''}`;
+    { const I = PC.phaseInfo(S.race.type, W.phase), el = $('pPhase');
+      if (I) { const ws = P.weeks.filter(w => w.phase === W.phase), a = numSem(ws[0]), b = numSem(ws[ws.length - 1]);
+        el.innerHTML = `<summary><span class="ph-dot" style="background:${PH_COL[W.phase] || '#6a9a1f'}"></span><span><b>${esc(W.phase === 'gen' ? 'Entretien' : W.phaseLabel)}</b> <span class="muted">· ${a === b ? a : a + ' à ' + b}</span><br><span class="ph-but">${esc(I[0])}</span></span></summary>
+          <p>${esc(I[1])}</p>${W.recovery ? '<p class="ph-all"><b>Semaine allégée</b> : moins de volume et d’intensité pour que ton corps assimile le travail des semaines précédentes. C’est pendant la récupération que tu progresses.</p>' : ''}`;
+        el.hidden = false; } else el.hidden = true; }
     $('nsPrec').disabled = sel <= 0; $('nsSuiv').disabled = sel >= P.weeks.length - 1;
     $('nsPrec').onclick = () => { S.selWeek = Math.max(0, sel - 1); save(); renderPlan(); };
     $('nsSuiv').onclick = () => { S.selWeek = Math.min(P.weeks.length - 1, sel + 1); save(); renderPlan(); };
