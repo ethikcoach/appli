@@ -18221,7 +18221,7 @@
           var b = e.target.closest('[data-vi]'); if(!b){ if(e.target === w){ w.remove(); } return; }
           var a = b.getAttribute('data-vi');
           if(a === 'play'){ unlock(); var ix = IDX[COACH], T = ['Bonjour. Installe-toi confortablement, et respire profondément.', 'Prochain exercice', '30 secondes'].filter(function(t){ return ix && covers(ix, t); })[0] || (ix ? Object.keys(ix.k)[0] : ''); if(T) window.ecVoixSay(COACH, T); return; }
-          if(a === 'oui'){ mark('oui'); setCur(COACH); w.remove(); try{ showToast('C’est fait : je te guide pendant tes séances.', false); }catch(x){} return; }
+          if(a === 'oui'){ mark('oui'); setCur(COACH); w.remove(); try{ (window.ecToast || showToast)('C’est fait : je te guide pendant tes séances.', false); }catch(x){} return; }
           if(a === 'non'){ mark('non'); stopAll(); w.remove(); }
         });
       }
@@ -30688,7 +30688,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     return fetch(API + path, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)})
       .then(function(r){ return r.json(); });
   }
-  function toast(t){ try{ showToast(t, false); }catch(e){ try{ window.showToast && window.showToast(t, false); }catch(x){} } }
+  function toast(t){ try{ if(window.ecToast) return window.ecToast(t); }catch(e){} try{ showToast(t, false); }catch(e){} }
   function clean(t){ t = String(t || ''); try{ if(window.ecNoEmo) t = window.ecNoEmo(t); }catch(e){} return t.replace(/\s+/g, ' ').trim(); }
 
   // ---------- État (une fois par jour, ou au retour dans l'appli après une connexion) ----------
