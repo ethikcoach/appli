@@ -7656,7 +7656,7 @@ function sosTexte(pos, essai) {
   let t = (essai ? '[ESSAI, pas d’inquiétude] ' : '') + `🆘 ${nom ? nom + ' a' : 'J’ai'} besoin d’aide (alerte Onyra Coach, ${h}).`;
   if (pos) {
     const ll = (+pos.lat.toFixed(4)) + ',' + (+pos.lon.toFixed(4)), vieux = Date.now() - pos.at > 5 * 60e3;
-    t += `\n${vieux ? 'Dernière position connue à ' + new Date(pos.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Ma position'}${pos.acc ? ' (à ' + pos.acc + ' m près)' : ''} :\nGoogle Maps : maps.google.com/?q=${ll}\nPlans : maps.apple.com/?q=${ll}`;
+    t += `\n${vieux ? 'Dernière position connue à ' + new Date(pos.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Ma position'}${pos.acc ? ' (à ' + pos.acc + ' m près)' : ''} :\nGoogle Maps : maps.google.com/?q=${ll}\nPlans : maps.apple.com/?q=${ll}\nCarte et itinéraire : appli.ethikcoach.fr/onyra/sos?${ll}${nom ? '&n=' + encodeURIComponent(nom) : ''}&h=${h.replace(':', 'h')}${pos.acc ? '&a=' + pos.acc : ''}`;
   } else t += '\nPosition indisponible : appelle-moi.';
   if (v.msg) t += '\n' + v.msg;
   return t;
