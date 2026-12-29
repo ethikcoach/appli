@@ -30638,6 +30638,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   .fbs-btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; border:none; border-radius:var(--radius, 14px); background:#FC4C02; color:#fff; font-family:'Inter',sans-serif; font-weight:700; font-size:0.95rem; cursor:pointer;}
   .fbs-msg{margin:8px 0 0; font-size:0.85rem; color:rgba(255,255,255,0.85); min-height:0;}
   .fbs-msg:empty{display:none;}
+  .fbs-skip{background:none; border:none; padding:0; color:#fff; font:inherit; font-weight:700; text-decoration:underline; cursor:pointer;}
   .fbs-msg a{color:#fff; font-weight:700; text-decoration:underline;}
   .set-sheet .set-btn2.stv-orange{background:#FC4C02 !important; border-color:#FC4C02 !important; color:#fff !important;}
 </style>
@@ -30672,12 +30673,13 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   var waiting = 0;
   function refresh(force){
     var s = st();
-    if(!force && s.at && Date.now() - s.at < 6 * 3600000) return Promise.resolve(s);
+    if(!force && s.at && Date.now() - s.at < 6 * 3600000){ if(s.c) sendPending(); return Promise.resolve(s); }
     return post('/strava/etat', {sid:sid()}).then(function(d){
       if(!d || !d.ok) return st();
       var was = !!s.c;
       s = setSt({p:!!d.pret, o:!!d.ouvert, c:!!d.connecte, nom:d.nom || '', at:Date.now()});
-      if(s.c && !was){ toast('Strava est connecté'); sendPending(); }
+      if(s.c && !was) toast('Strava est connecté');
+      if(s.c) sendPending();
       paint(); return s;
     }).catch(function(){ return st(); });
   }
@@ -30743,7 +30745,10 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       m.innerHTML = state === 'wait' ? 'Envoi sur Strava…'
         : state === 'ok' ? 'Envoyée sur Strava · <a href="https://www.strava.com/activities/' + esc(aid) + '" target="_blank" rel="noopener">Voir sur Strava</a>'
         : state === 'err' ? 'Strava ne répond pas. Réessaie dans un instant.'
-        : state === 'off' ? 'Connecte Strava pour envoyer ta séance.' : '';
+        : state === 'off' ? 'Connecte Strava pour envoyer ta séance.'
+        : state === 'auto' ? 'Elle partira sur Strava quand tu l’enregistres · <button type="button" class="fbs-skip">Pas cette fois</button>'
+        : state === 'skip' ? 'Elle ne partira pas sur Strava cette fois.' : '';
+      if(state === 'auto') b.hidden = true;
       if(state === 'err' || state === 'off'){ b.hidden = false; }
     };
   }
@@ -30756,9 +30761,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     box.querySelector('.fbs-btn').addEventListener('click', function(){
       if(!curId) return;
       if(!st().c){ ls(KATT, String(curId)); box.querySelector('.fbs-msg').textContent = 'Autorise Ethik’Coach sur Strava, puis reviens ici : la séance partira toute seule.'; connect(); return; }
-      send(curId, fbUi());
+      var id = curId; send(id, fbUi()).then(function(ok){ if(ok && curId === id) curId = 0; });
     });
-    new MutationObserver(function(){ if(!fb.hidden) onFeedback(); }).observe(fb, {attributes:true, attributeFilter:['hidden']});
+    box.addEventListener('click', function(e){ if(e.target.closest('.fbs-skip')){ skip = true; fbUi()('skip'); box.querySelector('.fbs-btn').hidden = false; } });
+    close.addEventListener('click', onSave);
+    new MutationObserver(function(){ if(!fb.hidden) onFeedback(); else onSave(); }).observe(fb, {attributes:true, attributeFilter:['hidden']});
   }
   function onFeedback(){
     if(!box) return;
@@ -30767,9 +30774,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     var h = hist(), e = h.length ? h[h.length - 1] : null;
     if(!e || !e.done || Date.now() - e.at > 30000) return;
     curId = e.id; box.hidden = false; fbUi()('');
-    var s = st();
-    if(s.c && s.auto) send(e.id, fbUi());
+    if(autoOn()){ skip = false; fbUi()('auto'); }
   }
+  function autoOn(){ var s = st(); return !!s.c && s.auto !== false; }
+  // Envoi automatique : au moment où la séance est enregistrée (« Enregistrer et fermer »), ou si l'écran se ferme autrement
+  var skip = false;
+  function onSave(){ if(!curId || skip || !autoOn()) return; var id = curId; curId = 0; send(id, null).then(function(ok){ if(!ok) ls(KATT, String(id)); toast(ok ? 'Séance enregistrée et envoyée sur Strava' : 'Séance enregistrée. Strava n\u2019a pas répondu : elle repartira à la prochaine ouverture de l\u2019appli.'); }); }
 
   // ---------- Réglages ----------
   var sec = null;
@@ -30779,7 +30789,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     sec = document.createElement('div'); sec.className = 'stv-wrap'; sec.hidden = true;
     sec.innerHTML = '<div class="set-sec">Strava</div><div class="set-box">'
       + '<div class="set-row"><span class="set-l">Compte Strava<small class="stv-st"></small></span><button type="button" class="set-btn2 stv-go"></button></div>'
-      + '<label class="set-row stv-autorow"><span class="set-l">Envoyer mes séances automatiquement<small>À la fin de chaque séance, elle part sur ton fil Strava</small></span><input type="checkbox" class="stv-auto"></label>'
+      + '<label class="set-row stv-autorow"><span class="set-l">Envoyer mes séances automatiquement<small>Dès que tu enregistres une séance, elle part sur ton fil Strava</small></span><input type="checkbox" class="stv-auto"></label>'
       + '</div>';
     card.insertBefore(sec, appli || null);
     sec.querySelector('.stv-go').addEventListener('click', function(){ if(st().c) disconnect(); else connect(); });
@@ -30792,7 +30802,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     sec.querySelector('.stv-st').textContent = s.c ? ('Connecté' + (s.nom ? ' (' + s.nom + ')' : '')) : 'Pour envoyer tes séances sur Strava';
     var b = sec.querySelector('.stv-go'); b.textContent = s.c ? 'Déconnecter' : 'Connecter'; b.classList.toggle('stv-orange', !s.c);
     sec.querySelector('.stv-autorow').hidden = !s.c;
-    sec.querySelector('.stv-auto').checked = !!s.auto;
+    sec.querySelector('.stv-auto').checked = s.auto !== false;
   }
 
   function init(){ mountFb(); mountSet(); paint(); setTimeout(function(){ if(!guest()) refresh(false); }, 5000); }
