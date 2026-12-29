@@ -30000,6 +30000,16 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 </script>
 <style id="ec-vs-css">
   .vs-gh{display:inline-block; margin-top:6px; padding:6px 14px; border:none; border-radius:999px; background:#1F4030; color:#fff; font:inherit; font-weight:700; cursor:pointer;}
+  .vs-rubs{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:8px 0 10px;}
+  .vs-rub{position:relative; overflow:hidden; text-align:left; border:1.5px solid #D5DCD2; border-radius:12px; background:#fff; padding:8px 10px 10px; font:inherit; color:inherit; cursor:pointer;}
+  .vs-rub b{display:block; font-size:.88rem;} .vs-rub span{display:block; font-size:.76rem; font-weight:700; margin-top:2px;}
+  .vs-rub i{position:absolute; left:0; bottom:0; height:4px; background:#9BB8A3;}
+  .vs-rub.ok{border-color:#2E7D4F; background:#E6F2EA;} .vs-rub.ok span{color:#1F5134;} .vs-rub.ok i{background:#2E7D4F;}
+  .vs-rub.pub{border-color:#D9A441; background:#FBF1DE;} .vs-rub.pub span{color:#6A4B12;} .vs-rub.pub i{background:#D9A441;}
+  .vs-rub.go span{color:#2E5A41;} .vs-rub.no span{color:#7A817A;}
+  .vs-rub.ok span::before{content:''; display:inline-block; width:12px; height:7px; border-left:2.5px solid currentColor; border-bottom:2.5px solid currentColor; transform:rotate(-45deg) translateY(-2px); margin-right:6px;}
+  .vs-f button.r-ok{border-color:#2E7D4F; background:#E6F2EA; color:#1F5134;} .vs-f button.r-pub{border-color:#D9A441; background:#FBF1DE; color:#6A4B12;}
+  .vs-f button.on.r-ok, .vs-f button.on.r-pub{color:#fff; background:#1F4030; border-color:#1F4030;}
   .vs-pubinfo{margin:8px 0 4px; padding:9px 12px; border-radius:12px; font-size:.84rem; line-height:1.4;}
   .vs-pubinfo.ok{background:#E6F2EA; color:#1F5134;} .vs-pubinfo.todo{background:#FBF1DE; color:#6A4B12;} .vs-pubinfo:empty{display:none;}
   .vs-pause{margin-left:8px; padding:4px 12px; border:1.5px solid currentColor; border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:700; font-size:.85rem; cursor:pointer;}
@@ -30497,7 +30507,16 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     W.querySelector('.vs-prog i').style.width = (st.t ? st.f / st.t * 100 : 0) + '%';
     W.querySelector('.vs-prog small').textContent = 'Annonces courantes : ' + st.cf + ' / ' + st.c;
     pubInfo();
-    W.querySelectorAll('[data-vf]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-vf') === F); var k = b.getAttribute('data-vf'), n = PH.filter(function(x){ return k === 'tout' ? true : k === 'fait' ? !!CLIPS[x.k] : k === 'reste' ? !CLIPS[x.k] : k === 'd' ? (x.c === 'd' || x.c === 'y') : x.c === k; }).length; var s = b.querySelector('small'); if(s) s.textContent = n; b.hidden = !n && k === 'm'; });
+    W.querySelectorAll('[data-vf]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-vf') === F); var k = b.getAttribute('data-vf'), n = PH.filter(function(x){ return k === 'tout' ? true : k === 'fait' ? !!CLIPS[x.k] : k === 'reste' ? !CLIPS[x.k] : k === 'd' ? (x.c === 'd' || x.c === 'y') : x.c === k; }).length; var s = b.querySelector('small'); if(s) s.textContent = n; b.hidden = !n && k === 'm';
+      // Rubriques : avancement, et « en ligne » quand tout est fait et publié
+      b.classList.remove('r-ok', 'r-pub', 'r-go'); b.removeAttribute('title');
+      if(k !== 'tout' && k !== 'fait' && k !== 'reste' && n){
+        var R = rub(k); if(s) s.textContent = R.f + '/' + R.t;
+        if(R.f === R.t){ b.classList.add(R.p === R.t ? 'r-ok' : 'r-pub'); b.title = R.p === R.t ? 'Faite et publiée' : 'Faite, à publier'; }
+        else if(R.f) b.classList.add('r-go');
+      }
+    });
+    rubBoard();
     var card = W.querySelector('.vs-card');
     if(!p){ card.innerHTML = '<p class="vs-empty">' + (F === 'reste' || F === 'c' ? 'Tout est enregistré ici. Bravo !' : 'Aucune phrase.') + '</p>'; }
     else card.innerHTML = '<div class="vs-meta"><span>' + E(CAT[p.c] || '') + '</span><span>' + (I + 1) + ' / ' + L.length + '</span></div>'
@@ -30521,6 +30540,22 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     cancelAuto(); if(!autoRec || paused || !W) return;
     var st = W.querySelector('.vs-st'); if(st) st.innerHTML = 'À toi dans un instant… <button type="button" class="vs-pause" data-vs="pause">Pause</button>';
     autoT = setTimeout(function(){ autoT = 0; if(W && !busy && !paused) record(); }, 1100);
+  }
+  function pubAt(){ try{ var pb = JSON.parse(localStorage.getItem('ec_voix_pub') || 'null'); return pb && pb.at || 0; }catch(e){ return 0; } }
+  function rub(k){
+    var L = PH.filter(function(x){ return k === 'd' ? (x.c === 'd' || x.c === 'y') : x.c === k; }), at = pubAt();
+    var f = L.filter(function(x){ return CLIPS[x.k]; }), p = f.filter(function(x){ return at && (CLIPS[x.k].at || 0) <= at; });
+    return {t:L.length, f:f.length, p:p.length};
+  }
+  var RUBS = [['c', 'Annonces'], ['n', 'Exercices'], ['x', 'Guidage'], ['d', 'Consignes'], ['m', 'Nouvelles']];
+  function rubBoard(){
+    var el = W && W.querySelector('.vs-rubs'); if(!el) return;
+    el.innerHTML = RUBS.map(function(r){
+      var R = rub(r[0]); if(!R.t) return '';
+      var st = R.f === R.t ? (R.p === R.t ? ['ok', 'Faite · en ligne'] : ['pub', 'Faite · à publier']) : R.f ? ['go', R.f + ' / ' + R.t + (R.p ? ' · ' + R.p + ' en ligne' : '')] : ['no', 'À faire · ' + R.t];
+      var pc = Math.round(R.f / R.t * 100);
+      return '<button type="button" class="vs-rub ' + st[0] + '" data-vf="' + r[0] + '"><b>' + r[1] + '</b><span>' + st[1] + '</span><i style="width:' + pc + '%"></i></button>';
+    }).join('');
   }
   function pubInfo(){
     var el = W && W.querySelector('.vs-pubinfo'); if(!el) return;
@@ -30655,7 +30690,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if(W) return;
     W = document.createElement('div'); W.className = 'vs-wrap'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-label', 'Studio voix');
     W.innerHTML = '<div class="vs-box"><div class="vs-top"><h2>Ma voix</h2><button type="button" class="vs-x" data-vs="close" aria-label="Fermer">&times;</button></div>'
-      + '<div class="vs-prog"><b>…</b><div><i></i></div><small></small></div><p class="vs-pubinfo" aria-live="polite"></p>'
+      + '<div class="vs-prog"><b>…</b><div><i></i></div><small></small></div><p class="vs-pubinfo" aria-live="polite"></p><div class="vs-rubs"></div>'
       + '<p class="vs-help">Lis chaque phrase comme en séance, d’un ton naturel. L’enregistrement s’arrête tout seul après un court silence, puis tu réécoutes ta prise. Pièce calme, micro à 15-20 cm de ta bouche.</p>'
       + '<div class="vs-f">' + [['c', 'Annonces'], ['n', 'Exercices'], ['x', 'Guidage'], ['d', 'Consignes'], ['m', 'Nouvelles'], ['reste', 'À faire'], ['fait', 'Faites'], ['tout', 'Toutes']].map(function(f){ return '<button type="button" data-vf="' + f[0] + '">' + f[1] + ' <small></small></button>'; }).join('') + '</div>'
       + '<div class="vs-card"></div>'
