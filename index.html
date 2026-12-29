@@ -29979,6 +29979,8 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 </script>
 <style id="ec-vs-css">
   .vs-gh{display:inline-block; margin-top:6px; padding:6px 14px; border:none; border-radius:999px; background:#1F4030; color:#fff; font:inherit; font-weight:700; cursor:pointer;}
+  .vs-pubinfo{margin:8px 0 4px; padding:9px 12px; border-radius:12px; font-size:.84rem; line-height:1.4;}
+  .vs-pubinfo.ok{background:#E6F2EA; color:#1F5134;} .vs-pubinfo.todo{background:#FBF1DE; color:#6A4B12;} .vs-pubinfo:empty{display:none;}
   .vs-pause{margin-left:8px; padding:4px 12px; border:1.5px solid currentColor; border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:700; font-size:.85rem; cursor:pointer;}
   .vi-box{max-width:420px; width:calc(100vw - 32px); text-align:center;} .vi-k{margin:0 0 2px; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#2E7D4F;}
   .vi-box .cp-note{text-align:center;} .vi-play{display:inline-flex; align-items:center; gap:8px; margin:6px auto 12px; border:1.5px solid #1F4030; background:transparent; color:#1F4030; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer;}
@@ -30473,6 +30475,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     W.querySelector('.vs-prog b').textContent = st.f + ' / ' + st.t;
     W.querySelector('.vs-prog i').style.width = (st.t ? st.f / st.t * 100 : 0) + '%';
     W.querySelector('.vs-prog small').textContent = 'Annonces courantes : ' + st.cf + ' / ' + st.c;
+    pubInfo();
     W.querySelectorAll('[data-vf]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-vf') === F); var k = b.getAttribute('data-vf'), n = PH.filter(function(x){ return k === 'tout' ? true : k === 'fait' ? !!CLIPS[x.k] : k === 'reste' ? !CLIPS[x.k] : k === 'd' ? (x.c === 'd' || x.c === 'y') : x.c === k; }).length; var s = b.querySelector('small'); if(s) s.textContent = n; b.hidden = !n && k === 'm'; });
     var card = W.querySelector('.vs-card');
     if(!p){ card.innerHTML = '<p class="vs-empty">' + (F === 'reste' || F === 'c' ? 'Tout est enregistré ici. Bravo !' : 'Aucune phrase.') + '</p>'; }
@@ -30497,6 +30500,18 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     cancelAuto(); if(!autoRec || paused || !W) return;
     var st = W.querySelector('.vs-st'); if(st) st.innerHTML = 'À toi dans un instant… <button type="button" class="vs-pause" data-vs="pause">Pause</button>';
     autoT = setTimeout(function(){ autoT = 0; if(W && !busy && !paused) record(); }, 1100);
+  }
+  function pubInfo(){
+    var el = W && W.querySelector('.vs-pubinfo'); if(!el) return;
+    var pb = null; try{ pb = JSON.parse(localStorage.getItem('ec_voix_pub') || 'null'); }catch(e){}
+    var nv = Object.keys(CLIPS).filter(function(k){ return !pb || (CLIPS[k].at || 0) > pb.at; }).length;
+    var when = function(t){ var d = new Date(t); return d.toLocaleDateString('fr-FR', {day:'numeric', month:'short'}) + ' à ' + d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}); };
+    var fd = function(x){ try{ return new Date(x + 'T12:00:00').toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}); }catch(e){ return x; } };
+    if(!pb){ el.className = 'vs-pubinfo todo'; el.innerHTML = '<b>Pas encore publiée sur GitHub.</b> ' + (nv ? nv + ' prise' + (nv > 1 ? 's' : '') + ' gardée' + (nv > 1 ? 's' : '') + ' seulement sur cet appareil.' : ''); return; }
+    var lieu = pb.via === 'zip' ? 'Fichier .zip préparé le ' + when(pb.at) + ' (à déposer toi-même sur GitHub)' : 'Publiée sur GitHub le ' + when(pb.at);
+    el.className = 'vs-pubinfo ' + (nv ? 'todo' : 'ok');
+    el.innerHTML = '<b>' + lieu + '</b> · ' + pb.n + ' phrase' + (pb.n > 1 ? 's' : '') + (pb.des ? ' · pour tous le ' + fd(pb.des) : '')
+      + (nv ? '<br>' + nv + ' nouvelle' + (nv > 1 ? 's' : '') + ' prise' + (nv > 1 ? 's' : '') + ' pas encore publiée' + (nv > 1 ? 's' : '') + '.' : '<br>Tout est publié.');
   }
   function setLevel(v){ var i = W && W.querySelector('.vs-lv i'); if(i) i.style.width = Math.round(v * 100) + '%'; }
   function record(){
@@ -30603,12 +30618,13 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
         ok.disabled = true;
         toGithub(net, B.files, function(m){ st.textContent = m; }).then(function(){
           ok.disabled = false; ok.textContent = 'Fermer'; st.innerHTML = '<b>C’est en ligne.</b> ' + (DES > new Date().toISOString().slice(0, 10) ? 'Ta voix guidera les séances de tout le monde à partir du ' + fmtD(DES) + ', automatiquement.' : 'Ta voix guide les séances dès la prochaine ouverture de l’appli.');
-          try{ localStorage.setItem('ec_voix_pub', JSON.stringify({at:Date.now(), n:n})); }catch(x){}
+          try{ localStorage.setItem('ec_voix_pub', JSON.stringify({at:Date.now(), n:n, des:DES, via:'github'})); }catch(x){} draw();
           window.ecVoixLocal(B.ix, B.files); changed = false;
         }, function(err){ ok.disabled = false; var m401 = /401|403/.test(err && err.message || ''); st.innerHTML = m401 ? 'GitHub refuse le code de cet appareil (expiré ou supprimé). <button type="button" class="vs-gh">Relier GitHub</button>' : 'Envoi impossible (' + (err && err.message || 'réseau') + '). Réessaie dans un instant.'; var gb = st.querySelector('.vs-gh'); if(gb) gb.onclick = function(){ var d = document.getElementById('vsPubDlg'); if(d) d.remove(); close(); var tb = document.querySelector('#coachTools [role="tab"][data-pane="set"]'); if(tb && !tb.classList.contains('on') && tb.getAttribute('aria-selected') !== 'true') tb.click(); var n = document.getElementById('ctNet'); if(n){ n.hidden = false; n.open = true; setTimeout(function(){ n.scrollIntoView({block:'center', behavior:'smooth'}); }, 150); } }; });
       } else {
         var a = document.createElement('a'); a.href = URL.createObjectURL(zip(B.files)); a.download = 'voix-benoit.zip'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
         ok.textContent = 'Fermer'; st.textContent = 'Fichier voix-benoit.zip prêt. Dépose tous les fichiers du dossier sur GitHub, à la racine (avec index.html).';
+        try{ localStorage.setItem('ec_voix_pub', JSON.stringify({at:Date.now(), n:n, des:DES, via:'zip'})); }catch(x){} draw();
         window.ecVoixLocal(B.ix, B.files);
       }
     });
@@ -30618,7 +30634,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if(W) return;
     W = document.createElement('div'); W.className = 'vs-wrap'; W.setAttribute('role', 'dialog'); W.setAttribute('aria-label', 'Studio voix');
     W.innerHTML = '<div class="vs-box"><div class="vs-top"><h2>Ma voix</h2><button type="button" class="vs-x" data-vs="close" aria-label="Fermer">&times;</button></div>'
-      + '<div class="vs-prog"><b>…</b><div><i></i></div><small></small></div>'
+      + '<div class="vs-prog"><b>…</b><div><i></i></div><small></small></div><p class="vs-pubinfo" aria-live="polite"></p>'
       + '<p class="vs-help">Lis chaque phrase comme en séance, d’un ton naturel. L’enregistrement s’arrête tout seul après un court silence, puis tu réécoutes ta prise. Pièce calme, micro à 15-20 cm de ta bouche.</p>'
       + '<div class="vs-f">' + [['c', 'Annonces'], ['n', 'Exercices'], ['x', 'Guidage'], ['d', 'Consignes'], ['m', 'Nouvelles'], ['reste', 'À faire'], ['fait', 'Faites'], ['tout', 'Toutes']].map(function(f){ return '<button type="button" data-vf="' + f[0] + '">' + f[1] + ' <small></small></button>'; }).join('') + '</div>'
       + '<div class="vs-card"></div>'
