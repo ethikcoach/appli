@@ -1601,7 +1601,7 @@
     <div class="carte" id="prTpCarte" data-pr="trailplanner" hidden><div id="prTp"></div></div>
     <div class="carte" data-pr="securite">
       <h2 style="margin-top:0">Alerte sécurité</h2>
-      <p class="muted" style="margin-top:0">En cas de problème pendant une sortie (chute, malaise, perdu), le bouton rouge <b>SOS</b> en haut de l’écran prépare en 2 touches un SMS à tes proches avec ta position, à ouvrir dans Google Maps ou Plans. Tu n’as plus qu’à toucher Envoyer. Tes contacts restent sur ce téléphone : ils ne sont jamais envoyés à Onyra.</p>
+      <p class="muted" style="margin-top:0">En cas de problème pendant une sortie (chute, malaise, perdu), le bouton rouge <b>SOS</b> en haut de l’écran prépare en 2 touches un SMS à tes proches avec ta position : liens Google Maps et Plans, et une page carte avec l’itinéraire pour venir jusqu’à toi. Tu n’as plus qu’à toucher Envoyer. Tes contacts restent sur ce téléphone : ils ne sont jamais envoyés à Onyra.</p>
       <div id="sosCts"></div>
       <button class="lien" type="button" id="sosAjout">+ Ajouter un contact</button>
       <label for="sosMsg" style="margin-top:10px">Message ajouté à l’alerte (facultatif)</label>
@@ -7222,6 +7222,7 @@ const VISITE = [
   { sel: '#barreBas [data-o="plan"]', onglet: 'accueil', t: 'Mon plan', p: 'Toutes tes semaines, la vue d’ensemble de la prépa et tes stats (courbe de forme).', bas: true },
   { sel: '#barreBas [data-o="messages"]', onglet: 'accueil', t: 'Messages', p: 'Écris à Benoît quand tu veux. Ses réponses arrivent ici, et en notification si tu as activé les rappels.', bas: true },
   { sel: '#barreBas [data-o="profil"]', onglet: 'accueil', t: 'Profil', p: 'Relie ta montre, active les rappels, modifie tes jours et ton temps disponible, ta FC max…', bas: true },
+  { sel: '#btnSos', onglet: 'accueil', t: 'Alerte sécurité', p: 'Un souci en sortie ? Le bouton SOS appelle le 112 ou envoie ta position par SMS à tes proches. Règle tes contacts dans Profil › Alerte sécurité.' },
   { sel: '#btnAide', onglet: 'accueil', t: 'Besoin d’aide ?', p: 'Le « ? » répond à toutes les questions. Tu peux refaire cette visite depuis l’aide.' },
 ];
 let VT = -1;
@@ -8053,8 +8054,10 @@ const AIDE = [
   { id: 'securite', ico: 'alerte', t: 'Alerte sécurité (SOS)', h: `
     <p>Le bouton rouge <b>SOS</b>, en haut de l’écran, sert en cas de problème pendant une sortie : chute, malaise, perdu.</p>
     <ul><li><b>Appeler le 112</b> : en premier si c’est grave. Il marche partout en Europe.</li>
-    <li><b>Envoyer ma position par SMS</b> : ton téléphone lit ta position et prépare un SMS à tes proches, avec un lien Google Maps et un lien Plans (iPhone). Touche Envoyer dans Messages : c’est parti. Sans position (sous-bois, pas de GPS), le SMS part avec la dernière position connue ou « appelle-moi ».</li></ul>
-    <p><b>À régler avant</b>, dans <b>Profil › Alerte sécurité</b> : jusqu’à 3 contacts et un message (ex. ton parcours du jour). Fais un <b>essai</b> une fois : il accepte l’accès à ta position et te montre le message, que tu annules. Tes contacts restent sur ton téléphone.</p>` },
+    <li><b>Envoyer ma position par SMS</b> : ton téléphone lit ta position et prépare un SMS à tes proches avec trois liens : <b>Google Maps</b>, <b>Plans</b> (iPhone) et <b>Carte et itinéraire</b>, une page qui montre ta position sur une carte avec les boutons Google Maps, Plans et Waze pour venir jusqu’à toi. Touche Envoyer dans Messages : c’est parti. Sans position (sous-bois, pas de GPS), le SMS part avec la dernière position connue ou « appelle-moi ».</li></ul>
+    <p><b>À régler avant</b>, dans <b>Profil › Alerte sécurité</b> : jusqu’à 3 contacts et un message (ex. ton parcours du jour). Fais un <b>essai</b> une fois : il accepte l’accès à ta position et te montre le message, que tu annules. Tes contacts restent sur ton téléphone.</p>
+    <p><b>Pour tes proches</b> : préviens-les que l’alerte arrive par SMS depuis ton numéro, avec « 🆘 » au début. La page « Carte et itinéraire » s’ouvre sans appli ni compte, et n’enregistre rien.</p>
+    <p>Ce bouton aide à prévenir un proche : il ne remplace pas les secours. En danger, appelle le 112.</p>` },
   { id: 'demarrer', ico: 'depart', t: 'Bien démarrer', h: `
     <p><b>1. Ton code.</b> Saisis le code reçu avec ton inscription (ou par e-mail après ton achat) sur l’écran d’accueil, puis touche « Activer mon plan ». Pas de code ? « Acheter mon plan » : tu choisis ta course, ton objectif, et tu arrives directement sur ton questionnaire après le paiement. Avant de payer, « Voir ma feuille de route et ma 1re semaine » te montre gratuitement les grandes lignes de ta prépa (phases, volume semaine par semaine, séances clés) et ta première semaine en détail.</p>
     <p><b>2. Le questionnaire.</b> Ton niveau, tes jours disponibles, ton temps par semaine, ta FC max si tu la connais, un chrono récent ou ta VMA si tu la connais, le vélo si tu en fais… Ton plan est calculé avec ces réponses. Tout se modifie ensuite dans <b>Profil › Mon programme</b>.</p>
