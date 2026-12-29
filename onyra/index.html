@@ -7655,8 +7655,8 @@ function sosTexte(pos, essai) {
   const v = sosLire(), nom = (S && (S.firstName || (S.plan && S.plan.answers && S.plan.answers.firstName))) || '', h = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   let t = (essai ? '[ESSAI, pas d’inquiétude] ' : '') + `🆘 ${nom ? nom + ' a' : 'J’ai'} besoin d’aide (alerte Onyra Coach, ${h}).`;
   if (pos) {
-    const ll = pos.lat.toFixed(5) + ',' + pos.lon.toFixed(5), vieux = Date.now() - pos.at > 5 * 60e3;
-    t += `\n${vieux ? 'Dernière position connue à ' + new Date(pos.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Ma position'}${pos.acc ? ' (à ' + pos.acc + ' m près)' : ''} :\nGoogle Maps : https://www.google.com/maps/search/?api=1&query=${ll}\nPlans (iPhone) : https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(nom || 'Position')}`;
+    const ll = (+pos.lat.toFixed(4)) + ',' + (+pos.lon.toFixed(4)), vieux = Date.now() - pos.at > 5 * 60e3;
+    t += `\n${vieux ? 'Dernière position connue à ' + new Date(pos.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Ma position'}${pos.acc ? ' (à ' + pos.acc + ' m près)' : ''} :\nGoogle Maps : maps.google.com/?q=${ll}\nPlans : maps.apple.com/?q=${ll}`;
   } else t += '\nPosition indisponible : appelle-moi.';
   if (v.msg) t += '\n' + v.msg;
   return t;
