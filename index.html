@@ -30633,5 +30633,172 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 })();
 
 </script>
+<style id="ec-strava-css">
+  .fb-strava{margin:14px 0 2px; text-align:center;}
+  .fbs-btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; border:none; border-radius:var(--radius, 14px); background:#FC4C02; color:#fff; font-family:'Inter',sans-serif; font-weight:700; font-size:0.95rem; cursor:pointer;}
+  .fbs-msg{margin:8px 0 0; font-size:0.85rem; color:rgba(255,255,255,0.85); min-height:0;}
+  .fbs-msg:empty{display:none;}
+  .fbs-msg a{color:#fff; font-weight:700; text-decoration:underline;}
+  .set-sheet .set-btn2.stv-orange{background:#FC4C02 !important; border-color:#FC4C02 !important; color:#fff !important;}
+</style>
+<script id="ec-strava-js">
+/* Strava : envoyer les séances faites dans l'appli sur le compte Strava de l'athlète.
+   L'appli ne garde qu'un identifiant aléatoire (ec_strava_sid) ; les jetons Strava restent sur le serveur.
+   Rien n'est affiché tant que le serveur n'a pas les clés Strava ; avant l'ouverture à tous, seulement sur l'appareil du coach. */
+(function(){
+  var API = (typeof EC_SUB_API !== 'undefined' && EC_SUB_API) || 'https://ethikcoach-abonnement.ethikcoach.workers.dev';
+  var KS = 'ec_strava', KSID = 'ec_strava_sid', KATT = 'ec_strava_att', ORANGE = '#FC4C02';
+  function lg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function ls(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} }
+  function st(){ try{ return JSON.parse(lg(KS) || '{}') || {}; }catch(e){ return {}; } }
+  function setSt(o){ var s = st(); Object.keys(o).forEach(function(k){ s[k] = o[k]; }); ls(KS, JSON.stringify(s)); return s; }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function coach(){ try{ return typeof EC_IS_COACH !== 'undefined' && !!EC_IS_COACH; }catch(e){ return false; } }
+  function guest(){ var h = document.documentElement.classList; try{ if(typeof EC_GUEST !== 'undefined' && EC_GUEST) return true; }catch(e){} return h.contains('ec-guest') || h.contains('ec-avpass') || !!window.__ecGuestLink; }
+  function sid(){
+    var s = lg(KSID); if(s && /^[a-f0-9]{32}$/.test(s)) return s;
+    var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+    s = Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); ls(KSID, s); return s;
+  }
+  function dispo(){ var s = st(); return !guest() && !!s.p && (!!s.o || coach()); }
+  function post(path, body){
+    return fetch(API + path, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)})
+      .then(function(r){ return r.json(); });
+  }
+  function toast(t){ try{ showToast(t, false); }catch(e){ try{ window.showToast && window.showToast(t, false); }catch(x){} } }
+  function clean(t){ t = String(t || ''); try{ if(window.ecNoEmo) t = window.ecNoEmo(t); }catch(e){} return t.replace(/\s+/g, ' ').trim(); }
+
+  // ---------- État (une fois par jour, ou au retour dans l'appli après une connexion) ----------
+  var waiting = 0;
+  function refresh(force){
+    var s = st();
+    if(!force && s.at && Date.now() - s.at < 6 * 3600000) return Promise.resolve(s);
+    return post('/strava/etat', {sid:sid()}).then(function(d){
+      if(!d || !d.ok) return st();
+      var was = !!s.c;
+      s = setSt({p:!!d.pret, o:!!d.ouvert, c:!!d.connecte, nom:d.nom || '', at:Date.now()});
+      if(s.c && !was){ toast('Strava est connecté'); sendPending(); }
+      paint(); return s;
+    }).catch(function(){ return st(); });
+  }
+  function connect(){
+    window.open(API + '/strava/connecter?sid=' + sid(), '_blank');
+    waiting = Date.now();
+  }
+  function onBack(){ if(document.hidden) return; if(waiting && Date.now() - waiting < 15 * 60000){ refresh(true).then(function(s){ if(s.c) waiting = 0; }); } }
+  document.addEventListener('visibilitychange', onBack); window.addEventListener('focus', onBack);
+  function disconnect(){
+    post('/strava/deconnecter', {sid:sid()}).catch(function(){});
+    setSt({c:false, nom:'', auto:false}); ls(KATT, null); paint(); toast('Strava est déconnecté');
+  }
+
+  // ---------- Envoi d'une séance de l'historique ----------
+  function hist(){ try{ var h = JSON.parse(lg('ec_history_v1') || '[]'); return Array.isArray(h) ? h : []; }catch(e){ return []; } }
+  function markHist(id, f){ try{ var h = hist(); h.forEach(function(e){ if(e.id === id) Object.keys(f).forEach(function(k){ e[k] = f[k]; }); }); ls('ec_history_v1', JSON.stringify(h)); }catch(e){} }
+  function typeOf(e){
+    var t = (e.title || '').toLowerCase();
+    if(e.breath || /respir|coh[ée]rence|souffle|relax|m[ée]dit/.test(t)) return 'Workout';
+    if(/yoga|mobilit|[ée]tire|stretch|souplesse|r[ée]cup|d[ée]tente|automassage/.test(t)) return 'Yoga';
+    if(/pilates/.test(t)) return 'Pilates';
+    if(/hiit|tabata|cardio|fraction|emom|amrap|wod/.test(t)) return 'HighIntensityIntervalTraining';
+    return 'WeightTraining';
+  }
+  function localIso(ms){ var d = new Date(ms), p = function(n){ return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function payload(e){
+    var sec = Math.max(1, +e.minutes || 1) * 60;
+    var n = e.breath || !e.total ? '' : ((e.done || 0) + ' exercice' + ((e.done || 0) > 1 ? 's' : '') + ' · ');
+    return {ext:'ec' + e.id, nom:clean(e.title) || 'Séance', type:typeOf(e), debut:localIso((e.at || Date.now()) - sec * 1000), sec:sec,
+      desc:n + 'Séance faite avec l’appli Ethik’Coach'};
+  }
+  var busy = {};
+  function send(id, ui){
+    var e = hist().filter(function(x){ return x.id === id; })[0];
+    if(!e) return Promise.resolve(false);
+    if(e.strava){ ui && ui('ok', e.strava); return Promise.resolve(true); }
+    if(busy[id]) return busy[id];
+    ui && ui('wait');
+    busy[id] = post('/strava/envoyer', {sid:sid(), a:payload(e)}).then(function(d){
+      delete busy[id];
+      if(d && d.ok){ markHist(id, {strava:d.id}); ui && ui('ok', d.id); return true; }
+      if(d && d.raison === 'non-connecte'){ setSt({c:false, nom:''}); paint(); ls(KATT, String(id)); ui && ui('off'); return false; }
+      ui && ui('err'); return false;
+    }).catch(function(){ delete busy[id]; ui && ui('err'); return false; });
+    return busy[id];
+  }
+  function sendPending(){
+    var id = +(lg(KATT) || 0); if(!id) return;
+    var e = hist().filter(function(x){ return x.id === id; })[0];
+    ls(KATT, null);
+    if(e && Date.now() - e.at < 48 * 3600000) send(id, fbUi()).then(function(ok){ if(ok) toast('Séance envoyée sur Strava'); });
+  }
+
+  // ---------- Fin de séance : bouton dans l'écran de ressenti ----------
+  var ICO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>';
+  var box = null, curId = 0;
+  function fbUi(){
+    return function(state, aid){
+      if(!box) return;
+      var b = box.querySelector('.fbs-btn'), m = box.querySelector('.fbs-msg');
+      b.hidden = state === 'ok' || state === 'wait';
+      m.innerHTML = state === 'wait' ? 'Envoi sur Strava…'
+        : state === 'ok' ? 'Envoyée sur Strava · <a href="https://www.strava.com/activities/' + esc(aid) + '" target="_blank" rel="noopener">Voir sur Strava</a>'
+        : state === 'err' ? 'Strava ne répond pas. Réessaie dans un instant.'
+        : state === 'off' ? 'Connecte Strava pour envoyer ta séance.' : '';
+      if(state === 'err' || state === 'off'){ b.hidden = false; }
+    };
+  }
+  function mountFb(){
+    var fb = document.getElementById('timerFeedback'), close = document.getElementById('fbClose');
+    if(!fb || !close || box) return;
+    box = document.createElement('div'); box.className = 'fb-strava'; box.hidden = true;
+    box.innerHTML = '<button type="button" class="fbs-btn">' + ICO + '<span>Envoyer sur Strava</span></button><p class="fbs-msg" aria-live="polite"></p>';
+    fb.insertBefore(box, close);
+    box.querySelector('.fbs-btn').addEventListener('click', function(){
+      if(!curId) return;
+      if(!st().c){ ls(KATT, String(curId)); box.querySelector('.fbs-msg').textContent = 'Autorise Ethik’Coach sur Strava, puis reviens ici : la séance partira toute seule.'; connect(); return; }
+      send(curId, fbUi());
+    });
+    new MutationObserver(function(){ if(!fb.hidden) onFeedback(); }).observe(fb, {attributes:true, attributeFilter:['hidden']});
+  }
+  function onFeedback(){
+    if(!box) return;
+    box.hidden = true; curId = 0;
+    if(!dispo()) return;
+    var h = hist(), e = h.length ? h[h.length - 1] : null;
+    if(!e || !e.done || Date.now() - e.at > 30000) return;
+    curId = e.id; box.hidden = false; fbUi()('');
+    var s = st();
+    if(s.c && s.auto) send(e.id, fbUi());
+  }
+
+  // ---------- Réglages ----------
+  var sec = null;
+  function mountSet(){
+    var card = document.querySelector('.set-sheet .set-card'); if(!card || sec) return;
+    var appli = [].filter.call(card.querySelectorAll('.set-sec'), function(x){ return /Appli/.test(x.textContent); })[0];
+    sec = document.createElement('div'); sec.className = 'stv-wrap'; sec.hidden = true;
+    sec.innerHTML = '<div class="set-sec">Strava</div><div class="set-box">'
+      + '<div class="set-row"><span class="set-l">Compte Strava<small class="stv-st"></small></span><button type="button" class="set-btn2 stv-go"></button></div>'
+      + '<label class="set-row stv-autorow"><span class="set-l">Envoyer mes séances automatiquement<small>À la fin de chaque séance, elle part sur ton fil Strava</small></span><input type="checkbox" class="stv-auto"></label>'
+      + '</div>';
+    card.insertBefore(sec, appli || null);
+    sec.querySelector('.stv-go').addEventListener('click', function(){ if(st().c) disconnect(); else connect(); });
+    sec.querySelector('.stv-auto').addEventListener('change', function(){ setSt({auto:this.checked}); });
+    var g = document.querySelector('.set-btn'); if(g) g.addEventListener('click', function(){ paint(); refresh(false); });
+  }
+  function paint(){
+    if(!sec) return;
+    var s = st(); sec.hidden = !dispo();
+    sec.querySelector('.stv-st').textContent = s.c ? ('Connecté' + (s.nom ? ' (' + s.nom + ')' : '')) : 'Pour envoyer tes séances sur Strava';
+    var b = sec.querySelector('.stv-go'); b.textContent = s.c ? 'Déconnecter' : 'Connecter'; b.classList.toggle('stv-orange', !s.c);
+    sec.querySelector('.stv-autorow').hidden = !s.c;
+    sec.querySelector('.stv-auto').checked = !!s.auto;
+  }
+
+  function init(){ mountFb(); mountSet(); paint(); setTimeout(function(){ if(!guest()) refresh(false); }, 5000); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 800); }); else setTimeout(init, 800);
+  window.ecStrava = {etat:st, rafraichir:refresh, connecter:connect, envoyer:send};
+})();
+</script>
 </body>
 </html>
