@@ -4816,7 +4816,7 @@
     <p class="ct-card ct-netok" id="ctNetOk" hidden>✓ <b>Cet appareil est relié à GitHub.</b> Rien à refaire, même après une mise à jour de l’appli : le lien est gardé sur cet appareil. Pour un autre appareil (iPhone, iPad…), fais la manip une fois dessus.</p>
     <details class="ct-card ct-net" id="ctNet">
       <summary>Lien avec GitHub <span id="ctNetState"></span></summary>
-      <p class="ct-note">À faire une seule fois par appareil. Ensuite, tout ce que tu changes ici s’applique tout seul, gratuitement et sans limite.</p>
+      <p class="ct-note">Sert à publier ta voix depuis le studio. À faire une fois par appareil, puis à refaire seulement quand le code GitHub expire (message « GitHub 401 »).</p>
       <ol class="ct-steps">
         <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">cette page GitHub</a> (connecté à ton compte).</li>
         <li>« Token name » : Appli coach. « Expiration » : la plus longue proposée.</li>
@@ -11862,7 +11862,7 @@
     function renderPub(msg){
       setTimeout(renderMini, 0);
       var t = $('#ctPubTxt'), b = $('#ctPubBtn'), box = $('#ctPub');
-      var cn = $('#ctNet'); if(cn) cn.hidden = true;   // plus besoin de relier GitHub pour gérer les accès
+      var cn = $('#ctNet'); if(cn) cn.hidden = false;   // le lien GitHub ne sert plus aux accès, mais à publier ta voix
       if(!EC_LOCK_ON){ t.textContent = 'Aperçu de travail : les changements s\u2019enregistrent en ligne depuis l\u2019appli (appli.ethikcoach.fr).'; b.hidden = true; box.className = 'ct-pub'; return; }
       if(msg){ t.textContent = msg; b.hidden = true; box.className = 'ct-pub busy'; return; }
       if(SRV_ERR){ t.textContent = '⚠ ' + SRV_ERR; b.textContent = 'Réessayer'; b.hidden = false; box.className = 'ct-pub todo'; return; }
@@ -29978,6 +29978,7 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 })();
 </script>
 <style id="ec-vs-css">
+  .vs-gh{display:inline-block; margin-top:6px; padding:6px 14px; border:none; border-radius:999px; background:#1F4030; color:#fff; font:inherit; font-weight:700; cursor:pointer;}
   .vs-pause{margin-left:8px; padding:4px 12px; border:1.5px solid currentColor; border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:700; font-size:.85rem; cursor:pointer;}
   .vi-box{max-width:420px; width:calc(100vw - 32px); text-align:center;} .vi-k{margin:0 0 2px; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#2E7D4F;}
   .vi-box .cp-note{text-align:center;} .vi-play{display:inline-flex; align-items:center; gap:8px; margin:6px auto 12px; border:1.5px solid #1F4030; background:transparent; color:#1F4030; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer;}
@@ -30604,7 +30605,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
           ok.disabled = false; ok.textContent = 'Fermer'; st.innerHTML = '<b>C’est en ligne.</b> ' + (DES > new Date().toISOString().slice(0, 10) ? 'Ta voix guidera les séances de tout le monde à partir du ' + fmtD(DES) + ', automatiquement.' : 'Ta voix guide les séances dès la prochaine ouverture de l’appli.');
           try{ localStorage.setItem('ec_voix_pub', JSON.stringify({at:Date.now(), n:n})); }catch(x){}
           window.ecVoixLocal(B.ix, B.files); changed = false;
-        }, function(err){ ok.disabled = false; st.textContent = 'Envoi impossible (' + (err && err.message || 'réseau') + '). Réessaie, ou délie puis relie GitHub dans Réglages.'; });
+        }, function(err){ ok.disabled = false; var m401 = /401|403/.test(err && err.message || ''); st.innerHTML = m401 ? 'GitHub refuse le code de cet appareil (expiré ou supprimé). <button type="button" class="vs-gh">Relier GitHub</button>' : 'Envoi impossible (' + (err && err.message || 'réseau') + '). Réessaie dans un instant.'; var gb = st.querySelector('.vs-gh'); if(gb) gb.onclick = function(){ var d = document.getElementById('vsPubDlg'); if(d) d.remove(); close(); var tb = document.querySelector('#coachTools [role="tab"][data-pane="set"]'); if(tb && !tb.classList.contains('on') && tb.getAttribute('aria-selected') !== 'true') tb.click(); var n = document.getElementById('ctNet'); if(n){ n.hidden = false; n.open = true; setTimeout(function(){ n.scrollIntoView({block:'center', behavior:'smooth'}); }, 150); } }; });
       } else {
         var a = document.createElement('a'); a.href = URL.createObjectURL(zip(B.files)); a.download = 'voix-benoit.zip'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
         ok.textContent = 'Fermer'; st.textContent = 'Fichier voix-benoit.zip prêt. Dépose tous les fichiers du dossier sur GitHub, à la racine (avec index.html).';
