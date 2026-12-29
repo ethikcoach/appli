@@ -18015,7 +18015,10 @@
       var ix = IDX[COACH];
       if(!ix){ loadIndex(COACH).catch(function(){}); return SECOURS; }
       if(covers(ix, text)) return COACH;
-      noteMissing(text); return SECOURS;
+      noteMissing(text);
+      // Sur l'appareil du coach, pendant qu'il enregistre : ce qui est enregistré est dit avec sa voix, le reste par Denise dans la même annonce
+      if(typeof EC_IS_COACH !== 'undefined' && EC_IS_COACH && IDX[SECOURS] && mixOk(text)) return 'mix';
+      return SECOURS;
     }
     // Studio voix (espace coach) : écouter ses enregistrements sur cet appareil avant de les publier
     window.ecVoixLocal = function(ix, files){
@@ -18032,7 +18035,24 @@
     function sentences(t){ return (String(t).match(/[^.!?…]+[.!?…]*/g) || []).map(function(s){ return s.trim(); }).filter(Boolean); }
     function pieces(t){ var out = []; sentences(t).forEach(function(s){ s.split(/\s*:\s+/).forEach(function(p){ if(p.trim()) out.push(p.trim()); }); }); return out; }
     function look(ix, k){ return ix.k[k] || null; }
+    function lookMix(k){ var a = IDX[COACH] && IDX[COACH].k[k]; if(a) return {v:COACH, e:a}; var b = IDX[SECOURS] && IDX[SECOURS].k[k]; return b ? {v:SECOURS, e:b} : null; }
+    function mixOk(text){ return pieces(text).some(function(p){ return IDX[COACH].k[key(p)] || p.split(/,\s+/).some(function(q){ return IDX[COACH].k[key(q)]; }); }) && pieces(text).every(function(p){ return lookMix(key(p)) || p.split(/,\s+/).every(function(q){ return lookMix(key(q)); }); }); }
+    function resolveMix(text){
+      if(!IDX[COACH] || !IDX[SECOURS]) return null;
+      var out = [], miss = false;
+      pieces(text).forEach(function(p){
+        if(miss) return; var m = lookMix(key(p)); if(m){ out.push(m); return; }
+        var parts = p.split(/,\s+/), ms = parts.map(function(q){ return lookMix(key(q)); });
+        if(parts.length > 1 && ms.every(Boolean)){ ms.forEach(function(x){ out.push(x); }); return; }
+        miss = true;
+      });
+      if(miss || !out.length) return null;
+      var files = out.map(function(m){ return 'vx-' + m.v + '-' + IDX[m.v].b[m.e[0]] + '.bin'; }), miss2 = files.filter(function(f){ return !has(f); });
+      if(miss2.length) return {need:miss2};
+      return {clips:out.map(function(m, i){ return {f:files[i], o:m.e[1], l:m.e[2]}; })};
+    }
     function resolve(v, text){
+      if(v === 'mix') return resolveMix(text);
       var ix = IDX[v]; if(!ix) return null;
       var out = [], miss = false;
       pieces(text).forEach(function(p){
@@ -18124,14 +18144,15 @@
         if(rs && rs.clips){ queue.push({clips:rs.clips, rate:rate, u:u}); if(!playing) next(); return; }
         // Morceaux pas encore chargés : on attend un court instant, sinon la voix du téléphone prend le relais
         // Fichiers de voix introuvables (pas encore en ligne, pas de réseau) : voix du téléphone directement
-        if(!IDX[v] && failAt[v] && Date.now() - failAt[v] < 60000) return _speak(u);
-        if(!IDX[v] || (rs && rs.need)){
+        var known = v === 'mix' || !!IDX[v];
+        if(!known && failAt[v] && Date.now() - failAt[v] < 60000) return _speak(u);
+        if(!known || (rs && rs.need)){
           var item = {clips:[], rate:rate, wait:true, u:u}; queue.push(item); playing = true;
           var done = false, fin = function(ok){ if(done || item.dead) return; done = true; item.wait = false;
             var r2 = ok ? resolve(v, u.text) : null;
             if(r2 && r2.clips) item.clips = r2.clips; else { var k = queue.indexOf(item); if(k > -1) queue.splice(k, 1); _speak(u); }
             if(queue[0] === item || !queue.length || (queue[0] && !queue[0].wait)) next(); };
-          loadIndex(v).then(function(){ var r1 = resolve(v, u.text); return r1 && r1.need ? Promise.all(r1.need.map(get)) : null; }).then(function(){ fin(true); }, function(){ fin(false); });
+          (v === 'mix' ? Promise.resolve() : loadIndex(v)).then(function(){ var r1 = resolve(v, u.text); return r1 && r1.need ? Promise.all(r1.need.map(get)) : null; }).then(function(){ fin(true); }, function(){ fin(false); });
           setTimeout(function(){ fin(false); }, 3500);
           return;
         }
