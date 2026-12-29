@@ -35,12 +35,14 @@
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const q = location.search.slice(1).split('&'), ll = (q[0] || '').split(','), P = {};
   q.slice(1).forEach(x => { const i = x.indexOf('='); if (i > 0) P[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1).replace(/\+/g, ' ')); });
+  // format court : ?LAT,LON,PRECISION,HHMM,Prénom
+  if (ll.length >= 3) { if (+ll[2]) P.a = ll[2]; if (/^\d{4}$/.test(ll[3] || '')) P.h = ll[3].slice(0, 2) + 'h' + ll[3].slice(2); if (ll[4]) P.n = decodeURIComponent(ll.slice(4).join(',')); }
   const lat = +ll[0], lon = +ll[1], nom = (P.n || '').slice(0, 40), tel = (P.t || '').replace(/[^\d+]/g, '').slice(0, 16);
   if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (!lat && !lon)) {
     document.getElementById('m').innerHTML = '<p class="err">Ce lien ne contient pas de position valable. Appelle la personne qui te l’a envoyé.</p>'; return;
   }
-  document.getElementById('t').textContent = (nom ? nom + ' a' : 'Quelqu’un a') + ' besoin d’aide';
-  document.getElementById('st').textContent = [P.h ? 'Alerte de ' + P.h : '', P.a ? 'position à ' + (+P.a) + ' m près' : ''].filter(Boolean).join(' · ');
+  document.getElementById('t').textContent = nom ? nom + ' a besoin d’aide' : 'Alerte sécurité : position';
+  document.getElementById('st').textContent = !nom && !P.h && !P.a ? 'Envoyée par SMS : la personne a besoin d’aide à cet endroit.' : [P.h ? 'Alerte de ' + P.h : '', P.a ? 'position à ' + (+P.a) + ' m près' : ''].filter(Boolean).join(' · ');
   const c = lat + ',' + lon, d = 0.006;
   document.getElementById('m').innerHTML = `
     <iframe class="carte" title="Carte de la position" loading="lazy" referrerpolicy="no-referrer"

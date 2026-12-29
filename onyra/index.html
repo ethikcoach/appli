@@ -7653,14 +7653,20 @@ function sosPosition() {
   });
 }
 function sosTexte(pos, essai) {
-  const v = sosLire(), nom = (S && (S.firstName || (S.plan && S.plan.answers && S.plan.answers.firstName))) || '', h = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  let t = (essai ? '[ESSAI, pas d’inquiétude] ' : '') + `🆘 ${nom ? nom + ' a' : 'J’ai'} besoin d’aide (alerte Onyra Coach, ${h}).`;
+  const v = sosLire(), nom = (S && (S.firstName || (S.plan && S.plan.answers && S.plan.answers.firstName))) || '';
+  const hh = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h'), h = hh(Date.now());
+  const L = [];
+  if (essai) L.push('🧪 ESSAI, pas d’inquiétude', '');
+  L.push(`🆘 ${nom ? nom + ' a' : 'J’ai'} besoin d’aide`, `${h} · alerte Onyra Coach`);
+  if (v.msg) L.push('', '💬 ' + v.msg);
   if (pos) {
     const ll = (+pos.lat.toFixed(4)) + ',' + (+pos.lon.toFixed(4)), vieux = Date.now() - pos.at > 5 * 60e3;
-    t += `\n${vieux ? 'Dernière position connue à ' + new Date(pos.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Ma position'}${pos.acc ? ' (à ' + pos.acc + ' m près)' : ''} :\nGoogle Maps : maps.google.com/?q=${ll}\nPlans : maps.apple.com/?q=${ll}\nCarte et itinéraire : appli.ethikcoach.fr/onyra/sos?${ll}${nom ? '&n=' + encodeURIComponent(nom) : ''}&h=${h.replace(':', 'h')}${pos.acc ? '&a=' + pos.acc : ''}`;
-  } else t += '\nPosition indisponible : appelle-moi.';
-  if (v.msg) t += '\n' + v.msg;
-  return t;
+    L.push('', `📍 ${vieux ? 'Dernière position connue (' + hh(pos.at) + ')' : 'Ma position'}${pos.acc ? ', à ' + pos.acc + ' m près' : ''}`,
+      '', 'Google Maps', `maps.google.com/?q=${ll}`,
+      '', 'Plans (iPhone)', `maps.apple.com/?q=${ll}`,
+      '', 'Carte et itinéraire', `appli.ethikcoach.fr/s?${ll}`);
+  } else L.push('', '📍 Position indisponible : appelle-moi.');
+  return L.join('\n');
 }
 async function sosEnvoyer(essai) {
   const v = sosLire(), st = $('sosEtat');
