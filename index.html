@@ -29978,6 +29978,7 @@ html.ec-coach #coachTools{scroll-margin-top:var(--ec-site-h, 0px);}
 })();
 </script>
 <style id="ec-vs-css">
+  .vs-pause{margin-left:8px; padding:4px 12px; border:1.5px solid currentColor; border-radius:999px; background:transparent; color:inherit; font:inherit; font-weight:700; font-size:.85rem; cursor:pointer;}
   .vi-box{max-width:420px; width:calc(100vw - 32px); text-align:center;} .vi-k{margin:0 0 2px; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#2E7D4F;}
   .vi-box .cp-note{text-align:center;} .vi-play{display:inline-flex; align-items:center; gap:8px; margin:6px auto 12px; border:1.5px solid #1F4030; background:transparent; color:#1F4030; border-radius:999px; padding:9px 16px; font-weight:700; cursor:pointer;}
   .vi-foot{margin:10px 0 0; font-size:.78rem; color:var(--stone, #6b6b6b);}
@@ -30485,28 +30486,43 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     li.innerHTML = L.slice(Math.max(0, I - 3), I + 40).map(function(x){ var j = L.indexOf(x); return '<button type="button" data-vj="' + j + '" class="' + (j === I ? 'cur ' : '') + (CLIPS[x.k] ? 'ok' : '') + '"><span>' + (CLIPS[x.k] ? '✓' : '') + '</span>' + E(shown(x.k)) + '</button>'; }).join('');
     W.querySelector('[data-vs="pub"]').disabled = !st.f;
   }
+  var idleT = 0;
+  function idleMic(){ clearTimeout(idleT); idleT = setTimeout(function(){ if(!busy){ micOff(); try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} } }, 180000); }
+  // Enregistrement automatique : après la réécoute, la phrase suivante démarre toute seule
+  var autoRec = true, autoT = 0, paused = false;
+  try{ autoRec = localStorage.getItem('ec_vs_auto') !== '0'; }catch(e){}
+  function cancelAuto(){ clearTimeout(autoT); autoT = 0; }
+  function scheduleAuto(){
+    cancelAuto(); if(!autoRec || paused || !W) return;
+    var st = W.querySelector('.vs-st'); if(st) st.innerHTML = 'À toi dans un instant… <button type="button" class="vs-pause" data-vs="pause">Pause</button>';
+    autoT = setTimeout(function(){ autoT = 0; if(W && !busy && !paused) record(); }, 1100);
+  }
   function setLevel(v){ var i = W && W.querySelector('.vs-lv i'); if(i) i.style.width = Math.round(v * 100) + '%'; }
   function record(){
-    if(busy) return; var L = view(), p = L[I]; if(!p) return;
-    var btn = W.querySelector('.vs-rec'); busy = true; btn.classList.add('on'); W.querySelector('.vs-st').textContent = 'Je t’écoute…';
+    if(busy) return; var L = view(), p = L[I]; if(!p) return; cancelAuto(); clearTimeout(idleT);
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'play-and-record'; }catch(e){}
+    var btn = W.querySelector('.vs-rec'); busy = true; btn.classList.add('on'); W.querySelector('.vs-st').innerHTML = 'Je t’écoute… <button type="button" class="vs-pause" data-vs="pause">Pause</button>';
     try{ window.speechSynthesis && speechSynthesis.cancel(); }catch(e){}
     var stopped = false, stop = function(){ if(stopped) return; stopped = true; finish(); };
     btn.onclick = stop;
     startRec(setLevel, stop).catch(function(){ busy = false; btn.classList.remove('on'); btn.onclick = null; W.querySelector('.vs-st').textContent = 'Micro inaccessible : autorise le micro pour l’appli (Réglages de l’iPhone › Safari › Micro).'; });
     function finish(){
       var r = stopRec(); btn.classList.remove('on'); btn.onclick = null; setLevel(0);
-      // Micro relâché après chaque prise : sur iPhone, la réécoute repasse par le haut-parleur (et non l'écouteur)
-      micOff(); try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+      // Le micro reste ouvert pendant la session (pas de nouvelle autorisation à chaque prise) ; il se libère à la fermeture du studio ou après 3 min sans prise
+      idleMic();
       var P = r && process(r.pcm, r.rate);
-      if(!P || P.dur < 0.25){ busy = false; W.querySelector('.vs-st').textContent = 'Je n’ai rien entendu : rapproche-toi du micro et recommence.'; return; }
+      if(!P || P.dur < 0.25){ busy = false; W.querySelector('.vs-st').textContent = paused ? 'En pause. Touche le bouton rouge pour reprendre.' : 'Je n’ai rien entendu : rapproche-toi du micro et recommence.'; return; }
       W.querySelector('.vs-st').textContent = 'Traitement…';
       encode(P.pcm).then(function(mp3){
         var o = {k:p.k, mp3:mp3, d:P.dur, at:Date.now(), g:Math.round(P.gain * 100) / 100};
         return putClip(o).then(function(){ CLIPS[p.k] = o; changed = true; return play(mp3); });
       }).then(function(){
         busy = false;
-        if(chain && I < view().length - 1 && (F !== 'reste')){ I++; }
+        var moved = false;
+        if(chain && I < view().length - 1 && (F !== 'reste')){ I++; moved = true; }
+        else if(chain && F === 'reste' && view().length && !CLIPS[(view()[I] || {}).k]) moved = true;   // « À faire » : la phrase faite sort de la liste, la suivante prend sa place
         draw();
+        if(moved && W && !CLIPS[(view()[I] || {}).k]) scheduleAuto();
       }, function(){ busy = false; W.querySelector('.vs-st').textContent = 'Encodage impossible sur cet appareil.'; });
     }
   }
@@ -30606,6 +30622,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       + '<div class="vs-f">' + [['c', 'Annonces'], ['n', 'Exercices'], ['x', 'Guidage'], ['d', 'Consignes'], ['m', 'Nouvelles'], ['reste', 'À faire'], ['fait', 'Faites'], ['tout', 'Toutes']].map(function(f){ return '<button type="button" data-vf="' + f[0] + '">' + f[1] + ' <small></small></button>'; }).join('') + '</div>'
       + '<div class="vs-card"></div>'
       + '<label class="vs-chain"><input type="checkbox" id="vsChain" checked> Passer à la phrase suivante après chaque prise</label>'
+      + '<label class="vs-chain vs-autorow"><input type="checkbox" id="vsAuto"' + (autoRec ? ' checked' : '') + '> Lancer l’enregistrement tout seul à la phrase suivante</label>'
       + '<label class="vs-chain"><input type="checkbox" id="vsExt"' + (micExt() ? ' checked' : '') + '> Micro externe (sans réduction de bruit du téléphone)</label>'
       + '<input type="search" class="vs-q" placeholder="Chercher une phrase…">'
       + '<div class="vs-list"></div>'
@@ -30620,7 +30637,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       var j2 = e.target.closest('[data-vj]'); if(j2){ I = +j2.getAttribute('data-vj'); draw(); return; }
       var b = e.target.closest('[data-vs]'); if(!b) return; var a = b.getAttribute('data-vs'), L2 = view(), p = L2[I];
       if(a === 'close'){ close(); return; }
-      if(a === 'rec'){ if(!busy) record(); return; }
+      if(a === 'pause'){ paused = true; cancelAuto(); if(busy && rec){ var bt = W.querySelector('.vs-rec'); stopRec(); busy = false; if(bt){ bt.classList.remove('on'); bt.onclick = null; } setLevel(0); idleMic(); } var s2 = W.querySelector('.vs-st'); if(s2) s2.textContent = 'En pause. Touche le bouton rouge pour reprendre.'; return; }
+      if(a === 'rec'){ if(autoT){ cancelAuto(); } paused = false; if(!busy) record(); return; }
+      if(a === 'prev' || a === 'next' || a === 'ref' || a === 'me' || a === 'del' || a === 'pub' || a === 'test'){ cancelAuto(); paused = true; }
       if(busy) return;
       if(a === 'prev' && I > 0){ I--; draw(); }
       else if(a === 'next' && I < L2.length - 1){ I++; draw(); }
@@ -30630,11 +30649,13 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       else if(a === 'pub') publish();
       else if(a === 'test'){ var B = build(); window.ecVoixLocal(B.ix, B.files); try{ localStorage.removeItem('ec_rec_voice'); }catch(x){} close(); toast('Ta voix est active sur cet appareil. Lance une séance pour l’écouter (Denise dit les phrases pas encore enregistrées).'); }
     });
-    W.querySelector('#vsChain').addEventListener('change', function(e){ chain = e.target.checked; });
+    W.querySelector('#vsChain').addEventListener('change', function(e){ chain = e.target.checked; W.querySelector('.vs-autorow').hidden = !chain; });
+    W.querySelector('#vsAuto').addEventListener('change', function(e){ autoRec = e.target.checked; try{ localStorage.setItem('ec_vs_auto', autoRec ? '1' : '0'); }catch(x){} if(!autoRec) cancelAuto(); });
     W.querySelector('#vsExt').addEventListener('change', function(e){ try{ localStorage.setItem('ec_vs_ext', e.target.checked ? '1' : '0'); }catch(x){} micOff(); });
     W.querySelector('.vs-q').addEventListener('input', function(e){ q = window.ecVoixKey(e.target.value || ''); I = 0; draw(); });
   }
   function close(){
+    cancelAuto(); clearTimeout(idleT); paused = false;
     if(busy){ var r = stopRec(); busy = false; }
     micOff(); try{ if(navigator.audioSession) navigator.audioSession.type = 'auto'; }catch(e){}
     if(W){ W.remove(); W = null; } document.documentElement.classList.remove('vs-open');
