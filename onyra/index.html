@@ -7617,7 +7617,7 @@ function ouvrirMeteoJour() {
   }
   feuille(`<div id="dMeteoIn"><p class="muted">Chargement de la météo…</p></div>`);
   const A = AUJ.meteo;
-  remplirMeteo($('dMeteoIn'), today(), A ? A.s : null, 'Météo du jour · ' + lieuMeteo()).then(() => { if ($('dMeteoIn') && !$('dMeteoIn').innerHTML) $('dMeteoIn').innerHTML = '<p class="muted">Météo indisponible pour l’instant.</p>'; });
+  remplirMeteo($('dMeteoIn'), today(), A ? A.s : null, 'Météo du jour · ' + fmt(today()) + ' · ' + lieuMeteo()).then(() => { if ($('dMeteoIn') && !$('dMeteoIn').innerHTML) $('dMeteoIn').innerHTML = '<p class="muted">Météo indisponible pour l’instant.</p>'; });
   if (A && A.cle) vuAuj('meteo', A.cle);
 }
 function ouvrirConseilJour() {
@@ -7872,7 +7872,7 @@ async function remplirMeteo(el, date, s, titre, pos) {
         : `Chaleur (${M.chaleur.ressenti}° ressentis) : oublie l’allure, cale-toi sur ta FC et ton souffle. À effort égal, tu iras environ ${String(M.chaleur.pct).replace('.', ',')} % moins vite, c’est normal.`;
       M.conseils.unshift([sym('chaud'), txt]);
     }
-    el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : fmt(date, { weekday: 'long' })) + ' · ' + lieuMeteo(pos))); }
+    el.innerHTML = meteoHTML(M, titre || ('Météo ' + (date === today() ? 'du jour' : 'de ' + fmt(date, { weekday: 'long' })) + ' · ' + fmt(date, { weekday: date === today() ? 'long' : undefined, day: 'numeric', month: 'long' }) + ' · ' + lieuMeteo(pos))); }
   catch (e) { el.innerHTML = ''; }
 }
 function demanderMeteoHTML() {
@@ -8158,7 +8158,7 @@ function renderCourse(P) {
   $('pCourse').innerHTML = h;
   if (enSemaine) {
     const pos = S.race.lieu ? null : meteoPos();
-    (S.race.lieu ? geocoder(S.race.lieu).catch(() => null) : Promise.resolve(pos)).then(p => p && remplirMeteo($('scMeteo'), S.race.date, { jourJ: true }, `Météo prévue le jour J · ${p.nom}`, p));
+    (S.race.lieu ? geocoder(S.race.lieu).catch(() => null) : Promise.resolve(pos)).then(p => p && remplirMeteo($('scMeteo'), S.race.date, { jourJ: true }, `Météo prévue le jour J · ${fmt(S.race.date)} · ${p.nom}`, p));
   }
   $('pCourse').querySelectorAll('.check input').forEach(c => c.onchange = () => { S.check[c.dataset.k] = c.checked; save(); renderCourse(P); });
   const bf = $('btnFid'); if (bf) bf.onclick = () => { ouvrirAchat(); const c = S.postrace && S.postrace.fidelite; if (c) { $('aRem').value = c.code; appliquerCode(c.code); } };

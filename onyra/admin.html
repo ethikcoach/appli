@@ -259,6 +259,12 @@
   .cal-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; } .cal-acts .btn { width: 100%; }
   .cc .ct { display: none; }
   .cc .pz { display: flex; align-items: flex-end; gap: 1px; height: 18px; margin: 3px 0 2px; } .cc .pz i { display: block; min-width: 2px; border-radius: 2px 2px 0 0; }
+  .pg-t { font-size: 13px; font-weight: 700; color: var(--gris, #5d6166); margin: 4px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .pg { display: flex; align-items: flex-end; gap: 2px; height: 74px; padding: 6px 6px 0; background: rgba(0,0,0,.035); border-radius: 10px; }
+  .pg i { display: block; min-width: 3px; border-radius: 3px 3px 0 0; } .pg i.lap { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.45) 0 3px, transparent 3px 6px) !important; }
+  .pg-axe { display: flex; justify-content: space-between; font-size: 11.5px; color: #8a8e86; margin: 3px 2px 6px; }
+  .pg-z { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; margin-bottom: 8px; } .pg-z i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+  .pg-b { list-style: none; padding: 0; margin: 0 0 12px; font-size: 13.5px; } .pg-b li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(0,0,0,.06); } .pg-b li b { font-weight: 600; } .pg-b li span.m { margin-left: auto; color: #8a8e86; white-space: nowrap; } .pg-b li i { flex: 0 0 9px; height: 9px; border-radius: 3px; margin-top: 5px; } .pg-b small { display: block; color: #6b6f68; font-size: 12.5px; line-height: 1.35; }
   .cc.annule .pz { opacity: .35; } .cc-fant .pz { height: 14px; }
   @media (max-width: 640px) { .cg { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 2px; } .cg .cj { min-height: 64px; padding: 2px; } .cc { padding: 5px 2px 5px 4px; font-size: 12px; border-left-width: 4px; text-align: center; } .cc b, .cc .m { display: none; } .cc .ct { display: block; font-weight: 800; font-size: 12.5px; } .cc.compl .ct { font-size: 10.5px; font-weight: 700; color: #6b7266; } .cc.fait::after { top: -2px; right: 1px; font-size: 10px; } .cg .sw { font-size: 9.5px; border-radius: 6px; } .cg .sw small { display: none; } }
   .adp { border-left: 5px solid #f28c18; } .adp h2 { margin: 0 0 2px; font-size: 18px; } .adp-s { font-size: 13px; margin: 0 0 6px; }
@@ -878,6 +884,7 @@
 </div></dialog>
 <dialog id="dCalAct"><div class="in">
   <h2 id="dCalT"></h2><p class="muted" id="dCalS"></p>
+  <div id="dCalP"></div>
   <div class="cal-acts" id="dCalA"></div>
   <div class="actions"><button class="btn gris" type="button" data-fermer>Fermer</button></div>
 </div></dialog>
@@ -1557,10 +1564,37 @@ const PC = (() => {
     const rc = B('Retour au calme', 8, 1, 'Footing très lent ou marche, puis étirements doux.');
     const blocks = [ech];
     let titre, cle = true;
+    // VMA connue : allure HYROX ≈ 80-85 % VMA, un peu moins (78-82 %) quand on court sur jambes lourdes
+    const vma = +c.vma > 0 ? +c.vma : null, pa = pct => 3600 / (vma * pct);
+    const fourchette = (a, b) => `${mmkm(pa(b))} à ${mmkm(pa(a))} /km`;
+    const txtKm = vma ? `Cible ${fourchette(0.80, 0.85)} (80-85 % de ta VMA), effort 7-8/10. C’est l’allure que tu devras retrouver juste après chaque atelier.` : HX_TXT_COURSE;
+    const txtComp = vma ? `Course à ${fourchette(0.78, 0.82)} (78-82 % de ta VMA) : un peu moins vite qu’à l’entraînement sur 1 km, parce que tu cours sur jambes lourdes. Effort 7-8/10.` : HX_TXT_COURSE;
     if (v === 'km') {
       const n = clamp(Math.min(c.n || Math.round(4 + 2 * p), Math.floor((lim - 20) / 6.5)), 2, 8);
-      blocks.push(B(`${n} × 1 km, récup 1'30`, n * 6.5, 4, HX_TXT_COURSE, { n, work: { sec: 330, zone: 4, label: '1 km' }, rec: { sec: 90, zone: 1, label: 'Récup en trottinant' } }));
+      const sec = vma ? Math.round(pa(0.825)) : 330;
+      blocks.push(B(`${n} × 1 km${vma ? ' à ' + fourchette(0.80, 0.85) : ''}, récup 1'30`, n * (sec + 90) / 60, 4, txtKm, { n, work: { sec, zone: 4, label: '1 km' }, rec: { sec: 90, zone: 1, label: 'Récup en trottinant' } }));
       titre = 'Course : 1 km à allure HYROX';
+    } else if (v === 'vit') {
+      // Vitesse (VMA) : 30/30 en Fondations, 400 m puis 800 m en Développement
+      ech.label = 'Échauffement + 3 accélérations'; ech.min = 18;
+      if (c.phase !== 'dev') {
+        const series = lim >= 60 ? 2 : 1, n = p < 0.5 ? 8 : 10;
+        const m = vma ? [Math.round(vma * 1000 / 120 / 5) * 5, Math.round(vma * 1.05 * 1000 / 120 / 5) * 5] : null;
+        blocks.push(B(`${series > 1 ? series + ' séries de ' : ''}${n} × 30"/30"${series > 1 ? ", récup 3' entre séries" : ''}`, series * n + (series - 1) * 3, 5,
+          (vma ? `30" vite à 100-105 % de ta VMA : environ ${m[0]} à ${m[1]} m, puis 30" de trot. ` : '30" vite (effort 9/10, pas un sprint), puis 30" de trot. ') + 'Arrête-toi si la qualité baisse. Ce gain de vitesse rend ton allure HYROX plus facile.',
+          { n, series, between: 180, work: { sec: 30, zone: 5, label: 'Vite' }, rec: { sec: 30, zone: 1, label: 'Trot' } }));
+        titre = 'Vitesse : 30/30';
+      } else if (!c.vitK) {
+        const n = clamp(Math.floor((lim - 30) / 3.3), 5, 8), sec = vma ? Math.round(pa(1) * 0.4) : 105;
+        blocks.push(B(`${n} × 400 m${vma ? ' en ' + tS(sec) : ''}, récup 1'15`, n * (sec + 75) / 60, 5,
+          (vma ? `À 100 % de ta VMA (${mmkm(pa(1))} /km). ` : 'Effort 9/10, régulier. ') + 'Le dernier aussi rapide que le premier.', { n, work: { sec, zone: 5, label: '400 m' }, rec: { sec: 75, zone: 1, label: 'Récup' } }));
+        titre = 'Vitesse : 400 m';
+      } else {
+        const n = clamp(Math.floor((lim - 30) / 5.5), 3, 5), sec = vma ? Math.round(pa(0.95) * 0.8) : 225;
+        blocks.push(B(`${n} × 800 m${vma ? ' en ' + tS(sec) : ''}, récup 2'`, n * (sec + 120) / 60, 5,
+          (vma ? `À 95 % de ta VMA (${mmkm(pa(0.95))} /km). ` : 'Effort 8-9/10, régulier. ') + 'Allure tenue du début à la fin.', { n, work: { sec, zone: 5, label: '800 m' }, rec: { sec: 120, zone: 1, label: 'Récup' } }));
+        titre = 'Vitesse : 800 m';
+      }
     } else if (v === 'force') {
       const t = clamp(Math.min(c.n || (p < 0.5 ? 3 : 4), Math.floor((lim - 20) / 9)), 2, 5);
       blocks.push(B(`${t} tours : squats, fentes, tirage, gainage`, t * 9, 3, mais
@@ -1577,12 +1611,12 @@ const PC = (() => {
     } else if (v === 'compromis') {
       const n = clamp(Math.min(c.n || Math.round(3 + 3 * p), Math.floor((lim - 20) / 10)), 2, 8);
       const q = 0.4 + 0.3 * p;
-      for (let k = 0; k < n; k++) { const x = HX_ST[(k * 3 + (c.dec || 0)) % 8]; blocks.push(B(`1 km + ${st(x, q)}`, 10, 4, k === 0 ? `Enchaîne sans pause : course, atelier, course. ${HX_TXT_COURSE}` : '')); }
+      for (let k = 0; k < n; k++) { const x = HX_ST[(k * 3 + (c.dec || 0)) % 8]; blocks.push(B(`1 km + ${st(x, q)}`, 10, 4, k === 0 ? `Enchaîne sans pause : course, atelier, course. ${txtComp}` : '')); }
       titre = 'Course compromise';
     } else {   // simulation : 4 puis 8 enchaînements, à volume réduit puis presque complet
       const n = clamp(Math.min(c.n || (p < 0.5 ? 4 : 8), Math.floor((lim - 20) / 10)), 3, 8);
       const q = p < 0.5 ? 0.5 : 0.75;
-      for (let k = 0; k < n; k++) blocks.push(B(`1 km + ${st(HX_ST[k], q)}`, 10, 4, k === 0 ? `Dans l’ordre de la course, sans t’arrêter. Note ton temps total : il te sert de repère pour le jour J. ${HX_TXT_COURSE}` : ''));
+      for (let k = 0; k < n; k++) blocks.push(B(`1 km + ${st(HX_ST[k], q)}`, 10, 4, k === 0 ? `Dans l’ordre de la course, sans t’arrêter. Note ton temps total : il te sert de repère pour le jour J. ${txtComp}` : ''));
       titre = `Simulation HYROX (${n} × 1 km + atelier, ${Math.round(q * 100)} %)`;
     }
     blocks.push(rc);
@@ -1773,7 +1807,10 @@ const PC = (() => {
     let simuN = 0;
     const specW = [...Array(total).keys()].filter(i => phaseOf(i) === 'spec' && !isRec(i));
     const simuW = new Set(specW.length >= 2 ? [specW[0], specW[specW.length - 1 - (specW.length >= 3 ? 1 : 0)]] : specW);
-    const HARD = ['km', 'compromis', 'simu'];
+    const HARD = ['km', 'compromis', 'simu', 'vit', 'test_vma'];
+    const vmaH = vmaDe(answers.paceRef);
+    let testFait = !!vmaH || healthFlag;
+    let kmAlt = 0, vitDev = 0;
     for (let i = 0; i < total; i++) {
       const phase = phaseOf(i), mon = addDays(startMon, i * 7), last = i === total - 1, recovery = isRec(i);
       const p = phase === 'gen' ? 0 : clamp((i - G) / Math.max(1, rest - 1), 0, 1);
@@ -1784,8 +1821,12 @@ const PC = (() => {
       else if (phase === 'spec') prio = [simuW.has(i) ? 'simu' : 'sl', 'compromis', 'km', 'force', 'ef'];
       else prio = ['compromis', 'ef', 'ef'];
       let types = prio.slice(0, last ? Math.min(n, 2) : n);
-      if (recovery) types = types.map(t => t === 'simu' ? 'sl' : t === 'compromis' ? 'ateliers' : t);
-      if (healthFlag) types = types.map(t => ['km', 'compromis', 'simu'].includes(t) ? 'ef' : t);
+      // une semaine sur deux en Fondations et Développement : séance de vitesse (VMA) à la place du 1 km
+      if ((phase === 'base' || phase === 'dev') && !recovery && types.includes('km') && kmAlt++ % 2 === 1) types = types.map(t => t === 'km' ? 'vit' : t);
+      // VMA inconnue : test demi-Cooper la 2e semaine de prépa
+      if (!testFait && phase !== 'gen' && !last && !recovery && i - G >= 1) { const k = types.indexOf('vit') > -1 ? types.indexOf('vit') : types.indexOf('km'); if (k > -1) { types[k] = 'test_vma'; testFait = true; } }
+      if (recovery) types = types.map(t => t === 'simu' ? 'sl' : t === 'compromis' ? 'ateliers' : t === 'vit' ? 'km' : t);
+      if (healthFlag) types = types.map(t => ['km', 'compromis', 'simu', 'vit', 'test_vma'].includes(t) ? 'ef' : t);
       const sessions = [];
       if (!last && types.length > 2) {
         const autres = runDays.slice(1, types.length), T1 = types.slice(1);
@@ -1808,10 +1849,12 @@ const PC = (() => {
         let x;
         if (t === 'sl') { x = makeSession(id, date, 'sl', clamp(Math.round((efMin * 1.4 + 25 * p) / 5) * 5 * (recovery ? 0.8 : 1), 40, R.slMax), race); x.title = 'Endurance longue'; }
         else if (t === 'ef') x = makeSession(id, date, 'ef', last ? 30 : Math.round(efMin * (recovery ? 0.8 : 1)), race);
+        else if (t === 'test_vma') x = makeSession(id, date, 'test_vma', 0, race);
         else {
-          const cx = { v: last ? 'compromis' : t, p: recovery ? Math.max(0, p - 0.25) : p, mat, div, dec: i, phase };
+          const cx = { v: last ? 'compromis' : t, p: recovery ? Math.max(0, p - 0.25) : p, mat, div, dec: i, phase, vma: vmaH };
           if (last) cx.n = 3;
           if (t === 'simu') { simuN++; cx.p = simuN === 1 ? 0.3 : 1; }
+          if (t === 'vit' && phase === 'dev') cx.vitK = vitDev++;
           x = makeSession(id, date, 'hx', 999, race, cx);
         }
         ajusterAuJour(x, capJ(weekday(date)), race, x.cm);
@@ -1838,7 +1881,7 @@ const PC = (() => {
     return {
       version: 1, race, answers, fcmax: +answers.fcmax || null, fcrepos: +answers.fcrepos || null, absences, restDay, restAuto: fixedRest === null, createdAt: startDate,
       short: T < R.minWeeks, minWeeks: R.minWeeks, maxWeeks: R.maxWeeks, waitUntil, healthFlag, weeks, alerts: [],
-      objectif: { id: div, label: 'HYROX ' + HYROX_DIV[div].label + ' · ' + (mat === 'maison' ? 'maison' : 'salle') }, nuit: null, niveauTrail: null, hyrox: { div, mat },
+      objectif: { id: div, label: 'HYROX ' + HYROX_DIV[div].label + ' · ' + (mat === 'maison' ? 'maison' : 'salle') }, nuit: null, niveauTrail: null, testType: 'test_vma', hyrox: { div, mat },
     };
   }
 
@@ -5351,6 +5394,22 @@ function profilMini(x) {
   const tot = bars.reduce((a, v) => a + v[0], 0) || 1;
   return `<span class="pz" aria-hidden="true">${bars.map(([m, z]) => `<i style="flex:${(m / tot * 100).toFixed(2)} 0 0;height:${H[z] || 42}%;background:${Z[z] || '#9aa'}"></i>`).join('')}</span>`;
 }
+// Aperçu grand format du profil d'une séance (même logique que l'appli) + détail des étapes
+function profilGrand(x) {
+  if (x.renfo || x.recup || x.type === 'course' || !x.blocks) return '';
+  const raw = PC.watchSteps(x) || [], st = [];
+  raw.forEach((s, k) => { if (s.repeat) { const bloc = raw.slice(s.from, k).filter(y => !y.repeat); for (let r = 2; r <= s.times; r++) bloc.forEach(b => st.push(b)); } else st.push(s); });
+  const hm = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + "'"; };
+  let h = '';
+  if (st.length) {
+    const dur = y => y.sec || (y.zone === 1 ? 90 : 120), tot = st.reduce((a, y) => a + dur(y), 0), lap = st.some(y => !y.sec), pz = {};
+    st.forEach(y => { const z = y.zone || 1; pz[z] = (pz[z] || 0) + dur(y); });
+    h += `<div class="pg-t">Profil de la séance</div><div class="pg">${st.map(y => `<i class="${y.sec ? '' : 'lap'}" style="flex:${dur(y)} 0 0;height:${18 + (y.zone || 1) * 16}%;background:${Z[y.zone || 1]}" title="${esc(String(y.name).replace(/ \(Lap\)/, ''))}"></i>`).join('')}</div>
+      <div class="pg-axe"><span>0'</span><span>${hm(tot / 120)}</span><span>${lap ? '≈ ' : ''}${hm(tot / 60)}</span></div>
+      <div class="pg-z">${Object.keys(pz).sort().map(z => `<span><i style="background:${Z[z]}"></i>Z${z} <b>${hm(pz[z] / 60)}</b></span>`).join('')}</div>`;
+  }
+  return h + `<ul class="pg-b">${x.blocks.map(b => `<li><i style="background:${Z[b.zone] || '#9aa'}"></i><div><b>${esc(b.label)}</b>${b.detail ? `<small>${esc(b.detail)}</small>` : ''}</div><span class="m">${b.min ? b.min + "'" : ''}${b.zone ? ' · Z' + b.zone : ''}</span></li>`).join('')}</ul>`;
+}
 function dessinerCal() {
   const r = D.athlete, P = r && r.plan; if (!P) return;
   const F = r.feedbacks || {}, t = auj(), all = P.weeks.flatMap(w => w.sessions);
@@ -5416,6 +5475,7 @@ function calActions(id) {
   const F = r.feedbacks || {}, f = F[id], t = auj(), ann = x.absent && !f;
   $('dCalT').textContent = x.title.replace(/ \(.*\)$/, '');
   $('dCalS').textContent = [fmt(x.date), x.durationMin ? x.durationMin + ' min' : '', f && f.done ? '✓ faite' + (f.rpe ? ' · RPE ' + f.rpe : '') : ann ? 'annulée (' + ({ malade: 'malade', blessure: 'blessure', vacances: 'vacances', perso: 'indisponible' }[x.absent] || x.absent) + ')' : ''].filter(Boolean).join(' · ');
+  $('dCalP').innerHTML = profilGrand(x);
   const B = [];
   if (ann) B.push(['Rétablir les séances de ce jour', async () => { await call('/api/admin/athlete/retablir', { athlete_id: r.athlete.id, date: x.date }); toast('Séance rétablie.'); await afficherAthlete(r.athlete.id); }]);
   if (x.date >= t && x.type !== 'course' && !ann) B.push(['Modifier la séance', () => ouvrirEdit(id)]);
