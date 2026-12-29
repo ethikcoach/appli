@@ -30647,6 +30647,13 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   .set-row.stv-cptrow{justify-content:flex-start; cursor:default; padding-top:10px; padding-bottom:10px;}
   .stv-cptrow img{height:14px; width:auto;}
   .set-row[hidden]{display:none !important;}
+  .sti-box{max-width:420px; width:calc(100vw - 32px); text-align:center;}
+  .sti-box .cp-note{text-align:center;}
+  .sti-k{margin:0 0 2px; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#FC4C02;}
+  .sti-cnx{display:block; margin:8px auto 4px; padding:0; border:none; background:none; cursor:pointer; line-height:0;}
+  .sti-cnx img{height:48px; width:auto; max-width:100%;}
+  .sti-foot{margin:10px 0 0; font-size:.78rem; color:var(--stone, #6b6b6b);}
+  .sti-cpt{display:block; margin:10px auto 0; height:12px; width:auto;}
 </style>
 <script id="ec-strava-js">
 /* Strava : envoyer les séances faites dans l'appli sur le compte Strava de l'athlète.
@@ -30819,7 +30826,30 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     sec.querySelector('.stv-auto').checked = s.auto !== false;
   }
 
-  function init(){ mountFb(); mountSet(); paint(); setTimeout(function(){ if(!guest()) refresh(false); }, 5000); }
+  // ---------- Invitation à l'ouverture (une fois, quand Strava est ouvert à tous) ----------
+  var KINV = 'ec_strava_invit', tries = 0;
+  function invBlocked(){
+    if(document.querySelector('.ec-dialog-backdrop, .tr-wrap, .vs-wrap, .q-ob:not([hidden]), .ob-backdrop.open, .set-sheet.open')) return true;
+    var tb = document.getElementById('timerBackdrop'); return !!(tb && tb.classList.contains('open'));
+  }
+  function invite(){
+    var s = st();
+    if(lg(KINV) || !s.p || !s.o || s.c || guest()) return;
+    if(invBlocked() || document.hidden){ if(++tries < 20) setTimeout(invite, 20000); return; }
+    var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'stravaInvit';
+    w.innerHTML = '<div class="ec-dialog sti-box" role="dialog" aria-modal="true" aria-label="Strava"><p class="sti-k">Nouveau</p><p class="ec-dialog-msg">Tes séances sur Strava</p>'
+      + '<p class="cp-note">Connecte ton compte Strava : dès que tu enregistres une séance de l’appli, elle apparaît sur ton fil Strava, avec ta course, ton vélo et le reste de ta semaine.</p>'
+      + '<button type="button" class="sti-cnx" aria-label="Connect with Strava"><img src="' + BTN_CONNECT + '" alt="Connect with Strava" width="237" height="48"></button>'
+      + '<div class="ec-dialog-actions one"><button type="button" class="ec-dialog-cancel" data-sti="non">Non merci</button></div>'
+      + '<p class="sti-foot">Tu pourras le faire plus tard dans Réglages › Strava.</p><img class="sti-cpt" src="' + LOGO_OR + '" alt="Compatible with Strava" width="146" height="12"></div>';
+    document.body.appendChild(w);
+    ls(KINV, 'vu:' + Date.now());
+    w.addEventListener('click', function(e){
+      if(e.target.closest('.sti-cnx')){ ls(KINV, 'oui:' + Date.now()); w.remove(); connect(); return; }
+      if(e.target.closest('[data-sti="non"]') || e.target === w){ ls(KINV, 'non:' + Date.now()); w.remove(); }
+    });
+  }
+  function init(){ mountFb(); mountSet(); paint(); setTimeout(function(){ if(!guest()) refresh(false).then(function(){ setTimeout(invite, document.getElementById('voixInvit') ? 60000 : 3000); }); }, 5000); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 800); }); else setTimeout(init, 800);
   window.ecStrava = {etat:st, rafraichir:refresh, connecter:connect, envoyer:send};
 })();
