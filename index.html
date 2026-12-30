@@ -30814,6 +30814,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 </script>
 <style id="ec-strava-css">
   .man-btn{display:block; margin:10px 0; padding:10px 16px; border:1.5px dashed #9BB8A3; border-radius:14px; background:transparent; color:#1F4030; font:inherit; font-weight:700; cursor:pointer; width:100%;}
+  .man-strava, .man-cnx{display:block; width:100%; min-height:46px; margin:10px 0 0; border:none; border-radius:999px; background:#FC4C02; color:#fff; font:inherit; font-weight:700; cursor:pointer;} .man-strava:disabled{opacity:.6;}
+  .man-vis{display:block; width:100%; min-height:44px; margin:10px 0 4px; border:1.5px solid #1F4030; border-radius:999px; background:transparent; color:#1F4030; font:inherit; font-weight:700; cursor:pointer;}
+  .man-st a{color:#FC4C02; font-weight:700;} .man-st:empty{display:none;}
   .man-box{max-width:460px; width:calc(100vw - 32px);} .man-types{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px;}
   .man-row{display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px;} .man-err{color:#A33; min-height:0;} .man-err:empty{display:none;}
   .fb-strava{margin:14px 0 2px; text-align:center;}
@@ -30857,14 +30860,14 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   var TYPES = [['Yoga', 'Yoga'], ['Mobilité', 'Mobilité'], ['Étirements', 'Étirements'], ['Renforcement', 'Renforcement'], ['Respiration', 'Respiration'], ['Autre', 'Séance']];
   function p2(n){ return ('0' + n).slice(-2); }
   function open(){
-    var now = new Date(), d0 = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()), h0 = p2(now.getHours()) + ':' + p2(now.getMinutes());
+    var now = new Date(), st0 = new Date(Date.now() - 30 * 60000), d0 = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()), h0 = p2(st0.getHours()) + ':' + p2(st0.getMinutes());
     var w = document.createElement('div'); w.className = 'ec-dialog-backdrop'; w.id = 'manDlg';
     w.innerHTML = '<div class="ec-dialog man-box" role="dialog" aria-modal="true" aria-label="Ajouter une séance faite"><p class="ec-dialog-msg">Ajouter une séance faite</p>'
       + '<p class="cp-note">Pour une séance oubliée ou faite sans l’appli : elle compte dans ton Suivi comme les autres.</p>'
       + '<div class="man-types">' + TYPES.map(function(t, i){ return '<button type="button" class="chip' + (i ? '' : ' active') + '" data-t="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>'
       + '<label class="cp-lab" for="manTitle">Nom (facultatif)</label><input id="manTitle" class="ec-dialog-input" maxlength="60" placeholder="Ex. Yoga du matin">'
       + '<div class="man-row"><div><label class="cp-lab" for="manDate">Jour</label><input id="manDate" type="date" class="ec-dialog-input" value="' + d0 + '" max="' + d0 + '"></div>'
-      + '<div><label class="cp-lab" for="manTime">Heure</label><input id="manTime" type="time" class="ec-dialog-input" value="' + h0 + '"></div>'
+      + '<div><label class="cp-lab" for="manTime">Début</label><input id="manTime" type="time" class="ec-dialog-input" value="' + h0 + '"></div>'
       + '<div><label class="cp-lab" for="manMin">Durée (min)</label><input id="manMin" type="number" inputmode="numeric" min="1" max="300" class="ec-dialog-input" value="30"></div></div>'
       + '<p class="cp-note man-err" aria-live="polite"></p><div class="ec-dialog-actions"><button type="button" class="ec-dialog-cancel">Annuler</button><button type="button" class="ec-dialog-ok">Ajouter</button></div></div>';
     document.body.appendChild(w);
@@ -30874,21 +30877,42 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       if(e.target === w || e.target.closest('.ec-dialog-cancel')){ w.remove(); return; }
       if(!e.target.closest('.ec-dialog-ok')) return;
       var dv = w.querySelector('#manDate').value, tv = w.querySelector('#manTime').value || '12:00', mn = Math.round(+w.querySelector('#manMin').value || 0);
-      var at = new Date(dv + 'T' + tv + ':00').getTime(), err = w.querySelector('.man-err');
-      if(!dv || isNaN(at)){ err.textContent = 'Choisis le jour de la séance.'; return; }
-      if(at > Date.now() + 60000){ err.textContent = 'La séance doit être déjà faite : choisis une heure passée.'; return; }
+      var t0 = new Date(dv + 'T' + tv + ':00').getTime(), err = w.querySelector('.man-err');
+      if(!dv || isNaN(t0)){ err.textContent = 'Choisis le jour de la séance.'; return; }
+      if(t0 > Date.now() + 60000){ err.textContent = 'La séance doit être déjà faite : choisis une heure de début passée.'; return; }
       if(!(mn >= 1 && mn <= 300)){ err.textContent = 'Indique une durée entre 1 et 300 minutes.'; return; }
+      var at = Math.min(t0 + mn * 60000, Date.now());   // comme les autres séances : l'heure de fin
       var ty = TYPES[T], nm = (w.querySelector('#manTitle').value || '').trim().slice(0, 60) || ty[1];
       var h = []; try{ h = JSON.parse(localStorage.getItem('ec_history_v1') || '[]'); if(!Array.isArray(h)) h = []; }catch(x){}
       var id = at; while(h.some(function(x){ return x && x.id === id; })) id++;
-      h.push({id:id, at:at, title:nm, level:null, breath:ty[0] === 'Respiration', minutes:mn, planned:null, done:1, total:1, stopped:false, rpe:0, pain:'', manual:true});
+      h.push({id:id, at:at, title:nm, level:null, breath:ty[0] === 'Respiration', minutes:mn, planned:null, done:1, total:1, stopped:false, rpe:0, pain:'', manual:true, kind:ty[0]});
       h.sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
       try{ localStorage.setItem('ec_history_v1', JSON.stringify(h.slice(-150))); }catch(x){}
-      w.remove();
-      try{ (window.ecToast || function(){})('Séance ajoutée à ton Suivi'); }catch(x){}
-      try{ sessionStorage.setItem('ec_open_suivi', '1'); }catch(x){}
-      setTimeout(function(){ location.reload(); }, 700);   // Suivi, compteur et historique se recalculent avec la séance ajoutée
+      after(w, id, nm, mn);
     });
+  }
+  // Après l'ajout : envoyer sur Strava, visuel de la séance, puis Suivi rafraîchi à la fermeture
+  function after(w, id, nm, mn){
+    var S = window.ecStrava, sc = S && S.dispo && S.dispo(), con = sc && S.etat().c, aid = 0;
+    var box = w.querySelector('.ec-dialog');
+    box.innerHTML = '<p class="ec-dialog-msg">Séance ajoutée</p><p class="cp-note">' + nm.replace(/[<&>]/g, '') + ' · ' + mn + ' min, dans ton Suivi.</p>'
+      + (sc ? (con ? '<button type="button" class="man-strava">Envoyer sur Strava</button>' : '<button type="button" class="man-cnx">Connecter Strava pour l’envoyer</button>') : '')
+      + '<p class="cp-note man-st" aria-live="polite"></p>'
+      + '<button type="button" class="man-vis">Visuel de la séance</button>'
+      + '<div class="ec-dialog-actions one"><button type="button" class="ec-dialog-ok man-done">Fermer</button></div>';
+    var st = box.querySelector('.man-st');
+    box.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(e.target.closest('.man-strava')){ var b = e.target.closest('.man-strava'); b.disabled = true; st.textContent = 'Envoi sur Strava…';
+        S.envoyer(id, null).then(function(ok){ var x = []; try{ x = JSON.parse(localStorage.getItem('ec_history_v1') || '[]'); }catch(z){} var en = x.filter(function(q){ return q.id === id; })[0];
+          if(ok && en && en.strava){ aid = en.strava; b.remove(); st.innerHTML = 'Envoyée sur Strava · <a href="https://www.strava.com/activities/' + encodeURIComponent(aid) + '" target="_blank" rel="noopener">Voir sur Strava</a>'; }
+          else { b.disabled = false; S.attente(id); st.textContent = 'Strava ne répond pas : elle repartira à la prochaine ouverture de l’appli.'; } });
+        return; }
+      if(e.target.closest('.man-cnx')){ S.attente(id); S.connecter(); st.textContent = 'Autorise Ethik’Coach sur Strava : la séance partira toute seule à ton retour dans l’appli.'; return; }
+      if(e.target.closest('.man-vis')){ S && S.visuel ? S.visuel(id, aid) : (window.ecShareWin && window.ecShareWin({k:'seance', t:nm, min:mn, s:'', w:0})); return; }
+      if(e.target.closest('.man-done')){ w.remove(); try{ sessionStorage.setItem('ec_open_suivi', '1'); }catch(z){} location.reload(); }
+    });
+    w.addEventListener('click', function(e){ if(e.target === w){ w.remove(); try{ sessionStorage.setItem('ec_open_suivi', '1'); }catch(z){} location.reload(); } }, true);
   }
   function mount(){
     var v = document.getElementById('suiviView'); if(!v || document.getElementById('manBtn')) return;
@@ -30968,9 +30992,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   function localIso(ms){ var d = new Date(ms), p = function(n){ return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
   function payload(e){
     var sec = Math.max(1, +e.minutes || 1) * 60;
-    var n = e.breath || !e.total ? '' : ((e.done || 0) + ' exercice' + ((e.done || 0) > 1 ? 's' : '') + ' · ');
+    var n = e.breath || !e.total || e.manual ? '' : ((e.done || 0) + ' exercice' + ((e.done || 0) > 1 ? 's' : '') + ' · ');
     return {ext:'ec' + e.id, nom:clean(e.title) || 'Séance', type:typeOf(e), debut:localIso((e.at || Date.now()) - sec * 1000), sec:sec,
-      desc:n + 'Séance faite avec l’appli Ethik’Coach'};
+      desc:n + (e.manual ? 'Séance notée dans l’appli Ethik’Coach' : 'Séance faite avec l’appli Ethik’Coach')};
   }
   var busy = {};
   function send(id, ui){
@@ -31008,8 +31032,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     var h = hist(), e = h.filter(function(x){ return x.id === id; })[0]; if(!e) return null;
     var D = new Date(e.at); D.setHours(0,0,0,0); D.setDate(D.getDate() - (D.getDay() + 6) % 7);
     var week = h.filter(function(x){ return x.at >= D.getTime() && x.at <= e.at; }).length;
-    var info = e.breath ? 'Respiration' : (e.total ? (e.done || 0) + ' exercice' + ((e.done || 0) > 1 ? 's' : '') : '');
-    return {k:'seance', t:String(e.title || 'Ma séance').replace(/\s*·\s*\d+\s*min\s*$/, ''), min:e.minutes || 0, s:info, w:week};
+    var info = e.manual ? (e.kind && e.kind !== 'Autre' && String(e.title || '').toLowerCase().indexOf(e.kind.toLowerCase()) < 0 ? e.kind : '') : e.breath ? 'Respiration' : (e.total ? (e.done || 0) + ' exercice' + ((e.done || 0) > 1 ? 's' : '') : '');
+    return {k:'seance', t:String(e.title || 'Ma séance').replace(/\s*·\s*\d+\s*min\s*$/, ''), min:e.minutes || 0, s:info, s2:e.manual ? 'au programme' : (e.breath ? 'guidée à la voix' : ''), w:week};
   }
   // Image carrée 1080 × 1080 pour Strava (le fil Strava coupe les formats story) : l'essentiel reste au centre
   function img(src){ return new Promise(function(res){ if(!src) return res(null); var im = new Image(); var t = setTimeout(function(){ res(null); }, 4000); im.onload = function(){ clearTimeout(t); res(im); }; im.onerror = function(){ clearTimeout(t); res(null); }; im.src = src; }); }
@@ -31044,7 +31068,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       x.fillStyle = '#fff'; var tf = 74; x.font = '800 ' + tf + 'px ' + F; var L = wrap(o.t, W - 2 * P);
       while(L.length > 2 && tf > 54){ tf -= 6; x.font = '800 ' + tf + 'px ' + F; L = wrap(o.t, W - 2 * P); }
       var y = heroY + 104; L.slice(0, 2).forEach(function(l){ x.fillText(l, P, y); y += tf + 10; });
-      var cards = []; var m2 = /^(\d+)\s+(.+)$/.exec(o.s || ''); if(m2) cards.push([m2[1], m2[2]]); else if(o.s) cards.push(['', o.s]);
+      var cards = []; var m2 = /^(\d+)\s+(.+)$/.exec(o.s || ''); if(m2) cards.push([m2[1], m2[2]]); else if(o.s) cards.push(['', o.s, o.s2 || 'guidée à la voix']);
       if(o.w > 0) cards.push([o.w === 1 ? '1re' : o.w + 'e', 'séance de la semaine']);
       if(cards.length){
         y = Math.max(y + 20, 740); var gap = 22, cw = (W - 2 * P - gap * (cards.length - 1)) / cards.length, ch = 150;
@@ -31215,7 +31239,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   }
   function init(){ wrapShare(); setTimeout(wrapShare, 3000); mountFb(); mountSet(); paint(); setTimeout(function(){ if(!guest()) refresh(false).then(function(){ setTimeout(invite, document.getElementById('voixInvit') ? 60000 : 3000); }); }, 5000); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 800); }); else setTimeout(init, 800);
-  window.ecStrava = {etat:st, rafraichir:refresh, connecter:connect, envoyer:send};
+  window.ecStrava = {etat:st, rafraichir:refresh, connecter:connect, envoyer:send, visuel:addVisual, dispo:dispo, attente:pendAdd};
 })();
 </script>
 </body>
