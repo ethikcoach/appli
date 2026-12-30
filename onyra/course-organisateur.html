@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proposer ma course · Onyra Coach</title>
+<meta name="description" content="Organisateur de course : proposez un plan de préparation Onyra Coach à vos coureurs et touchez une part de chaque plan vendu.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --vert: #6a9a1f; --vert-fonce: #4b7314; --lime: #b5ca2c; --clair: #eef4dc; --foret: #26331f; --foret-2: #3a4d2a; --fond: #f4f3ee; --texte: #1d211b; --gris: #6b6f68; --bord: #dcdfd3; --titre: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--texte); background: var(--fond); }
+  header { background: linear-gradient(135deg, var(--foret), var(--foret-2) 60%, #4c6a1e); color: #fff; padding: calc(24px + env(safe-area-inset-top)) 20px 28px; }
+  header .in, main { max-width: 720px; margin: 0 auto; }
+  .marque { font: 600 15px var(--titre); letter-spacing: .2em; text-transform: uppercase; color: var(--lime); }
+  h1 { font: 700 36px/1.05 var(--titre); margin: 8px 0 8px; text-transform: uppercase; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 18px 16px 40px; }
+  .carte { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  h2 { font: 700 21px var(--titre); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 4px; color: var(--foret); }
+  .muted { color: var(--gris); font-size: 14px; }
+  label { display: block; font-weight: 600; font-size: 14.5px; margin: 14px 0 6px; }
+  label i { font-weight: 400; color: var(--gris); font-style: normal; }
+  input, select, textarea { width: 100%; padding: 12px; border: 1.5px solid var(--bord); border-radius: 12px; font: 16px Inter, sans-serif; background: #fff; color: var(--texte); }
+  input:focus, select:focus, textarea:focus { outline: 3px solid rgba(181,202,44,.45); border-color: var(--vert); }
+  textarea { min-height: 84px; resize: vertical; }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .trois { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; }
+  .dist { border: 2px solid var(--clair); border-radius: 14px; padding: 4px 14px 14px; margin-top: 14px; }
+  .dist-t { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font: 700 18px var(--titre); text-transform: uppercase; color: var(--vert-fonce); }
+  .familles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .familles label { margin: 0; flex: 1 1 120px; border: 1.5px solid var(--bord); border-radius: 12px; padding: 10px; text-align: center; cursor: pointer; font-weight: 600; }
+  .familles input { display: none; } .familles label:has(input:checked) { background: var(--clair); border-color: var(--vert); color: var(--vert-fonce); }
+  .cases label { display: flex; gap: 10px; align-items: center; font-weight: 500; margin: 8px 0; } .cases input { width: 20px; height: 20px; flex: none; accent-color: var(--vert); }
+  .bar { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .bar button { background: none; border: 0; color: var(--gris); font-size: 20px; padding: 4px 8px; }
+  button.btn { font: 700 16px Inter, sans-serif; border: 0; border-radius: 12px; padding: 14px 18px; background: var(--vert); color: #fff; cursor: pointer; width: 100%; }
+  button.second { background: #fff; color: var(--vert-fonce); border: 2px solid var(--vert); }
+  button.lien { background: none; border: 0; color: var(--vert-fonce); font: 600 15px Inter, sans-serif; padding: 8px 0; cursor: pointer; text-decoration: underline; }
+  .erreur { color: #a32a1d; font-weight: 600; margin-top: 10px; }
+  .gain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .gain div { background: var(--clair); border-radius: 12px; padding: 10px; text-align: center; font-size: 13px; color: var(--gris); }
+  .gain b { display: block; font: 700 26px var(--titre); color: var(--foret); }
+  .piege { position: absolute; left: -9999px; }
+  .ok { text-align: center; padding: 30px 18px; } .ok b { font: 700 28px var(--titre); text-transform: uppercase; color: var(--foret); display: block; margin-bottom: 8px; }
+  footer { text-align: center; font-size: 12.5px; color: var(--gris); padding: 0 16px 30px; }
+  @media (max-width: 520px) { .deux, .trois { grid-template-columns: 1fr; } .bar { grid-template-columns: 1fr 1fr; } h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<header><div class="in"><div class="marque">Onyra Coach · Organisateurs</div><h1>Proposez un plan à vos coureurs</h1>
+<p>Remplissez ce questionnaire en 5 minutes : je crée votre course dans Onyra Coach et je vous envoie votre lien à partager, votre QR code et votre espace organisateur.</p></div></header>
+<main>
+<form id="f" novalidate>
+  <section class="carte">
+    <h2>Ce que vous y gagnez</h2>
+    <p class="muted" style="margin:0">Une part de chaque plan acheté par vos coureurs, selon la part de vos inscrits qui en prennent un. Le palier atteint s’applique à tous les plans de la course, versée sous 10 jours après l’épreuve.</p>
+    <div class="gain"><div><b>15 %</b>moins de 2 %</div><div><b>20 %</b>de 2 à 5 %</div><div><b>25 %</b>plus de 5 %</div></div>
+  </section>
+
+  <section class="carte">
+    <h2>Votre événement</h2>
+    <label for="evenement">Nom de l’événement *</label><input id="evenement" required maxlength="80" placeholder="ex. Trail des Givrés">
+    <div class="deux">
+      <div><label for="date">Date *</label><input id="date" type="date" required></div>
+      <div><label for="lieu">Lieu (ville) *</label><input id="lieu" required maxlength="60" placeholder="ex. Pont-Audemer"></div>
+    </div>
+    <div class="deux">
+      <div><label for="dossards">Nombre de dossards <i>(toutes distances)</i></label><input id="dossards" type="number" min="1" inputmode="numeric" placeholder="ex. 400"></div>
+      <div><label for="site">Site ou page de la course</label><input id="site" type="url" inputmode="url" maxlength="200" placeholder="https://…"></div>
+    </div>
+    <p class="muted" style="margin:6px 0 0">Le nombre de dossards fixe votre palier de commission : une estimation suffit.</p>
+  </section>
+
+  <section class="carte">
+    <h2>L’organisateur</h2>
+    <label for="organisateur">Club, association ou société *</label><input id="organisateur" required maxlength="80" placeholder="ex. Les Givrés de la Risle">
+    <div class="deux">
+      <div><label for="contact">Personne à contacter *</label><input id="contact" required maxlength="80" autocomplete="name" placeholder="Prénom Nom"></div>
+      <div><label for="tel">Téléphone</label><input id="tel" type="tel" inputmode="tel" maxlength="30" autocomplete="tel"></div>
+    </div>
+    <label for="email">E-mail *</label><input id="email" type="email" required inputmode="email" maxlength="120" autocomplete="email">
+    <input class="piege" id="site_web_2" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </section>
+
+  <section class="carte">
+    <h2>Vos distances</h2>
+    <p class="muted" style="margin:0">Une ligne par distance. Le plan de chaque coureur suivra le terrain, l’heure de départ et les barrières horaires que vous indiquez.</p>
+    <div id="dists"></div>
+    <button type="button" class="lien" id="ajout">+ Ajouter une distance</button>
+  </section>
+
+  <section class="carte">
+    <h2>Autre chose ?</h2>
+    <label for="message">Message <i>(facultatif)</i></label><textarea id="message" maxlength="1500" placeholder="Une particularité, un code de réduction souhaité pour vos coureurs, une association soutenue…"></textarea>
+    <div class="cases"><label><input type="checkbox" id="accord"> J’accepte que ces informations servent à créer ma course dans Onyra Coach et à me recontacter.</label></div>
+    <button class="btn" type="submit" id="envoyer">Envoyer ma course</button>
+    <div class="erreur" id="err" role="alert"></div>
+  </section>
+</form>
+<section class="carte ok" id="merci" hidden><b>Merci, c’est reçu !</b><p>Vous recevez une confirmation par e-mail. Je crée votre course et je vous envoie très vite votre lien à partager, votre QR code et l’accès à votre espace organisateur.</p><p class="muted">Benoît Letellier · contact@ethikcoach.fr · 06 11 32 32 45</p></section>
+</main>
+<footer>Onyra Coach by Ethik’Coach · Benoît Letellier, éducateur sportif diplômé d’État · <a href="https://www.ethikcoach.fr/onyra.html" style="color:inherit">ethikcoach.fr/onyra.html</a></footer>
+<script>
+(function () {
+  const API = /^(localhost|127\.)/.test(location.hostname) ? 'http://localhost:8787' : 'https://prepa-api.ethikcoach.workers.dev';
+  const $ = id => document.getElementById(id);
+  let n = 0;
+  const barLigne = (i) => `<div class="bar" data-bar><input type="number" step="0.1" min="0" inputmode="decimal" placeholder="km" aria-label="Barrière : km" data-k>
+    <select data-m aria-label="Type de limite"><option value="h">Heure limite</option><option value="t">Temps max</option></select>
+    <input type="time" data-h aria-label="Heure limite"><button type="button" aria-label="Retirer cette barrière" data-x>✕</button></div>`;
+  function ajouter() {
+    const i = n++, el = document.createElement('div'); el.className = 'dist'; el.dataset.i = i;
+    el.innerHTML = `<div class="dist-t"><span>Distance ${document.querySelectorAll('.dist').length + 1}</span>${i ? '<button type="button" class="lien" data-suppr>Retirer</button>' : ''}</div>
+      <label>Type *</label><div class="familles">${[['trail', 'Trail'], ['route', 'Route'], ['backyard', 'Backyard'], ['hyrox', 'HYROX']].map(([v, l], k) => `<label><input type="radio" name="fam${i}" value="${v}"${k ? '' : ' checked'}>${l}</label>`).join('')}</div>
+      <label for="nom${i}">Nom de la distance</label><input id="nom${i}" maxlength="60" placeholder="ex. Le Grand Givré 45 km" data-nom>
+      <div class="trois"><div data-kmb><label for="km${i}">Distance (km) *</label><input id="km${i}" type="number" step="0.1" min="0" inputmode="decimal" data-km></div>
+        <div data-dpb><label for="dp${i}">D+ (m)</label><input id="dp${i}" type="number" min="0" inputmode="numeric" data-dp></div>
+        <div><label for="dep${i}">Heure de départ</label><input id="dep${i}" type="time" data-dep></div></div>
+      <div data-trail><label>Particularités du parcours</label><div class="cases">
+        <label><input type="checkbox" data-tech> Parcours technique (racines, cailloux, single)</label>
+        <label><input type="checkbox" data-nuit> Départ ou arrivée de nuit (frontale)</label>
+        <label><input type="checkbox" data-mat> Matériel obligatoire</label></div>
+        <div data-matb hidden><label for="mat${i}">Liste du matériel obligatoire <i>(séparée par des virgules)</i></label><textarea id="mat${i}" maxlength="400" data-mattxt placeholder="ex. frontale, couverture de survie, 1 L d’eau, gobelet"></textarea></div>
+        <label for="bat${i}">Bâtons</label><select id="bat${i}" data-bat><option value="">Je ne sais pas encore</option><option value="oui">Autorisés</option><option value="non">Interdits</option></select>
+        <label>Barrières horaires <i>(facultatif)</i></label><div data-bars></div><button type="button" class="lien" data-barplus>+ Ajouter une barrière</button></div>
+      <label for="pr${i}">Précisions <i>(facultatif)</i></label><textarea id="pr${i}" maxlength="500" data-prec placeholder="ex. grosse montée au km 30, ravitos tous les 10 km…"></textarea>`;
+    $('dists').appendChild(el);
+    const maj = () => { const f = el.querySelector(`[name=fam${i}]:checked`).value; el.querySelector('[data-trail]').hidden = f !== 'trail'; el.querySelector('[data-dpb]').hidden = f !== 'trail'; el.querySelector('[data-kmb] label').innerHTML = f === 'backyard' || f === 'hyrox' ? 'Distance (km) <i>(facultatif)</i>' : 'Distance (km) *'; };
+    el.querySelectorAll(`[name=fam${i}]`).forEach(r => r.onchange = maj); maj();
+    el.querySelector('[data-mat]').onchange = e => { el.querySelector('[data-matb]').hidden = !e.target.checked; };
+    const bars = el.querySelector('[data-bars]');
+    const brancher = () => bars.querySelectorAll('[data-bar]').forEach(b => { b.querySelector('[data-x]').onclick = () => b.remove();
+      b.querySelector('[data-m]').onchange = e => { const t = e.target.value === 't', inp = b.querySelector('[data-h]'); inp.type = t ? 'text' : 'time'; inp.placeholder = t ? 'ex. 6:30' : ''; inp.value = ''; inp.setAttribute('aria-label', t ? 'Temps max depuis le départ' : 'Heure limite'); }; });
+    el.querySelector('[data-barplus]').onclick = () => { if (bars.children.length >= 10) return; bars.insertAdjacentHTML('beforeend', barLigne()); brancher(); };
+    const s = el.querySelector('[data-suppr]'); if (s) s.onclick = () => { el.remove(); document.querySelectorAll('.dist-t span').forEach((x, k) => x.textContent = 'Distance ' + (k + 1)); };
+  }
+  $('ajout').onclick = () => { if (document.querySelectorAll('.dist').length < 8) ajouter(); };
+  ajouter();
+  $('date').min = new Date().toISOString().slice(0, 10);
+  $('f').onsubmit = async e => {
+    e.preventDefault(); $('err').textContent = '';
+    if (!$('accord').checked) { $('err').textContent = 'Cochez la case d’accord pour envoyer.'; return; }
+    const distances = [...document.querySelectorAll('.dist')].map(el => { const i = el.dataset.i, q = s => el.querySelector(s);
+      return { famille: q(`[name=fam${i}]:checked`).value, nom: q('[data-nom]').value, km: q('[data-km]').value, dplus: q('[data-dp]').value, depart: q('[data-dep]').value,
+        tech: q('[data-tech]').checked, nuit: q('[data-nuit]').checked, materiel: q('[data-mat]').checked, materielTxt: q('[data-mattxt]').value, batons: q('[data-bat]').value, precisions: q('[data-prec]').value,
+        barrieres: [...el.querySelectorAll('[data-bar]')].map(b => { const m = b.querySelector('[data-m]').value, v = b.querySelector('[data-h]').value.trim().replace(/\s*h\s*/i, ':'); return Object.assign({ km: b.querySelector('[data-k]').value }, m === 't' ? { t: /^\d{1,2}$/.test(v) ? v + ':00' : v } : { h: v }); }) }; });
+    const corps = { distances }; ['evenement', 'date', 'lieu', 'dossards', 'site', 'organisateur', 'contact', 'tel', 'email', 'message', 'site_web_2'].forEach(k => corps[k] = $(k).value);
+    if (!corps.evenement || !corps.date || !corps.lieu || !corps.organisateur || !corps.contact || !corps.email) { $('err').textContent = 'Remplissez les champs marqués d’une étoile.'; return; }
+    $('envoyer').disabled = true; $('envoyer').textContent = 'Envoi…';
+    try {
+      const r = await fetch(API + '/api/orga/demande', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Envoi impossible pour le moment.');
+      $('f').hidden = true; $('merci').hidden = false; window.scrollTo(0, 0);
+    } catch (err) { $('err').textContent = err.message || 'Pas de connexion : réessayez dans un instant.'; $('envoyer').disabled = false; $('envoyer').textContent = 'Envoyer ma course'; }
+  };
+})();
+</script>
+</body>
+</html>

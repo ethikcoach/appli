@@ -123,6 +123,10 @@
   table.ventes, table.ventes td, table.ventes th { font-family: Inter, sans-serif; }
   .ventes tr[data-href] { cursor: pointer; } .ventes tr[data-href]:hover td { background: #f6f8f0; } .ventes td { vertical-align: top; }
   .etat-v { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .dem { border: 1.5px solid #e1e5d6; border-radius: 14px; padding: 14px; margin-top: 12px; } .dem.creee { opacity: .75; }
+  .dem h3 { margin: 0 0 4px; font-size: 18px; } .dem .d-l { border-top: 1px solid #eceee6; padding: 10px 0; display: grid; grid-template-columns: 1fr 230px; gap: 10px; align-items: start; }
+  .dem .d-l small { display: block; color: #6b6f68; line-height: 1.4; } .dem select { width: 100%; }
+  @media (max-width: 640px) { .dem .d-l { grid-template-columns: 1fr; } }
   .etat-v.rouge { background: #fde4e1; color: #a32a1d; } .etat-v.vert { background: #e6f2d3; color: #3d6512; } .etat-v.orange { background: #fff1d6; color: #8a5a00; } .etat-v.gris { background: #eceee8; color: #5d6166; }
   .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .tete { position: relative; overflow: hidden; border-radius: 20px; padding: 18px 18px 20px; margin: 6px 0 14px; color: #fff;
@@ -631,6 +635,12 @@
   <section id="v-courses" hidden>
     <h1>Mes courses</h1>
     <p class="sous">Les courses que tu accompagnes avec une organisation. Touche une course pour voir ses inscrits, donner des accès ou écrire à tout le monde.</p>
+    <div class="carte" id="cDem">
+      <h2 style="margin-top:0">Demandes d’organisateurs <span class="etat-v orange" id="demNb" hidden></span></h2>
+      <p class="muted" style="margin-top:0">Envoie le questionnaire à un organisateur : il décrit sa course et ses distances (terrain, départ, barrières, matériel). Tu relis, puis « Créer la course » la crée toute seule, avec l’organisateur déjà renseigné.</p>
+      <div class="actions" style="flex-wrap:wrap"><button class="btn second" type="button" id="demCopie">Copier le lien du questionnaire</button><button class="btn second" type="button" id="demVoir">Voir le questionnaire</button><button class="lien" type="button" id="demArch">Voir les demandes traitées</button></div>
+      <div id="lDem"></div>
+    </div>
     <div class="courses" id="lCourses"></div>
   </section>
 
@@ -4191,6 +4201,7 @@ async function route() {
   try {
     if (r === 'connexion') { $('regTitre').textContent = 'Réglages'; $('btnDeco').hidden = false; $('regReps').hidden = false; $('regCoros').hidden = false; majNotifCoach(); majCoros(); return voir('connexion'); }
     if (r === 'courses') { await chargerBase(); afficherCourses(); return voir('courses'); }
+    if (r === 'demandes') { await chargerBase(); afficherCourses(); voir('courses'); setTimeout(() => $('cDem').scrollIntoView({ behavior: 'smooth' }), 300); return; }
     if (r === 'ventes') { voir('ventes'); return afficherVentes(); }
     if (r === 'athletes') { await chargerAthletes(true); afficherAthletes(); return voir('athletes'); }
     if (r === 'jour') { const d = /^\d{4}-\d{2}-\d{2}$/.test(id || '') ? id : ''; D.jour = await call('/api/admin/aujourdhui' + (d ? '?d=' + d : '')); afficherJour(); return voir('jour'); }
@@ -4991,6 +5002,44 @@ async function afficherPartenaire(r) {
     try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value, charity: $('pAsso').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
   };
 }
+// ---------- Demandes d'organisateurs (questionnaire public) ----------
+const DEM_URL = () => (ls.get('pc_api') ? location.origin + '/' : 'https://appli.ethikcoach.fr/onyra/') + 'course-organisateur.html';
+async function afficherDemandes(tout) {
+  let R; try { R = await call('/api/admin/demandes'); } catch (e) { $('lDem').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  const L = R.demandes.filter(x => tout ? true : x.statut === 'nouvelle'), nv = R.demandes.filter(x => x.statut === 'nouvelle').length;
+  $('demNb').hidden = !nv; $('demNb').textContent = nv + ' à traiter';
+  $('demArch').textContent = tout ? 'Masquer les demandes traitées' : 'Voir les demandes traitées'; $('demArch').onclick = () => afficherDemandes(!tout);
+  $('demCopie').onclick = () => navigator.clipboard.writeText(DEM_URL()).then(() => toast('Lien du questionnaire copié : envoie-le à l’organisateur.'));
+  $('demVoir').onclick = () => window.open(DEM_URL(), '_blank');
+  if (!L.length) { $('lDem').innerHTML = `<p class="muted" style="margin-bottom:0">${tout ? 'Aucune demande pour le moment.' : 'Aucune demande à traiter.'}</p>`; return; }
+  const opt = sel => R.types.map(t => `<option value="${t.k}"${t.k === sel ? ' selected' : ''}>${esc(t.label)}</option>`).join('');
+  const bar = b => b.km + ' km ' + (b.h ? 'avant ' + b.h.replace(':', ' h ') : 'en ' + b.t);
+  $('lDem').innerHTML = L.map(x => { const d = x.d;
+    return `<div class="dem ${x.statut !== 'nouvelle' ? 'creee' : ''}" data-dem="${esc(x.id)}">
+      <h3>${esc(d.evenement)}</h3>
+      <div class="muted">${fmtA(d.date)} · ${esc(d.lieu || '?')}${d.dossards ? ` · ${d.dossards} dossards` : ' · dossards non indiqués'} · reçue le ${fmtA(x.at.slice(0, 10))}</div>
+      <div style="margin:6px 0 4px"><b>${esc(d.organisateur)}</b> · ${esc(d.contact)} · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>${d.tel ? ' · <a href="tel:' + esc(d.tel) + '">' + esc(d.tel) + '</a>' : ''}${d.site ? ` · <a href="${esc(/^https?:/.test(d.site) ? d.site : 'https://' + d.site)}" target="_blank" rel="noopener">site</a>` : ''}</div>
+      ${d.message ? `<p style="margin:6px 0;white-space:pre-line;background:#f6f8f0;border-radius:10px;padding:8px 10px">${esc(d.message)}</p>` : ''}
+      ${d.distances.map((y, i) => `<div class="d-l"><div><b>${esc(y.nom || (y.km ? y.km + ' km' : 'Distance ' + (i + 1)))}</b>
+        <small>${[y.km ? y.km + ' km' : '', y.dplus ? y.dplus + ' m D+' : '', y.depart ? 'départ ' + y.depart.replace(':', ' h ') : 'heure de départ non indiquée'].filter(Boolean).join(' · ')}</small>
+        <small>${[y.tech && 'technique', y.nuit && 'de nuit', y.batons === true && 'bâtons autorisés', y.batons === false && 'bâtons interdits', y.materiel && ('matériel obligatoire' + (y.materielTxt ? ' : ' + esc(y.materielTxt) : ''))].filter(Boolean).join(' · ')}</small>
+        ${y.barrieres.length ? `<small>Barrières : ${y.barrieres.map(bar).join(' · ')}</small>` : ''}${y.precisions ? `<small>${esc(y.precisions)}</small>` : ''}</div>
+        <div><select data-ty="${i}" aria-label="Type de plan pour cette distance"${x.statut !== 'nouvelle' ? ' disabled' : ''}>${opt(y.type)}</select></div></div>`).join('')}
+      <div class="actions" style="flex-wrap:wrap;margin-top:8px">${x.statut === 'nouvelle' ? `<button class="btn" type="button" data-creer>Créer la course</button><button class="lien" type="button" data-arch>Archiver sans créer</button>`
+        : x.statut === 'creee' ? `<a class="btn second" href="#course=${esc(x.race_id)}">Ouvrir la course créée</a>` : `<button class="lien" type="button" data-rouvrir>Remettre à traiter</button>`}<button class="lien" type="button" data-suppr>Supprimer</button></div></div>`; }).join('');
+  document.querySelectorAll('[data-dem]').forEach(el => { const id = el.dataset.dem;
+    const b = el.querySelector('[data-creer]'); if (b) b.onclick = async () => {
+      const types = [...el.querySelectorAll('[data-ty]')].map(s => s.value);
+      if (!confirm('Créer la course avec ' + types.length + ' distance' + (types.length > 1 ? 's' : '') + ' ? Tu pourras tout corriger ensuite dans la fiche de la course.')) return;
+      b.disabled = true; b.textContent = 'Création…';
+      try { const r = await call('/api/admin/demande/creer', { id, types }); toast('Course créée : relis-la, puis envoie le mail de bienvenue à l’organisateur.'); await chargerBase(true); D.ongletCourse = 'part'; location.hash = 'course=' + r.race_id; }
+      catch (e) { b.disabled = false; b.textContent = 'Créer la course'; toast(e.message); } };
+    const st = async (corps, t) => { try { await call('/api/admin/demande/statut', Object.assign({ id }, corps)); toast(t); afficherDemandes(tout); } catch (e) { toast(e.message); } };
+    const a = el.querySelector('[data-arch]'); if (a) a.onclick = () => st({ statut: 'archivee' }, 'Demande archivée.');
+    const ro = el.querySelector('[data-rouvrir]'); if (ro) ro.onclick = () => st({ statut: 'nouvelle' }, 'Demande remise à traiter.');
+    el.querySelector('[data-suppr]').onclick = () => { if (confirm('Supprimer définitivement cette demande ?')) st({ supprimer: true }, 'Demande supprimée.'); };
+  });
+}
 function afficherCourses() {
   const t = auj();
   const tri = l => [...l].sort((a, b) => (a.date < t) - (b.date < t) || (a.date < t ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
@@ -5001,6 +5050,7 @@ function afficherCourses() {
       ${r.evt_nb > 1 && !r.evt_tete ? `<div class="c-part"><span class="etat-v gris">Événement à ${r.evt_nb} distances · même lien</span></div>` : r.p_nb || r.p_verse ? (et => `<div class="c-part"><span class="etat-v ${et.c}">${sym('euro')} ${eur2(r.p_com)} · ${esc(et.k === 'avenir' ? 'commission en cours' : et.txt)}</span></div>`)(partEtat(r)) : ''}</a>`; };
   const orga = D.races.filter(r => r.organizer !== 'Achat direct'), direct = D.races.filter(r => r.organizer === 'Achat direct');
   $('lCourses').innerHTML = tri(orga).map(carte).join('') + '<a class="course nouvelle" href="#nouvelle">+ Nouvelle course</a>';
+  afficherDemandes(false);
 }
 // ---------- Ventes directes ----------
 const ETAT_V = { code: ['Code pas encore utilisé', 'orange'], questionnaire: ['Questionnaire à remplir', 'orange'], actif: ['Plan actif', 'vert'], passee: ['Course passée', 'gris'], cadeau: [sym('cadeau') + ' Cadeau pas encore activé', 'orange'], cadeau_ok: [sym('cadeau') + ' Cadeau activé', 'vert'], supprime: ['Compte supprimé', 'gris'], rembourse: ['Remboursé · accès coupé', 'gris'] };
