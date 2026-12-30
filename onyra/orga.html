@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Espace organisateur · Onyra Coach</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root { --vert: #6a9a1f; --vert-fonce: #4b7314; --lime: #b5ca2c; --clair: #eef4dc; --foret: #26331f; --foret-2: #3a4d2a; --fond: #f4f3ee; --texte: #1d211b; --gris: #6b6f68; --bord: #e2e4dc; --titre: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15.5px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--texte); background: var(--fond); }
+  header { background: linear-gradient(135deg, var(--foret), var(--foret-2) 60%, #4c6a1e); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 20px 26px; }
+  header .in, main { max-width: 760px; margin: 0 auto; }
+  .marque { font: 600 15px var(--titre); letter-spacing: .2em; text-transform: uppercase; color: var(--lime); }
+  h1 { font: 700 34px/1.05 var(--titre); margin: 8px 0 4px; text-transform: uppercase; letter-spacing: .01em; }
+  header p { margin: 0; opacity: .88; }
+  main { padding: 18px 16px 40px; }
+  .carte { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  h2 { font: 700 21px var(--titre); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 10px; color: var(--foret); }
+  .muted { color: var(--gris); }
+  .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .chiffre { background: var(--clair); border-radius: 14px; padding: 12px; text-align: center; }
+  .chiffre b { display: block; font: 700 30px/1.1 var(--titre); color: var(--foret); }
+  .chiffre span { font-size: 13px; color: var(--gris); }
+  .lien { display: flex; gap: 8px; align-items: center; }
+  .lien input { flex: 1; min-width: 0; padding: 12px; border: 1.5px solid var(--bord); border-radius: 12px; font: 14px Inter, sans-serif; background: #fafaf7; }
+  button, .btn { font: 700 15px Inter, sans-serif; border: 0; border-radius: 12px; padding: 12px 16px; background: var(--vert); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+  .second { background: #fff; color: var(--vert-fonce); border: 2px solid var(--vert); }
+  .qr { display: flex; gap: 18px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  #qr { background: #fff; padding: 10px; border-radius: 12px; border: 1.5px solid var(--bord); width: 180px; height: 180px; }
+  #qr img, #qr canvas { width: 160px !important; height: 160px !important; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 9px 0; border-bottom: 1px solid var(--bord); text-align: left; } th { font-size: 13px; color: var(--gris); font-weight: 500; }
+  td.n, th.n { text-align: right; }
+  .barres { display: flex; align-items: flex-end; gap: 4px; height: 120px; margin: 8px 0 4px; }
+  .barres i { flex: 1; background: var(--lime); border-radius: 4px 4px 0 0; min-height: 3px; position: relative; }
+  .barres i.z { background: #e6e8df; }
+  .axe { display: flex; justify-content: space-between; font-size: 12px; color: var(--gris); }
+  .jauge { height: 12px; background: #e6e8df; border-radius: 99px; position: relative; margin: 26px 0 8px; }
+  .jauge .rem { position: absolute; left: 0; top: 0; bottom: 0; background: var(--vert); border-radius: 99px; }
+  .jauge .pal { position: absolute; top: -22px; transform: translateX(-50%); font-size: 12px; color: var(--gris); white-space: nowrap; }
+  .jauge .pal::after { content: ''; position: absolute; left: 50%; top: 18px; width: 2px; height: 16px; background: #fff; }
+  .etapes { list-style: none; padding: 0; margin: 0; }
+  .etapes li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bord); }
+  .etapes li:last-child { border: 0; }
+  .etapes .pt { flex: 0 0 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bord); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; }
+  .etapes li.fait .pt { background: var(--vert); border-color: var(--vert); }
+  .etapes li.encours .pt { border-color: var(--vert); }
+  .etapes b { display: block; }
+  .encadre { background: var(--clair); border: 2px solid var(--lime); border-radius: 14px; padding: 14px; margin-top: 10px; }
+  .erreur { padding: 30px 20px; text-align: center; }
+  footer { text-align: center; font-size: 12.5px; color: var(--gris); padding: 0 16px 30px; }
+  #releve { overflow-x: auto; }
+  @media (max-width: 520px) { .grille { gap: 8px; } .chiffre { padding: 10px 6px; } .chiffre b { font-size: 24px; } h1 { font-size: 30px; } }
+  @media print {
+    header, .carte:not(#cReleve), footer, .noprint { display: none !important; }
+    body { background: #fff; } main { padding: 0; } #cReleve { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<header><div class="in"><div class="marque">Onyra Coach · Espace organisateur</div><h1 id="titre">Chargement…</h1><p id="sous"></p></div></header>
+<main id="m"></main>
+<footer>Page privée, réservée à l’organisateur. Aucune donnée personnelle des coureurs n’y figure. · Une question ? Benoît Letellier · contact@ethikcoach.fr</footer>
+<script>
+(function () {
+  const API = /^(localhost|127\.)/.test(location.hostname) ? 'http://localhost:8787' : 'https://prepa-api.ethikcoach.workers.dev';
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const eur = c => ((c || 0) / 100).toFixed(2).replace('.', ',').replace(',00', '') + ' €';
+  const jour = d => d ? new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const court = d => d ? new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+  const k = (location.hash.match(/k=([0-9a-f]{36})/) || [])[1] || (location.search.match(/k=([0-9a-f]{36})/) || [])[1];
+  const erreur = t => { $('titre').textContent = 'Espace organisateur'; $('m').innerHTML = `<div class="carte erreur"><p><b>${esc(t)}</b></p><p class="muted">Écris à Benoît (contact@ethikcoach.fr) pour recevoir ton lien.</p></div>`; };
+  if (!k) return erreur('Ce lien est incomplet.');
+  fetch(API + '/api/orga?k=' + k).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+    if (!ok) return erreur(d.error || d.erreur || 'Ce lien n’est plus valable.');
+    afficher(d);
+  }).catch(() => erreur('Pas de connexion au serveur. Réessaie dans un instant.'));
+
+  function afficher(d) {
+    const c = d.course, apres = d.statut !== 'avant';
+    document.title = c.nom + ' · Espace organisateur Onyra Coach';
+    $('titre').textContent = c.nom;
+    $('sous').textContent = [jour(c.fin), c.lieu, c.organisateur].filter(Boolean).join(' · ');
+    const plusieurs = c.distances.length > 1;
+    // 1. chiffres
+    let h = `<section class="carte"><h2>En un coup d’œil</h2><div class="grille">
+      <div class="chiffre"><b>${d.nb}</b><span>plan${d.nb > 1 ? 's' : ''} pris</span></div>
+      <div class="chiffre"><b>${d.pct} %</b><span>votre part</span></div>
+      <div class="chiffre"><b>${eur(d.com)}</b><span>${d.statut === 'verse' ? 'versés' : apres ? 'à vous verser' : 'commission à ce jour'}</span></div></div>
+      ${d.dossards ? `<p class="muted" style="margin:12px 0 0">${d.nb} plan${d.nb > 1 ? 's' : ''} pour ${d.dossards} dossards, soit ${String(Math.round((d.taux || 0) * 10) / 10).replace('.', ',')} % de vos coureurs.</p>` : '<p class="muted" style="margin:12px 0 0">Indiquez votre nombre de dossards à Benoît : votre part peut monter à 20 ou 25 %.</p>'}
+      <p class="muted" style="font-size:13px;margin:6px 0 0">Mis à jour le ${new Date(d.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p></section>`;
+    // 2. lien + QR (tant que la course n'est pas passée)
+    if (!apres) h += `<section class="carte noprint"><h2>Votre lien à partager</h2>
+      <p class="muted" style="margin-top:0">À mettre dans vos mails d’inscription, sur votre site et vos réseaux. Vos coureurs arrivent sur l’achat avec votre course déjà remplie : chaque plan pris compte pour vous.</p>
+      <div class="lien"><input id="lien" readonly value="${esc(d.lien)}" aria-label="Lien à partager"><button type="button" id="copier">Copier</button></div>
+      <div class="qr"><div id="qr" role="img" aria-label="QR code du lien"></div><div><p style="margin-top:0"><b>QR code</b> pour vos affiches, flyers et le retrait des dossards.</p><button type="button" class="second" id="qrDl">Télécharger le QR code</button></div></div></section>`;
+    // 3. plans par distance
+    if (plusieurs || d.nb) h += `<section class="carte"><h2>Plans pris${plusieurs ? ' par distance' : ''}</h2><table><tr><th>${plusieurs ? 'Distance' : 'Course'}</th><th class="n">Plans</th><th class="n">Encaissé</th></tr>
+      ${c.distances.map(x => `<tr><td>${esc(plusieurs ? x.label : c.nom)}</td><td class="n">${x.nb}</td><td class="n">${eur(x.ca)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="n"><b>${d.nb}</b></td><td class="n"><b>${eur(d.ca)}</b></td></tr></table>
+      ${d.offerts ? `<p class="muted" style="font-size:13px">${d.offerts} plan${d.offerts > 1 ? 's' : ''} offert${d.offerts > 1 ? 's' : ''} (bons à 100 %), non compté${d.offerts > 1 ? 's' : ''}.</p>` : ''}</section>`;
+    // 4. courbe par semaine
+    if (d.semaines.length > 1) { const mx = Math.max(1, ...d.semaines.map(s => s.n));
+      h += `<section class="carte"><h2>Semaine après semaine</h2><div class="barres">${d.semaines.map(s => `<i class="${s.n ? '' : 'z'}" style="height:${Math.max(3, Math.round(s.n / mx * 100))}%" title="Semaine du ${court(s.l)} : ${s.n} plan${s.n > 1 ? 's' : ''}"></i>`).join('')}</div>
+      <div class="axe"><span>${court(d.semaines[0].l)}</span><span>${court(d.semaines[d.semaines.length - 1].l)}</span></div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Un pic après un mail ou un post ? C’est votre partage qui fonctionne.</p></section>`; }
+    // 5. paliers
+    if (d.dossards) { const tx = Math.min(8, d.taux || 0);
+      h += `<section class="carte"><h2>Votre palier</h2><div class="jauge"><div class="rem" style="width:${tx / 8 * 100}%"></div>${d.paliers.map(p => `<span class="pal" style="left:${p.min / 8 * 100}%">${p.min ? p.min + ' %' : ''}${p.min ? ' → ' : ''}${p.pct} %</span>`).join('')}</div>
+      <p style="margin:6px 0 0">${apres ? `Palier final : <b>${d.pct} %</b> sur chaque plan de la course.` : d.suivant ? `Encore <b>${d.suivant.manque} plan${d.suivant.manque > 1 ? 's' : ''}</b> pour passer à <b>${d.suivant.pct} %</b> sur tous les plans.` : `Vous êtes au palier maximum : <b>${d.pct} %</b> sur chaque plan.`}</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Moins de 2 % de vos coureurs : 15 % · de 2 à 5 % : 20 % · plus de 5 % : 25 %. Le palier s’applique à tous les plans de la course.</p></section>`; }
+    // 6. suivi
+    const E = [
+      { t: 'Course en préparation', d: 'Vos coureurs prennent leur plan avec votre lien.', ok: true },
+      { t: 'Jour de course', d: jour(c.fin), ok: apres },
+      { t: 'Relevé de fin', d: d.releve ? 'Envoyé le ' + court(d.releve) + ' : à retrouver plus bas.' : apres ? 'Disponible plus bas.' : 'Disponible au lendemain de la course.', ok: apres },
+      { t: d.statut === 'verse' ? 'Virement effectué' : 'Virement de votre part', d: d.statut === 'verse' ? `${eur(d.verse_montant || d.com)} versés le ${court(d.verse)}` : `Sous 10 jours après la course, avant le ${court(d.echeance)}.`, ok: d.statut === 'verse' } ];
+    const cur = E.findIndex(e => !e.ok);
+    h += `<section class="carte"><h2>Suivi</h2><ul class="etapes">${E.map((e, i) => `<li class="${e.ok ? 'fait' : i === cur ? 'encours' : ''}"><span class="pt">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b><span class="muted">${esc(e.d)}</span></span></li>`).join('')}</ul></section>`;
+    // 7. relevé
+    if (d.releveHtml) h += `<section class="carte" id="cReleve"><div id="releve">${d.releveHtml}</div><p class="noprint" style="margin-bottom:0"><button type="button" id="pdf">Télécharger le relevé (PDF)</button></p></section>`;
+    $('m').innerHTML = h;
+    // le relevé vient de notre propre serveur (HTML construit par lui, sans saisie des coureurs)
+    if ($('copier')) $('copier').onclick = () => { const i = $('lien'); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(() => { i.select(); document.execCommand('copy'); }).finally(() => { $('copier').textContent = 'Copié ✓'; setTimeout(() => $('copier').textContent = 'Copier', 1800); }); };
+    if ($('qr') && window.QRCode) { new QRCode($('qr'), { text: d.lien, width: 320, height: 320, colorDark: '#26331f', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      $('qrDl').onclick = () => { const cv = $('qr').querySelector('canvas'), im = $('qr').querySelector('img'); const a = document.createElement('a'); a.href = cv ? cv.toDataURL('image/png') : im.src; a.download = 'QR-code-' + c.nom.replace(/[^A-Za-z0-9]+/g, '-') + '.png'; a.click(); }; }
+    else if ($('qr')) { $('qr').closest('.qr').hidden = true; }
+    if ($('pdf')) $('pdf').onclick = () => window.print();
+  }
+})();
+</script>
+</body>
+</html>

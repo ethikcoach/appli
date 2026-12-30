@@ -712,6 +712,14 @@
         <div id="pVentes" style="overflow:auto;margin-top:8px"></div>
       </div>
       <div class="carte">
+        <h2>Espace organisateur</h2>
+        <p class="muted" style="margin-top:0">Une page privée pour l’organisateur : son lien et son QR code à partager, les plans pris par distance et par semaine, son palier, sa commission, puis le relevé et la date du virement. Aucune donnée personnelle des coureurs.</p>
+        <div id="pOrgaLien"></div>
+        <div class="bienv" id="pBienv"></div>
+        <div class="actions" style="flex-wrap:wrap"><button class="btn" id="btnOrgaBienv" type="button">Mail de bienvenue à l’organisateur</button><button class="btn second" id="btnOrgaMail" type="button">Envoyer seulement le lien de son espace</button><button class="btn second" id="btnOrgaCopie" type="button">Copier le lien</button><button class="btn second" id="btnOrgaVoir" type="button">Voir sa page</button><button class="lien" id="btnOrgaCouper" type="button">Couper l’accès</button></div>
+        <div class="msg" id="mOrga"></div>
+      </div>
+      <div class="carte">
         <h2>L’organisateur</h2>
         <div class="grille">
           <div><label for="pContact">Contact</label><input id="pContact" placeholder="ex. Julie Martin, Les Givrés"></div>
@@ -968,6 +976,13 @@
   <div style="overflow:auto;max-height:60vh"><table class="codes" id="dTabT" style="font-family:Inter,sans-serif"></table></div>
   <div class="actions"><button class="btn" type="button" id="dTabRep">Lui répondre</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
 </div></dialog>
+<dialog id="dBienv" style="max-width:720px;width:96vw">
+  <h2 style="margin-top:0">Mail de bienvenue à l’organisateur</h2>
+  <p class="muted" id="dBienvA" style="margin-top:0"></p>
+  <iframe id="dBienvF" title="Aperçu du mail" style="width:100%;height:62vh;border:1px solid #e1e5d6;border-radius:12px;background:#fff"></iframe>
+  <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="dBienvOk">Envoyer</button><button class="btn second" type="button" id="dBienvNon">Fermer</button></div>
+  <div class="msg" id="mBienv"></div>
+</dialog>
 <dialog id="dRepos"><div class="in">
   <h2>😴 Mettre au repos</h2>
   <p class="muted" id="dReposQui"></p>
@@ -4947,6 +4962,30 @@ async function afficherPartenaire(r) {
     $('btnPReleve').disabled = true;
     try { await call('/api/admin/partenaire/releve', { race_id: r.id }); toast('Relevé envoyé à ' + r.p_email + '.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPart', e.message, true); $('btnPReleve').disabled = false; }
   };
+  // Mail de bienvenue (1er mail après la création de la course) : aperçu puis envoi
+  $('pBienv').innerHTML = P.bienvenue ? `<p style="margin:0 0 8px"><span class="etat-v vert">Mail de bienvenue envoyé le ${fmtA(P.bienvenue.slice(0, 10))}</span></p>` : `<p style="margin:0 0 8px"><span class="etat-v orange">Mail de bienvenue pas encore envoyé</span> <span class="muted" style="font-size:13px">lien à partager, texte prêt à copier, commission, espace organisateur, virement</span></p>`;
+  $('btnOrgaBienv').className = P.bienvenue ? 'btn second' : 'btn';
+  $('btnOrgaBienv').textContent = P.bienvenue ? 'Renvoyer le mail de bienvenue' : 'Mail de bienvenue à l’organisateur';
+  $('btnOrgaBienv').onclick = async () => {
+    try {
+      const x = await call('/api/admin/partenaire/bienvenue', { race_id: r.id, apercu: true });
+      $('dBienvA').innerHTML = x.to ? `À <b>${esc(x.to)}</b> · copie à toi · objet : ${esc(x.sujet)}` : '<b>Ajoute d’abord l’e-mail de l’organisateur</b> (bloc « L’organisateur » plus bas) pour pouvoir l’envoyer.';
+      $('dBienvF').srcdoc = x.html; $('dBienvOk').disabled = !x.to; $('mBienv').textContent = '';
+      $('dBienvNon').onclick = () => $('dBienv').close();
+      $('dBienvOk').onclick = async () => { $('dBienvOk').disabled = true; try { await call('/api/admin/partenaire/bienvenue', { race_id: r.id }); $('dBienv').close(); toast('Mail de bienvenue envoyé à ' + x.to + '.'); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mBienv', e.message, true); $('dBienvOk').disabled = false; } };
+      $('dBienv').showModal();
+    } catch (e) { msg('mOrga', e.message, true); }
+  };
+  // Espace organisateur
+  $('pOrgaLien').innerHTML = P.orga ? `<p style="margin:0 0 8px"><span class="etat-v vert">Accès ouvert</span> <span class="muted" style="font-size:13px;word-break:break-all">${esc(P.orga)}</span></p>` : '<p style="margin:0 0 8px"><span class="etat-v gris">Pas encore de lien</span></p>';
+  $('btnOrgaMail').disabled = !r.p_email; $('btnOrgaMail').title = r.p_email ? '' : 'Ajoute l’e-mail de l’organisateur plus bas';
+  $('btnOrgaCouper').hidden = !P.orga;
+  const orga = async (corps) => { const x = await call('/api/admin/partenaire/orga', Object.assign({ race_id: r.id }, corps)); P.orga = x.lien || null; return x; };
+  const majOrga = async () => { await afficherCourse(r.id); ongletCourse('part'); };
+  $('btnOrgaMail').onclick = async () => { if (!confirm(`Envoyer le lien de son espace à ${r.p_email} ?`)) return; try { await orga({ envoyer: true }); toast('Lien envoyé à ' + r.p_email + '.'); await majOrga(); } catch (e) { msg('mOrga', e.message, true); } };
+  $('btnOrgaCopie').onclick = async () => { try { const x = await orga({}); await navigator.clipboard.writeText(x.lien); toast('Lien copié : envoie-le à l’organisateur.'); await majOrga(); } catch (e) { msg('mOrga', e.message, true); } };
+  $('btnOrgaVoir').onclick = async () => { const w = window.open('', '_blank'); try { const x = await orga({}); if (w) w.location = x.lien; else location.href = x.lien; } catch (e) { if (w) w.close(); msg('mOrga', e.message, true); } };
+  $('btnOrgaCouper').onclick = async () => { if (!confirm('Couper l’accès ? L’ancien lien ne marchera plus. Tu pourras en créer un nouveau.')) return; try { await orga({ couper: true }); toast('Accès coupé.'); await majOrga(); } catch (e) { msg('mOrga', e.message, true); } };
   $('btnPCopie').onclick = () => navigator.clipboard.writeText(texteReleve(r, P)).then(() => toast('Relevé copié : colle-le dans un mail ou un message.')).catch(() => toast('Copie impossible sur cet appareil.'));
   $('btnPOrga').onclick = async () => {
     try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value, charity: $('pAsso').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
@@ -5126,7 +5165,7 @@ $('btnRace').onclick = async () => {
     const aParc = parcours && (parcours.tech || parcours.batons || parcours.nuit || parcours.materiel || parcours.barrieres.length);
     if (aParc || $('rLieu').value.trim()) { try { await call('/api/admin/race/depart', { race_id: r.id, depart: $('rHeure').value, lieu: $('rLieu').value.trim(), dnom: $('rDNom').value.trim(), parcours: parcours || {} }); } catch (e) { toast('Course créée, mais le parcours n’a pas été enregistré : complète-le dans l’onglet Parcours.'); } }
     ['rNom', 'rDate', 'rKm', 'rDp', 'rFormat', 'rOrga', 'rDNom', 'rLieu', 'npMatTxt'].forEach(i => { $(i).value = ''; }); ['npTech', 'npBatons', 'npNuit', 'npMat'].forEach(i => { $(i).checked = false; }); FMT_AUTO.clear(); $('rFormatAuto').hidden = true; npBarVide(); msg('mRace', ''); defAuto = true; adapterForm();
-    toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : copie le lien et envoie-le à l’organisateur.');
+    toast(ajout ? 'Distance ajoutée : même lien, même relevé que les autres distances.' : 'Course créée : renseigne l’organisateur (bloc « L’organisateur »), puis envoie-lui le mail de bienvenue.');
     D.ongletCourse = 'part'; location.hash = 'course=' + r.id;
   } catch (e) { msg('mRace', e.message, true); }
 };
