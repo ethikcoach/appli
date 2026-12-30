@@ -1100,7 +1100,7 @@
   html[data-theme=dark] svg line[stroke="#26331f"], html[data-theme=dark] svg [stroke="#26331f"] { stroke: var(--texte); }
   html[data-theme=dark] .note .pastille { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35); }
   html[data-theme=dark] .note input:checked + .pastille { background: #fff; color: #3d6b10; border-color: #fff; }
-  #btnMove[hidden], #gmRelier[hidden], #gmEnvoyer[hidden], #gmLimite[hidden], #gmAttente[hidden], #sGarmin[hidden], #crRelier[hidden], #crEnvoyer[hidden], #crLimite[hidden], #crInfo[hidden], #sCoros[hidden] { display: none; }
+  #btnMove[hidden], #gmRelier[hidden], #gmEnvoyer[hidden], #gmLimite[hidden], #gmAttente[hidden], #sGarmin[hidden], #crRelier[hidden], #crEnvoyer[hidden], #plRelier[hidden], #plRecup[hidden], #plLimite[hidden], #plAttente[hidden], #crLimite[hidden], #crInfo[hidden], #sCoros[hidden] { display: none; }
   #sCoros, #sGarmin { margin: 4px 0 10px; }
   .bandeau-dep { border: 1.5px solid #e0322b; background: rgba(224,50,43,.07); border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; font-size: 15px; line-height: 1.45; } .bandeau-dep b { color: #c0281f; display: block; margin-bottom: 2px; }
   .imp-l { margin: -6px 0 16px; text-align: center; } .imp-l .auj-lien { display: inline-flex; align-items: center; gap: 6px; color: var(--vert-fonce); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; } .imp-l .auj-lien svg { width: 18px; height: 18px; } .imp-l .erreur:empty { display: none; }
@@ -1656,9 +1656,15 @@
           <div class="ag-btns"><button class="btn" type="button" id="gmRelier" hidden>Relier ma montre Garmin</button><button class="btn second" type="button" id="gmEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
           <p class="muted" id="gmLimite" hidden style="margin-bottom:0">Tes séances arrivent dans le calendrier Garmin Connect, puis sur ta montre à la synchronisation. Si ton plan change, la séance est mise à jour ou retirée toute seule. Les séances renfo et récup ne partent pas sur la montre. <button class="lien" type="button" id="gmDelier">Délier mon compte Garmin</button></p>
         </div>
+        <div class="mt-ligne"><div class="mt-tete"><b>Polar</b><span class="mt-badge" id="plBadge">Bientôt</span></div>
+          <p class="muted" id="plAttente" style="margin:6px 0 0">La connexion Polar arrive très bientôt.</p>
+          <p id="plEtat" style="font-weight:600;margin:6px 0 0"></p>
+          <div class="ag-btns"><button class="btn" type="button" id="plRelier" hidden>Relier mon compte Polar</button><button class="btn second" type="button" id="plRecup" hidden>Récupérer mes séances</button></div>
+          <p class="muted" id="plLimite" hidden style="margin-bottom:0">Tes séances faites reviennent toutes seules dans l’appli après la synchronisation avec Polar Flow : séance cochée et analysée. Polar ne permet pas d’envoyer le plan sur la montre : suis la séance du jour dans l’appli, ou crée-la dans Polar Flow. <button class="lien" type="button" id="plDelier">Délier mon compte Polar</button></p>
+        </div>
         <div class="mt-ligne"><div class="mt-tete"><b>Suunto</b><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Suunto : la connexion arrive dès qu’elle est validée.</p></div>
       </div>
-      <p class="muted" id="crInfo" style="margin-bottom:0">En attendant, ou avec une autre montre (Polar…), chaque séance donne les étapes à créer dans l’appli de ta montre.</p>
+      <p class="muted" id="crInfo" style="margin-bottom:0">Avec une autre montre (Apple Watch…), chaque séance donne les étapes à créer dans l’appli de ta montre, et tu ajoutes ta séance faite avec son fichier.</p>
       <p class="mt-cardio"><b>♥</b> <span><b>Cardio fiable = ceinture ou brassard.</b> Le cardio au poignet de la montre n’est pas fiable (il décroche en fractionné, par temps froid, en montée). Relie une ceinture ou un brassard cardio à ta montre ; ou, si tu suis la séance guidée sur ton téléphone, connecte-le dans la séance (« Connecter ma ceinture ou mon brassard cardio »).</span></p>
     </div>
     <div class="carte" data-pr="agenda">
@@ -4959,8 +4965,9 @@ async function corosEtat() {
   montreResume();
 }
 function montreResume() {
-  const c = S.coros && S.coros.relie, g = S.garmin && S.garmin.relie, d = S.garmin && S.garmin.dispo;
-  const r = document.getElementById('prRes-montre'); if (r) r.textContent = c && g ? 'COROS et Garmin reliées' : c ? 'COROS reliée' : g ? 'Garmin reliée' : d ? 'COROS · Garmin · Suunto bientôt' : 'COROS · Garmin et Suunto bientôt';
+  const c = S.coros && S.coros.relie, g = S.garmin && S.garmin.relie, d = S.garmin && S.garmin.dispo, p = S.polar && S.polar.relie;
+  const R = [g && 'Garmin', c && 'COROS', p && 'Polar'].filter(Boolean);
+  const r = document.getElementById('prRes-montre'); if (r) r.textContent = R.length ? R.join(' et ') + (R.length > 1 ? ' reliées' : ' reliée') : d ? 'Garmin · COROS · Polar' : 'COROS · Garmin et Suunto bientôt';
 }
 async function corosEnvoyer(seance) {
   const b = seance ? $('btnCoros') : $('crEnvoyer'); b.disabled = true;
@@ -4993,6 +5000,35 @@ async function corosRecup(force) {
 }
 $('crRecup').onclick = () => corosRecup(true);
 $('crDelier').onclick = async () => { if (!confirm('Délier ton compte COROS ? Les séances déjà envoyées restent sur ta montre.')) return; try { await api('/api/coros', null, 'DELETE'); toast('Compte COROS délié.'); corosEtat(); } catch (e) { toast(e.message); } };
+// ===== Polar : séances faites récupérées de Polar Flow (lecture seule) =====
+async function polarEtat() {
+  if (!API_BASE || !S.token || S.mode === 'demo') return;
+  try { S.polar = await api('/api/polar'); } catch (e) { S.polar = null; }
+  const ok = S.polar && S.polar.relie, dispo = S.polar && S.polar.dispo;
+  $('plEtat').textContent = ok ? '✓ Compte Polar relié' : '';
+  $('plAttente').hidden = !!dispo || !!ok; $('plRelier').hidden = !dispo || !!ok; $('plRecup').hidden = !ok; $('plLimite').hidden = !ok;
+  $('plBadge').textContent = ok ? 'Relié' : dispo ? 'Disponible' : 'Bientôt'; $('plBadge').classList.toggle('ok', !!(ok || dispo));
+  montreResume();
+}
+async function polarRecup(force) {
+  if (!S.polar || !S.polar.relie || S.mode === 'demo') return;
+  try {
+    const r = await api('/api/polar/recuperer', force ? { force: true } : {});
+    const ok = (r.resultats || []).filter(x => x.ok);
+    if (r.activites) { S.activites = r.activites; S.feedbacks = r.feedbacks || S.feedbacks; save(); renderPlan(); }
+    if (r.relie === false) { toast('Ton accès Polar a été retiré : relie ton compte à nouveau.'); polarEtat(); return; }
+    if (ok.length) toast(ok.length > 1 ? `${ok.length} séances récupérées de Polar et analysées.` : `« ${ok[0].titre} » récupérée de Polar et analysée.`);
+    else if (force) toast(r.attente ? 'Déjà vérifié il y a peu : réessaie dans quelques minutes.' : (r.resultats || []).some(x => x.erreur) ? 'Polar n’a pas répondu comme prévu. Benoît est prévenu.' : 'Aucune nouvelle séance sur Polar ces 3 derniers jours. Synchronise ta montre dans Polar Flow, puis réessaie.');
+  } catch (e) { if (force) toast(e.offline ? 'Pas de réseau.' : e.message); }
+}
+$('plRelier').onclick = async () => {
+  if (!API_BASE || S.mode === 'demo') return toast('Disponible avec ton vrai compte, pas en démo.');
+  $('plRelier').disabled = true;
+  try { const r = await api('/api/polar/connecter'); location.href = r.url; }
+  catch (e) { $('plRelier').disabled = false; toast(e.offline ? 'Pas de réseau.' : e.message); }
+};
+$('plRecup').onclick = () => polarRecup(true);
+$('plDelier').onclick = async () => { if (!confirm('Délier ton compte Polar ? Tes séances déjà récupérées restent dans l’appli.')) return; try { await api('/api/polar', null, 'DELETE'); toast('Compte Polar délié.'); polarEtat(); } catch (e) { toast(e.message); } };
 // ===== Garmin : envoi des séances dans Garmin Connect =====
 async function garminEtat() {
   if (!API_BASE || !S.token || S.mode === 'demo') return;
@@ -5379,6 +5415,7 @@ async function activerCode(code, objectif) {
 function etatsApresConnexion() {
   if (S.mode !== 'api' || !S.token) return;
   corosEtat().then(() => corosRecup(false)).catch(() => {});
+  polarEtat().then(() => polarRecup(false)).catch(() => {});
   garminEtat().catch(() => {});
   resyncNotif().catch(() => {});
 }
@@ -7181,12 +7218,12 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 function ouvrirProfil(cle) { allerOnglet('profil'); setTimeout(() => { const c = document.querySelector(`[data-pr="${cle}"]`); if (c && typeof prOuvrir === 'function') prOuvrir(c); }, 120); }
 function etapesDemarrer() {
-  const P = S.plan || {}, ios = estIOS(), relie = (S.garmin && S.garmin.relie) || (S.coros && S.coros.relie);
+  const P = S.plan || {}, ios = estIOS(), relie = (S.garmin && S.garmin.relie) || (S.coros && S.coros.relie) || (S.polar && S.polar.relie);
   return [
     { id: 'install', t: 'Installe l’appli sur ton écran d’accueil', d: ios ? 'Indispensable sur iPhone pour recevoir les rappels.' : 'Pour l’ouvrir en un geste, comme une vraie appli.', ok: estInstallee(), go: () => ouvrirProfil('install') },
     { id: 'notif', t: 'Active les rappels', d: 'Chaque soir vers 19 h le programme du lendemain, et quand Benoît te répond.', ok: typeof Notification !== 'undefined' && Notification.permission === 'granted', go: () => ouvrirProfil('rappels') },
     { id: 'lundi', t: 'Ta semaine par mail le lundi ?', d: 'Toutes tes séances de la semaine dans un mail, chaque lundi matin. À toi de choisir.', ok: S.mode === 'demo' || P.mailLundi === true || P.mailLundi === false, go: choisirMailLundi },
-    { id: 'montre', t: 'Relie ta montre', d: 'Garmin ou COROS : tes séances partent sur la montre et reviennent analysées toutes seules.', ok: !!relie || lsGet('pc_sansmontre') === '1', go: () => ouvrirProfil('montre') },
+    { id: 'montre', t: 'Relie ta montre', d: 'Garmin ou COROS : tes séances partent sur la montre et reviennent analysées toutes seules. Polar : tes séances faites reviennent toutes seules.', ok: !!relie || lsGet('pc_sansmontre') === '1', go: () => ouvrirProfil('montre') },
     { id: 'fc', t: P.fcmax ? 'Ta FC max est renseignée' : 'Indique ta FC max (si tu la connais)', d: P.fcmax ? '' : 'Sinon, ton plan prévoit un test : tes zones seront calculées avec.', ok: !!P.fcmax, go: () => ouvrirProfil('fc') },
     { id: 'visite', t: 'Fais la visite guidée', d: '1 minute pour savoir où tout se trouve.', ok: lsGet('pc_visite') === '1', go: () => lancerVisite() },
   ];
@@ -7207,7 +7244,7 @@ function renderDemarrer() {
   box.innerHTML = `<div class="demarrer${ouvert ? '' : ' replie'}"><h2><button type="button" class="dm-t" id="dmT" aria-expanded="${ouvert}">Pour bien démarrer <span class="dm-n">${faits}/${E.length}</span><span class="muted" style="margin-left:auto;font-size:20px">${ouvert ? '⌃' : '›'}</span></button>${ouvert ? '<button class="x" type="button" id="dmOff" aria-label="Masquer">×</button>' : ''}</h2>
     <span class="muted">${faits} sur ${E.length} · touche une étape pour la faire</span><div class="barre"><i style="width:${Math.round(faits / E.length * 100)}%"></i></div>
     <ul>${E.map((e, k) => e.ok ? '' : `<li><button type="button" data-dm="${k}"><span class="ck">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b>${e.d && !e.ok ? `<small>${esc(e.d)}</small>` : ''}</span>${e.ok ? '' : '<span class="fl">›</span>'}</button></li>`).join('')}</ul>
-    ${!E.find(e => e.id === 'montre').ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin ou COROS</button>' : ''}</div>`;
+    ${!E.find(e => e.id === 'montre').ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin, COROS ou Polar</button>' : ''}</div>`;
   box.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => E[+b.dataset.dm].go());
   $('dmT').onclick = () => { lsSet('pc_demarrer_ouvert', ouvert ? '' : '1'); renderDemarrer(); };
   if ($('dmOff')) $('dmOff').onclick = () => { if (confirm('Masquer « Pour bien démarrer » ? Tu retrouves tout dans le Profil et l’aide (?).')) { lsSet('pc_demarrer_off', '1'); renderDemarrer(); } };
@@ -8106,7 +8143,7 @@ const AIDE = [
     <li><b>HYROX</b> : 8 × (1 km de course + 1 atelier). Tu choisis ta catégorie (Open ou Doubles) et ton lieu d’entraînement (salle équipée, ou maison avec des équivalents sans machine). Le plan mêle course au rythme HYROX, force, ateliers en technique, <b>courses compromises</b> (1 km juste après un atelier), une <b>séance de vitesse</b> une semaine sur deux en début de prépa (30/30, 400 m, 800 m) et deux <b>simulations</b>. Si ta VMA est connue (questionnaire, Profil › Mes allures ou test demi-Cooper en semaine 2), chaque course reçoit une allure cible en min/km : 80-85 % de ta VMA sur 1 km, un peu moins en course compromise ; sinon, tout se fait au ressenti. Vérifie les charges de ta catégorie dans le règlement de ta course.</li></ul>` },
   { id: 'seance', ico: 'course', t: 'Lire et faire une séance', h: `
     <p>Une séance est découpée en <b>blocs</b> (échauffement, corps de séance, retour au calme). Chaque bloc donne sa durée, sa <b>zone</b> (Z1 à Z5, voir « Zones et intensité ») et, si tu as renseigné ta FC max ou un chrono, ta fourchette de <b>fréquence cardiaque</b> et d’<b>allure</b>.</p>
-    <ul><li><b>${sym('montre')} Montre connectée</b> (Garmin, COROS ; Suunto bientôt) : tes séances arrivent toutes seules sur ta montre. Voir « Montre connectée et séances faites ».</li>
+    <ul><li><b>${sym('montre')} Montre connectée</b> (Garmin, COROS ; Suunto bientôt) : tes séances arrivent toutes seules sur ta montre. Avec <b>Polar</b>, tes séances faites remontent toutes seules (Polar ne permet pas d’envoyer le plan sur la montre). Voir « Montre connectée et séances faites ».</li>
     <li><b>${sym('montre')} Sur ta montre</b> : pour une séance continue, garde simplement la zone indiquée en tête. Pour un fractionné, crée la séance dans l’appli de ta montre (Garmin Connect, COROS, Suunto, Polar…) en suivant les étapes affichées, puis envoie-la sur ta montre.</li>
     <li><b>Démarrer la séance guidée</b> : l’appli te guide bloc par bloc : minuteur, voix et bips à chaque changement de bloc. Laisse l’écran allumé. À la fin, tu notes ta séance.</li>
     <li><b>Ceinture ou brassard cardio sur le téléphone</b> : touche « Connecter ma ceinture ou mon brassard cardio » sous le bouton de la séance guidée. Ta FC s’affiche en direct avec ta zone (« dans la cible », « trop haut », « un peu bas »), la voix te prévient si elle reste trop haute, et la séance est analysée à la fin (zones, courbe, étapes). Fonctionne avec Chrome sur Android ; sur iPhone et iPad, Safari ne le permet pas : ouvre l’appli dans le navigateur gratuit <b>Bluefy</b>. La ceinture ne doit pas être reliée en même temps à une autre appli.</li>
@@ -8120,7 +8157,7 @@ const AIDE = [
     <li><b>${sym('stats')} Le fichier de ma montre</b> (facultatif) : voir « Analyse de séance ».</li></ul>
     <p>Une fois ta séance notée, un petit débrief te dit ce que l’appli en retient ; si c’est important (douleur forte, séances plus dures que prévu qui se répètent), il te propose d’écrire à Benoît. C’est avec ces retours que le plan s’ajuste : plus tu notes, plus il colle à toi. Une séance faite en avance ? Ouvre-la et touche « Tu l’as faite en avance ? Noter ma séance ».</p>` },
   { id: 'analyse', ico: 'stats', t: 'Analyse de séance (fichier de montre)', h: `
-    <p>Avec une <b>montre reliée</b> (Garmin, COROS), l’analyse se fait toute seule après la synchronisation. Sinon, dans <b>Noter ma séance</b> ou sur l’accueil (« Ajouter une séance faite »), choisis le fichier de ta séance : <b>.FIT, .GPX, .TCX ou .ZIP</b>. L’appli calcule :</p>
+    <p>Avec une <b>montre reliée</b> (Garmin, COROS, Polar), l’analyse se fait toute seule après la synchronisation. Sinon, dans <b>Noter ma séance</b> ou sur l’accueil (« Ajouter une séance faite »), choisis le fichier de ta séance : <b>.FIT, .GPX, .TCX ou .ZIP</b>. L’appli calcule :</p>
     <ul><li>le temps passé dans chaque zone de fréquence cardiaque (couleurs des zones Garmin : gris Z1, bleu Z2, vert Z3, orange Z4, rouge Z5), la FC moyenne et maximale ;</li>
     <li>le <b>tracé du parcours</b> sur fond de carte (Plan IGN en France, OpenStreetMap ailleurs), coloré selon ta zone cardiaque (les 200 premiers et derniers mètres sont masqués pour ne pas montrer d’où tu pars) ;</li>
     <li>la <b>courbe d’altitude</b> avec ta <b>vitesse ascensionnelle</b> (m/h en montée), la courbe d’<b>allure</b> (ou de <b>vitesse</b> à vélo) et la courbe de <b>FC</b>, colorées selon ta zone ;</li>
@@ -8132,7 +8169,7 @@ const AIDE = [
     <p>Si la séance n’était pas encore notée, la durée et l’effort se remplissent tout seuls : l’<b>effort perçu et le ressenti notés sur ta montre</b> en fin de séance (Garmin : « Effort perçu » et « Comment vous sentiez-vous ? ») sont repris, sinon l’effort est estimé d’après ta FC. <b>Benoît voit ton analyse</b> et peut la commenter : tu reçois alors une notification.</p>
     <p><b>Récupérer le fichier</b> : le lien « Comment récupérer le fichier ? » donne la marche à suivre pour Garmin, COROS, Suunto, Polar, Apple Watch, Strava (exporter le fichier d’origine) et ton téléphone.</p>` },
   { id: 'montre', ico: 'montre', t: 'Montre connectée et séances faites', h: `
-    <p><b>Relier ta montre</b> : <b>Profil › Connecter ma montre</b>. Garmin et COROS sont disponibles, Suunto arrive. Tu te connectes une fois sur le site de la marque, puis tout se fait seul.</p>
+    <p><b>Relier ta montre</b> : <b>Profil › Connecter ma montre</b>. Garmin et COROS sont disponibles (séances envoyées et séances faites récupérées), Polar aussi (séances faites récupérées seulement), Suunto arrive. Tu te connectes une fois sur le site de la marque, puis tout se fait seul.</p>
     <ul><li><b>Vers la montre</b> : tes séances de course, trail et vélo partent dans l’appli de ta montre (les 3 prochains jours chaque nuit, ou « Envoyer mes 7 prochains jours »), avec les étapes, les répétitions et tes fourchettes de FC. Leur nom commence par « Onyra · » pour les repérer facilement. Avec Garmin, une séance modifiée ou déplacée est mise à jour sur ta montre.</li>
     <li><b>Depuis la montre</b> : <b>toutes les séances</b> que tu enregistres remontent dans l’appli, quelques minutes après la synchronisation (Garmin), ou à l’ouverture de l’appli et chaque nuit (COROS). Elles sont analysées et la séance prévue est cochée.</li>
     <li><b>Séance hors plan</b> : une séance qui ne correspond à rien de prévu (une 2e sortie, de la natation, du vélo…) s’ajoute au jour concerné comme « séance hors plan ». Elle compte dans ta charge et dans ta semaine, sans changer ton plan.</li>
@@ -8569,6 +8606,10 @@ $('prCycle').onchange = async () => {
 (async function init() {
   await rafraichir();
   if (S.plan && !/#coros=/.test(location.hash)) corosEtat().then(() => corosRecup(false)).catch(() => {});
+  if (S.plan && !/#polar=/.test(location.hash)) polarEtat().then(() => polarRecup(false)).catch(() => {});
+  else if (S.plan && /#polar=/.test(location.hash)) { const ok = /#polar=ok/.test(location.hash); history.replaceState(null, '', location.pathname); renderPlan(); allerOnglet('profil'); await polarEtat();
+    toast(ok ? 'Compte Polar relié : tes séances faites reviendront toutes seules dans l’appli.' : 'La connexion à Polar n’a pas abouti. Réessaie, ou écris à Benoît.');
+    if (ok) polarRecup(true); const c = document.querySelector('[data-pr="montre"]'); if (c && typeof prOuvrir === 'function') prOuvrir(c); }
   if (S.plan && !/#garmin=/.test(location.hash)) garminEtat().catch(() => {});
   const lien = /#seance=([^&]+)/.exec(location.hash);
   if (S.plan && lien && findSession(decodeURIComponent(lien[1]))) { renderPlan(); renderSession(decodeURIComponent(lien[1])); history.replaceState(null, '', location.pathname); }

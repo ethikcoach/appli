@@ -1885,6 +1885,47 @@ const PC = (() => {
     };
   }
 
+  // ---------- Explication des phases : à quoi sert la phase, ce qu'on y fait ----------
+  function phaseInfo(raceType, phase) {
+    const t = raceType || '', trail = /^trail_/.test(t), longT = t === 'trail_long' || t === 'trail_ultra';
+    if (t === 'debut5k') return {
+      gen: ['Prendre l’habitude de bouger', 'De la marche active et un peu de course très douce, pour que ton corps (tendons, articulations) s’habitue avant de vraiment démarrer.'],
+      base: ['Découvrir la course sans te faire mal', 'Course et marche en alternance, toujours à l’aise. Les temps de course s’allongent petit à petit, les temps de marche raccourcissent.'],
+      dev: ['Courir plus longtemps sans t’arrêter', 'Les blocs de course deviennent plus longs, et quelques jeux de rythme (un peu plus vite, jamais à fond) apparaissent.'],
+      spec: ['Enchaîner les 5 km en courant', 'Des sorties en course continue, de plus en plus longues : tu te rapproches de la distance et de la durée du jour J.'],
+      taper: ['Arriver frais et confiant', 'Peu de volume, une petite sortie pour garder les jambes, et du repos avant ton premier 5 km.'],
+    }[phase] || null;
+    if (t === 'hyrox') return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance, force et découverte des ateliers, sans pression. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le moteur et la force', 'Endurance, 1 km à allure HYROX, séances de vitesse, force (squats, fentes, tirage) et apprentissage du geste sur les 8 ateliers.'],
+      dev: ['Apprendre à courir sur jambes lourdes', 'Place aux courses compromises (1 km juste après un atelier) : c’est le cœur du HYROX. La vitesse progresse avec les 400 et 800 m.'],
+      spec: ['Répéter la course', 'Deux simulations, dans l’ordre de la course, et des courses compromises plus longues. Tu notes tes temps : ce sont tes repères pour le jour J.'],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, tu gardes un petit rappel d’allure et tu dors. La forme se construit maintenant en récupérant.'],
+    }[phase] || null;
+    if (t === 'backyard') return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille et régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond', 'Beaucoup d’endurance facile, des côtes pour les jambes, du renfo. Le volume monte doucement.'],
+      dev: ['Durer et enchaîner', 'Sorties longues avec des montées en Z3, week-ends chocs (deux sorties d’affilée) et premières boucles à ton allure backyard.'],
+      spec: ['Répéter le format', 'Simulations de plusieurs boucles d’une heure, de jour puis de nuit : rythme, ravito, pause, matériel. Tout se teste ici, pas le jour J.'],
+      taper: ['Arriver frais et reposé', 'Le volume baisse, une boucle de rappel, du sommeil. Tu gardes le rythme sans te fatiguer.'],
+    }[phase] || null;
+    if (trail) return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille et régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond et les jambes', 'Surtout de l’endurance (80 % du temps facile), des côtes pour renforcer, du renfo. Le volume monte doucement, semaine après semaine.'],
+      dev: ['Développer le moteur', 'Seuil vallonné, côtes plus longues, fractionné : tu montes plus vite et plus longtemps. La sortie longue s’allonge avec des montées en Z3.'],
+      spec: ['Se préparer au terrain du jour J', longT ? 'Sorties longues proches de la course (dénivelé, sac, ravito, matériel), week-ends chocs, marche active en montée. Tu testes tout ce que tu utiliseras le jour J.' : 'Séances au rythme et sur le terrain de la course : montées, descentes, relances. Tu testes ton ravito et ton matériel.'],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, tu gardes un peu d’intensité pour le tonus. La fatigue s’en va, la forme reste.'],
+    }[phase] || null;
+    const nom = { '10k': '10 km', semi: 'semi', marathon: 'marathon' }[t] || 'course';
+    return {
+      gen: ['Garder la forme en attendant le début de la prépa', 'Endurance tranquille, un peu de fartlek, de la régularité. Ta vraie prépa démarre ensuite.'],
+      base: ['Construire le fond', 'Surtout de l’endurance (80 % du temps facile), des côtes et du fartlek pour la force et la foulée, du renfo. Le volume monte doucement.'],
+      dev: ['Développer le moteur', 'Seuil et VMA : tu repousses ta vitesse et ton endurance à allure soutenue. C’est la phase la plus exigeante.'],
+      spec: [`Se caler sur l’allure ${nom}`, `Séances à ton allure ${nom}, pour que ce rythme devienne naturel. La sortie longue atteint son maximum.`],
+      taper: ['Arriver frais le jour J', 'Le volume baisse nettement, un rappel d’allure garde le tonus. La fatigue s’en va, la forme reste.'],
+    }[phase] || null;
+  }
+
   function generatePlan({ race, answers, startDate }) {
     if (!RACES[race.type]) throw new Error('Type de course inconnu');
     if (race.type === 'hyrox') return planHyrox({ race, answers, startDate });
@@ -2558,6 +2599,7 @@ const PC = (() => {
     cloche: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     palette: '<path d="M12 3a9 9 0 0 0 0 18c1.6 0 2.2-1.1 1.6-2.2s0-2.3 1.4-2.3H18a3 3 0 0 0 3-3C21 7.2 17 3 12 3z"/><path d="M7.5 12h.01M9 7.5h.01M14 6.5h.01M17 10h.01"/>',
     reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    alerte: '<path d="M12 3.5 2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     lieu: '<path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
     progres: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     eclair: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
@@ -4027,7 +4069,7 @@ const PC = (() => {
   }
   const S_TRAIL = s => !!(s && /trail|côte|vallon|d\+|dénivel/i.test((s.title || '') + ' ' + (s.type || '')));
 
-  return { suiteAnalyse, propositionAllures, accepterRattrapage, refuserRattrapage, DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
+  return { phaseInfo, suiteAnalyse, propositionAllures, accepterRattrapage, refuserRattrapage, DETAIL_JOURS, detailVisible, parcoursDe, barrieres, EXIG, prerequis, plusCourt, verifPrepa, HYROX_DIV, HYROX_MAT, DEBUT_NIV, DEBUT_ETAPES, butSeance, chronoEstime, poserPasAuTop, annulerPasAuTop, phraseForme, hms, anInteractif, aRegarder, semaine, semaineAlertes, semaineHTML, SW_CSS, depassement, seanceHorsPlan, editBlocks, sym, SYM, SYM_CSS, icsPlan, meteoJour, enginVelo, analyserActivite, activiteHTML, ACT_CSS, fmtAllure, fmtDuree, lireActivite, realisation, matinAlerte, matinStatsHTML, MATIN_L, boissonConseil, apportBoucle, ecartBoucle, BY_OBJ, byObj, bouclesDeNuit, soleil, OBJECTIFS, TRAIL_NIV, objectifDe, trailNiv, dureeTrail, vmaDe, picForme, picFormeHTML, picFormeBind, PF_CSS, ETATS_FORME, tableauBackyard, declareAbsence, ajouterCoursePrep, nutrition, charge, editSession, TYPES_COACH, loopKm, moveSession, paces, mmkm, DIST, analyse, FORME_TXT, APP_BASE, updatePlan, ZONES, RACES, BACKYARD, LEVELS, PHASES, profile, bpm, watchSteps, addDays, monday, weekday, daysBetween, generatePlan, applyFeedback };
 })();
 
 const $ = id => document.getElementById(id);
@@ -4690,6 +4732,15 @@ async function majCoros() {
   const g = d.garmin;
   if (g) $('regCorosC').insertAdjacentHTML('beforeend', `<h3 style="margin:16px 0 6px">Garmin</h3>${g.dispo ? `<p style="margin-top:0"><b>${g.relies}</b> athlète${g.relies > 1 ? 's ont' : ' a'} relié sa montre Garmin.</p>` : '<p class="muted" style="margin-top:0">Pas encore ouvert aux athlètes : ajoute les secrets GARMIN_CLIENT_ID et GARMIN_CLIENT_SECRET au worker prepa-api dans Cloudflare.</p>'}
     ${g.erreur ? `<div class="bandeau orange"><b>Dernier refus de Garmin</b> (${esc(fmt(String(g.erreur.at).slice(0, 10)))}) : ${esc(g.erreur.detail || '')}</div>` : ''}`);
+  // Polar : clés présentes ? webhook créé ? (le webhook prévient le serveur dès qu'une séance arrive dans Polar Flow)
+  let pl = null; try { pl = await call('/api/admin/polar'); } catch (e) {}
+  if (pl) {
+    $('regCorosC').insertAdjacentHTML('beforeend', `<h3 style="margin:16px 0 6px">Polar</h3>${!pl.dispo ? '<p class="muted" style="margin-top:0">Pas encore ouvert : colle POLAR_CLIENT_ID et POLAR_CLIENT_SECRET dans les secrets du worker prepa-api (Cloudflare).</p>'
+      : `<p style="margin-top:0"><b>${pl.relies}</b> athlète${pl.relies > 1 ? 's ont' : ' a'} relié son compte Polar.</p>${pl.webhook ? `<p class="muted">✓ Avis de Polar activés depuis le ${esc(fmt(String(pl.depuis).slice(0, 10)))} : les séances arrivent quelques minutes après la synchronisation.</p>`
+      : '<p class="muted">Avis de Polar pas encore activés : sans eux, les séances sont récupérées à l’ouverture de l’appli et chaque nuit.</p><button class="btn second petit" type="button" id="btnPolarWh">Activer les avis de Polar</button>'}`}
+      ${pl.erreur ? `<div class="bandeau orange"><b>Dernier souci avec Polar</b> (${esc(fmt(String(pl.erreur.at).slice(0, 10)))}, ${esc(pl.erreur.etape || '')}${pl.erreur.status ? ' · ' + pl.erreur.status : ''})${pl.erreur.detail ? ' : ' + esc(pl.erreur.detail) : ''}</div>` : ''}`);
+    const w = document.getElementById('btnPolarWh'); if (w) w.onclick = async () => { w.disabled = true; try { await call('/api/admin/polar/webhook', {}); toast('Avis de Polar activés.'); majCoros(); } catch (e) { w.disabled = false; toast(e.message); } };
+  }
   const b = document.getElementById('btnCorosCopier'); if (b) b.onclick = () => navigator.clipboard.writeText(b.previousElementSibling.value).then(() => toast('Copié : colle-le dans la discussion avec Claude.')).catch(() => toast('Sélectionne le texte pour le copier.'));
 }
 // Suppression avec confirmation, puis rafraîchissement
