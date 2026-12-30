@@ -276,6 +276,9 @@
   .mt-liste { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
   .mt-ligne { border: 1px solid var(--bord, #e3e6e3); border-radius: 14px; padding: 12px 14px; }
   .mt-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .mt-tete b { font-size: 17px; }
+  .mt-nom { display: inline-flex; align-items: center; gap: 10px; } .mt-logo { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; flex: none; }
+  .btn .mt-ico { width: 20px; height: 20px; border-radius: 5px; vertical-align: -4px; margin-right: 2px; }
+  .mt-logos { display: flex; gap: 8px; margin: 8px 0 2px; } .mt-logos img { width: 30px; height: 30px; border-radius: 8px; }
   .mt-badge { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #fdf1dc; color: #8a5a00; white-space: nowrap; }
   .mt-badge.ok { background: var(--vert-clair); color: var(--vert-fonce); }
   html[data-theme=dark] .mt-badge { background: #3a2f1a; color: #f3c879; }
@@ -1462,8 +1465,8 @@
     <div id="sTestRes"></div>
     <div class="carte" id="sMontre">
       <h2 style="margin-top:0"><i data-s="montre"></i> Sur ta montre</h2>
-      <div id="sCoros" hidden><button class="btn second petit" type="button" id="btnCoros"><i data-s="montre"></i> Envoyer sur ma COROS</button> <span class="muted" id="sCorosEtat"></span></div>
-      <div id="sGarmin" hidden><button class="btn second petit" type="button" id="btnGarmin"><i data-s="montre"></i> Envoyer sur ma Garmin</button> <span class="muted" id="sGarminEtat"></span></div>
+      <div id="sCoros" hidden><button class="btn second petit" type="button" id="btnCoros"><img class="mt-ico" src="logo-coros.webp" alt=""> Envoyer sur ma COROS</button> <span class="muted" id="sCorosEtat"></span></div>
+      <div id="sGarmin" hidden><button class="btn second petit" type="button" id="btnGarmin"><img class="mt-ico" src="logo-garmin.webp" alt=""> Envoyer sur ma Garmin</button> <span class="muted" id="sGarminEtat"></span></div>
       <div id="sMontreTxt"></div>
       <ol id="sEtapes" style="padding-left:20px;line-height:1.5;margin:8px 0"></ol>
       <button id="btnFit" type="button" hidden></button><div id="fitNote" hidden></div>
@@ -1643,27 +1646,28 @@
     </div>
     <div class="carte" data-pr="montre">
       <h2 style="margin-top:0">Connecter ma montre</h2>
+      <div class="mt-logos" aria-label="Garmin, COROS, Polar, Suunto"><img src="logo-garmin.webp" alt=""><img src="logo-coros.webp" alt=""><img src="logo-polar.webp" alt=""><img src="logo-suunto.webp" alt=""></div>
       <p class="muted" style="margin-top:0">Relie ta montre : tes séances de course, de trail et de vélo partent directement dessus, avec leurs étapes et tes zones. Chaque nuit, les séances des 3 prochains jours sont envoyées toutes seules.</p>
       <div class="mt-liste">
-        <div class="mt-ligne"><div class="mt-tete"><b>COROS</b><span class="mt-badge ok" id="crBadge">Disponible</span></div>
+        <div class="mt-ligne"><div class="mt-tete"><span class="mt-nom"><img class="mt-logo" src="logo-coros.webp" alt="" width="34" height="34"><b>COROS</b></span><span class="mt-badge ok" id="crBadge">Disponible</span></div>
           <p id="crEtat" style="font-weight:600;margin:6px 0 0"></p>
           <div class="ag-btns"><button class="btn" type="button" id="crRelier">Relier ma montre COROS</button><button class="btn second" type="button" id="crEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
           <p class="muted" id="crLimite" hidden style="margin-bottom:0">COROS ne permet pas à une autre appli de supprimer ou de déplacer une séance : si ton plan change après un envoi, supprime l’ancienne séance dans l’appli COROS. Les séances renfo et récup ne partent pas sur la montre. Tes séances faites reviennent toutes seules dans l’appli (analyse et séance cochée), au plus tard le lendemain matin. <button class="lien" type="button" id="crRecup">Récupérer mes séances faites</button> · <button class="lien" type="button" id="crDelier">Délier mon compte COROS</button></p>
         </div>
-        <div class="mt-ligne"><div class="mt-tete"><b>Garmin</b><span class="mt-badge" id="gmBadge">Bientôt</span></div>
+        <div class="mt-ligne"><div class="mt-tete"><span class="mt-nom"><img class="mt-logo" src="logo-garmin.webp" alt="" width="34" height="34"><b>Garmin</b></span><span class="mt-badge" id="gmBadge">Bientôt</span></div>
           <p class="muted" id="gmAttente" style="margin:6px 0 0">La connexion Garmin arrive très bientôt.</p>
           <p id="gmEtat" style="font-weight:600;margin:6px 0 0"></p>
           <div class="ag-btns"><button class="btn" type="button" id="gmRelier" hidden>Relier ma montre Garmin</button><button class="btn second" type="button" id="gmEnvoyer" hidden>Envoyer mes 7 prochains jours</button></div>
           <p class="muted" id="gmLimite" hidden style="margin-bottom:0">Tes séances arrivent dans le calendrier Garmin Connect, puis sur ta montre à la synchronisation. Si ton plan change, la séance est mise à jour ou retirée toute seule. Les séances renfo et récup ne partent pas sur la montre. <button class="lien" type="button" id="gmDelier">Délier mon compte Garmin</button></p>
         </div>
-        <div class="mt-ligne"><div class="mt-tete"><b>Polar</b><span class="mt-badge" id="plBadge">Bientôt</span></div>
+        <div class="mt-ligne"><div class="mt-tete"><span class="mt-nom"><img class="mt-logo" src="logo-polar.webp" alt="" width="34" height="34"><b>Polar</b></span><span class="mt-badge" id="plBadge">Bientôt</span></div>
           <p class="muted" id="plAttente" style="margin:6px 0 0">La connexion Polar arrive très bientôt.</p>
-          <p class="muted" id="plBientot" style="margin:6px 0 0">Tes séances faites remontent toutes seules dans l’appli. L’envoi de tes séances prévues sur ta montre Polar arrive bientôt : demande en cours auprès de Polar.</p>
+          <p class="muted" id="plBientot" hidden style="margin:6px 0 0">Tes séances faites remontent toutes seules dans l’appli. L’envoi de tes séances prévues sur ta montre Polar arrive bientôt : demande en cours auprès de Polar.</p>
           <p id="plEtat" style="font-weight:600;margin:6px 0 0"></p>
           <div class="ag-btns"><button class="btn" type="button" id="plRelier" hidden>Relier mon compte Polar</button><button class="btn second" type="button" id="plRecup" hidden>Récupérer mes séances</button></div>
           <p class="muted" id="plLimite" hidden style="margin-bottom:0">Tes séances faites reviennent toutes seules dans l’appli après la synchronisation avec Polar Flow : séance cochée et analysée. <b>Bientôt : tes séances prévues envoyées sur ta montre Polar</b> (demande en cours auprès de Polar). En attendant, suis la séance du jour dans l’appli, ou crée-la dans Polar Flow. <button class="lien" type="button" id="plDelier">Délier mon compte Polar</button></p>
         </div>
-        <div class="mt-ligne"><div class="mt-tete"><b>Suunto</b><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Suunto : la connexion arrive dès qu’elle est validée.</p></div>
+        <div class="mt-ligne"><div class="mt-tete"><span class="mt-nom"><img class="mt-logo" src="logo-suunto.webp" alt="" width="34" height="34"><b>Suunto</b></span><span class="mt-badge">Demande en cours</span></div><p class="muted" style="margin:6px 0 0">Demande déposée auprès de Suunto : la connexion arrive dès qu’elle est validée.</p></div>
       </div>
       <p class="muted" id="crInfo" style="margin-bottom:0">Avec une autre montre (Apple Watch…), chaque séance donne les étapes à créer dans l’appli de ta montre, et tu ajoutes ta séance faite avec son fichier.</p>
       <p class="mt-cardio"><b>♥</b> <span><b>Cardio fiable = ceinture ou brassard.</b> Le cardio au poignet de la montre n’est pas fiable (il décroche en fractionné, par temps froid, en montée). Relie une ceinture ou un brassard cardio à ta montre ; ou, si tu suis la séance guidée sur ton téléphone, connecte-le dans la séance (« Connecter ma ceinture ou mon brassard cardio »).</span></p>
@@ -7244,7 +7248,7 @@ function renderDemarrer() {
   const ouvert = lsGet('pc_demarrer_ouvert') === '1';
   box.innerHTML = `<div class="demarrer${ouvert ? '' : ' replie'}"><h2><button type="button" class="dm-t" id="dmT" aria-expanded="${ouvert}">Pour bien démarrer <span class="dm-n">${faits}/${E.length}</span><span class="muted" style="margin-left:auto;font-size:20px">${ouvert ? '⌃' : '›'}</span></button>${ouvert ? '<button class="x" type="button" id="dmOff" aria-label="Masquer">×</button>' : ''}</h2>
     <span class="muted">${faits} sur ${E.length} · touche une étape pour la faire</span><div class="barre"><i style="width:${Math.round(faits / E.length * 100)}%"></i></div>
-    <ul>${E.map((e, k) => e.ok ? '' : `<li><button type="button" data-dm="${k}"><span class="ck">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b>${e.d && !e.ok ? `<small>${esc(e.d)}</small>` : ''}</span>${e.ok ? '' : '<span class="fl">›</span>'}</button></li>`).join('')}</ul>
+    <ul>${E.map((e, k) => e.ok ? '' : `<li><button type="button" data-dm="${k}"><span class="ck">${e.ok ? '✓' : ''}</span><span><b>${esc(e.t)}</b>${e.d && !e.ok ? `<small>${esc(e.d)}</small>` : ''}${e.id === 'montre' ? '<span class="mt-logos">' + ['garmin', 'coros', 'polar'].map(k => `<img src="logo-${k}.webp" alt="">`).join('') + '</span>' : ''}</span>${e.ok ? '' : '<span class="fl">›</span>'}</button></li>`).join('')}</ul>
     ${!E.find(e => e.id === 'montre').ok ? '<button class="lien" type="button" id="dmSansMontre" style="margin-top:4px">Je n’ai pas de montre Garmin, COROS ou Polar</button>' : ''}</div>`;
   box.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => E[+b.dataset.dm].go());
   $('dmT').onclick = () => { lsSet('pc_demarrer_ouvert', ouvert ? '' : '1'); renderDemarrer(); };
