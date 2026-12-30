@@ -16077,7 +16077,7 @@
         speak(txt, {rate:0.85});
       }
       if(EXP && (st.type === 'transition' || st.type === 'rest') && !st.prep && nx && dt(nx) && !tlx.explained['s' + nx.id]){
-        explainNext('Respire profondément. Ensuite : ' + nx.name + '.');
+        explainNext('Relâche et respire profondément. Ensuite : ' + nx.name + '.');
         return;
       }
       if(EXP && st.prep && nx && dt(nx) && !tlx.explained['s' + nx.id]){
@@ -16100,7 +16100,7 @@
       // on laisse donc le premier « Inspire » sonner seul, sans le recouvrir
       if(st.type === 'work' && st.ex && st.ex.breath){ var pv = timerState.timeline[i - 1]; if(pv && (pv.type === 'transition' || pv.type === 'rest' || pv.prep)){ var b0 = st.ex.breath[0]; speak(b0 && b0.label ? b0.label : 'Inspire'); return; } }
       if(st.prep){ speak('Installe-toi confortablement. ' + (nx ? 'Première posture : ' + nx.name + '.' : '')); return; }
-      if(st.type === 'transition' || st.type === 'rest'){ speak('Respire profondément.' + (nx ? ' Ensuite : ' + nx.name + '.' : '')); return; }
+      if(st.type === 'transition' || st.type === 'rest'){ speak('Relâche et respire profondément.' + (nx ? ' Ensuite : ' + nx.name + '.' : '')); return; }
       if(holdStep(st)){
         var n = cyclesOf(st.side ? st.side.secs : st.duration);
         var rythme = '';
@@ -18066,7 +18066,7 @@
     }
     // La voix du coach dit-elle toute cette annonce ? Sinon, la voix de secours la dit entière.
     function covers(ix, text){
-      return pieces(text).every(function(p){ var k = key(p); if(ix.k[k]) return true; var parts = p.split(/,\s+/); return parts.length > 1 && parts.every(function(q){ return !!ix.k[key(q)]; }); });
+      return pieces(text).every(function(p){ var k = key(p); if(ix.k[k] || alias(k, function(q){ return !!ix.k[q]; })) return true; var parts = p.split(/,\s+/); return parts.length > 1 && parts.every(function(q){ return !!ix.k[key(q)]; }); });
     }
     var MQ = 'ec_voix_manque';
     function noteMissing(text){
@@ -18102,13 +18102,16 @@
     function sentences(t){ return (String(t).match(/[^.!?…]+[.!?…]*/g) || []).map(function(s){ return s.trim(); }).filter(Boolean); }
     function pieces(t){ var out = []; sentences(t).forEach(function(s){ s.split(/\s*:\s+/).forEach(function(p){ if(p.trim()) out.push(p.trim()); }); }); return out; }
     function look(ix, k){ return ix.k[k] || null; }
+    var ALIAS = {'relâche et respire profondément':['relâche tout', 'respire profondément']};
+    function alias(k, ok){ var a = ALIAS[k]; return a && a.every(ok) ? a : null; }
     function lookMix(k){ var a = IDX[COACH] && IDX[COACH].k[k]; if(a) return {v:COACH, e:a}; var b = IDX[SECOURS] && IDX[SECOURS].k[k]; return b ? {v:SECOURS, e:b} : null; }
-    function mixOk(text){ return pieces(text).some(function(p){ return IDX[COACH].k[key(p)] || p.split(/,\s+/).some(function(q){ return IDX[COACH].k[key(q)]; }); }) && pieces(text).every(function(p){ return lookMix(key(p)) || p.split(/,\s+/).every(function(q){ return lookMix(key(q)); }); }); }
+    function mixOk(text){ return pieces(text).some(function(p){ return IDX[COACH].k[key(p)] || p.split(/,\s+/).some(function(q){ return IDX[COACH].k[key(q)]; }); }) && pieces(text).every(function(p){ return lookMix(key(p)) || alias(key(p), function(q){ return !!lookMix(q); }) || p.split(/,\s+/).every(function(q){ return lookMix(key(q)); }); }); }
     function resolveMix(text){
       if(!IDX[COACH] || !IDX[SECOURS]) return null;
       var out = [], miss = false;
       pieces(text).forEach(function(p){
         if(miss) return; var m = lookMix(key(p)); if(m){ out.push(m); return; }
+        var al = alias(key(p), function(q){ return !!lookMix(q); }); if(al){ al.forEach(function(q){ out.push(lookMix(q)); }); return; }
         var parts = p.split(/,\s+/), ms = parts.map(function(q){ return lookMix(key(q)); });
         if(parts.length > 1 && ms.every(Boolean)){ ms.forEach(function(x){ out.push(x); }); return; }
         miss = true;
@@ -18126,6 +18129,7 @@
         if(miss) return;
         var k = key(p), e = look(ix, k);
         if(e){ out.push(e); return; }
+        var al = alias(k, function(q){ return !!look(ix, q); }); if(al){ al.forEach(function(q){ out.push(look(ix, q)); }); return; }
         // « Récupération, 45 secondes » : on essaie morceau par morceau
         var parts = p.split(/,\s+/);
         if(parts.length > 1 && parts.every(function(q){ return look(ix, key(q)); })){ parts.forEach(function(q){ out.push(look(ix, key(q))); }); return; }
@@ -18161,14 +18165,30 @@
       var res = function(ab){ if(done) return; done = true; decoded[k] = ab; ok(ab); }, rej = function(){ if(done) return; done = true; ko(); };
       try{ var p = ac.decodeAudioData(data, res, rej); if(p && p.then) p.then(res, rej); }catch(e){ rej(); }
     }
-    var queue = [], playing = false, gapT = null;
+    var queue = [], playing = false, gapT = null, nextAt = 0, live = [];
+    // Silence ajouté par l'encodage MP3 au début et à la fin de chaque morceau : retiré à la lecture
+    function trimOf(ab){
+      if(ab._t) return ab._t;
+      var d = ab.getChannelData(0), n = d.length, th = 0.006, a = 0, b = n - 1, sr = ab.sampleRate;
+      while(a < n && Math.abs(d[a]) < th) a++; while(b > a && Math.abs(d[b]) < th) b--;
+      var o = Math.max(0, a / sr - 0.02), e = Math.min(ab.duration, b / sr + 0.05);
+      ab._t = (e - o > 0.08) ? {o:o, d:e - o} : {o:0, d:ab.duration}; return ab._t;
+    }
+    // Les morceaux d'une annonce sont décodés dès qu'elle arrive, pour s'enchaîner sans trou
+    function warm(item){ var ac = ctx(); if(!ac || !item || !item.clips) return; item.clips.slice(0, 6).forEach(function(c){ try{ decode(ac, c, function(){}, function(){}); }catch(e){} }); }
+    // Un décompte (« 3 », « 2 », « Plus que 10 secondes ») arrivé trop tard n'est plus dit : il serait faux
+    var LATE = /^\s*(\d+|go|top|plus que .{0,25}|mi-parcours|encore .{0,20})[.!]?\s*$/i;
     function next(){
       clearTimeout(gapT);
       var item = queue[0]; if(!item){ playing = false; return; }
       playing = true;
       if(item.wait){ return; }
+      if(!item.started){
+        if(item.at && item.u && item.u.text && Date.now() - item.at > 2200 && LATE.test(item.u.text) && queue.length > 1){ queue.shift(); next(); return; }
+        item.started = true;
+      }
       var c = item.clips.shift();
-      if(!c){ queue.shift(); gapT = setTimeout(next, 160); return; }
+      if(!c){ queue.shift(); if(queue[0]) warm(queue[0]); next(); return; }
       var ac = ctx(); if(!ac){ fallback(item); return; }
       if(ac.state !== 'running'){
         try{ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
@@ -18178,13 +18198,19 @@
       }
       decode(ac, c, function(ab){
         if(item.dead) return;
-        var src = ac.createBufferSource(); src.buffer = ab; src.connect(out(ac)); curSrc = src;
-        var ended = false, go = function(){ if(ended) return; ended = true; clearTimeout(wd); if(curSrc === src) curSrc = null; if(!item.dead) gapT = setTimeout(next, 70); };
-        // Sécurité : si la fin du morceau n'est jamais signalée, on passe quand même à la suite
-        var wd = setTimeout(go, ab.duration * 1000 + 900);
-        src.onended = go;
-        try{ src.start(); }catch(e){ go(); }
-      }, function(){ gapT = setTimeout(next, 70); });
+        var t = trimOf(ab), now = ac.currentTime;
+        if(nextAt < now + 0.01) nextAt = now + 0.01;
+        var src = ac.createBufferSource(); src.buffer = ab; src.connect(out(ac));
+        var when = nextAt;
+        try{ src.start(when, t.o, t.d); }catch(e){ gapT = setTimeout(next, 70); return; }
+        live.push(src); curSrc = src;
+        src.onended = function(){ var k = live.indexOf(src); if(k > -1) live.splice(k, 1); if(curSrc === src) curSrc = live[live.length - 1] || null; };
+        var end = when + t.d;
+        // Petite respiration entre deux morceaux d'une même annonce, un peu plus entre deux annonces
+        nextAt = end + (item.clips.length ? 0.08 : 0.24);
+        if(item.clips.length) warm(item); else if(queue[1]) warm(queue[1]);
+        gapT = setTimeout(next, Math.max(0, (end - ac.currentTime) * 1000 - 160));
+      }, function(){ gapT = setTimeout(next, 30); });
     }
     // Lecture impossible avec la voix enregistrée : on dit le reste de la phrase avec la voix du téléphone
     function fallback(item){
@@ -18192,7 +18218,7 @@
       if(item.u && !item.dead){ try{ _speak(item.u); }catch(e){} }
       gapT = setTimeout(next, 70);
     }
-    function stopAll(){ queue.forEach(function(q){ q.dead = true; }); queue = []; clearTimeout(gapT); playing = false; try{ if(curSrc){ curSrc.onended = null; curSrc.stop(); } }catch(e){} curSrc = null; }
+    function stopAll(){ queue.forEach(function(q){ q.dead = true; }); queue = []; clearTimeout(gapT); playing = false; nextAt = 0; live.concat(curSrc ? [curSrc] : []).forEach(function(x){ try{ x.onended = null; x.stop(); }catch(e){} }); live = []; curSrc = null; }
     function unlock(){ var ac = ctx(); if(!ac) return; try{ if(ac.state !== 'running'){ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); } var b = ac.createBuffer(1, 1, 22050), s0 = ac.createBufferSource(); s0.buffer = b; s0.connect(ac.destination); s0.start(); }catch(e){} }
     var _speak = SS.speak.bind(SS), _cancel = SS.cancel.bind(SS), primed = false;
     function primeTts(){ if(primed) return; primed = true; try{ var p = new SpeechSynthesisUtterance(' '); p.volume = 0; _speak(p); }catch(e){} }
@@ -18208,16 +18234,16 @@
       window.ecVoixDernier = v;
       if(v && u && u.text){
         var rs = resolve(v, u.text), rate = (u.rate && u.rate < 0.95) ? 0.93 : 1;
-        if(rs && rs.clips){ queue.push({clips:rs.clips, rate:rate, u:u}); if(!playing) next(); return; }
+        if(rs && rs.clips){ var it = {clips:rs.clips, rate:rate, u:u, at:Date.now()}; queue.push(it); warm(it); if(!playing) next(); return; }
         // Morceaux pas encore chargés : on attend un court instant, sinon la voix du téléphone prend le relais
         // Fichiers de voix introuvables (pas encore en ligne, pas de réseau) : voix du téléphone directement
         var known = v === 'mix' || !!IDX[v];
         if(!known && failAt[v] && Date.now() - failAt[v] < 60000) return _speak(u);
         if(!known || (rs && rs.need)){
-          var item = {clips:[], rate:rate, wait:true, u:u}; queue.push(item); playing = true;
+          var item = {clips:[], rate:rate, wait:true, u:u, at:Date.now()}; queue.push(item); playing = true;
           var done = false, fin = function(ok){ if(done || item.dead) return; done = true; item.wait = false;
             var r2 = ok ? resolve(v, u.text) : null;
-            if(r2 && r2.clips) item.clips = r2.clips; else { var k = queue.indexOf(item); if(k > -1) queue.splice(k, 1); _speak(u); }
+            if(r2 && r2.clips){ item.clips = r2.clips; warm(item); } else { var k = queue.indexOf(item); if(k > -1) queue.splice(k, 1); _speak(u); }
             if(queue[0] === item || !queue.length || (queue[0] && !queue[0].wait)) next(); };
           (v === 'mix' ? Promise.resolve() : loadIndex(v)).then(function(){ var r1 = resolve(v, u.text); return r1 && r1.need ? Promise.all(r1.need.map(get)) : null; }).then(function(){ fin(true); }, function(){ fin(false); });
           setTimeout(function(){ fin(false); }, 3500);
@@ -30555,6 +30581,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       var seen = {}, list = [];
       Object.keys(ix.k).forEach(function(k){ var e = ix.k[k], p = (ix.b[e[0]] || 'x').charAt(0); seen[k] = 1; list.push({k:k, c:CAT[p] ? p : 'x', ref:true}); });
       var m = {}; try{ m = JSON.parse(localStorage.getItem('ec_voix_manque') || '{}') || {}; }catch(e){}
+      ['relâche et respire profondément'].forEach(function(k){ m[k] = m[k] || 1; });
       Object.keys(m).forEach(function(k){ if(!seen[k] && k){ seen[k] = 1; list.push({k:k, c:'m', ref:false}); } });
       list.sort(function(a, b){ return ORDER.indexOf(a.c) - ORDER.indexOf(b.c) || a.k.length - b.k.length; });
       PH = list;
