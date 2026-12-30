@@ -638,7 +638,7 @@
     <div class="carte" id="cDem">
       <h2 style="margin-top:0">Demandes d’organisateurs <span class="etat-v orange" id="demNb" hidden></span></h2>
       <p class="muted" style="margin-top:0">Envoie le questionnaire à un organisateur : il décrit sa course et ses distances (terrain, départ, barrières, matériel). Tu relis, puis « Créer la course » la crée toute seule, avec l’organisateur déjà renseigné.</p>
-      <div class="actions" style="flex-wrap:wrap"><button class="btn second" type="button" id="demCopie">Copier le lien du questionnaire</button><button class="btn second" type="button" id="demVoir">Voir le questionnaire</button><button class="lien" type="button" id="demArch">Voir les demandes traitées</button></div>
+      <div class="actions" style="flex-wrap:wrap"><button class="btn" type="button" id="demMail">✉️ Envoyer le questionnaire par mail</button><button class="btn second" type="button" id="demCopie">Copier le lien du questionnaire</button><button class="btn second" type="button" id="demVoir">Voir le questionnaire</button><button class="lien" type="button" id="demArch">Voir les demandes traitées</button></div>
       <div id="lDem"></div>
     </div>
     <div class="courses" id="lCourses"></div>
@@ -985,6 +985,15 @@
   <p class="muted" id="dTabInfo"></p>
   <div style="overflow:auto;max-height:60vh"><table class="codes" id="dTabT" style="font-family:Inter,sans-serif"></table></div>
   <div class="actions"><button class="btn" type="button" id="dTabRep">Lui répondre</button><button class="btn gris" type="button" data-fermer>Fermer</button></div>
+</div></dialog>
+<dialog id="dDemMail" style="width:min(640px,calc(100% - 24px))"><div class="in">
+  <h2 style="margin-top:0">✉️ Envoyer le questionnaire</h2>
+  <p class="muted" style="margin-top:0">Le mail part de ta boîte mail habituelle. Remplis ce que tu connais, le texte se met à jour. Tu peux aussi le modifier à la main.</p>
+  <label for="dmEmail">E-mail de l’organisateur</label><input id="dmEmail" type="email" placeholder="contact@trail-exemple.fr" autocomplete="off">
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><label for="dmPrenom">Prénom <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="dmPrenom" placeholder="Julie"></div><div style="flex:2;min-width:220px"><label for="dmCourse">Nom de la course <span class="muted" style="font-weight:400">(facultatif)</span></label><input id="dmCourse" placeholder="Trail des Givrés"></div></div>
+  <label for="dmObjet">Objet</label><input id="dmObjet">
+  <label for="dmTexte">Message</label><textarea id="dmTexte" rows="14" style="font-size:14px;line-height:1.45"></textarea>
+  <div class="actions" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" id="dmOuvrir">Ouvrir dans Mail</button><button class="btn second" type="button" id="dmCopier">Copier le message</button><button class="lien" type="button" id="dmRaz">Remettre le texte type</button><button class="btn second" type="button" id="dmFermer">Fermer</button></div>
 </div></dialog>
 <dialog id="dBienv" style="max-width:720px;width:96vw">
   <h2 style="margin-top:0">Mail de bienvenue à l’organisateur</h2>
@@ -5002,9 +5011,55 @@ async function afficherPartenaire(r) {
     try { await call('/api/admin/partenaire', { race_id: r.id, contact: $('pContact').value, email: $('pMail').value, pct: +$('pPct').value, dossards: $('pDos').value, charity: $('pAsso').value }); toast('Organisateur enregistré.'); await chargerBase(); await afficherCourse(r.id); ongletCourse('part'); } catch (e) { msg('mPOrga', e.message, true); }
   };
 }
+// ---------- Mail type : envoi du questionnaire ----------
+const FICHE_ORGA = 'https://appli.ethikcoach.fr/onyra/fiche-onyra-coach-organisateurs.pdf';
+function demMailTexte() {
+  const p = $('dmPrenom').value.trim(), c = $('dmCourse').value.trim();
+  const objet = c ? `${c} × Onyra Coach : le questionnaire pour créer votre course` : 'Onyra Coach : le questionnaire pour créer votre course';
+  const t = [
+    `Bonjour${p ? ' ' + p : ''},`, '',
+    `Merci pour notre échange et ravi que vous ayez choisi de proposer Onyra Coach à vos coureurs${c ? ' du ' + c : ''} !`, '',
+    'Comme convenu, voici le questionnaire pour créer votre course. Il prend une dizaine de minutes : vous y décrivez l’événement puis chaque distance (km, D+, terrain, heure de départ, barrières horaires, matériel obligatoire). C’est avec ces infos que les plans de vos coureurs sont construits.',
+    DEM_URL(), '',
+    'Et ensuite :',
+    '1. Je relis vos réponses et je crée la course dans Onyra Coach.',
+    '2. Vous recevez un mail avec votre lien et votre QR code à partager à vos inscrits (site, mail de confirmation, réseaux, retrait des dossards), avec tout le mode d’emploi.',
+    '3. Vous suivez dans votre espace organisateur les plans pris et votre commission, puis le relevé de fin et la date du virement.', '',
+    'Pour rappel : votre commission démarre à 15 % de chaque plan pris, puis passe à 20 % et 25 % selon la part de vos inscrits qui prend un plan. Pensez à indiquer votre nombre de dossards dans le questionnaire : c’est lui qui fixe votre palier.', '',
+    `La fiche de présentation à transmettre à votre équipe si besoin : ${FICHE_ORGA}`, '',
+    'Une question en remplissant ? Répondez simplement à ce mail ou appelez-moi au 06 11 32 32 45.', '',
+    'À très vite,', 'Benoît Letellier', 'Ethik’Coach · Onyra Coach', 'www.ethikcoach.fr/onyra.html'
+  ].join('\n');
+  return { objet, t };
+}
+function demMailMaj(force) {
+  const m = demMailTexte();
+  if (force || !$('dmObjet').dataset.edit) $('dmObjet').value = m.objet;
+  if (force || !$('dmTexte').dataset.edit) $('dmTexte').value = m.t;
+  if (force) { delete $('dmObjet').dataset.edit; delete $('dmTexte').dataset.edit; }
+}
+function ouvrirDemMail() {
+  const d = $('dDemMail');
+  ['dmEmail', 'dmPrenom', 'dmCourse'].forEach(i => $(i).value = '');
+  demMailMaj(true);
+  $('dmPrenom').oninput = $('dmCourse').oninput = () => demMailMaj(false);
+  $('dmObjet').oninput = () => $('dmObjet').dataset.edit = 1;
+  $('dmTexte').oninput = () => $('dmTexte').dataset.edit = 1;
+  $('dmRaz').onclick = () => demMailMaj(true);
+  $('dmFermer').onclick = () => d.close();
+  $('dmCopier').onclick = () => navigator.clipboard.writeText($('dmObjet').value + '\n\n' + $('dmTexte').value).then(() => toast('Objet et message copiés.'));
+  $('dmOuvrir').onclick = () => {
+    const a = $('dmEmail').value.trim();
+    if (a && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) { toast('Cette adresse e-mail ne semble pas valable.'); $('dmEmail').focus(); return; }
+    location.href = 'mailto:' + encodeURIComponent(a).replace(/%40/g, '@') + '?subject=' + encodeURIComponent($('dmObjet').value) + '&body=' + encodeURIComponent($('dmTexte').value);
+    setTimeout(() => toast('Mail préparé dans ta messagerie : relis-le puis envoie-le.'), 400);
+  };
+  d.showModal();
+}
 // ---------- Demandes d'organisateurs (questionnaire public) ----------
 const DEM_URL = () => (ls.get('pc_api') ? location.origin + '/' : 'https://appli.ethikcoach.fr/onyra/') + 'course-organisateur.html';
 async function afficherDemandes(tout) {
+  $('demMail').onclick = ouvrirDemMail; $('demCopie').onclick = () => navigator.clipboard.writeText(DEM_URL()).then(() => toast('Lien du questionnaire copié : envoie-le à l’organisateur.')); $('demVoir').onclick = () => window.open(DEM_URL(), '_blank');
   let R; try { R = await call('/api/admin/demandes'); } catch (e) { $('lDem').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const L = R.demandes.filter(x => tout ? true : x.statut === 'nouvelle'), nv = R.demandes.filter(x => x.statut === 'nouvelle').length;
   $('demNb').hidden = !nv; $('demNb').textContent = nv + ' à traiter';
