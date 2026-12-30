@@ -5057,7 +5057,7 @@ function ouvrirDemMail() {
   d.showModal();
 }
 // ---------- Demandes d'organisateurs (questionnaire public) ----------
-const DEM_URL = () => (ls.get('pc_api') ? location.origin + '/' : 'https://appli.ethikcoach.fr/onyra/') + 'course-organisateur.html';
+const DEM_URL = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URL('course-organisateur.html', location.href).href.split('#')[0] : 'https://appli.ethikcoach.fr/onyra/course-organisateur.html';
 async function afficherDemandes(tout) {
   $('demMail').onclick = ouvrirDemMail; $('demCopie').onclick = () => navigator.clipboard.writeText(DEM_URL()).then(() => toast('Lien du questionnaire copié : envoie-le à l’organisateur.')); $('demVoir').onclick = () => window.open(DEM_URL(), '_blank');
   let R; try { R = await call('/api/admin/demandes'); } catch (e) { $('lDem').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
