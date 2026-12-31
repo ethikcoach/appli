@@ -7537,7 +7537,7 @@
   (function(){
     var sc = document.createElement('script');
     sc.async = true;
-    sc.src = 'photos.js?v=b613ec6f';
+    sc.src = 'photos.js?v=543dd7db';
     sc.onload = function(){
       var P = window.EC_PHOTOS || {};
       Object.keys(P).forEach(function(k){ if(!(k in EXERCISE_PHOTOS)) EXERCISE_PHOTOS[k] = P[k]; });
@@ -22233,83 +22233,129 @@
   if(document.readyState === 'complete'){ setTimeout(goFromUrl, 400); setTimeout(refresh, 4000); }
 })();
 </script>
-<!-- ===================== Design 7 : chrono ajusté à la hauteur de l'écran ===================== -->
+<!-- ===================== Écran de séance : image et chrono à taille fixe, le texte s'adapte ===================== -->
 <style>
-  /* Niveaux de compactage, appliqués un par un jusqu'à ce que tout tienne sans faire défiler */
-  #timerBackdrop.fit-1 .timer-tip, #timerBackdrop.fit-1 #timerNext{display:none !important;}
-  #timerBackdrop.fit-1 .timer-progressbar{margin-top:6px !important;}
-  #timerBackdrop.fit-1 .timer-tips-wrap{margin-top:4px !important;}
-  #timerBackdrop.fit-1 .timer-swap{margin-top:6px !important; min-height:34px !important; padding:5px 12px !important; font-size:.78rem !important;}
-  #timerBackdrop.fit-1 .timer-controls{padding-top:6px !important;}
-  #timerBackdrop[style*="--fitimg"] .timer-icon-wrap.has-photo{width:var(--fitimg) !important; max-width:70vw;}
-  #timerBackdrop.fit-2 .timer-exname{font-size:1.18rem !important;}
-  #timerBackdrop.fit-2:not(.calm):not(.feedback):not(.tm-xxl) .tc-ring{--ring:min(44vw, 150px) !important;}
-  #timerBackdrop.fit-3 .timer-next-thumb{display:none !important;}
-  #timerBackdrop.fit-3 .timer-next-card{padding:5px 12px !important; margin-top:4px !important;}
-  #timerBackdrop.fit-3 .timer-tips{font-size:.74rem !important; padding:6px 10px !important;}
-  #timerBackdrop.fit-3 .timer-tips p{margin-bottom:2px !important;}
-  #timerBackdrop.fit-3:not(.calm):not(.feedback):not(.tm-xxl) .tc-ring{--ring:min(40vw, 136px) !important; margin:2px auto 4px !important;}
-  #timerBackdrop.fit-4 .timer-tips p.err{display:none !important;}
-  #timerBackdrop.fit-4:not(.calm):not(.feedback):not(.tm-xxl) .tc-ring{--ring:min(36vw, 124px) !important;}
-  /* Niveau 5 : consignes repliées derrière un bouton */
-  .tm-tipbtn{display:none; margin:4px auto 0; padding:5px 12px; border:none; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .76rem/1.2 inherit; cursor:pointer;}
-  #timerBackdrop.fit-5.tips-on:not(.feedback):not(.calm) .tm-tipbtn{display:inline-block;}
-  #timerBackdrop.fit-5:not(.tips-open) .timer-tips-wrap{display:none !important;}
-  #timerBackdrop.fit-5.tips-open .timer-tips-wrap{position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top, 0px) + 92px); z-index:30; width:auto !important; max-width:none !important; margin:0 !important;}
-  #timerBackdrop.fit-5.tips-open .timer-tips{max-height:60vh; background:rgba(8,22,15,.96); box-shadow:0 18px 40px rgba(0,0,0,.45); font-size:.84rem !important; padding:12px 14px !important;}
-  #timerBackdrop.fit-5.tips-open .timer-tips p.err{display:block !important;}
-  #timerBackdrop.fit-6:not(.calm):not(.feedback):not(.tm-xxl) .tc-ring{--ring:min(34vw, 112px) !important;}
-  #timerBackdrop.fit-6 .timer-exsublabel{font-size:.78rem !important;}
-  #timerBackdrop.fit-7 .timer-icon-wrap{display:none !important;}
+  /* ---------- Scène fixe : l'image et le rond du chrono ont une taille fixée par l'écran,
+     identique à chaque étape de la séance ; c'est le texte qui s'adapte (niveaux sf-1 à sf-7) ---------- */
+  #timerBackdrop{overflow-x:hidden;}
+  #timerBackdrop.sc{--gap:clamp(24px, 4vw, 60px);}
+  #timerBackdrop.sc .timer-center{position:relative !important; flex:1 0 auto !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:flex-start !important;
+    gap:0 !important; width:100% !important; max-width:none !important; min-height:0; margin:0 !important; padding:var(--sct, 12px) 0 0 !important; text-align:center !important;}
+  #timerBackdrop.sc .timer-center > *{order:9; flex:none; max-width:100%; justify-self:auto !important; align-self:center !important;}
+  #timerBackdrop.sc .timer-center > .timer-icon-wrap, #timerBackdrop.sc .timer-center > .breath-circle{order:1;}
+  #timerBackdrop.sc .timer-center > .timer-exname{order:2; width:100% !important; margin:0 !important; line-height:1.16 !important; font-size:clamp(1.2rem, calc(var(--im) * .062), 2.3rem) !important; text-wrap:balance;}
+  #timerBackdrop.sc .timer-center > .timer-exsublabel{order:3; width:100% !important; margin:3px 0 0 !important; font-size:clamp(.88rem, calc(var(--im) * .032), 1.2rem) !important;}
+  #timerBackdrop.sc .timer-center > .tm-tipbtn{order:4; margin:8px auto 0 !important;}
+  #timerBackdrop.sc .timer-center > .timer-coach-note{order:5; margin:8px 0 0 !important;}
+  #timerBackdrop.sc .timer-center > .timer-tips-wrap{order:6; width:var(--txt) !important; max-width:100% !important; margin:8px auto 0 !important;}
+  #timerBackdrop.sc .timer-tips{max-height:none; overflow:visible; font-size:clamp(.8rem, calc(var(--im) * .027), 1.06rem); line-height:1.36;}
+  #timerBackdrop.sc .timer-center > .timer-next-card{order:7; width:var(--txt) !important; max-width:100% !important; margin:10px auto 0 !important; padding:6px 8px !important;}
+  #timerBackdrop.sc .timer-next-thumb{width:clamp(66px, calc(var(--im) * .19), 112px) !important; height:auto !important;}
+  #timerBackdrop.sc .timer-center > .timer-next{order:8; margin:8px 0 0 !important;}
+  /* bas de l'écran : phase, rond du chrono et commandes, toujours à la même place */
+  #timerBackdrop.sc .timer-center > .timer-kind{order:10; margin:auto 0 0 !important; padding-top:10px; font-size:clamp(.95rem, calc(var(--im) * .042), 1.5rem) !important;}
+  #timerBackdrop.sc .timer-center > .tc-ring{order:11; --ring:var(--rg) !important; margin:8px auto 0 !important;}
+  #timerBackdrop.sc .tc-ring .rep-u{font-size:clamp(.5rem, calc(var(--rg) * .078), 1rem) !important;}
+  #timerBackdrop.sc .timer-center > .ft-chrono{order:12;}
+  #timerBackdrop.sc .timer-center > .timer-controls{order:13; width:100% !important; max-width:min(100%, 560px) !important; margin:14px auto 0 !important; padding:0 !important;}
+  #timerBackdrop.sc .timer-controls button{flex:1; min-height:clamp(48px, 6.6vh, 66px) !important;}
+  #timerBackdrop.sc .timer-controls .timer-btn-main{flex:1.4 !important;}
+  #timerBackdrop.sc .timer-center > .timer-tip{order:9; margin:10px 0 0 !important;}
+  /* la place de l'image : toujours le même cadre 3:2 */
+  #timerBackdrop.sc .timer-center > .timer-icon-wrap{width:var(--im) !important; height:var(--ih) !important; max-width:none !important; max-height:none !important; aspect-ratio:auto !important; margin:0 0 12px !important;}
+  #timerBackdrop.sc .timer-icon-wrap.has-photo{border-radius:20px !important; background:#fff;}
+  #timerBackdrop.sc .timer-icon-wrap.has-photo img{width:100% !important; height:100% !important; object-fit:contain !important; border-radius:0 !important;}
+  #timerBackdrop.sc .timer-center > .breath-circle{width:calc(var(--ih) * .56) !important; height:calc(var(--ih) * .56) !important; margin:calc(var(--ih) * .22) auto calc(var(--ih) * .22 + 12px) !important;}
+  /* deux colonnes (tablette à l'horizontale, ordinateur, télé) : image à gauche, le reste à droite */
+  #timerBackdrop.sc.sc-w .timer-center{padding-left:calc(var(--im) + var(--gap)) !important;}
+  #timerBackdrop.sc.sc-w .timer-center > .timer-icon-wrap{position:absolute; left:0; top:calc((100% - var(--ih)) / 2); margin:0 !important;}
+  #timerBackdrop.sc.sc-w .timer-center > .breath-circle{position:absolute; left:calc((var(--im) - var(--ih) * .7) / 2); top:15%; top:calc((100% - var(--ih) * .7) / 2); width:calc(var(--ih) * .7) !important; height:calc(var(--ih) * .7) !important; margin:0 !important;}
+  #timerBackdrop.sc.sc-w .timer-center > .timer-exname{padding-top:4px;}
+  /* le texte se resserre, un cran à la fois, quand la place manque */
+  #timerBackdrop.sc.sf-1 .timer-tip, #timerBackdrop.sc.sf-1 #timerNext{display:none !important;}
+  #timerBackdrop.sc.sf-2 .timer-tips{font-size:clamp(.76rem, calc(var(--im) * .024), .95rem); line-height:1.3; padding:6px 10px;}
+  #timerBackdrop.sc.sf-2 .timer-next-thumb{display:none !important;}
+  #timerBackdrop.sc.sf-2 .timer-center > .timer-next-card{padding:6px 14px !important; margin-top:8px !important;}
+  #timerBackdrop.sc.sf-2 .timer-center > .timer-exname{font-size:clamp(1.12rem, calc(var(--im) * .052), 1.8rem) !important;}
+  #timerBackdrop.sc.sf-3 .timer-center > .timer-next-card{display:none !important;}
+  #timerBackdrop.sc.sf-4:not(.tips-open) .timer-tips p.err{display:none !important;}
+  #timerBackdrop.sc.sf-5.tips-on:not(.calm) .tm-tipbtn{display:inline-block;}
+  #timerBackdrop.sc.sf-5:not(.tips-open) .timer-center > .timer-tips-wrap{display:none !important;}
+  #timerBackdrop.sc.sf-5 .timer-center > .timer-next-card.show{display:flex !important;}
+  #timerBackdrop.sc.sf-6 .timer-center > .timer-next-card, #timerBackdrop.sc.sf-6 .timer-center > .timer-next-card.show{display:none !important;}
+  #timerBackdrop.sc.sf-7 .timer-swap, #timerBackdrop.sc.sf-7 .tc-breath{display:none !important;}
+  #timerBackdrop.sc.sf-8 .timer-center > .timer-coach-note{margin:4px 0 0 !important; font-size:.76rem !important; line-height:1.3 !important; display:-webkit-box !important; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-top:0 !important; padding-bottom:0 !important; overflow:hidden;}
+  #timerBackdrop.sc.sf-8 .timer-center > .timer-coach-note:not(.show){display:none !important;}
+  #timerBackdrop.sc.sf-8 .timer-center > .timer-exname{font-size:1.04rem !important; line-height:1.12 !important;}
+  #timerBackdrop.sc.sf-8 .timer-center > .timer-exsublabel{font-size:.78rem !important; margin-top:1px !important;}
+  #timerBackdrop.sc.sf-8 .timer-center > .tm-tipbtn{margin-top:4px !important; padding:4px 11px;}
+  #timerBackdrop.sc.sf-8 .timer-center > .timer-kind{padding-top:4px;}
+  #timerBackdrop.sc.tips-open .timer-center > .timer-tips-wrap{position:fixed; left:max(12px, calc(50vw - 300px)); right:max(12px, calc(50vw - 300px)); top:calc(env(safe-area-inset-top, 0px) + 92px); z-index:30; width:auto !important; max-width:none !important; margin:0 !important;}
+  #timerBackdrop.sc.tips-open .timer-tips{max-height:60vh; overflow:auto; background:rgba(8,22,15,.96); box-shadow:0 18px 40px rgba(0,0,0,.45); font-size:.95rem !important; padding:14px 16px !important;}
+  .tm-tipbtn{display:none; margin:4px auto 0; padding:6px 13px; border:none; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font:700 .8rem/1.2 inherit; cursor:pointer;}
+
+  /* Chrono XXL et séances de respiration : ancien ajustement, sans toucher à la taille des images */
+  #timerBackdrop:not(.sc).fit-1 .timer-tip, #timerBackdrop:not(.sc).fit-1 #timerNext{display:none !important;}
+  #timerBackdrop:not(.sc).fit-1 .timer-progressbar{margin-top:6px !important;}
+  #timerBackdrop:not(.sc).fit-1 .timer-controls{padding-top:6px !important;}
+  #timerBackdrop:not(.sc).fit-2 .timer-exname{font-size:1.18rem !important;}
+  #timerBackdrop:not(.sc).fit-3 .timer-next-thumb{display:none !important;}
+  #timerBackdrop:not(.sc).fit-3 .timer-next-card{padding:5px 12px !important; margin-top:4px !important;}
+  #timerBackdrop:not(.sc).fit-6 .timer-exsublabel{font-size:.78rem !important;}
+  #timerBackdrop.calm:not(.feedback) .timer-icon-wrap.has-photo{width:var(--im, min(88vw, 380px)) !important; height:auto !important; max-width:100% !important; max-height:none !important; aspect-ratio:3/2;}
   #timerBackdrop.tm-xxl.fit-3:not(.feedback) .tc-ring{--ring:min(80vw, 40dvh) !important;}
   #timerBackdrop.tm-xxl.fit-5:not(.feedback) .tc-ring{--ring:min(74vw, 34dvh) !important;}
   #timerBackdrop.tm-xxl.fit-6:not(.feedback) .tc-ring{--ring:min(64vw, 28dvh) !important;}
-  #timerBackdrop.fit-7 .timer-swap{display:none !important;}
+  #timerBackdrop:not(.sc).fit-7 .timer-swap{display:none !important;}
 </style>
 <script>
 (function(){
   var b = document.getElementById('timerBackdrop'); if(!b) return;
-  var MAX = 7, busy = false, lastBase = '', raf = 0, SESS = {vk:'', img:0}, wasOpen = false;
-  var sub = document.getElementById('timerExSublabel'), tw = document.getElementById('timerTipsWrap');
+  var MAX = 8, busy = false, lastBase = '', raf = 0, SESS = {vk:'', k:1}, wasOpen = false;
+  var sub = document.getElementById('timerExSublabel'), tw = document.getElementById('timerTipsWrap'), ctr = b.querySelector('.timer-center');
   var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tm-tipbtn'; btn.textContent = 'ⓘ Consignes de l’exercice';
   if(sub && sub.parentNode) sub.parentNode.insertBefore(btn, sub.nextSibling);
   btn.addEventListener('click', function(e){ e.stopPropagation(); b.classList.toggle('tips-open'); btn.textContent = b.classList.contains('tips-open') ? '✕ Fermer les consignes' : 'ⓘ Consignes de l’exercice'; });
   if(tw) tw.addEventListener('click', function(){ if(b.classList.contains('tips-open')){ b.classList.remove('tips-open'); btn.textContent = 'ⓘ Consignes de l’exercice'; } });
-  function base(){ return b.className.replace(/\b(fit-\d|tips-open)\b/g, '').replace(/\s+/g, ' ').trim(); }
-  function clear(){ for(var i = 1; i <= MAX; i++) b.classList.remove('fit-' + i); }
+  function base(){ return b.className.replace(/\b(fit-\d|sf-\d|sc-w|sc|tips-open)\b/g, '').replace(/\s+/g, ' ').trim(); }
+  function clear(){ for(var i = 1; i <= MAX; i++) b.classList.remove('fit-' + i, 'sf-' + i); }
   function over(){ return b.scrollHeight - b.clientHeight > 1; }
+  // Taille de l'image et du rond : calculée sur l'écran seul, jamais sur le texte de l'étape
+  function sizes(k){
+    var cs = getComputedStyle(b), W = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var H = b.clientHeight - ctr.offsetTop - parseFloat(cs.paddingBottom), wide = W > H * 1.2 && W >= 680, im, rg, txt;
+    if(wide){
+      im = Math.min(W * .53, (H - 16) * 1.5, 1180);
+      var rest = W - im - Math.max(24, Math.min(innerWidth * .04, 60));
+      rg = Math.min(H * .36, rest * .62, 460); txt = Math.min(rest, 760);
+    } else {
+      var tab = W >= 560;
+      im = Math.min(W, H * (tab ? .375 : H < 500 ? .25 : H < 600 ? .285 : .312) * 1.5, 900);
+      rg = Math.min(H * (tab ? .225 : .182), W * .5, 340); txt = Math.min(W, Math.max(im, 420));
+    }
+    im = Math.max(150, Math.round(im * k / 3) * 3); rg = Math.max(84, Math.round(rg * (k < 1 ? (1 + k) / 2 : 1)));
+    b.classList.toggle('sc-w', wide);
+    b.style.setProperty('--im', im + 'px'); b.style.setProperty('--ih', Math.round(im / 1.5) + 'px');
+    b.style.setProperty('--rg', rg + 'px'); b.style.setProperty('--txt', Math.round(txt) + 'px');
+  }
   function fit(){
     raf = 0;
-    if(!b.classList.contains('open')){ clear(); wasOpen = false; return; }
-    if(!wasOpen){ wasOpen = true; SESS.vk = ''; SESS.img = 0; }   // nouvelle séance : on repart de zéro
-    var fb = document.getElementById('timerFeedback');
+    if(!b.classList.contains('open')){ clear(); b.classList.remove('sc', 'sc-w'); wasOpen = false; return; }
+    if(!wasOpen){ wasOpen = true; SESS.vk = ''; }   // nouvelle séance : on repart de zéro
+    var fb = document.getElementById('timerFeedback'), lv;
     busy = true;
-    clear(); b.style.removeProperty('--fitimg'); b.classList.remove('tips-open'); btn.textContent = 'ⓘ Consignes de l’exercice';
+    clear(); b.classList.remove('tips-open'); btn.textContent = 'ⓘ Consignes de l’exercice';
     // Écran de fin (ressenti, message au coach) : on laisse défiler normalement ; téléphone à l'horizontale : mise en page dédiée (ec-land)
     var land = window.matchMedia && matchMedia('(orientation:landscape) and (max-height:540px)').matches;
-    if(!land && !(b.classList.contains('feedback') || (fb && !fb.hidden))){
-      // Pour chaque niveau, la photo prend la plus grande taille possible (sans descendre sous un minimum)
-      var RANGE = {2:[150, 230], 3:[118, 190], 4:[100, 170], 5:[90, 230], 6:[64, 150]};
-      var force = false;
-      for(var lv = 1; lv <= MAX && (force || over()); lv++){
-        force = false;
-        b.classList.add('fit-' + lv);
-        var r = RANGE[lv]; if(!r) continue;
-        b.style.setProperty('--fitimg', r[0] + 'px');
-        if(over()){ continue; }
-        var lo = r[0], hi = r[1];
-        while(hi - lo > 6){ var mid = (lo + hi) >> 1; b.style.setProperty('--fitimg', mid + 'px'); if(over()) hi = mid; else lo = mid; }
-        // Photo trop petite : on replie plutôt les consignes derrière leur bouton (niveau 5) pour garder une grande photo
-        if(lv < 5 && lo < 170){ force = true; continue; }
-        b.style.setProperty('--fitimg', lo + 'px');
-        break;
-      }
-      if(b.classList.contains('fit-7')) b.style.removeProperty('--fitimg');
-      // Même taille de photo d'un exercice à l'autre : on garde la plus petite taille vue pendant la séance (même écran)
-      var vk = innerWidth + 'x' + innerHeight, iwr = document.getElementById('timerIconWrap');
-      if(SESS.vk !== vk){ SESS.vk = vk; SESS.img = 0; }
-      var iw = iwr && iwr.classList.contains('has-photo') && !b.classList.contains('fit-7') ? Math.round(iwr.getBoundingClientRect().width) : 0;
-      if(iw){ if(SESS.img && iw > SESS.img + 2) b.style.setProperty('--fitimg', SESS.img + 'px'); else SESS.img = SESS.img ? Math.min(SESS.img, iw) : iw; }
+    var end = b.classList.contains('feedback') || (fb && !fb.hidden);
+    var scene = !land && !end && !b.classList.contains('tm-xxl') && !b.classList.contains('calm');
+    b.classList.toggle('sc', scene); if(!scene) b.classList.remove('sc-w');
+    if(!land && !end){
+      var vk = innerWidth + 'x' + innerHeight; if(SESS.vk !== vk){ SESS.vk = vk; SESS.k = 1; }
+      sizes(SESS.k); if(!scene) b.classList.remove('sc-w');
+      for(lv = 1; lv <= MAX && over(); lv++) b.classList.add((scene ? 'sf-' : 'fit-') + lv);
+      // Tout petit écran : si le texte resserré ne suffit pas, l'image diminue un peu, et reste à cette taille jusqu'à la fin de la séance
+      for(var n = 0; scene && over() && n < 8; n++){ SESS.k *= .93; sizes(SESS.k); }
     }
     b.scrollTop = 0;
     lastBase = base();
@@ -22345,20 +22391,20 @@
   #timerBackdrop .timer-gesture, #timerBackdrop .timer-tip, #timerBackdrop #timerNext{display:none !important;}
 
   #timerBackdrop:not(.feedback) .timer-center{display:grid !important; flex:1 1 auto; min-height:0; width:100% !important; max-width:none !important; margin:0 !important; padding:8px 0 0 !important;
-    grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr); grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;
+    grid-template-columns:minmax(0,1.28fr) auto minmax(0,1fr); grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto;
     column-gap:clamp(14px, 3vw, 30px); row-gap:0; align-items:start; justify-items:center; text-align:center;}
   #timerBackdrop:not(.feedback) .timer-center > *{grid-column:3; margin-left:0 !important; margin-right:0 !important; max-width:100% !important; justify-self:center;}
   /* colonne 1 : la photo (ou le cercle de respiration) sur toute la hauteur */
   #timerBackdrop:not(.feedback) .timer-center > .timer-icon-wrap,
-  #timerBackdrop:not(.feedback) .timer-center > .breath-circle{grid-column:1; grid-row:1 / 9; align-self:center; justify-self:stretch; margin:0 !important;}
-  #timerBackdrop:not(.feedback) .timer-center > .timer-icon-wrap{display:flex !important; width:100% !important; height:100% !important; max-height:none !important; aspect-ratio:auto !important; min-height:0;}
+  #timerBackdrop:not(.feedback) .timer-center > .breath-circle{grid-column:1; grid-row:1 / 9; align-self:center; justify-self:center; margin:0 !important;}
+  #timerBackdrop:not(.feedback) .timer-center > .timer-icon-wrap{display:flex !important; width:100% !important; height:auto !important; max-width:calc((100vh - 130px) * 1.5) !important; max-height:none !important; aspect-ratio:3/2 !important; min-height:0;}
   #timerBackdrop:not(.feedback) .timer-center > .timer-icon-wrap:not(.has-photo){background:none;}
   #timerBackdrop:not(.feedback) .timer-icon-wrap.has-photo{border-radius:18px !important;}
   #timerBackdrop:not(.feedback) .timer-icon-wrap.has-photo img{width:100% !important; height:100% !important; object-fit:contain !important; border-radius:0 !important;}
   #timerBackdrop:not(.feedback) .timer-center > .breath-circle{justify-self:center; width:min(62vh, 26vw) !important; height:min(62vh, 26vw) !important;}
   #timerBackdrop:not(.feedback) .timer-center > .timer-swap{grid-column:1; grid-row:9; align-self:end; margin:6px 0 0 !important; min-height:0 !important; width:100%; padding:4px 8px !important; font-size:.72rem !important; line-height:1.2 !important;}
   /* colonne 2 : le rond du chrono */
-  #timerBackdrop:not(.feedback):not(.tm-xxl) .timer-center > .tc-ring{--ring:min(64vh, 27vw, 240px) !important;}
+  #timerBackdrop:not(.feedback):not(.tm-xxl) .timer-center > .tc-ring{--ring:min(52vh, 22vw, 210px) !important;}
   #timerBackdrop.tm-xxl:not(.feedback) .timer-center > .tc-ring{--ring:min(72vh, 33vw, 290px) !important;}
   #timerBackdrop:not(.feedback) .timer-center > .tc-ring{grid-column:2; grid-row:1 / 10; align-self:center; margin:0 !important;}
   #timerBackdrop:not(.feedback) .timer-center > .timer-countdown{grid-column:2; grid-row:1 / 10; align-self:center; font-size:clamp(3rem, 20vh, 5.5rem) !important;}
