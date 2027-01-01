@@ -32644,9 +32644,9 @@ var EcDemo=(function(){
   function etiquette(x,t,at,b){x.font=police(25);var w=x.measureText(t).width+30,h=43.75,cx=Math.max(6,Math.min(at[0],552-w)),cy=at[1],ax=Math.max(cx+20,Math.min(cx+w-20,b[0])),ay=b[1]>cy+h?cy+h:b[1]<cy?cy:cy+h/2,f='#12382a';if(ay===cy+h/2)ax=b[0]>cx+w?cx+w:cx;x.strokeStyle=f;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(b[0],b[1]);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(b[0],b[1],8,0,7);x.fill();x.fillStyle=f;x.beginPath();x.arc(b[0],b[1],5,0,7);x.fill();pastille(x,t,cx,cy,f,25)}
   // E.b : second mouvement, montré une répétition sur deux en commençant par lui (élévation devant, puis sur le côté) ; ph.m force le côté (0 ou 1)
   function dessine(cv,E,ph,o){o=o||{};if(!E||!E.im)return;if(E.b&&ph.c%2===0)E=E.b;var r=Math.min(2.5,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-    var x=cv.getContext('2d'),fi=ph.p*(E.im.length-1),i=Math.min(E.im.length-2,Math.floor(fi)),mel=fi-i,W=E.w*E.s,H=E.h*E.s,mir=E.alt&&(ph.m!==undefined?ph.m:ph.c%2),ax=E.axe||E.ombre[0],iw=E.im[0].naturalWidth,ih=E.im[0].naturalHeight;
+    var x=cv.getContext('2d'),fi=ph.p*(E.im.length-1),i=Math.round(fi),W=E.w*E.s,H=E.h*E.s,mir=E.alt&&(ph.m!==undefined?ph.m:ph.c%2),ax=E.axe||E.ombre[0],iw=E.im[0].naturalWidth,ih=E.im[0].naturalHeight;
     x.setTransform(cv.width/720,0,0,cv.height/480,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.fillStyle='#fff';x.fillRect(0,0,720,480);
-    if(tp.width!==iw||tp.height!==ih){tp.width=iw;tp.height=ih}tx.globalAlpha=1;tx.drawImage(E.im[i],0,0,iw,ih);if(mel>.02){tx.globalAlpha=mel;tx.drawImage(E.im[i+1],0,0,iw,ih)}
+    if(tp.width!==iw||tp.height!==ih){tp.width=iw;tp.height=ih}tx.globalAlpha=1;tx.drawImage(E.im[i],0,0,iw,ih);   // une seule image à la fois : mélanger deux images dédouble les contours
     x.save();if(mir){x.translate(2*ax,0);x.scale(-1,1)}if(ph.b){x.translate(0,E.ombre[1]);var so=souffle(E,ph);x.scale(1,1+.009*(so.i?ease(so.q):1-ease(so.q)));x.translate(0,-E.ombre[1])}x.fillStyle='rgba(20,50,36,.10)';x.beginPath();x.ellipse(E.ombre[0],E.ombre[1],E.ombre[2],9,0,0,7);x.fill();x.globalCompositeOperation='multiply';x.globalAlpha=ph.b?.15*Math.max(0,1-ph.b):.15;x.drawImage(E.im[0],E.x,E.y,W,H);x.globalAlpha=1;x.drawImage(tp,E.x,E.y,W,H);x.restore();
     // silhouette fixe
     x.fillStyle='#eaf2ed';x.fillRect(566,0,154,480);var n=E.pan.length,nb=E.mus.length,haut=o.petit?0:50,dispo=454-haut-(o.petit?14:nb*30+14),r0=E.pan[0][0],ra=r0.width/r0.height,hh=Math.min(n>1?dispo/2-3:dispo,310,146/ra),lw=hh*ra,jeu=n>1?(dispo-2*hh)/3:0,px=lw*cv.width/720;x.imageSmoothingQuality='high';
@@ -32655,14 +32655,13 @@ var EcDemo=(function(){
     if(!o.net)pastille(x,E.l[ph.n],28,28,ph.n===E.eff?'#c4231c':'#12382a',29);
     if(E.fl&&!(ph.b>.4)){var a=E.fl[0],b=E.fl[1],ye=a[1]+(b[1]-a[1])*ph.p,bas=(b[1]>a[1])===(ph.n<2);x.lineCap='round';x.lineWidth=12;x.strokeStyle='#dfeae3';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();x.strokeStyle=x.fillStyle='#1f6b45';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(a[0],ye);x.stroke();x.save();x.translate(a[0],ye);if(!bas)x.rotate(Math.PI);x.beginPath();x.moveTo(0,20);x.lineTo(-20,-10);x.lineTo(20,-10);x.fill();x.restore()}
     // une seule consigne par répétition
-    if(o.net||!E.pts.length)return;var vp=ph.n===1?(ph.q<.5?1:(1-ph.q)*7):ph.n===0?(ph.p-.6)*5:0;vp=Math.max(0,Math.min(1,vp));if(!vp)return;
+    if(o.net||!E.pts.length)return;var vp=ph.n===1?(ph.q<.5?1:(1-ph.q)*7):E.d[1]<.3&&ph.n!==3?(ph.p-.55)*6:ph.n===0?(ph.p-.6)*5:0;vp=Math.max(0,Math.min(1,vp));if(!vp)return;
     var pt=E.pts[(ph.m!==undefined?ph.c:E.pts.length>1?ph.c:0)%E.pts.length],g=entre(E.k,pt.p,ph.p),X=g[0]*E.s+E.x;x.globalAlpha=vp;etiquette(x,pt.t,mir&&pt.am?pt.am:pt.at,[mir?2*ax-X:X,g[1]*E.s+E.y]);x.globalAlpha=1}
   /* Rythme parlé : appeler à chaque changement de phase pendant l'effort. Rend le mot à dire ou ''.
-     Première répétition complète après l'annonce du nom : trois répétitions avec les mots des étapes, deux avec la respiration, puis silence ; jamais dans les cinq dernières secondes. */
+     Peu de voix : les étapes sur UNE seule répétition (la première complète après l'annonce du nom), un seul « Tiens » en statique, puis silence. La respiration est seulement affichée. Jamais dans les cinq dernières secondes. */
   function mot(E,ph,st,fait,reste){if(fait<2.2||reste<=5)return '';
-    // tenue : mise en place, « Tiens », deux cycles de respiration, silence, et on recommence toutes les 35 s
-    if(E.tenue){if(ph.n===0)return E.l[0].split(/[ ,]/)[0];var u=ph.r%10;if(!st.tiens||u===0){st.tiens=1;return 'Tiens'}return u<5?(u%2?'Inspire':'Souffle'):''}
-    if(ph.n===0)st.rep=(st.rep||0)+1;if(st.rep>3&&st.rep<6)return ph.n===0||ph.n===2?(souffle(E,ph).i?'Inspire':'Souffle'):'';return st.rep>0&&st.rep<4&&ph.n<3?E.l[ph.n].split(/[ ,]/)[0]:''}
+    if(E.tenue){if(ph.n===0)return E.l[0].split(/[ ,]/)[0];if(st.tiens)return '';st.tiens=1;return 'Tiens'}
+    if(ph.n===0)st.rep=(st.rep||0)+1;return st.rep===1&&ph.n<3?E.l[ph.n].split(/[ ,]/)[0]:''}
   return{init:init,charge:charge,libere:libere,phase:phase,duree:duree,dessine:dessine,mot:mot,souffle:souffle}
 })();
 
@@ -32720,7 +32719,7 @@ var EcDemo=(function(){
     var E=A.ex,k=cote(ts,s),net=s.type==='work'&&!(k&&k.n===0),cle=ts.index+'/'+(k?k.n:'')+'/'+V.ex.id;if(cle!==S.cle)S={cle:cle,t:0,fait:0,st:{},dn:-1};
     if(ts.running||s.manual&&!bd.classList.contains('paused')){S.t+=dt;S.fait+=dt}
     var ph=EcDemo.phase(E,calme?E.d[0]+.2:S.t,net);if(k)ph.m=k.n===2||k.n===0?1:0;
-    var q=ph.n+10*(ph.r||0)+100*(ph.c||0);if(q!==S.dn){S.dn=q;if(net&&ts.running){var m=EcDemo.mot(E,ph,S.st,S.fait,s.manual?999:k?k.reste:ts.remaining);if(!muet()&&!ts.recup)dis(ts,m)}}
+    var q=ph.n+10*(ph.r||0)+100*(ph.c||0);if(q!==S.dn){S.dn=q;if(net&&ts.running){var m=EcDemo.mot(E,ph,S.st,Date.now()<occupe?0:S.fait,s.manual?999:k?k.reste:ts.remaining);if(!muet()&&!ts.recup)dis(ts,m)}}
     c.hidden=false;EcDemo.dessine(c,E,ph,{net:net});return true}
 
   // ---------- Fiche d'un exercice ----------
