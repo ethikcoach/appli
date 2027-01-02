@@ -4970,7 +4970,7 @@
       <button type="button" data-pf="all">Tout</button><button type="button" data-pf="keys">Accès</button><button type="button" data-pf="abo">Abonnés</button><button type="button" data-pf="grp">Groupes</button>
     </div>
     <div class="ct-sub" id="ctCoSub" hidden role="group" aria-label="Coaching">
-      <button type="button" data-sub="cl">Mes clients</button><button type="button" data-sub="tirage">Tirage studio</button>
+      <button type="button" data-sub="cl">Mes clients</button><button type="button" data-sub="tirage">Tirage studio</button><button type="button" id="ctFoulee" title="Analyse de foulée sur vidéo" hidden>Foulée</button>
     </div>
 
     <div class="ct-pane" data-pane="ath">
@@ -18933,6 +18933,7 @@
       {k:'help', open:function(){ var h = document.getElementById('helpSheet'); return !!(h && !h.hidden); }, close:function(){ if(window.ecCloseHelp) window.ecCloseHelp(); }},
       {k:'hist', open:function(){ return !!q('.hist-dialog'); }, close:function(){ var b = q('.hist-dialog .ec-dialog-ok'); if(b) b.click(); }},
       {k:'compose', open:function(){ return !!document.getElementById('composeDialog'); }, close:function(){ var d = document.getElementById('composeDialog'); if(d) d.remove(); }},
+      {k:'foulee', open:function(){ return !!document.getElementById('flW'); }, close:function(){ if(window.ecFoulee) window.ecFoulee.retour(); }},
       {k:'dialog', open:function(){ return !!document.getElementById('ecDialog'); },
         close:function(){ var b = q('#ecDialog .ec-dialog-cancel'); if(b) b.click(); else { var d = q('#ecDialog'); if(d) d.remove(); } }}
     ];
@@ -32821,5 +32822,20 @@ var EcDemo=(function(){
 
 </script>
 <!-- démos animées : fin -->
+<!-- analyse de foulée : bouton « Foulée » de l'espace coach, onglet Coaching ; le module foulee.js n'est chargé qu'à l'ouverture (réservé au coach) -->
+<style>#ctCoSub #ctFoulee[hidden]{display:none;} #ctCoSub:has(#ctFoulee:not([hidden])){grid-template-columns:repeat(3, minmax(0, 1fr));}</style>
+<script>
+(function(){
+  var VER='1', b=document.getElementById('ctFoulee'), enCours=false; if(!b) return;
+  function coach(){ try{ return !!EC_IS_COACH; }catch(e){ return false; } }
+  function maj(){ b.hidden=!coach(); } maj(); new MutationObserver(maj).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  function rate(){ enCours=false; var m='L’analyse de foulée n’a pas pu se charger. Vérifie la connexion.'; if(window.ecToast) window.ecToast(m); else alert(m); }
+  // Le module est gardé en mémoire : il s'ouvre aussi sans réseau après une première fois
+  function code(){ var u='foulee.js?v='+VER; function net(c){ return fetch(u).then(function(r){ if(!r.ok) throw 0; if(c) c.put(u,r.clone()).catch(function(){}); return r.text(); }); }
+    if(!window.caches) return net(); return caches.open('ethikcoach-v3').then(function(c){ return c.match(u).then(function(h){ return h?h.text():net(c); }); },function(){ return net(); }); }
+  b.addEventListener('click',function(){ if(!coach()||enCours) return; if(window.ecFoulee) return window.ecFoulee.open(); enCours=true;
+    code().then(function(t){ var s=document.createElement('script'); s.textContent=t; document.head.appendChild(s); enCours=false; if(!window.ecFoulee) throw 0; window.ecFoulee.open(); }).catch(rate); });
+})();
+</script>
 </body>
 </html>
