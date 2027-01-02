@@ -11311,11 +11311,21 @@
     var LIB_BLOCKS = {echauffement:'Échauffement', principal:'', retour_calme:'Retour au calme', cardio:'Cardio', mobilite:'Mobilité & étirements'};
     var LIB = EX.filter(function(x){ return LIB_BLOCKS.hasOwnProperty(x.block) && !x.alias; });
     LIB.forEach(function(x, i){ x._no = i + 1; });
+    // Exercices ajoutés plus loin dans la page (yoga avec sangle ou brique) : rangés à la suite, les numéros existants ne bougent pas
+    function libComplete(){ EX.forEach(function(x){ if(!x._no && !x.alias && LIB_BLOCKS.hasOwnProperty(x.block)){ LIB.push(x); x._no = LIB.length; } }); }
+    setTimeout(libComplete, 0);
     var libState = {zone:'all', equip:'all', q:''};
     var LIB_ZONES = [['all','Tout'],['haut','Haut du corps'],['bas','Bas du corps'],['gainage','Gainage'],['full','Corps complet'],['echauffement','Échauffement'],['retour_calme','Retour au calme'],['cardio','Cardio'],['mobilite','Mobilité']];
     function equipsOf(x){ return [].concat(x.equipment || []); }
+    // Recherche souple : chaque mot compte, peu importe l'ordre, les pluriels et la ponctuation (« fentes rotation » trouve « Fente avec rotation du buste »)
+    function libTrouve(nom, q){
+      function mots(t){ return norm(t).replace(/[^a-z0-9]+/g, ' ').trim(); }
+      var n = ' ' + mots(nom) + ' ';
+      return mots(q).split(' ').every(function(w){ return n.indexOf(w) > -1 || (w.length > 3 && /[sx]$/.test(w) && n.indexOf(' ' + w.slice(0, -1)) > -1); });
+    }
     var libBuilt = false;
     function buildLibTools(){
+      libComplete();
       if(libBuilt) return; libBuilt = true;
       var z = $('#libZones');
       z.innerHTML = LIB_ZONES.map(function(p){ return '<button type="button" class="chip' + (p[0] === 'all' ? ' active' : '') + '" data-z="' + p[0] + '">' + p[1] + '</button>'; }).join('');
@@ -11350,7 +11360,7 @@
           else if(x.block !== 'principal' || x.zone !== z) return false;
         }
         if(libState.equip !== 'all' && equipsOf(x).indexOf(libState.equip) < 0) return false;
-        if(libState.q && norm(x.name).indexOf(libState.q) < 0 && String(x._no) !== libState.q) return false;
+        if(libState.q && !libTrouve(x.name, libState.q) && String(x._no) !== libState.q) return false;
         return true;
       });
       $('#libCount').textContent = list.length + ' exercice' + (list.length > 1 ? 's' : '');
